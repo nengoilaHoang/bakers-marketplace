@@ -1,4 +1,5 @@
 import request, { ApiError } from '@/lib/api';
+import { AUTH_ROUTES, isPublicRoute } from '@/proxy';
 import { getSession } from '@/services/users';
 import { User } from '@/types/user';
 import { useRouter } from 'next/router';
@@ -18,7 +19,6 @@ const AuthenticationProvider = ({
     try {
       const userData = await getSession();
       setAccount(userData);
-      return userData;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setAccount(null);
@@ -26,7 +26,6 @@ const AuthenticationProvider = ({
       }
       console.error('Failed to load session:', error);
       setAccount(null);
-      return null;
     }
   }, []);
 
@@ -51,6 +50,21 @@ const AuthenticationProvider = ({
     };
   }, [fetchSession]);
 
+  useEffect(() => {
+    if (!router.isReady || isAuthenticating || account) return;
+
+    const pathname = router.asPath.split('?')[0];
+    if (AUTH_ROUTES.has(pathname) || isPublicRoute(pathname)) return;
+
+    void router.replace({
+      pathname: '/authen/login',
+      query: {
+        ...router.query,
+        next: encodeURIComponent(router.asPath),
+      },
+    });
+  }, [account, isAuthenticating, router]);
+
   const logout = useCallback(async () => {
     try {
       await request('/authen/logout', { method: 'POST' });
@@ -58,7 +72,9 @@ const AuthenticationProvider = ({
       console.error('Logout request failed:', err);
     } finally {
       setAccount(null);
-      void router.replace('/authen/login');
+      void router.replace({
+        pathname: '/authen/login',
+      });
     }
   }, [router]);
 
