@@ -8,6 +8,7 @@ import { useDropdown } from '@/hooks/useDropdown';
 import { createStorefrontReleasePage } from '@/services/storefront';
 import { BREAKPOINT_PRESETS, DeviceBreakpointWithFluid } from '@/types/canvas';
 import { PageLayoutType } from '@/types/page-layout';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ConfigInput from '../config-sections/ConfigInput';
@@ -347,20 +348,31 @@ const CanvasTopBar = () => {
 
   return (
     <div className='flex h-12 w-full shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 z-20 shadow-sx'>
-      <div className='flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1'>
-        {(Object.keys(BREAKPOINT_PRESETS) as DeviceBreakpointWithFluid[]).map(
-          (bp) => (
-            <button
-              key={bp}
-              disabled={vpWidth < Number(BREAKPOINT_PRESETS[bp].width) + 80}
-              type='button'
-              onClick={() => onBreakpointChange(bp)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${currentBreakpoint === bp ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600 not-disabled:hover:text-zinc-900'} `}
-            >
-              {bp.charAt(0).toUpperCase() + bp.slice(1)}
-            </button>
-          ),
-        )}
+      <div className='flex items-center gap-3'>
+        <Link
+          href='/vendors/storefronts'
+          aria-label='Back to storefront'
+          className='inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-900'
+        >
+          <Icon name='chevron-left' className='size-3.5' />
+          <span>Back</span>
+        </Link>
+
+        <div className='flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1'>
+          {(Object.keys(BREAKPOINT_PRESETS) as DeviceBreakpointWithFluid[]).map(
+            (bp) => (
+              <button
+                key={bp}
+                disabled={vpWidth < Number(BREAKPOINT_PRESETS[bp].width) + 80}
+                type='button'
+                onClick={() => onBreakpointChange(bp)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${currentBreakpoint === bp ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600 not-disabled:hover:text-zinc-900'} `}
+              >
+                {bp.charAt(0).toUpperCase() + bp.slice(1)}
+              </button>
+            ),
+          )}
+        </div>
       </div>
 
       <div className='flex items-center gap-3'>
