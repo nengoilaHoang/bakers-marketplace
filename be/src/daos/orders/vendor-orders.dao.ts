@@ -2,13 +2,14 @@ import db from '#/db/index.js';
 import type { Knex } from 'knex';
 import orderDAO, { type OrderRow } from '#/daos/orders/orders.dao.js';
 import type { Paginated } from '#/models/admin/admin.model.js';
-import type {
-	OrderItemStatus,
-	OrderStatus,
-	VendorOrderDetail,
-	VendorOrderListItem,
-	VendorOrderQuery,
-	VendorPartStatus,
+import {
+	TEMP_DELIVERY_FEE,
+	type OrderItemStatus,
+	type OrderStatus,
+	type VendorOrderDetail,
+	type VendorOrderListItem,
+	type VendorOrderQuery,
+	type VendorPartStatus,
 } from '#/models/orders/orders.model.js';
 import { paginate } from '#/utils/pagination.js';
 
@@ -195,10 +196,16 @@ class VendorOrderDAO {
 		status: OrderStatus,
 		trx: Knex.Transaction,
 	): Promise<void> {
-		// No fees or tax are charged yet, so the total follows the subtotal
+		const deliveryFee = subtotal > 0 ? TEMP_DELIVERY_FEE : 0;
 		await trx(this.tableName)
 			.where('id', orderId)
-			.update({ subtotal, totalAmount: subtotal, currentStatus: status, updatedAt: trx.fn.now() });
+			.update({
+				subtotal,
+				deliveryFee,
+				totalAmount: subtotal + deliveryFee,
+				currentStatus: status,
+				updatedAt: trx.fn.now(),
+			});
 	}
 
 	/** Names of this vendor's brands among the order's items, for the history note. */

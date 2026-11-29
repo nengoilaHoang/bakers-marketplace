@@ -2,7 +2,11 @@ import db from '#/db/index.js';
 import orderDAO from '#/daos/orders/orders.dao.js';
 import vendorOrderDAO from '#/daos/orders/vendor-orders.dao.js';
 import shipmentDAO from '#/daos/orders/shipments.dao.js';
-import type { OrderStatus } from '#/models/orders/orders.model.js';
+import {
+	TEMP_DELIVERY_FEE,
+	type OrderStatus,
+} from '#/models/orders/orders.model.js';
+import paymentService from '#/services/payments.service.js';
 
 // How often pending orders are checked against their approval deadline
 const CHECK_INTERVAL_MS = 10_000;
@@ -56,18 +60,18 @@ class OrderExpiryService {
 	}
 
 	private async expire(orderId: string): Promise<boolean> {
-		return db.instance.transaction(async (trx) => {
+		const settled = await db.instance.transaction(async (trx) => {
 			const order = await vendorOrderDAO.lockOrder(orderId, trx);
 
 			// A vendor or the buyer may have settled it since it was listed
 			if (order?.currentStatus !== 'PENDING' || !order.overdue) {
-				return false;
+				return null;
 			}
 
 			const expired = await vendorOrderDAO.expirePendingItems(orderId, trx);
 
 			if (expired.length === 0) {
-				return false;
+				return null;
 			}
 
 			await vendorOrderDAO.restoreItemStock(expired, trx);
@@ -91,8 +95,21 @@ class OrderExpiryService {
 				await shipmentDAO.createForOrder(orderId, trx);
 			}
 
-			return true;
+			return { status, subtotal };
 		});
+
+		if (!settled) return false;
+
+		if (settled.status === 'APPROVED') {
+			await paymentService.captureOrderPayment(
+				orderId,
+				settled.subtotal + TEMP_DELIVERY_FEE,
+			);
+		} else if (settled.status === 'EXPIRED') {
+			await paymentService.refundOrderPayments(orderId);
+		}
+
+		return true;
 	}
 }
 

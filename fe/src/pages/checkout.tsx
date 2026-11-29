@@ -1,10 +1,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 
+import CardsDisplay from '@/components/CardsDiplay';
 import AppLayout from '@/components/layout/AppLayout';
 import OrderTotals from '@/components/orders/OrderTotals';
-import { countCycles, FREQUENCY_LABELS, vnDateInput } from '@/components/pre-orders/PreOrderStatus';
+import {
+  countCycles,
+  FREQUENCY_LABELS,
+  vnDateInput,
+} from '@/components/pre-orders/PreOrderStatus';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
@@ -14,11 +19,21 @@ import Icon from '@/components/ui/Icon';
 import Input, { Textarea } from '@/components/ui/Input';
 import PageTitle from '@/components/ui/PageTitle';
 import Select from '@/components/ui/Select';
-import { groupByBrand, removeFromCart, useCart, type CartItem } from '@/hooks/useCart';
+import {
+  groupByBrand,
+  removeFromCart,
+  useCart,
+  type CartItem,
+} from '@/hooks/useCart';
 import useAuth from '@/hooks/user/useAuthContext';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { placeOrder, type ShippingAddress } from '@/services/orders';
+import {
+  getFxRate,
+  type FxRateResponse,
+  type PaymentMethodType,
+} from '@/services/payments';
 import { createPreOrder, type RecurrenceFrequency } from '@/services/preOrders';
 import { formatMoney } from '@/utils/format';
 import { loadWards, VN_PROVINCES, type VnWard } from '@/utils/vnAddress';
@@ -36,18 +51,30 @@ type AddressField = keyof ShippingAddress;
 type FieldErrors = Partial<Record<AddressField, string>>;
 
 // Ô nhập tay; tỉnh và phường chọn từ danh sách (không cho gõ tay).
-const TEXT_FIELDS: { name: 'recipientName' | 'phone' | 'streetAddress'; label: string; placeholder: string }[] = [
+const TEXT_FIELDS: {
+  name: 'recipientName' | 'phone' | 'streetAddress';
+  label: string;
+  placeholder: string;
+}[] = [
   { name: 'recipientName', label: 'Người nhận', placeholder: 'Họ và tên' },
   { name: 'phone', label: 'Số điện thoại', placeholder: 'Ví dụ: 0901234567' },
   { name: 'streetAddress', label: 'Địa chỉ', placeholder: 'Số nhà, tên đường' },
 ];
 
 function loadSavedAddress(fallbackName: string): ShippingAddress {
-  const empty = { recipientName: fallbackName, phone: '', streetAddress: '', ward: '', province: '' };
+  const empty = {
+    recipientName: fallbackName,
+    phone: '',
+    streetAddress: '',
+    ward: '',
+    province: '',
+  };
 
   try {
     const raw = window.localStorage.getItem(ADDRESS_STORAGE_KEY);
-    const saved = raw ? { ...empty, ...(JSON.parse(raw) as ShippingAddress), note: '' } : empty;
+    const saved = raw
+      ? { ...empty, ...(JSON.parse(raw) as ShippingAddress), note: '' }
+      : empty;
     // Địa chỉ lưu từ trước (có thể gõ tay) không khớp danh sách tỉnh thì bỏ tỉnh và phường.
     return VN_PROVINCES.some((province) => province.name === saved.province)
       ? saved
@@ -61,7 +88,8 @@ function validate(address: ShippingAddress): FieldErrors {
   const errors: FieldErrors = {};
 
   for (const field of TEXT_FIELDS) {
-    if (!address[field.name].trim()) errors[field.name] = `Vui lòng nhập ${field.label.toLowerCase()}.`;
+    if (!address[field.name].trim())
+      errors[field.name] = `Vui lòng nhập ${field.label.toLowerCase()}.`;
   }
   if (!address.province) errors.province = 'Vui lòng chọn tỉnh / thành phố.';
   if (!address.ward) errors.ward = 'Vui lòng chọn phường / xã.';
@@ -91,14 +119,24 @@ function getOrderErrorMessage(error: unknown): string {
 
 // Chỉ dựng khi giỏ có món được chọn (tức là đã ở trình duyệt), nên đọc localStorage lúc khởi tạo được.
 // `items` là các món được tick trong giỏ; món không chọn vẫn nằm lại trong giỏ.
-function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number }) {
+function CheckoutForm({
+  items,
+  subtotal,
+}: Readonly<{
+  items: CartItem[];
+  subtotal: number;
+}>) {
   const router = useRouter();
   const { account } = useAuth();
-  const [address, setAddress] = useState<ShippingAddress>(() => loadSavedAddress(''));
+  const [address, setAddress] = useState<ShippingAddress>(() =>
+    loadSavedAddress(''),
+  );
   // Phiên đăng nhập có thể tải xong sau form: chưa nhập tên người nhận thì lấy tên tài khoản.
   const [isNameEdited, setIsNameEdited] = useState(false);
   const recipientName =
-    isNameEdited || address.recipientName ? address.recipientName : (account?.displayName ?? '');
+    isNameEdited || address.recipientName
+      ? address.recipientName
+      : (account?.displayName ?? '');
   const [wards, setWards] = useState<VnWard[] | null>(null);
 
   useEffect(() => {
@@ -111,16 +149,23 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
     };
   }, []);
 
-  const provinceCode = VN_PROVINCES.find((province) => province.name === address.province)?.code;
-  const wardOptions = wards?.filter((ward) => ward.provinceCode === provinceCode) ?? [];
+  const provinceCode = VN_PROVINCES.find(
+    (province) => province.name === address.province,
+  )?.code;
+  const wardOptions =
+    wards?.filter((ward) => ward.provinceCode === provinceCode) ?? [];
   // Phường đã lưu không thuộc tỉnh đang chọn thì coi như chưa chọn.
-  const ward = wardOptions.some((option) => option.name === address.ward) ? address.ward : '';
+  const ward = wardOptions.some((option) => option.name === address.ward)
+    ? address.ward
+    : '';
   const values = { ...address, recipientName, ward };
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const canOrder = !account || account.role === 'CUSTOMER' || account.role === 'BAKER';
+  const [step, setStep] = useState(1);
+  const canOrder =
+    !account || account.role === 'CUSTOMER' || account.role === 'BAKER';
   const currency = items[0]?.currency ?? 'VND';
   // Đặt định kỳ chỉ dành cho tài khoản Baker
   const canPreOrder = account?.role === 'BAKER';
@@ -131,13 +176,55 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
   const [startDate, setStartDate] = useState(() => vnDateInput(1));
   const cycleCount = countCycles(frequency, durationMonths);
 
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<
+    string | null
+  >(null);
+  const [selectedPaymentMethodType, setSelectedPaymentMethodType] =
+    useState<PaymentMethodType>('CASH');
+
+  const isAddressFilled = Boolean(
+    values.province && values.ward && values.streetAddress.trim(),
+  );
+  const deliveryFee = isAddressFilled ? 30_000 : 0;
+  const totalAmount = subtotal + deliveryFee;
+
+  const [fxRate, setFxRate] = useState<FxRateResponse | null>(null);
+  const isInternationalCardVnd =
+    Boolean(selectedPaymentMethodId) &&
+    selectedPaymentMethodType === 'INTERNATIONAL_CARD' &&
+    currency.toUpperCase() === 'VND';
+
+  useEffect(() => {
+    if (!isInternationalCardVnd || fxRate) return;
+    const controller = new AbortController();
+    void getFxRate(controller.signal)
+      .then((res) => setFxRate(res.data))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [fxRate, isInternationalCardVnd]);
+
+  const usdChargeCents =
+    isInternationalCardVnd && fxRate
+      ? Math.round((totalAmount / fxRate.vndPerUsd) * 100)
+      : null;
+  const usdChargeAmount =
+    usdChargeCents !== null ? (usdChargeCents / 100).toFixed(2) : null;
+
+  const isStep1Incomplete =
+    !values.recipientName.trim() ||
+    !values.phone.trim() ||
+    !values.streetAddress.trim() ||
+    !values.province ||
+    !values.ward ||
+    (isRecurring && !startDate);
+
   function setField(name: AddressField, value: string) {
     if (name === 'recipientName') setIsNameEdited(true);
     setAddress((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const fieldErrors = validate(values);
@@ -162,11 +249,36 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
       ...(item.note?.trim() ? { note: item.note.trim() } : {}),
     }));
 
+    const paymentPayload = {
+      paymentMethod: selectedPaymentMethodType,
+      ...(selectedPaymentMethodId
+        ? { paymentMethodId: selectedPaymentMethodId }
+        : {}),
+    };
+
     try {
-      // Đặt định kỳ thì sang trang yêu cầu, mua một lần thì sang trang đơn
-      const target = isRecurring
-        ? `/pre-orders/${(await createPreOrder({ shippingAddress, items: orderItems, frequency, durationMonths, startDate })).data.id}?placed=1`
-        : `/orders/${(await placeOrder({ shippingAddress, items: orderItems })).data.id}?placed=1`;
+      let target: string;
+      let paymentUrl: string | undefined;
+
+      if (isRecurring) {
+        const res = await createPreOrder({
+          shippingAddress,
+          items: orderItems,
+          frequency,
+          durationMonths,
+          startDate,
+          ...paymentPayload,
+        });
+        target = `/pre-orders/${res.data.id}?placed=1`;
+      } else {
+        const res = await placeOrder({
+          shippingAddress,
+          items: orderItems,
+          ...paymentPayload,
+        });
+        paymentUrl = res.data.paymentUrl;
+        target = `/orders/${res.data.id}?placed=1`;
+      }
 
       try {
         // Ghi chú chỉ dành cho đơn này, không lưu để điền sẵn.
@@ -176,6 +288,12 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
         );
       } catch {
         // Không lưu được thì lần sau nhập lại, không ảnh hưởng đơn vừa đặt.
+      }
+
+      if (paymentUrl) {
+        removeFromCart(items.map((item) => item.productId));
+        window.location.href = paymentUrl;
+        return;
       }
 
       // Chuyển trang trước rồi mới bỏ các món đã đặt khỏi giỏ, để không loé lên trạng thái "giỏ trống".
@@ -202,9 +320,21 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
           id={`checkout-${field.name}`}
           value={values[field.name]}
           placeholder={field.placeholder}
-          maxLength={field.name === 'phone' ? 15 : field.name === 'streetAddress' ? 500 : 255}
+          maxLength={
+            field.name === 'phone'
+              ? 15
+              : field.name === 'streetAddress'
+                ? 500
+                : 255
+          }
           inputMode={field.name === 'phone' ? 'tel' : undefined}
-          autoComplete={field.name === 'recipientName' ? 'name' : field.name === 'phone' ? 'tel' : undefined}
+          autoComplete={
+            field.name === 'recipientName'
+              ? 'name'
+              : field.name === 'phone'
+                ? 'tel'
+                : undefined
+          }
           aria-invalid={Boolean(errors[field.name])}
           onChange={(event) => setField(field.name, event.target.value)}
         />
@@ -215,178 +345,236 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
   if (!canOrder) {
     return (
       <Alert tone='info' className='mt-8'>
-        Tài khoản cửa hàng và quản trị viên không đặt hàng được. Hãy dùng tài khoản khách hàng.
+        Tài khoản cửa hàng và quản trị viên không đặt hàng được. Hãy dùng tài
+        khoản khách hàng.
       </Alert>
     );
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)} noValidate className='mt-8 grid items-start gap-8 lg:grid-cols-3'>
+    <form
+      onSubmit={(event) => void handleSubmit(event)}
+      noValidate
+      className='mt-8 grid items-start gap-8 lg:grid-cols-3'
+    >
       <div className='flex flex-col gap-8 lg:col-span-2'>
-        {canPreOrder && (
-          <fieldset className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
-            <legend className='sr-only'>Cách đặt</legend>
-            <h2 className='text-h4 font-semibold text-ink'>Cách đặt</h2>
-            <div className='grid gap-3 sm:grid-cols-2'>
-              {(
-                [
-                  { value: 'once', icon: 'cart', title: 'Mua một lần', hint: 'Đặt một đơn như bình thường.' },
-                  {
-                    value: 'recurring',
-                    icon: 'repeat',
-                    title: 'Đặt định kỳ',
-                    hint: 'Các tiệm duyệt một lần, mỗi kỳ hệ thống tự tạo đơn.',
-                  },
-                ] as const
-              ).map((option) => (
-                <label
-                  key={option.value}
-                  className={cn(
-                    'flex cursor-pointer gap-3 rounded-box border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-accent',
-                    mode === option.value ? 'border-primary bg-primary-soft' : 'border-line bg-page hover:border-accent',
-                  )}
-                >
-                  <input
-                    type='radio'
-                    name='order-mode'
-                    value={option.value}
-                    checked={mode === option.value}
-                    onChange={() => setMode(option.value)}
-                    className='sr-only'
-                  />
-                  <Icon name={option.icon} className='mt-0.5 size-5 shrink-0 text-ink' />
-                  <span className='flex flex-col gap-0.5'>
-                    <span className='font-medium text-ink'>{option.title}</span>
-                    <span className='text-body-sm font-light text-ink-muted'>{option.hint}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            {isRecurring && (
-              <div className='grid gap-5 sm:grid-cols-3'>
-                <Field label='Tần suất' htmlFor='preorder-frequency' size='sm'>
-                  <Select
-                    id='preorder-frequency'
-                    tone='field'
-                    wrapperClassName='w-full'
-                    value={frequency}
-                    onChange={(event) => setFrequency(event.target.value as RecurrenceFrequency)}
-                  >
-                    {(Object.keys(FREQUENCY_LABELS) as RecurrenceFrequency[]).map((value) => (
-                      <option key={value} value={value}>
-                        {FREQUENCY_LABELS[value]}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label='Trong' htmlFor='preorder-duration' size='sm'>
-                  <Select
-                    id='preorder-duration'
-                    tone='field'
-                    wrapperClassName='w-full'
-                    value={durationMonths}
-                    onChange={(event) => setDurationMonths(Number(event.target.value))}
-                  >
-                    {DURATION_OPTIONS.map((months) => (
-                      <option key={months} value={months}>
-                        {months} tháng
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label='Ngày giao kỳ đầu' htmlFor='preorder-start' size='sm'>
-                  <Input
-                    id='preorder-start'
-                    type='date'
-                    required
-                    value={startDate}
-                    min={vnDateInput()}
-                    max={vnDateInput(PRE_ORDER_MAX_START_DAYS)}
-                    onChange={(event) => setStartDate(event.target.value)}
-                  />
-                </Field>
-                <p className='text-body-sm font-light text-ink-muted sm:col-span-3'>
-                  {cycleCount} kỳ, giá giữ như hôm nay. Mỗi kỳ đơn được tạo lúc 00:00 ngày giao; bạn có thể bỏ qua
-                  từng kỳ trước ngày đó hoặc huỷ cả đặt định kỳ.
-                </p>
-              </div>
+        {step === 1 && (
+          <>
+            {canPreOrder && (
+              <fieldset className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
+                <legend className='sr-only'>Cách đặt</legend>
+                <h2 className='text-h4 font-semibold text-ink'>Cách đặt</h2>
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  {(
+                    [
+                      {
+                        value: 'once',
+                        icon: 'cart',
+                        title: 'Mua một lần',
+                        hint: 'Đặt một đơn như bình thường.',
+                      },
+                      {
+                        value: 'recurring',
+                        icon: 'repeat',
+                        title: 'Đặt định kỳ',
+                        hint: 'Các tiệm duyệt một lần, mỗi kỳ hệ thống tự tạo đơn.',
+                      },
+                    ] as const
+                  ).map((option) => (
+                    <label
+                      key={option.value}
+                      className={cn(
+                        'flex cursor-pointer gap-3 rounded-box border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-accent',
+                        mode === option.value
+                          ? 'border-primary bg-primary-soft'
+                          : 'border-line bg-page hover:border-accent',
+                      )}
+                    >
+                      <input
+                        type='radio'
+                        name='order-mode'
+                        value={option.value}
+                        checked={mode === option.value}
+                        onChange={() => setMode(option.value)}
+                        className='sr-only'
+                      />
+                      <Icon
+                        name={option.icon}
+                        className='mt-0.5 size-5 shrink-0 text-ink'
+                      />
+                      <span className='flex flex-col gap-0.5'>
+                        <span className='font-medium text-ink'>
+                          {option.title}
+                        </span>
+                        <span className='text-body-sm font-light text-ink-muted'>
+                          {option.hint}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {isRecurring && (
+                  <div className='grid gap-5 sm:grid-cols-3'>
+                    <Field
+                      label='Tần suất'
+                      htmlFor='preorder-frequency'
+                      size='sm'
+                    >
+                      <Select
+                        id='preorder-frequency'
+                        tone='field'
+                        wrapperClassName='w-full'
+                        value={frequency}
+                        onChange={(event) =>
+                          setFrequency(
+                            event.target.value as RecurrenceFrequency,
+                          )
+                        }
+                      >
+                        {(
+                          Object.keys(FREQUENCY_LABELS) as RecurrenceFrequency[]
+                        ).map((value) => (
+                          <option key={value} value={value}>
+                            {FREQUENCY_LABELS[value]}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label='Trong' htmlFor='preorder-duration' size='sm'>
+                      <Select
+                        id='preorder-duration'
+                        tone='field'
+                        wrapperClassName='w-full'
+                        value={durationMonths}
+                        onChange={(event) =>
+                          setDurationMonths(Number(event.target.value))
+                        }
+                      >
+                        {DURATION_OPTIONS.map((months) => (
+                          <option key={months} value={months}>
+                            {months} tháng
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field
+                      label='Ngày giao kỳ đầu'
+                      htmlFor='preorder-start'
+                      size='sm'
+                    >
+                      <Input
+                        id='preorder-start'
+                        type='date'
+                        required
+                        value={startDate}
+                        min={vnDateInput()}
+                        max={vnDateInput(PRE_ORDER_MAX_START_DAYS)}
+                        onChange={(event) => setStartDate(event.target.value)}
+                      />
+                    </Field>
+                    <p className='text-body-sm font-light text-ink-muted sm:col-span-3'>
+                      {cycleCount} kỳ, giá giữ như hôm nay. Mỗi kỳ đơn được tạo
+                      lúc 00:00 ngày giao; bạn có thể bỏ qua từng kỳ trước ngày
+                      đó hoặc huỷ cả đặt định kỳ.
+                    </p>
+                  </div>
+                )}
+              </fieldset>
             )}
-          </fieldset>
+            <div className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
+              <h2 className='text-h4 font-semibold text-ink'>
+                Địa chỉ giao hàng
+              </h2>
+              <div className='grid gap-5 sm:grid-cols-2'>
+                {TEXT_FIELDS.slice(0, 2).map(renderTextField)}
+                <Field
+                  label='Tỉnh / thành phố'
+                  htmlFor='checkout-province'
+                  required
+                  size='sm'
+                  error={errors.province}
+                >
+                  <Select
+                    id='checkout-province'
+                    tone='field'
+                    wrapperClassName='w-full'
+                    value={values.province}
+                    aria-invalid={Boolean(errors.province)}
+                    onChange={(event) => {
+                      // Đổi tỉnh thì chọn lại phường
+                      setField('province', event.target.value);
+                      setField('ward', '');
+                    }}
+                  >
+                    <option value=''>Chọn tỉnh / thành phố</option>
+                    {VN_PROVINCES.map((province) => (
+                      <option key={province.code} value={province.name}>
+                        {province.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field
+                  label='Phường / xã'
+                  htmlFor='checkout-ward'
+                  required
+                  size='sm'
+                  error={errors.ward}
+                >
+                  <Select
+                    id='checkout-ward'
+                    tone='field'
+                    wrapperClassName='w-full'
+                    value={values.ward}
+                    disabled={!provinceCode || !wards}
+                    aria-invalid={Boolean(errors.ward)}
+                    onChange={(event) => setField('ward', event.target.value)}
+                  >
+                    <option value=''>
+                      {!provinceCode
+                        ? 'Chọn tỉnh / thành phố trước'
+                        : !wards
+                          ? 'Đang tải danh sách...'
+                          : 'Chọn phường / xã'}
+                    </option>
+                    {wardOptions.map((option) => (
+                      <option key={option.code} value={option.name}>
+                        {option.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                {renderTextField(TEXT_FIELDS[2])}
+                <Field
+                  label='Ghi chú giao hàng'
+                  htmlFor='checkout-note'
+                  size='sm'
+                  className='sm:col-span-2'
+                >
+                  <Textarea
+                    id='checkout-note'
+                    rows={3}
+                    maxLength={500}
+                    placeholder='Ví dụ: giao giờ hành chính, gọi trước khi đến'
+                    value={address.note ?? ''}
+                    onChange={(event) => setField('note', event.target.value)}
+                  />
+                </Field>
+              </div>
+            </div>
+          </>
         )}
-        <div className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
-          <h2 className='text-h4 font-semibold text-ink'>Địa chỉ giao hàng</h2>
-          <div className='grid gap-5 sm:grid-cols-2'>
-            {TEXT_FIELDS.slice(0, 2).map(renderTextField)}
-            <Field
-              label='Tỉnh / thành phố'
-              htmlFor='checkout-province'
-              required
-              size='sm'
-              error={errors.province}
-            >
-              <Select
-                id='checkout-province'
-                tone='field'
-                wrapperClassName='w-full'
-                value={values.province}
-                aria-invalid={Boolean(errors.province)}
-                onChange={(event) => {
-                  // Đổi tỉnh thì chọn lại phường
-                  setField('province', event.target.value);
-                  setField('ward', '');
-                }}
-              >
-                <option value=''>Chọn tỉnh / thành phố</option>
-                {VN_PROVINCES.map((province) => (
-                  <option key={province.code} value={province.name}>
-                    {province.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field
-              label='Phường / xã'
-              htmlFor='checkout-ward'
-              required
-              size='sm'
-              error={errors.ward}
-            >
-              <Select
-                id='checkout-ward'
-                tone='field'
-                wrapperClassName='w-full'
-                value={values.ward}
-                disabled={!provinceCode || !wards}
-                aria-invalid={Boolean(errors.ward)}
-                onChange={(event) => setField('ward', event.target.value)}
-              >
-                <option value=''>
-                  {!provinceCode
-                    ? 'Chọn tỉnh / thành phố trước'
-                    : !wards
-                      ? 'Đang tải danh sách...'
-                      : 'Chọn phường / xã'}
-                </option>
-                {wardOptions.map((option) => (
-                  <option key={option.code} value={option.name}>
-                    {option.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            {renderTextField(TEXT_FIELDS[2])}
-            <Field label='Ghi chú giao hàng' htmlFor='checkout-note' size='sm' className='sm:col-span-2'>
-              <Textarea
-                id='checkout-note'
-                rows={3}
-                maxLength={500}
-                placeholder='Ví dụ: giao giờ hành chính, gọi trước khi đến'
-                value={address.note ?? ''}
-                onChange={(event) => setField('note', event.target.value)}
-              />
-            </Field>
-          </div>
-        </div>
+
+        {step === 2 && (
+          <CardsDisplay
+            selectedId={selectedPaymentMethodId}
+            selectedMethodType={selectedPaymentMethodType}
+            onSelect={(id, methodType) => {
+              setSelectedPaymentMethodId(id);
+              setSelectedPaymentMethodType(methodType ?? 'CASH');
+            }}
+          />
+        )}
       </div>
 
       <aside className='flex flex-col gap-4'>
@@ -394,7 +582,10 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
           {isRecurring ? 'Mỗi kỳ' : 'Đơn hàng'} ({items.length} món)
         </h2>
         {groupByBrand(items).map((group) => (
-          <div key={group.brandId ?? 'unknown'} className='flex flex-col gap-2 text-body-sm'>
+          <div
+            key={group.brandId ?? 'unknown'}
+            className='flex flex-col gap-2 text-body-sm'
+          >
             <h3 className='flex items-center gap-2 text-meta font-medium text-ink-muted uppercase'>
               <Icon name='store' className='size-4' />
               {group.brandName ?? 'Tiệm khác'}
@@ -403,7 +594,8 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
               {group.items.map((item) => (
                 <li key={item.productId} className='flex justify-between gap-3'>
                   <span className='min-w-0 text-ink'>
-                    {item.title} <span className='text-ink-muted'>× {item.quantity}</span>
+                    {item.title}{' '}
+                    <span className='text-ink-muted'>× {item.quantity}</span>
                   </span>
                   <span className='shrink-0 text-ink'>
                     {formatMoney(item.unitPrice * item.quantity, item.currency)}
@@ -413,7 +605,31 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
             </ul>
           </div>
         ))}
-        <OrderTotals subtotal={subtotal} deliveryFee={0} totalAmount={subtotal} currency={currency} />
+        <OrderTotals
+          subtotal={subtotal}
+          deliveryFee={deliveryFee}
+          totalAmount={totalAmount}
+          currency={currency}
+        />
+        {isInternationalCardVnd && usdChargeAmount && (
+          <div className='flex flex-col gap-1.5 rounded-panel border border-line bg-page px-4 py-3 text-body-sm'>
+            <div className='flex justify-between gap-3'>
+              <span className='text-ink-muted'>Số tiền thanh toán (USD)</span>
+              <span className='font-semibold text-ink'>
+                ${usdChargeAmount} USD
+              </span>
+            </div>
+            <div className='flex justify-between gap-3 text-caption text-ink-muted'>
+              <span>Ước tính theo VND</span>
+              <span>≈ {formatMoney(totalAmount, 'VND')}</span>
+            </div>
+            <p className='mt-1 text-caption font-light text-ink-muted'>
+              Bạn sẽ được thanh toán bằng ${usdChargeAmount} USD. Số tiền VND
+              thực tế phụ thuộc vào tỷ giá và phí giao dịch ngoại tệ của ngân
+              hàng phát hành thẻ.
+            </p>
+          </div>
+        )}
         {isRecurring && (
           <dl className='flex flex-col gap-2 rounded-panel bg-highlight-soft px-5 py-4 text-body-sm'>
             <div className='flex justify-between gap-3'>
@@ -422,7 +638,9 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
             </div>
             <div className='flex justify-between gap-3'>
               <dt className='text-ink-muted'>Dự kiến cả đợt</dt>
-              <dd className='font-semibold text-ink'>{formatMoney(subtotal * cycleCount, currency)}</dd>
+              <dd className='font-semibold text-ink'>
+                {formatMoney(totalAmount * cycleCount, currency)}
+              </dd>
             </div>
           </dl>
         )}
@@ -443,10 +661,54 @@ function CheckoutForm({ items, subtotal }: { items: CartItem[]; subtotal: number
             {submitError}
           </Alert>
         )}
-        <Button type='submit' size='lg' block disabled={isSubmitting} className='uppercase'>
-          {isSubmitting ? 'Đang gửi...' : isRecurring ? 'Gửi đặt định kỳ' : 'Đặt hàng'}
-        </Button>
-        <Link href='/cart' className='text-center text-body-sm text-ink-muted hover:text-ink hover:underline'>
+        {step === 1 && (
+          <Button
+            type='button'
+            size='lg'
+            block
+            disabled={isSubmitting || isStep1Incomplete}
+            onClick={() => setStep((prev) => prev + 1)}
+            className='uppercase text-wrap'
+          >
+            <span>
+              Chọn phương thức <br />
+              thanh toán
+            </span>
+          </Button>
+        )}
+        {step === 2 && (
+          <>
+            <Button
+              type='submit'
+              size='lg'
+              block
+              disabled={isSubmitting}
+              className='uppercase'
+            >
+              <span>
+                {isSubmitting
+                  ? 'Đang gửi...'
+                  : isRecurring
+                    ? 'Gửi đặt định kỳ'
+                    : 'Đặt hàng'}
+              </span>
+            </Button>
+            <Button
+              type='button'
+              variant='outline'
+              size='lg'
+              block
+              disabled={isSubmitting}
+              onClick={() => setStep(1)}
+            >
+              Quay lại
+            </Button>
+          </>
+        )}
+        <Link
+          href='/cart'
+          className='text-center text-body-sm text-ink-muted hover:text-ink hover:underline'
+        >
           Sửa giỏ hàng
         </Link>
       </aside>
@@ -462,7 +724,9 @@ export default function CheckoutPage() {
       <PageTitle title='Đặt hàng' />
 
       <Container size='content' className='pt-14 pb-20'>
-        <h1 className='font-heading text-h1 font-semibold text-ink'>Đặt hàng</h1>
+        <h1 className='font-heading text-h1 font-semibold text-ink'>
+          Đặt hàng
+        </h1>
 
         {selectedItems.length === 0 ? (
           <EmptyState

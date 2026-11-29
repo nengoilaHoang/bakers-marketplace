@@ -47,6 +47,7 @@
     "redis": "^6.2.1",
     "resend": "^6.30.0",
     "snakecase": "^1.0.0",
+    "stripe": "^23.2.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -59,6 +60,7 @@
     "@types/morgan": "^1.9.10",
     "@types/multer": "^2.3.0",
     "@types/node": "^26.5.0",
+    "@types/stripe": "^8.0.416",
     "cross-env": "^10.1.0",
     "tsc-alias": "^1.0.11",
     "tsx": "^4.23.13",
