@@ -19,7 +19,7 @@ import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 import SaveButton from './SaveButton';
 
 type StorefrontEditorProps = {
-  layoutState: LayoutState | undefined;
+  layoutState: LayoutState | null;
   themeSettings: StorefrontRelease['themeSettings'];
   onSaved?: () => Promise<void> | void;
 };
@@ -215,11 +215,7 @@ const StorefrontEditor = ({
   if (!layoutState) return null;
 
   return (
-    <StorefrontLayoutProvider
-      key={`${layoutState.id}-${layoutState.revision}`}
-      initialState={layoutState}
-      onSaved={onSaved}
-    >
+    <StorefrontLayoutProvider initialState={layoutState} onSaved={onSaved}>
       {({ root }) => (
         <StorefrontEditorContent root={root} themeStyle={themeStyle} />
       )}

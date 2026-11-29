@@ -33,6 +33,13 @@ const StorefrontLayoutProvider = ({
   const canvasCtx = useOptionalStorefrontCanvasContext();
   const [isSaving, setIsSaving] = useState(false);
 
+  // Sync reducer state and baseline when initialState is replaced (e.g. after save/revalidation or page switch)
+  useEffect(() => {
+    if (baselineStateRef.current === initialState) return;
+    baselineStateRef.current = initialState;
+    dispatch({ type: 'RESET', payload: initialState });
+  }, [initialState, dispatch]);
+
   // Clear selection if an undo/redo removes the currently selected component
   useEffect(() => {
     if (

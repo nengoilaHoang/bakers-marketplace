@@ -2,10 +2,10 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { NewFlattenComponent } from '@/utils/flattenLayout';
 import { createContext } from 'react';
-import { LayoutState } from './useLayoutReducer';
+import { LayoutStateWithRevision } from './useLayoutReducer';
 
 export interface StorefrontLayoutContextValue {
-  state: LayoutState;
+  state: LayoutStateWithRevision;
   hasUnsavedChanges: boolean;
   saveLayout: () => Promise<void>;
   addNewComponent: (
