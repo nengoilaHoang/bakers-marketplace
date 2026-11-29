@@ -1,3 +1,4 @@
+import NotificationsProvider from '@/hooks/notifications/NotificationsProvider';
 import AuthenticationProvider from '@/hooks/user/AuthenticationProvider';
 import '@/styles/globals.css';
 import { NextPage } from 'next';
@@ -29,7 +30,7 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
       `}</style>
       {
         <AuthenticationProvider>
-          {getLayout(<Component {...pageProps} />)}
+          <NotificationsProvider>{getLayout(<Component {...pageProps} />)}</NotificationsProvider>
         </AuthenticationProvider>
       }
     </>
