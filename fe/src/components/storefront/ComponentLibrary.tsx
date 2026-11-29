@@ -259,7 +259,7 @@ const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
     category: 'Commerce',
     description:
       'Merchandising card displaying product thumbnail, title, pricing, and customer rating.',
-    previewHeightClass: 'h-44',
+    previewHeightClass: 'h-auto',
   },
   'preview-rich-text': {
     category: 'Content',
@@ -291,7 +291,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
     <div
       ref={ref}
       data-preview='true'
-      className='group flex flex-col gap-2 rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm'
+      className='group flex flex-col gap-2 rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm cursor-grab active:cursor-grabbing'
     >
       {/* Top: Component Name & Category */}
       <div className='flex items-center justify-between gap-2'>
@@ -313,7 +313,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
 
       {/* Middle: Framed Live Preview */}
       <div
-        className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-2 cursor-grab active:cursor-grabbing`}
+        className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-2`}
         style={{
           backgroundImage:
             'radial-gradient(#d4d4d8 0.75px, transparent 0.75px)',
