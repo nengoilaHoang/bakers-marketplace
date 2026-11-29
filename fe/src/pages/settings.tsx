@@ -1,3 +1,4 @@
+import NotificationPreferences from '@/components/me/NotificationPreferences';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
@@ -231,6 +232,7 @@ export default function SettingsPage() {
             </>
           )}
         </section>
+        {!isAuthenticating && account && <NotificationPreferences key={account.id} />}
       </Container>
     </>
   );
