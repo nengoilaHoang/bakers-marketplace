@@ -8,8 +8,11 @@ import router from './routes/index.route.js';
 import { errorMiddleware } from '#/middlewares/error.middleware.js';
 import { connectRedis, disconnectRedis } from './redis.js';
 
+import { startGateway } from '#/services/notifications/gateway.js';
+import { startDelivery } from '#/services/notifications/delivery.js';
+
 const app = express();
-const PORT = 4000;
+const PORT = Number(process.env.PORT || 4000);
 
 app.use(helmet());
 app.use(express.json());
@@ -68,7 +71,11 @@ async function bootstrap(): Promise<void> {
       console.log(`Server is running on http://localhost:${PORT}/health`);
     });
 
+    const stopGateway = startGateway(server);
+    const stopDelivery = startDelivery();
     const shutdown = async () => {
+      stopDelivery();
+      await stopGateway();
       server.close(async () => {
         await disconnectRedis();
         process.exit(0);

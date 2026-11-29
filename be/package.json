@@ -16,7 +16,9 @@
     "db:seed": "cross-env NODE_OPTIONS=\"--import tsx\" knex --knexfile ./src/knexfile.ts seed:run",
     "db:migrate:prod": "knex --knexfile ./dist/knexfile.js migrate:latest",
     "db:seed:prod": "knex --knexfile ./dist/knexfile.js seed:run",
-    "dev:docker": "tsx src/index.ts"
+    "dev:docker": "tsx src/index.ts",
+    "test:notifications": "jest --runInBand tests/notifications.integration.test.cjs",
+    "db:upgrade-legacy-notifications": "tsx scripts/upgrade-legacy-notifications.ts"
   },
   "keywords": [],
   "type": "module",
@@ -43,6 +45,7 @@
     "redis": "^6.2.1",
     "resend": "^6.30.0",
     "snakecase": "^1.0.0",
+    "ws": "^8.23.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -54,7 +57,9 @@
     "@types/knex": "^0.15.2",
     "@types/morgan": "^1.9.10",
     "@types/node": "^26.5.0",
+    "@types/ws": "^8.18.2",
     "cross-env": "^10.1.0",
+    "jest": "^30.5.2",
     "tsc-alias": "^1.9.4",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2"
