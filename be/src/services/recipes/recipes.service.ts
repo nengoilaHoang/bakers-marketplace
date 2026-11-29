@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import recipeDAO from '#/daos/recipes/recipes.dao.js';
 import db from '#/db/index.js';
 import {
@@ -92,6 +93,11 @@ class RecipeService {
         userId: string,
         payload: RecipeCreatePayload,
     ): Promise<RecipeWithDetails | null> {
+        const id = await db.instance.transaction(trx => this.createInTransaction(userId, payload, trx));
+        return id ? this.getById(id) : null;
+    }
+
+    public async createInTransaction(userId: string, payload: RecipeCreatePayload, trx: Knex.Transaction) {
         const {
             steps,
             recipeNotes,
@@ -100,26 +106,22 @@ class RecipeService {
             recipeIngredients,
             ...recipe
         } = payload;
-        const recipeId = await db.instance.transaction(async (trx) => {
-            const createdRecipe = await this.recipeDAO.create(userId, recipe, trx);
-            const recipeId = createdRecipe.id;
+        const createdRecipe = await this.recipeDAO.create(userId, recipe, trx);
+        const recipeId = createdRecipe.id;
 
-            if (!recipeId) {
-                return null;
-            }
+        if (!recipeId) {
+            return null;
+        }
 
-            await Promise.all([
-                stepsService.setSteps(recipeId, steps ?? { create: [], update: [], delete: [] }, trx),
-                recipeNotesService.setRecipeNotes(recipeId, recipeNotes ?? { create: [], update: [], delete: [] }, trx),
-                recipeTagsService.setRecipeTags(recipeId, recipeTags ?? { create: [], update: [], delete: [] }, trx),
-                recipeToolsService.setRecipeTools(recipeId, recipeTools ?? { create: [], update: [], delete: [] }, trx),
-                recipeIngredientsService.setRecipeIngredients(recipeId, recipeIngredients ?? { create: [], update: [], delete: [] }, trx),
-            ]);
+        await Promise.all([
+            stepsService.setSteps(recipeId, steps ?? { create: [], update: [], delete: [] }, trx),
+            recipeNotesService.setRecipeNotes(recipeId, recipeNotes ?? { create: [], update: [], delete: [] }, trx),
+            recipeTagsService.setRecipeTags(recipeId, recipeTags ?? { create: [], update: [], delete: [] }, trx),
+            recipeToolsService.setRecipeTools(recipeId, recipeTools ?? { create: [], update: [], delete: [] }, trx),
+            recipeIngredientsService.setRecipeIngredients(recipeId, recipeIngredients ?? { create: [], update: [], delete: [] }, trx),
+        ]);
 
-            return recipeId;
-        });
-
-        return recipeId ? this.getById(recipeId) : null;
+        return recipeId;
     }
     
     public async checkRecipeOwner(
