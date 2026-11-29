@@ -9,7 +9,11 @@ import authenRouter from '#/routes/authen.route.js';
 import postsRouter from '#/routes/posts.route.js';
 import usersRouter from '#/routes/users.route.js';
 
+import { inboxRouter, preferenceRouter } from './notifications.route.js';
+
 const router = Router();
+router.use('/notifications', inboxRouter);
+router.use('/users/me/notification-preferences', preferenceRouter);
 
 router.use('/authen', authenRouter);
 router.use('/recipes', recipesRouter);
