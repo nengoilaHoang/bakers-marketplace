@@ -16,6 +16,7 @@ const PUBLIC_ROUTES = new Set([
   '/cart',
   '/authen/google/callback',
   '/authen/google/callbackRegister',
+  '/payments/vnpay/return',
 ]);
 
 const PUBLIC_ROUTE_PREFIXES = [

@@ -12,7 +12,7 @@ const GRID_CLASSES = 'grid gap-x-7.5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4';
 
 export default function ProductsPage() {
   const { data: products, error, reload } = useApiData(
-    () => getProducts().then((response) => response.data),
+    () => getProducts().then((response) => response.data.items),
     'products',
   );
 

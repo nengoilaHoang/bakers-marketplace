@@ -6,6 +6,7 @@ import collectionsRouter from '#/routes/collections.route.js';
 import layoutComponentsRouter from '#/routes/layout-components.route.js';
 import ordersRouter from '#/routes/orders.route.js';
 import pageLayoutsRouter from '#/routes/page-layouts.route.js';
+import paymentsRouter from '#/routes/payments.route.js';
 import postsRouter from '#/routes/posts.route.js';
 import preOrdersRouter from '#/routes/pre-orders.route.js';
 import productsRouter from '#/routes/products.route.js';
@@ -31,5 +32,6 @@ router.use('/orders', ordersRouter);
 router.use('/vendor/orders', vendorOrdersRouter);
 router.use('/pre-orders', preOrdersRouter);
 router.use('/vendor/pre-orders', vendorPreOrdersRouter);
+router.use('/payments', paymentsRouter);
 
 export default router;

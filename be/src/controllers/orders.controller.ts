@@ -29,7 +29,7 @@ class OrderController {
 		async (req: AuthenticatedRequest, res: Response): Promise<void> => {
 			const input = OrderCreateSchema.parse(req.body);
 
-			const order = await this.orderService.place(req.user.id, input);
+			const order = await this.orderService.place(req.user.id, input, req.ip);
 
 			res.status(201).json({ data: order });
 		},

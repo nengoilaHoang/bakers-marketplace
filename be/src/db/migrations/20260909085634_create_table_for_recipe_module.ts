@@ -1029,10 +1029,7 @@ export async function up(knex: Knex): Promise<void> {
     // An order may hold products of several vendors and has one status for the whole order.
     // The shipping address is copied into the order (shipping_*), so later edits never change past orders.
     .createTable('orders', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .string('order_number', 20)
@@ -1051,72 +1048,48 @@ export async function up(knex: Knex): Promise<void> {
         .nullable()
         .onDelete('SET NULL');
 
-      table
-        .string('shipping_recipient_name', 255)
-        .notNullable();
+      table.string('shipping_recipient_name', 255).notNullable();
 
-      table
-        .string('shipping_phone', 15)
-        .notNullable();
+      table.string('shipping_phone', 15).notNullable();
 
-      table
-        .string('shipping_street_address', 500)
-        .notNullable();
+      table.string('shipping_street_address', 500).notNullable();
 
-      table
-        .string('shipping_ward', 255)
-        .notNullable();
+      table.string('shipping_ward', 255).notNullable();
 
-      table
-        .string('shipping_province', 255)
-        .notNullable();
+      table.string('shipping_province', 255).notNullable();
 
-      table
-        .text('shipping_note')
-        .nullable();
+      table.text('shipping_note').nullable();
 
-      table
-        .decimal('subtotal', 20, 2)
-        .notNullable();
+      table.decimal('subtotal', 20, 2).notNullable();
 
       // Fees, tax and commission are not charged yet, so they stay 0 and total_amount = subtotal
-      table
-        .decimal('delivery_fee', 20, 2)
-        .notNullable()
-        .defaultTo(0);
+      table.decimal('delivery_fee', 20, 2).notNullable().defaultTo(0);
 
-      table
-        .decimal('tax_percentage', 5, 2)
-        .notNullable()
-        .defaultTo(0);
+      table.decimal('tax_percentage', 5, 2).notNullable().defaultTo(0);
 
-      table
-        .decimal('commission_rate', 5, 2)
-        .notNullable()
-        .defaultTo(0);
+      table.decimal('total_amount', 20, 2).notNullable();
 
-      table
-        .decimal('total_amount', 20, 2)
-        .notNullable();
-
-      table
-        .specificType('currency', 'char(3)')
-        .notNullable()
-        .defaultTo('VND');
+      table.specificType('currency', 'char(3)').notNullable().defaultTo('VND');
 
       table
         .enum(
           'current_status',
-          ['PENDING', 'APPROVED', 'DECLINED', 'EXPIRED', 'CANCELLED', 'COMPLETED', 'REFUNDED'],
+          [
+            'PENDING',
+            'APPROVED',
+            'DECLINED',
+            'EXPIRED',
+            'CANCELLED',
+            'COMPLETED',
+            'REFUNDED',
+          ],
           { useNative: true, enumName: 'order_status' },
         )
         .notNullable()
         .defaultTo('PENDING');
 
       // Vendors must answer before this; items still pending then become EXPIRED
-      table
-        .timestamp('approval_deadline', { useTz: true })
-        .nullable();
+      table.timestamp('approval_deadline', { useTz: true }).nullable();
 
       table
         .timestamp('placed_at', { useTz: true })
@@ -1135,20 +1108,20 @@ export async function up(knex: Knex): Promise<void> {
       );
 
       table.check(
-        'tax_percentage BETWEEN 0 AND 100 AND commission_rate BETWEEN 0 AND 100',
+        'tax_percentage BETWEEN 0 AND 100',
         [],
         'chk_orders_rates_percentage',
       );
 
-      table.index(['ordered_by', 'placed_at'], 'idx_orders_ordered_by_placed_at');
+      table.index(
+        ['ordered_by', 'placed_at'],
+        'idx_orders_ordered_by_placed_at',
+      );
     })
 
     // Title, price and unit are copied at order time; product_id is cleared if the product is deleted
     .createTable('order_items', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .uuid('order_id')
@@ -1164,29 +1137,25 @@ export async function up(knex: Knex): Promise<void> {
         .nullable()
         .onDelete('SET NULL');
 
-      table
-        .string('product_title', 255)
-        .notNullable();
+      table.string('product_title', 255).notNullable();
 
-      table
-        .decimal('unit_price', 20, 2)
-        .notNullable();
+      table.decimal('unit_price', 20, 2).notNullable();
 
-      table
-        .decimal('unit_cost', 20, 2)
-        .notNullable();
+      table.decimal('unit_cost', 20, 2).notNullable();
 
-      table
-        .string('unit', 255)
-        .notNullable();
+      table.decimal('gross_amount', 20, 2).notNullable().defaultTo(0);
 
-      table
-        .integer('quantity')
-        .notNullable();
+      table.decimal('commission_rate', 5, 2).notNullable().defaultTo(0);
 
-      table
-        .text('note')
-        .nullable();
+      table.decimal('commission_amount', 20, 2).notNullable().defaultTo(0);
+
+      table.decimal('vendor_net_amount', 20, 2).notNullable().defaultTo(0);
+
+      table.string('unit', 255).notNullable();
+
+      table.integer('quantity').notNullable();
+
+      table.text('note').nullable();
 
       // Each vendor approves or declines its own items; a declined item stays in the order.
       // EXPIRED: the vendor did not answer before the order's approval deadline.
@@ -1198,15 +1167,9 @@ export async function up(knex: Knex): Promise<void> {
         .notNullable()
         .defaultTo('PENDING');
 
-      table
-        .text('decline_reason')
-        .nullable();
+      table.text('decline_reason').nullable();
 
-      table.check(
-        'quantity > 0',
-        [],
-        'chk_order_items_quantity_positive',
-      );
+      table.check('quantity > 0', [], 'chk_order_items_quantity_positive');
 
       table.check(
         'unit_price >= 0 AND unit_cost >= 0',
@@ -1219,10 +1182,7 @@ export async function up(knex: Knex): Promise<void> {
     })
 
     .createTable('order_status_histories', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .uuid('order_id')
@@ -1231,9 +1191,7 @@ export async function up(knex: Knex): Promise<void> {
         .inTable('orders')
         .onDelete('CASCADE');
 
-      table
-        .specificType('status', 'order_status')
-        .notNullable();
+      table.specificType('status', 'order_status').notNullable();
 
       // Who changed the status; null when it was the system
       table
@@ -1243,23 +1201,21 @@ export async function up(knex: Knex): Promise<void> {
         .nullable()
         .onDelete('SET NULL');
 
-      table
-        .text('note')
-        .nullable();
+      table.text('note').nullable();
 
       table
         .timestamp('timestamp', { useTz: true })
         .notNullable()
         .defaultTo(knex.fn.now());
 
-      table.index(['order_id', 'timestamp'], 'idx_order_status_histories_order_time');
+      table.index(
+        ['order_id', 'timestamp'],
+        'idx_order_status_histories_order_time',
+      );
     })
 
     .createTable('shipments', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       // An order has at most one shipment
       table
@@ -1270,22 +1226,22 @@ export async function up(knex: Knex): Promise<void> {
         .inTable('orders')
         .onDelete('CASCADE');
 
-      table
-        .string('carrier', 100)
-        .notNullable();
+      table.string('carrier', 100).notNullable();
 
-      table
-        .string('tracking_number', 100)
-        .nullable();
+      table.string('tracking_number', 100).nullable();
 
-      table
-        .timestamp('estimated_delivery', { useTz: true })
-        .nullable();
+      table.timestamp('estimated_delivery', { useTz: true }).nullable();
 
       table
         .enum(
           'current_status',
-          ['LABEL_CREATED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'],
+          [
+            'LABEL_CREATED',
+            'PICKED_UP',
+            'IN_TRANSIT',
+            'OUT_FOR_DELIVERY',
+            'DELIVERED',
+          ],
           { useNative: true, enumName: 'shipment_status' },
         )
         .notNullable()
@@ -1303,10 +1259,7 @@ export async function up(knex: Knex): Promise<void> {
     })
 
     .createTable('tracking_events', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .uuid('shipment_id')
@@ -1315,32 +1268,26 @@ export async function up(knex: Knex): Promise<void> {
         .inTable('shipments')
         .onDelete('CASCADE');
 
-      table
-        .specificType('status', 'shipment_status')
-        .notNullable();
+      table.specificType('status', 'shipment_status').notNullable();
 
-      table
-        .string('location_name', 255)
-        .nullable();
+      table.string('location_name', 255).nullable();
 
-      table
-        .text('description')
-        .nullable();
+      table.text('description').nullable();
 
       table
         .timestamp('timestamp', { useTz: true })
         .notNullable()
         .defaultTo(knex.fn.now());
 
-      table.index(['shipment_id', 'timestamp'], 'idx_tracking_events_shipment_time');
+      table.index(
+        ['shipment_id', 'timestamp'],
+        'idx_tracking_events_shipment_time',
+      );
     })
 
     // Columns shared by every kind of rating; order_ratings adds the target (recipe ratings later)
     .createTable('ratings', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .uuid('rater_id')
@@ -1349,24 +1296,16 @@ export async function up(knex: Knex): Promise<void> {
         .nullable()
         .onDelete('SET NULL');
 
-      table
-        .smallint('rating')
-        .notNullable();
+      table.smallint('rating').notNullable();
 
-      table
-        .text('comment')
-        .nullable();
+      table.text('comment').nullable();
 
       table
         .timestamp('rated_at', { useTz: true })
         .notNullable()
         .defaultTo(knex.fn.now());
 
-      table.check(
-        'rating BETWEEN 1 AND 5',
-        [],
-        'chk_ratings_rating_range',
-      );
+      table.check('rating BETWEEN 1 AND 5', [], 'chk_ratings_rating_range');
 
       table.index(['rater_id'], 'idx_ratings_rater_id');
     })
@@ -1416,13 +1355,77 @@ export async function up(knex: Knex): Promise<void> {
       });
     })
 
+    .createTable('payment_profiles', (table) => {
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+
+      table
+        .uuid('customer_id')
+        .notNullable()
+        .references('id')
+        .inTable('users')
+        .onDelete('CASCADE');
+
+      table
+        .enum('payment_provider', ['STRIPE', 'VNPAY'], {
+          useNative: true,
+          enumName: 'payment_provider',
+        })
+        .notNullable();
+
+      table.text('provider_customer_id').notNullable();
+
+      table.timestamps(true, true, false);
+
+      table.index(['customer_id'], 'idx_payment_profiles_customer_id');
+      table.unique(['payment_provider', 'provider_customer_id'], {
+        indexName: 'uq_payment_profiles_provider_customer',
+      });
+    })
+
+    .createTable('saved_payment_methods', (table) => {
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+
+      table
+        .uuid('payment_profile_id')
+        .notNullable()
+        .references('id')
+        .inTable('payment_profiles')
+        .onDelete('CASCADE');
+
+      table.text('provider_method_id').notNullable();
+
+      table
+        .enum(
+          'method_type',
+          ['CASH', 'INTERNATIONAL_CARD', 'DOMESTIC_CARD', 'VIETQR'],
+          {
+            useNative: true,
+            enumName: 'payment_method',
+          },
+        )
+        .notNullable();
+
+      table.text('masked_number').notNullable();
+
+      table.text('card_holder_name').notNullable();
+
+      table.boolean('is_default').notNullable().defaultTo(false);
+
+      table.timestamps(true, true, false);
+
+      table.index(
+        ['payment_profile_id'],
+        'idx_saved_payment_methods_profile_id',
+      );
+      table.unique(['payment_profile_id', 'provider_method_id'], {
+        indexName: 'uq_saved_payment_methods_profile_method',
+      });
+    })
+
     // A baker's recurring order: the vendors approve it once, then the system creates an
     // already approved order on every cycle. The address is copied like orders do.
     .createTable('pre_order_requests', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .uuid('issuer_id')
@@ -1434,15 +1437,21 @@ export async function up(knex: Knex): Promise<void> {
       table
         .enum(
           'current_status',
-          ['PENDING', 'APPROVED', 'DECLINED', 'EXPIRED', 'ACTIVE', 'CANCELLED', 'COMPLETED'],
+          [
+            'PENDING',
+            'APPROVED',
+            'DECLINED',
+            'EXPIRED',
+            'ACTIVE',
+            'CANCELLED',
+            'COMPLETED',
+          ],
           { useNative: true, enumName: 'pre_order_status' },
         )
         .notNullable()
         .defaultTo('PENDING');
 
-      table
-        .smallint('duration_months')
-        .notNullable();
+      table.smallint('duration_months').notNullable();
 
       table
         .enum('frequency', ['MONTHLY', 'BIWEEKLY'], {
@@ -1451,18 +1460,12 @@ export async function up(knex: Knex): Promise<void> {
         })
         .notNullable();
 
-      table
-        .date('start_date')
-        .notNullable();
+      table.date('start_date').notNullable();
 
-      table
-        .date('end_date')
-        .notNullable();
+      table.date('end_date').notNullable();
 
       // Vendors must answer the whole request before this; items still pending then expire
-      table
-        .timestamp('approval_deadline', { useTz: true })
-        .nullable();
+      table.timestamp('approval_deadline', { useTz: true }).nullable();
 
       // Payment is not built yet: stored for later, no logic reads them
       table
@@ -1474,41 +1477,25 @@ export async function up(knex: Knex): Promise<void> {
         .defaultTo('PER_DELIVERY');
 
       table
-        .enum('default_payment_method', ['CASH', 'CREDIT_DEBIT_CARD', 'DOMESTIC_CARD', 'VIETQR'], {
-          useNative: true,
-          enumName: 'payment_method',
-        })
-        .notNullable()
-        .defaultTo('CASH');
+        .uuid('default_payment_method')
+        .nullable()
+        .references('id')
+        .inTable('saved_payment_methods')
+        .onDelete('SET NULL');
 
-      table
-        .string('shipping_recipient_name', 255)
-        .notNullable();
+      table.string('shipping_recipient_name', 255).notNullable();
 
-      table
-        .string('shipping_phone', 15)
-        .notNullable();
+      table.string('shipping_phone', 15).notNullable();
 
-      table
-        .string('shipping_street_address', 500)
-        .notNullable();
+      table.string('shipping_street_address', 500).notNullable();
 
-      table
-        .string('shipping_ward', 255)
-        .notNullable();
+      table.string('shipping_ward', 255).notNullable();
 
-      table
-        .string('shipping_province', 255)
-        .notNullable();
+      table.string('shipping_province', 255).notNullable();
 
-      table
-        .text('shipping_note')
-        .nullable();
+      table.text('shipping_note').nullable();
 
-      table
-        .specificType('currency', 'char(3)')
-        .notNullable()
-        .defaultTo('VND');
+      table.specificType('currency', 'char(3)').notNullable().defaultTo('VND');
 
       table
         .timestamp('requested_at', { useTz: true })
@@ -1526,22 +1513,18 @@ export async function up(knex: Knex): Promise<void> {
         'chk_pre_order_requests_duration',
       );
 
-      table.check(
-        'end_date >= start_date',
-        [],
-        'chk_pre_order_requests_dates',
-      );
+      table.check('end_date >= start_date', [], 'chk_pre_order_requests_dates');
 
-      table.index(['issuer_id', 'requested_at'], 'idx_pre_order_requests_issuer_requested_at');
+      table.index(
+        ['issuer_id', 'requested_at'],
+        'idx_pre_order_requests_issuer_requested_at',
+      );
     })
 
     // Same columns as order_items (PreOrderItem extends OrderItem); each vendor answers its own
     // items once for the whole request. Price, title and unit are locked for every cycle.
     .createTable('pre_order_items', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .uuid('pre_order_request_id')
@@ -1557,44 +1540,26 @@ export async function up(knex: Knex): Promise<void> {
         .nullable()
         .onDelete('SET NULL');
 
-      table
-        .string('product_title', 255)
-        .notNullable();
+      table.string('product_title', 255).notNullable();
 
-      table
-        .decimal('unit_price', 20, 2)
-        .notNullable();
+      table.decimal('unit_price', 20, 2).notNullable();
 
-      table
-        .decimal('unit_cost', 20, 2)
-        .notNullable();
+      table.decimal('unit_cost', 20, 2).notNullable();
 
-      table
-        .string('unit', 255)
-        .notNullable();
+      table.string('unit', 255).notNullable();
 
-      table
-        .integer('quantity')
-        .notNullable();
+      table.integer('quantity').notNullable();
 
-      table
-        .text('note')
-        .nullable();
+      table.text('note').nullable();
 
       table
         .specificType('status', 'order_item_status')
         .notNullable()
         .defaultTo('PENDING');
 
-      table
-        .text('decline_reason')
-        .nullable();
+      table.text('decline_reason').nullable();
 
-      table.check(
-        'quantity > 0',
-        [],
-        'chk_pre_order_items_quantity_positive',
-      );
+      table.check('quantity > 0', [], 'chk_pre_order_items_quantity_positive');
 
       table.check(
         'unit_price >= 0 AND unit_cost >= 0',
@@ -1608,10 +1573,7 @@ export async function up(knex: Knex): Promise<void> {
 
     // One delivery of a request. At scheduled_at the system creates its order (generated_order_id).
     .createTable('pre_order_cycles', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .uuid('pre_order_request_id')
@@ -1620,15 +1582,17 @@ export async function up(knex: Knex): Promise<void> {
         .inTable('pre_order_requests')
         .onDelete('CASCADE');
 
-      table
-        .smallint('cycle_number')
-        .notNullable();
+      table.smallint('cycle_number').notNullable();
 
       table
-        .enum('current_status', ['SCHEDULED', 'ORDER_CREATED', 'SKIPPED', 'CANCELLED'], {
-          useNative: true,
-          enumName: 'cycle_status',
-        })
+        .enum(
+          'current_status',
+          ['SCHEDULED', 'ORDER_CREATED', 'SKIPPED', 'CANCELLED'],
+          {
+            useNative: true,
+            enumName: 'cycle_status',
+          },
+        )
         .notNullable()
         .defaultTo('SCHEDULED');
 
@@ -1640,9 +1604,7 @@ export async function up(knex: Knex): Promise<void> {
         .unique()
         .onDelete('SET NULL');
 
-      table
-        .timestamp('scheduled_at', { useTz: true })
-        .notNullable();
+      table.timestamp('scheduled_at', { useTz: true }).notNullable();
 
       table
         .timestamp('created_at', { useTz: true })
@@ -1653,14 +1615,14 @@ export async function up(knex: Knex): Promise<void> {
         indexName: 'uq_pre_order_cycles_request_number',
       });
 
-      table.index(['current_status', 'scheduled_at'], 'idx_pre_order_cycles_status_scheduled');
+      table.index(
+        ['current_status', 'scheduled_at'],
+        'idx_pre_order_cycles_status_scheduled',
+      );
     })
 
     .createTable('pre_order_status_histories', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
       table
         .uuid('pre_order_request_id')
@@ -1669,9 +1631,7 @@ export async function up(knex: Knex): Promise<void> {
         .inTable('pre_order_requests')
         .onDelete('CASCADE');
 
-      table
-        .specificType('status', 'pre_order_status')
-        .notNullable();
+      table.specificType('status', 'pre_order_status').notNullable();
 
       // Who changed it; null when it was the system
       table
@@ -1681,16 +1641,17 @@ export async function up(knex: Knex): Promise<void> {
         .nullable()
         .onDelete('SET NULL');
 
-      table
-        .text('note')
-        .nullable();
+      table.text('note').nullable();
 
       table
         .timestamp('timestamp', { useTz: true })
         .notNullable()
         .defaultTo(knex.fn.now());
 
-      table.index(['pre_order_request_id', 'timestamp'], 'idx_pre_order_status_histories_request_time');
+      table.index(
+        ['pre_order_request_id', 'timestamp'],
+        'idx_pre_order_status_histories_request_time',
+      );
     })
 
     .createTable('collections', (table) => {
@@ -2191,40 +2152,237 @@ export async function up(knex: Knex): Promise<void> {
       .onDelete('RESTRICT');
   });
 
-  await knex.schema.createTable('company_vendor_applications', (table) => {
-    table
-      .uuid('id')
-      .references('id')
-      .inTable('vendor_applications')
-      .primary()
-      .onDelete('CASCADE');
+  await knex.schema
+    .createTable('company_vendor_applications', (table) => {
+      table
+        .uuid('id')
+        .references('id')
+        .inTable('vendor_applications')
+        .primary()
+        .onDelete('CASCADE');
 
-    table.string('legal_business_name', 255).notNullable();
+      table.string('legal_business_name', 255).notNullable();
 
-    table.specificType('entity_type', 'company_entity_type').notNullable();
+      table.specificType('entity_type', 'company_entity_type').notNullable();
 
-    table.smallint('year_of_establishment').unsigned().notNullable();
+      table.smallint('year_of_establishment').unsigned().notNullable();
 
-    table
-      .uuid('business_license_doc_id')
-      .references('id')
-      .inTable('documents')
-      .notNullable()
-      .onDelete('RESTRICT');
+      table
+        .uuid('business_license_doc_id')
+        .references('id')
+        .inTable('documents')
+        .notNullable()
+        .onDelete('RESTRICT');
 
-    table.string('business_description', 1000).notNullable();
+      table.string('business_description', 1000).notNullable();
 
-    table
-      .string('business_website_url', URL_MAX_LENGTH)
-      .nullable()
-      .defaultTo(null);
+      table
+        .string('business_website_url', URL_MAX_LENGTH)
+        .nullable()
+        .defaultTo(null);
 
-    table.check(
-      'year_of_establishment >= 1900',
-      [],
-      'chk_company_app_year_min',
-    );
-  });
+      table.check(
+        'year_of_establishment >= 1900',
+        [],
+        'chk_company_app_year_min',
+      );
+    })
+
+    .createTable('vendor_wallets', (table) => {
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+
+      table
+        .uuid('vendor_id')
+        .notNullable()
+        .unique()
+        .references('id')
+        .inTable('vendors')
+        .onDelete('CASCADE');
+
+      table.decimal('balance', 20, 2).notNullable().defaultTo(0);
+
+      table.decimal('pending_balance', 20, 2).notNullable().defaultTo(0);
+
+      table.decimal('total_withdrawn', 20, 2).notNullable().defaultTo(0);
+
+      table.timestamps(true, true, false);
+    })
+
+    .createTable('vendor_bank_accounts', (table) => {
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+
+      table
+        .uuid('vendor_id')
+        .notNullable()
+        .references('id')
+        .inTable('vendors')
+        .onDelete('CASCADE');
+
+      table.text('bank_bin').notNullable();
+
+      table.text('bank_name').notNullable();
+
+      table.text('account_number').notNullable();
+
+      table.text('account_holder').notNullable();
+
+      table.boolean('is_default').notNullable().defaultTo(false);
+
+      table.timestamps(true, true, false);
+
+      table.index(['vendor_id'], 'idx_vendor_bank_accounts_vendor_id');
+    })
+
+    .createTable('payout_requests', (table) => {
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+
+      table
+        .uuid('wallet_id')
+        .notNullable()
+        .references('id')
+        .inTable('vendor_wallets')
+        .onDelete('RESTRICT');
+
+      table
+        .uuid('bank_account_id')
+        .notNullable()
+        .references('id')
+        .inTable('vendor_bank_accounts')
+        .onDelete('RESTRICT');
+
+      table.decimal('amount', 20, 2).notNullable();
+
+      table.specificType('currency', 'char(3)').notNullable().defaultTo('VND');
+
+      table
+        .enum('status', ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'], {
+          useNative: true,
+          enumName: 'payout_status',
+        })
+        .notNullable()
+        .defaultTo('PENDING');
+
+      table.text('transaction_ref').nullable();
+
+      table.timestamps(true, true, false);
+
+      table.index(['wallet_id'], 'idx_payout_requests_wallet_id');
+      table.index(['bank_account_id'], 'idx_payout_requests_bank_account_id');
+      table.index(['status'], 'idx_payout_requests_status');
+    })
+
+    .createTable('payment_sources', (table) => {
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+
+      table.text('masked_number').notNullable();
+
+      table.text('card_holder_name').notNullable();
+
+      table.timestamps(true, true, false);
+    })
+
+    .createTable('international_card_sources', (table) => {
+      table
+        .uuid('id')
+        .primary()
+        .references('id')
+        .inTable('payment_sources')
+        .onDelete('CASCADE');
+
+      table
+        .enum('network', ['VISA', 'MASTERCARD'], {
+          useNative: true,
+          enumName: 'credit_card_network',
+        })
+        .notNullable();
+    })
+
+    .createTable('domestic_card_sources', (table) => {
+      table
+        .uuid('id')
+        .primary()
+        .references('id')
+        .inTable('payment_sources')
+        .onDelete('CASCADE');
+
+      table.text('bank_code').notNullable();
+
+      table.text('bank_bin').notNullable();
+    })
+
+    .createTable('payments', (table) => {
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+
+      table
+        .uuid('order_id')
+        .notNullable()
+        .references('id')
+        .inTable('orders')
+        .onDelete('RESTRICT');
+
+      table.specificType('payment_method', 'payment_method').notNullable();
+
+      table
+        .enum(
+          'payment_status',
+          ['PROCESSING', 'SUCCESSFUL', 'FAILED', 'REFUNDED'],
+          {
+            useNative: true,
+            enumName: 'payment_status',
+          },
+        )
+        .notNullable()
+        .defaultTo('PROCESSING');
+
+      table
+        .uuid('payment_source_id')
+        .nullable()
+        .references('id')
+        .inTable('payment_sources')
+        .onDelete('SET NULL');
+
+      table.text('transaction_ref').nullable();
+
+      table.decimal('amount', 20, 2).notNullable();
+
+      table.specificType('currency', 'char(3)').notNullable().defaultTo('VND');
+
+      table.timestamp('paid_at', { useTz: true }).nullable();
+
+      table.timestamps(true, true, false);
+
+      table.index(['order_id'], 'idx_payments_order_id');
+      table.index(['payment_source_id'], 'idx_payments_payment_source_id');
+      table.index(['payment_status'], 'idx_payments_payment_status');
+    })
+
+    .createTable('saved_international_cards', (table) => {
+      table
+        .uuid('id')
+        .primary()
+        .references('id')
+        .inTable('saved_payment_methods')
+        .onDelete('CASCADE');
+
+      table.specificType('network', 'credit_card_network').notNullable();
+
+      table.smallint('expiry_month').unsigned().notNullable();
+
+      table.smallint('expiry_year').unsigned().notNullable();
+    })
+
+    .createTable('saved_domestic_cards', (table) => {
+      table
+        .uuid('id')
+        .primary()
+        .references('id')
+        .inTable('saved_payment_methods')
+        .onDelete('CASCADE');
+
+      table.text('bank_code').notNullable();
+
+      table.text('bank_bin').notNullable();
+    });
 
   await knex.raw(`
 		CREATE OR REPLACE FUNCTION delete_orphaned_component()
@@ -2383,6 +2541,15 @@ export async function down(knex: Knex): Promise<void> {
   await knex.raw('DROP FUNCTION IF EXISTS get_layout_tree_json(uuid);');
 
   await knex.schema
+    .dropTableIfExists('saved_domestic_cards')
+    .dropTableIfExists('saved_international_cards')
+    .dropTableIfExists('payments')
+    .dropTableIfExists('domestic_card_sources')
+    .dropTableIfExists('international_card_sources')
+    .dropTableIfExists('payment_sources')
+    .dropTableIfExists('payout_requests')
+    .dropTableIfExists('vendor_bank_accounts')
+    .dropTableIfExists('vendor_wallets')
     .dropTableIfExists('company_vendor_applications')
     .dropTableIfExists('individual_vendor_applications')
     .dropTableIfExists('vendor_application_contact_infos')
@@ -2406,6 +2573,8 @@ export async function down(knex: Knex): Promise<void> {
     .dropTableIfExists('pre_order_cycles')
     .dropTableIfExists('pre_order_items')
     .dropTableIfExists('pre_order_requests')
+    .dropTableIfExists('saved_payment_methods')
+    .dropTableIfExists('payment_profiles')
     .dropTableIfExists('rating_images')
     .dropTableIfExists('order_ratings')
     .dropTableIfExists('ratings')
@@ -2451,6 +2620,10 @@ export async function down(knex: Knex): Promise<void> {
     .dropTableIfExists('users');
 
   await knex.raw(`
+    DROP TYPE IF EXISTS payment_provider;
+    DROP TYPE IF EXISTS payment_status;
+    DROP TYPE IF EXISTS credit_card_network;
+    DROP TYPE IF EXISTS payout_status;
     DROP TYPE IF EXISTS vendor_application_status;
     DROP TYPE IF EXISTS composite_component_type;
     DROP TYPE IF EXISTS repeater_component_type;

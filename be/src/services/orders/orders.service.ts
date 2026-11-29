@@ -1,11 +1,6 @@
-import db from '#/db/index.js';
 import orderDAO, { type NewOrderItem } from '#/daos/orders/orders.dao.js';
 import ratingDAO from '#/daos/ratings/ratings.dao.js';
-import {
-	BadRequestError,
-	ConflictError,
-	NotFoundError,
-} from '#/utils/http-errors.js';
+import db from '#/db/index.js';
 import type { Paginated } from '#/models/admin/admin.model.js';
 import type {
 	OrderCreate,
@@ -15,212 +10,327 @@ import type {
 	OrderRatingCreate,
 	ReorderResult,
 } from '#/models/orders/orders.model.js';
-import { ORDER_APPROVAL_WINDOW_MINUTES } from '#/models/orders/orders.model.js';
+import {
+	ORDER_APPROVAL_WINDOW_MINUTES,
+	TEMP_DELIVERY_FEE,
+} from '#/models/orders/orders.model.js';
+import {
+	BadRequestError,
+	ConflictError,
+	NotFoundError,
+} from '#/utils/http-errors.js';
+import paymentService from '../payments.service.js';
 
 class OrderService {
-	private orderDAO = orderDAO;
+  private readonly PLATFORM_COMMISSION_RATE: number = 1.05;
+  private readonly orderDAO = orderDAO;
+  private readonly paymentService = paymentService;
 
-	/**
-	 * Places one order for the whole cart (products of any vendors) and takes the
-	 * stock in the same transaction. Prices, titles and units are read from the DB.
-	 */
-	public async place(userId: string, payload: OrderCreate): Promise<OrderDetail> {
-		const orderId = await db.instance.transaction(async (trx) => {
-			const productIds = payload.items.map((item) => item.productId);
-			const products = await this.orderDAO.lockProducts(productIds, trx);
-			const productById = new Map(products.map((product) => [product.id, product]));
+  /**
+   * Places one order for the whole cart (products of any vendors) and takes the
+   * stock in the same transaction. Prices, titles and units are read from the DB.
+   */
+  public async place(
+    userId: string,
+    payload: OrderCreate,
+    ipAddr?: string,
+  ): Promise<OrderDetail & { paymentUrl?: string }> {
+    const { orderId, totalAmount, currency } = await db.instance.transaction(
+      async (trx) => {
+        const productIds = payload.items.map((item) => item.productId);
+        const products = await this.orderDAO.lockProducts(productIds, trx);
+        const productById = new Map(
+          products.map((product) => [product.id, product]),
+        );
 
-			const items: (NewOrderItem & { productId: string })[] = payload.items.map((item) => {
-				const product = productById.get(item.productId);
+        const items: (NewOrderItem & { productId: string })[] =
+          payload.items.map((item) => {
+            const product = productById.get(item.productId);
 
-				if (!product) {
-					throw new NotFoundError(`Product ${item.productId} not found`, 'PRODUCT_NOT_FOUND');
-				}
+            if (!product) {
+              throw new NotFoundError(
+                `Product ${item.productId} not found`,
+                'PRODUCT_NOT_FOUND',
+              );
+            }
 
-				// A product without a stock row has never been stocked, so it cannot be sold
-				if (product.stock === null || product.stock < item.quantity) {
-					throw new ConflictError(
-						`Not enough stock for "${product.title}" (${product.stock ?? 0} left)`,
-						'INSUFFICIENT_STOCK',
-					);
-				}
+            // A product without a stock row has never been stocked, so it cannot be sold
+            if (product.stock === null || product.stock < item.quantity) {
+              throw new ConflictError(
+                `Not enough stock for "${product.title}" (${product.stock ?? 0} left)`,
+                'INSUFFICIENT_STOCK',
+              );
+            }
 
-				return {
-					productId: product.id,
-					productTitle: product.title,
-					unitPrice: product.unitPrice,
-					unitCost: product.unitCost,
-					unit: product.unit,
-					quantity: item.quantity,
-					note: item.note,
-				};
-			});
+            const grossAmount = Number(product.unitPrice) * item.quantity;
+            const commissionRate = Number(
+              ((this.PLATFORM_COMMISSION_RATE - 1) * 100).toFixed(2),
+            );
+            const commissionAmount = Number(
+              ((grossAmount * commissionRate) / 100).toFixed(2),
+            );
+            const vendorNetAmount = Number(
+              (grossAmount - commissionAmount).toFixed(2),
+            );
 
-			const currencies = new Set(products.map((product) => product.currency));
+            return {
+              productId: product.id,
+              productTitle: product.title,
+              unitPrice: product.unitPrice,
+              unitCost: product.unitCost,
+              grossAmount,
+              commissionRate,
+              commissionAmount,
+              vendorNetAmount,
+              unit: product.unit,
+              quantity: item.quantity,
+              note: item.note,
+            };
+          });
 
-			if (currencies.size > 1) {
-				throw new BadRequestError('All products of an order must share one currency', 'MIXED_CURRENCY');
-			}
+        const currencies = new Set(products.map((product) => product.currency));
 
-			// Fees, tax and commission are not charged yet, so the total is the subtotal
-			const subtotal = items.reduce(
-				(sum, item) => sum + Number(item.unitPrice) * item.quantity,
-				0,
-			);
+        if (currencies.size > 1) {
+          throw new BadRequestError(
+            'All products of an order must share one currency',
+            'MIXED_CURRENCY',
+          );
+        }
 
-			for (const item of items) {
-				await this.orderDAO.decrementStock(item.productId, item.quantity, trx);
-			}
+        const subtotal = items.reduce(
+          (sum, item) => sum + Number(item.unitPrice) * item.quantity,
+          0,
+        );
+        const deliveryFee = TEMP_DELIVERY_FEE;
 
-			const id = await this.orderDAO.create(
-				{
-					orderedBy: userId,
-					shippingAddress: payload.shippingAddress,
-					subtotal,
-					totalAmount: subtotal,
-					currency: [...currencies][0],
-					approvalWindowMinutes: ORDER_APPROVAL_WINDOW_MINUTES,
-				},
-				items,
-				trx,
-			);
+        for (const item of items) {
+          await this.orderDAO.decrementStock(
+            item.productId,
+            item.quantity,
+            trx,
+          );
+        }
 
-			await this.orderDAO.addHistory({ orderId: id, status: 'PENDING', actorId: userId }, trx);
+        const id = await this.orderDAO.create(
+          {
+            orderedBy: userId,
+            shippingAddress: payload.shippingAddress,
+            subtotal,
+            deliveryFee,
+            totalAmount: subtotal + deliveryFee,
+            currency: [...currencies][0],
+            approvalWindowMinutes: ORDER_APPROVAL_WINDOW_MINUTES,
+          },
+          items,
+          trx,
+        );
 
-			return id;
-		});
+        await this.orderDAO.addHistory(
+          { orderId: id, status: 'PENDING', actorId: userId },
+          trx,
+        );
 
-		return this.getOwnDetail(userId, orderId);
-	}
+        return {
+          orderId: id,
+          totalAmount: subtotal + deliveryFee,
+          currency: [...currencies][0],
+        };
+      },
+    );
 
-	public async getMine(userId: string, query: OrderQuery): Promise<Paginated<OrderListItem>> {
-		return this.orderDAO.getPageByUser(userId, query);
-	}
+    let paymentUrl: string | undefined;
+    try {
+      const payment = await this.paymentService.createPayment(
+        userId,
+        orderId,
+        { amount: totalAmount, currency },
+        payload.paymentMethod,
+        payload.paymentMethodId,
+        false,
+        ipAddr,
+      );
+      paymentUrl = payment.paymentUrl;
+    } catch (error) {
+      await this.cancel(userId, orderId, 'Thanh toán thất bại');
+      throw error;
+    }
 
-	/** Someone else's order answers 404, so order ids cannot be probed. */
-	public async getOwnDetail(userId: string, id: string): Promise<OrderDetail> {
-		await this.assertOwner(userId, id);
+    const order = await this.getOwnDetail(userId, orderId);
+    return {
+      ...order,
+      ...(paymentUrl ? { paymentUrl } : {}),
+    };
+  }
 
-		const order = await this.orderDAO.getDetail(id);
+  public async getMine(
+    userId: string,
+    query: OrderQuery,
+  ): Promise<Paginated<OrderListItem>> {
+    return this.orderDAO.getPageByUser(userId, query);
+  }
 
-		if (!order) {
-			throw new NotFoundError('Order not found');
-		}
+  /** Someone else's order answers 404, so order ids cannot be probed. */
+  public async getOwnDetail(userId: string, id: string): Promise<OrderDetail> {
+    await this.assertOwner(userId, id);
 
-		return order;
-	}
+    const order = await this.orderDAO.getDetail(id);
 
-	/** Only a pending order can be cancelled; its stock goes back. */
-	public async cancel(userId: string, id: string, reason?: string): Promise<OrderDetail> {
-		await this.assertOwner(userId, id);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
 
-		await db.instance.transaction(async (trx) => {
-			// The status switch is the guard: a second cancel, or one racing an approval, gets 409
-			if (!(await this.orderDAO.updateStatus(id, 'PENDING', 'CANCELLED', trx))) {
-				throw new ConflictError('Only a pending order can be cancelled', 'ORDER_NOT_PENDING');
-			}
+    return order;
+  }
 
-			await this.orderDAO.restoreStock(id, trx);
-			await this.orderDAO.addHistory(
-				{ orderId: id, status: 'CANCELLED', actorId: userId, note: reason },
-				trx,
-			);
-		});
+  /** Only a pending order can be cancelled; its stock goes back. */
+  public async cancel(
+    userId: string,
+    id: string,
+    reason?: string,
+  ): Promise<OrderDetail> {
+    await this.assertOwner(userId, id);
 
-		return this.getOwnDetail(userId, id);
-	}
+    await db.instance.transaction(async (trx) => {
+      // The status switch is the guard: a second cancel, or one racing an approval, gets 409
+      if (
+        !(await this.orderDAO.updateStatus(id, 'PENDING', 'CANCELLED', trx))
+      ) {
+        throw new ConflictError(
+          'Only a pending order can be cancelled',
+          'ORDER_NOT_PENDING',
+        );
+      }
 
-	/**
-	 * The items of a past order as they can be bought now: current price, quantity
-	 * lowered to the stock left. Deleted or sold-out products are listed apart.
-	 */
-	public async reorder(userId: string, id: string): Promise<ReorderResult> {
-		await this.assertOwner(userId, id);
+      await this.orderDAO.restoreStock(id, trx);
+      await this.orderDAO.addHistory(
+        { orderId: id, status: 'CANCELLED', actorId: userId, note: reason },
+        trx,
+      );
+    });
 
-		const lines = await this.orderDAO.getReorderLines(id);
-		const result: ReorderResult = { items: [], skipped: [] };
+    await this.paymentService.refundOrderPayments(id);
 
-		for (const line of lines) {
-			if (!line.productId || !line.slug || !line.title || line.unitPrice === null) {
-				result.skipped.push({ productTitle: line.productTitle, reason: 'DELETED' });
-				continue;
-			}
+    return this.getOwnDetail(userId, id);
+  }
 
-			const stock = line.stock ?? 0;
+  /**
+   * The items of a past order as they can be bought now: current price, quantity
+   * lowered to the stock left. Deleted or sold-out products are listed apart.
+   */
+  public async reorder(userId: string, id: string): Promise<ReorderResult> {
+    await this.assertOwner(userId, id);
 
-			if (stock <= 0) {
-				result.skipped.push({ productTitle: line.title, reason: 'OUT_OF_STOCK' });
-				continue;
-			}
+    const lines = await this.orderDAO.getReorderLines(id);
+    const result: ReorderResult = { items: [], skipped: [] };
 
-			result.items.push({
-				productId: line.productId,
-				slug: line.slug,
-				title: line.title,
-				unitPrice: Number(line.unitPrice),
-				currency: line.currency ?? 'VND',
-				unit: line.unit ?? '',
-				imageUrl: line.imageUrl,
-				brandId: line.brandId,
-				brandName: line.brandName,
-				stock,
-				quantity: Math.min(line.quantity, stock),
-			});
-		}
+    for (const line of lines) {
+      if (
+        !line.productId ||
+        !line.slug ||
+        !line.title ||
+        line.unitPrice === null
+      ) {
+        result.skipped.push({
+          productTitle: line.productTitle,
+          reason: 'DELETED',
+        });
+        continue;
+      }
 
-		return result;
-	}
+      const stock = line.stock ?? 0;
 
-	/** The buyer rates an item of a completed order, once. */
-	public async rateItem(
-		userId: string,
-		orderId: string,
-		itemId: string,
-		payload: OrderRatingCreate,
-	): Promise<OrderDetail> {
-		const order = await this.assertOwner(userId, orderId);
+      if (stock <= 0) {
+        result.skipped.push({
+          productTitle: line.title,
+          reason: 'OUT_OF_STOCK',
+        });
+        continue;
+      }
 
-		if (order.currentStatus !== 'COMPLETED') {
-			throw new ConflictError('Only items of a completed order can be rated', 'ORDER_NOT_COMPLETED');
-		}
+      result.items.push({
+        productId: line.productId,
+        slug: line.slug,
+        title: line.title,
+        unitPrice: Number(line.unitPrice),
+        currency: line.currency ?? 'VND',
+        unit: line.unit ?? '',
+        imageUrl: line.imageUrl,
+        brandId: line.brandId,
+        brandName: line.brandName,
+        stock,
+        quantity: Math.min(line.quantity, stock),
+      });
+    }
 
-		const item = await this.orderDAO.getItem(orderId, itemId);
+    return result;
+  }
 
-		if (!item) {
-			throw new NotFoundError('Order item not found');
-		}
+  /** The buyer rates an item of a completed order, once. */
+  public async rateItem(
+    userId: string,
+    orderId: string,
+    itemId: string,
+    payload: OrderRatingCreate,
+  ): Promise<OrderDetail> {
+    const order = await this.assertOwner(userId, orderId);
 
-		if (item.status !== 'APPROVED') {
-			throw new ConflictError('Only delivered (approved) items can be rated', 'ITEM_NOT_APPROVED');
-		}
+    if (order.currentStatus !== 'COMPLETED') {
+      throw new ConflictError(
+        'Only items of a completed order can be rated',
+        'ORDER_NOT_COMPLETED',
+      );
+    }
 
-		if (item.ratingId) {
-			throw new ConflictError('This item has already been rated', 'ALREADY_RATED');
-		}
+    const item = await this.orderDAO.getItem(orderId, itemId);
 
-		try {
-			await ratingDAO.createOrderRating({ raterId: userId, orderItemId: itemId, ...payload });
-		} catch (error) {
-			// Two ratings sent at once: the unique order_item_id keeps the second one out
-			if ((error as { code?: string }).code === '23505') {
-				throw new ConflictError('This item has already been rated', 'ALREADY_RATED');
-			}
+    if (!item) {
+      throw new NotFoundError('Order item not found');
+    }
 
-			throw error;
-		}
+    if (item.status !== 'APPROVED') {
+      throw new ConflictError(
+        'Only delivered (approved) items can be rated',
+        'ITEM_NOT_APPROVED',
+      );
+    }
 
-		return this.getOwnDetail(userId, orderId);
-	}
+    if (item.ratingId) {
+      throw new ConflictError(
+        'This item has already been rated',
+        'ALREADY_RATED',
+      );
+    }
 
-	private async assertOwner(userId: string, id: string) {
-		const order = await this.orderDAO.getOwner(id);
+    try {
+      await ratingDAO.createOrderRating({
+        raterId: userId,
+        orderItemId: itemId,
+        ...payload,
+      });
+    } catch (error) {
+      // Two ratings sent at once: the unique order_item_id keeps the second one out
+      if ((error as { code?: string }).code === '23505') {
+        throw new ConflictError(
+          'This item has already been rated',
+          'ALREADY_RATED',
+        );
+      }
 
-		if (!order || order.orderedBy !== userId) {
-			throw new NotFoundError('Order not found');
-		}
+      throw error;
+    }
 
-		return order;
-	}
+    return this.getOwnDetail(userId, orderId);
+  }
+
+  private async assertOwner(userId: string, id: string) {
+    const order = await this.orderDAO.getOwner(id);
+
+    if (!order || order.orderedBy !== userId) {
+      throw new NotFoundError('Order not found');
+    }
+
+    return order;
+  }
 }
 
 export default new OrderService();
