@@ -13,6 +13,7 @@ import React, {
 import StorefrontLayoutContext, {
   StorefrontLayoutContextValue,
 } from './StorefrontLayoutContext';
+import { toastStore } from '../toastStore';
 import useLayoutReducer, { LayoutState } from './useLayoutReducer';
 import { useOptionalStorefrontCanvasContext } from './useStorefrontCanvasContext';
 
@@ -94,12 +95,22 @@ const StorefrontLayoutProvider = ({
       breakpoint: DeviceBreakpoint,
       slot: number,
     ) => {
+      const parent = state.components[targetParentId];
+      if (parent?.type === 'COMPOSITE' && parent.slots?.[breakpoint]?.[slot]) {
+        toastStore.addToast({
+          type: 'warning',
+          message:
+            'You cannot place new items in occupied slots. Delete the item in the slot first and then retry.',
+        });
+        return;
+      }
+
       dispatch({
         type: 'NEW_COMPONENT',
         payload: { targetParentId, newComponent, breakpoint, slot },
       });
     },
-    [dispatch],
+    [dispatch, state.components],
   );
 
   const updateConfig = useCallback(
