@@ -61,7 +61,7 @@ const EMPTY_FORM_VALUES: RecipeFormValues = {
   description: null,
   portion: null,
   isPublic: false,
-  coverImgId: null,
+  coverImgUrl: null,
   recipeIngredients: [],
   recipeTools: [],
   steps: [],
@@ -132,8 +132,8 @@ export default function RecipeForm({
     initialValues.portion == null ? '' : String(initialValues.portion),
   );
   const [isPublic, setIsPublic] = useState(initialValues.isPublic);
-  const [coverImgId, setCoverImgId] = useState<string | null>(
-    initialValues.coverImgId ?? null,
+  const [coverImgUrl, setCoverImgUrl] = useState<string | null>(
+    initialValues.coverImgUrl ?? null,
   );
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [ingredients, setIngredients] = useState<IngredientDraft[]>(() =>
@@ -272,7 +272,7 @@ export default function RecipeForm({
       description,
       portion: parsedPortion,
       isPublic,
-      coverImgId,
+      coverImgUrl,
       ...(coverFile ? { coverFile } : {}),
       recipeIngredients: ingredients.map((ingredient, index) => ({
         id: ingredient.id,
@@ -281,7 +281,7 @@ export default function RecipeForm({
         unit: ingredient.unit ?? null,
         ...(ingredient.coverFile
           ? { coverFile: ingredient.coverFile }
-          : { coverImgId: ingredient.coverImgId }),
+          : { coverImgUrl: ingredient.coverImgUrl ?? null }),
       })),
       recipeTools: tools.map((tool, index) => ({
         id: tool.id,
@@ -289,7 +289,7 @@ export default function RecipeForm({
         amount: toolAmounts[index],
         ...(tool.coverFile
           ? { coverFile: tool.coverFile }
-          : { coverImgId: tool.coverImgId }),
+          : { coverImgUrl: tool.coverImgUrl ?? null }),
       })),
       steps: steps.map((step) => ({
         id: step.id,
@@ -360,8 +360,9 @@ export default function RecipeForm({
             id='recipe-cover-image'
             name='coverImage'
             value={coverFile}
+            previewUrl={coverImgUrl}
             onChange={setCoverFile}
-            onRemoveExisting={() => setCoverImgId(null)}
+            onRemoveExisting={() => setCoverImgUrl(null)}
             disabled={isSubmitting}
             className='mx-auto max-w-md'
           />
@@ -467,11 +468,12 @@ export default function RecipeForm({
                         variant='compact'
                         label={`Chọn ảnh nguyên liệu ${index + 1}`}
                         value={ingredient.coverFile}
+                        previewUrl={ingredient.coverImgUrl ?? null}
                         onChange={(file) =>
                           updateIngredient(ingredient.key, { coverFile: file })
                         }
                         onRemoveExisting={() =>
-                          updateIngredient(ingredient.key, { coverImgId: null })
+                          updateIngredient(ingredient.key, { coverImgUrl: null })
                         }
                         disabled={isSubmitting}
                       />
@@ -543,7 +545,7 @@ export default function RecipeForm({
                       name: '',
                       amount: '',
                       unit: null,
-                      coverImgId: null,
+                      coverImgUrl: null,
                       coverFile: null,
                     },
                   ])
@@ -575,11 +577,12 @@ export default function RecipeForm({
                         variant='compact'
                         label={`Chọn ảnh dụng cụ ${index + 1}`}
                         value={tool.coverFile}
+                        previewUrl={tool.coverImgUrl ?? null}
                         onChange={(file) =>
                           updateTool(tool.key, { coverFile: file })
                         }
                         onRemoveExisting={() =>
-                          updateTool(tool.key, { coverImgId: null })
+                          updateTool(tool.key, { coverImgUrl: null })
                         }
                         disabled={isSubmitting}
                       />
@@ -630,7 +633,7 @@ export default function RecipeForm({
                       key: createClientKey('tool'),
                       name: '',
                       amount: '',
-                      coverImgId: null,
+                      coverImgUrl: null,
                       coverFile: null,
                     },
                   ])

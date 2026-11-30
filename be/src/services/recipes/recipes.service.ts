@@ -181,14 +181,42 @@ class RecipeService {
         (key) => (key === 'coverFile' ? 'coverImgId' : key),
       );
 
+      const normalizeCoverImage = <
+        T extends { coverImgUrl?: string | null; coverImgId?: string | null },
+      >({
+        coverImgUrl,
+        ...rest
+      }: T): Omit<T, 'coverImgUrl'> => ({
+        ...rest,
+        ...(rest.coverImgId === undefined && coverImgUrl === null
+          ? { coverImgId: null }
+          : {}),
+      });
+
       const {
         steps,
         recipeNotes,
         recipeTags,
         recipeTools,
         recipeIngredients,
-        ...recipe
+        ...rawRecipe
       } = resolvedPayload;
+      const recipe = normalizeCoverImage(rawRecipe);
+      const normalizedTools = recipeTools
+        ? {
+            ...recipeTools,
+            create: recipeTools.create.map(normalizeCoverImage),
+            update: recipeTools.update.map(normalizeCoverImage),
+          }
+        : undefined;
+      const normalizedIngredients = recipeIngredients
+        ? {
+            ...recipeIngredients,
+            create: recipeIngredients.create.map(normalizeCoverImage),
+            update: recipeIngredients.update.map(normalizeCoverImage),
+          }
+        : undefined;
+
       const updatedRecipe = await this.recipeDAO.update(id, recipe, trx);
 
       if (!updatedRecipe) {
@@ -204,13 +232,13 @@ class RecipeService {
       if (recipeTags !== undefined) {
         await recipeTagsService.setRecipeTags(id, recipeTags, trx);
       }
-      if (recipeTools !== undefined) {
-        await recipeToolsService.setRecipeTools(id, recipeTools, trx);
+      if (normalizedTools !== undefined) {
+        await recipeToolsService.setRecipeTools(id, normalizedTools, trx);
       }
-      if (recipeIngredients !== undefined) {
+      if (normalizedIngredients !== undefined) {
         await recipeIngredientsService.setRecipeIngredients(
           id,
-          recipeIngredients,
+          normalizedIngredients,
           trx,
         );
       }

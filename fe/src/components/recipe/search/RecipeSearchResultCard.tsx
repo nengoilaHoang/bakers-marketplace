@@ -52,10 +52,19 @@ export default function RecipeSearchResultCard({
   return (
     <article className='group relative flex h-full flex-col gap-3 bg-page p-2 shadow-card transition-transform focus-within:-translate-y-0.5 hover:-translate-y-0.5'>
       <div className='relative'>
-        <ImagePlaceholder
-          label={`Ảnh món ${result.title}`}
-          className='aspect-video w-full rounded-media'
-        />
+        {result.coverImgUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={result.coverImgUrl}
+            alt={`Ảnh món ${result.title}`}
+            className='aspect-video w-full rounded-media object-cover'
+          />
+        ) : (
+          <ImagePlaceholder
+            label={`Ảnh món ${result.title}`}
+            className='aspect-video w-full rounded-media'
+          />
+        )}
         <Badge tone={isComplete ? 'secondary' : 'highlight'} className='absolute top-3 left-2.5'>
           {isComplete ? 'Khớp đầy đủ' : 'Khớp linh hoạt'}
         </Badge>

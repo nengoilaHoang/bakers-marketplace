@@ -33,6 +33,7 @@ const relationMutationSchema = <
 export const RecipeSchema = z.object({
   id: z.uuidv4().optional(),
   coverImgId: z.uuidv4().nullable().optional(),
+  coverImgUrl: z.url().nullable().optional(),
   coverFile: z.file().nullable().optional(),
   userId: z.uuidv4().nullable().optional(),
   title: z.string().trim().min(1),
@@ -95,6 +96,7 @@ export type GetRecipesResult = {
 export class Recipe implements RecipeData {
   id?: string;
   coverImgId?: string | null;
+  coverImgUrl?: string | null;
   userId?: string | null;
   title!: string;
   description?: string | null;

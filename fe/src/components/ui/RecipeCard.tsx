@@ -11,6 +11,7 @@ import RatingStars from './RatingStars';
 export type RecipeCardData = {
   id: string;
   title: string;
+  coverImgUrl?: string;
   href?: string;
   category?: string;
   description?: string;
@@ -56,10 +57,19 @@ export default function RecipeCard({
       )}
     >
       <div className='relative'>
-        <ImagePlaceholder
-          label={`Ảnh món ${recipe.title}`}
-          className='aspect-355/272 w-full rounded-media'
-        />
+        {recipe.coverImgUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={recipe.coverImgUrl}
+            alt={`Ảnh món ${recipe.title}`}
+            className='aspect-355/272 w-full rounded-media object-cover'
+          />
+        ) : (
+          <ImagePlaceholder
+            label={`Ảnh món ${recipe.title}`}
+            className='aspect-355/272 w-full rounded-media'
+          />
+        )}
         {recipe.level && (
           <Badge className='absolute top-3 left-2.5'>{recipe.level}</Badge>
         )}
