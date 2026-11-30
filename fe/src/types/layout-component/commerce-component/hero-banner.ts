@@ -86,7 +86,7 @@ export interface ImageHeroBannerConfig extends BaseHeroBannerConfig {
 
 export interface VideoHeroBannerConfig extends BaseHeroBannerConfig {
   mediaType: 'video';
-  posterUrl: string;
+  posterMediaUrl: string;
   videoAutoplay?: boolean;
 }
 
@@ -106,7 +106,7 @@ type CreateImageHeroBannerConfig = Omit<
 
 type CreateVideoHeroBannerConfig = Omit<
   VideoHeroBannerConfig,
-  'posterUrl' | 'desktopMediaUrl' | 'mobileMediaUrl'
+  'posterMediaUrl' | 'desktopMediaUrl' | 'mobileMediaUrl'
 > & {
   poster?: Blob | undefined;
   desktopMedia: Blob | undefined;

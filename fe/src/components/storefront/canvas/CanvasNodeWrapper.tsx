@@ -82,7 +82,6 @@ const EditorNodeWrapper = ({
     () => ({
       'data-layout-node': true,
       'aria-busy': isDragging,
-      ...(isPreview ? { 'data-preview': true } : {}),
       ...(isEditor
         ? {
             'data-source-parent-id': sourceParentId,

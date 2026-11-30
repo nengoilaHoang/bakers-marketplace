@@ -50,11 +50,15 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
   const postedAt = formatDate(recipe.createdAt);
   const ingredients = recipe.recipeIngredients.map((ingredient) => {
     const quantity = [formatAmount(ingredient.amount), ingredient.unit].filter(Boolean).join(' ');
-    return quantity ? `${quantity} ${ingredient.name}` : ingredient.name;
+    return {
+      label: quantity ? `${quantity} ${ingredient.name}` : ingredient.name,
+      imageUrl: ingredient.coverImgUrl ?? null,
+    };
   });
-  const tools = recipe.recipeTools.map((tool) =>
-    tool.amount != null ? `${formatAmount(tool.amount)} ${tool.name}` : tool.name,
-  );
+  const tools = recipe.recipeTools.map((tool) => ({
+    label: tool.amount != null ? `${formatAmount(tool.amount)} ${tool.name}` : tool.name,
+    imageUrl: tool.coverImgUrl ?? null,
+  }));
 
   return (
     <article>
@@ -64,11 +68,20 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
         {recipe.isPublic === false && <Badge tone='highlight'>Riêng tư</Badge>}
       </p>
 
-      <ImagePlaceholder
-        iconSize='lg'
-        label={`Ảnh món ${recipe.title}`}
-        className='mt-8 aspect-1420/730 w-full rounded-media'
-      />
+      {recipe.coverImgUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={recipe.coverImgUrl}
+          alt={`Ảnh món ${recipe.title}`}
+          className='mt-8 aspect-1420/730 w-full rounded-media object-cover'
+        />
+      ) : (
+        <ImagePlaceholder
+          iconSize='lg'
+          label={`Ảnh món ${recipe.title}`}
+          className='mt-8 aspect-1420/730 w-full rounded-media'
+        />
+      )}
       {actions && <div className='mt-7 flex flex-wrap items-center justify-end gap-3'>{actions}</div>}
 
       <section className='mt-12'>

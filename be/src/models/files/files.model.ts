@@ -8,7 +8,7 @@ export const FileTableSchema = z.object({
 	contentType: z.string().nullable(),
 	extName: z.string().nullable(),
 	size: z.number().int().nonnegative().nullable(),
-	checkSum: z.string().length(64).nullable(),
+	checksum: z.string().length(64).nullable(),
 	uploadedAt: z.date().nullable(),
 	createdAt: z.date().readonly(),
 });

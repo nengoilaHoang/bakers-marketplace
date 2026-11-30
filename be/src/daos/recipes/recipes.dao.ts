@@ -14,9 +14,10 @@ class RecipeDAO {
 
   public async getAll(): Promise<Recipe[]> {
     const data = await this.db.instance<Recipe>(this.tableName)
-      .select('*')
-      .where({isPublic: true, isSnapshot: false})
-      .orderBy('createdAt', 'desc');
+      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+      .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
+      .where({ isPublic: true, isSnapshot: false })
+      .orderBy(`${this.tableName}.createdAt`, 'desc');
     return data.map(
       (recipe) => new Recipe(recipe),
     );
@@ -25,7 +26,8 @@ class RecipeDAO {
   public async getRecipes( cursor?: RecipeCursor,): Promise<GetRecipesResult> 
   {
     const query = this.db.instance<Recipe>(this.tableName)
-      .select('*')
+      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+      .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
       .where({
         isPublic: true,
         isSnapshot: false,
@@ -34,18 +36,18 @@ class RecipeDAO {
     if (cursor) {
       query.andWhere((builder) => {
         builder
-          .where('createdAt', '<', cursor.createdAt)
+          .where(`${this.tableName}.createdAt`, '<', cursor.createdAt)
           .orWhere((subBuilder) => {
             subBuilder
-              .where('createdAt', '=', cursor.createdAt)
-              .andWhere('id', '<', cursor.id);
+              .where(`${this.tableName}.createdAt`, '=', cursor.createdAt)
+              .andWhere(`${this.tableName}.id`, '<', cursor.id);
           });
       });
     }
 
     const data = await query
-      .orderBy('createdAt', 'desc')
-      .orderBy('id', 'desc')
+      .orderBy(`${this.tableName}.createdAt`, 'desc')
+      .orderBy(`${this.tableName}.id`, 'desc')
       .limit(20);
 
     const recipes = data.map(
@@ -69,8 +71,9 @@ class RecipeDAO {
     id: string,
   ): Promise<Recipe | null> {
     const data = await this.db.instance<Recipe>(this.tableName)
-      .select('*')
-      .where('id', id)
+      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+      .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
+      .where(`${this.tableName}.id`, id)
       .first();
 
     if (!data) {
@@ -84,9 +87,10 @@ class RecipeDAO {
     userId: string,
   ): Promise<Recipe[]> {
     const data = await this.db.instance<Recipe>(this.tableName)
-      .select('*')
-      .where({userId: userId, isSnapshot: false})
-      .orderBy('createdAt', 'desc');
+      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+      .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
+      .where({ userId: userId, isSnapshot: false })
+      .orderBy(`${this.tableName}.createdAt`, 'desc');
 
     return data.map(
       (recipe) => new Recipe(recipe),

@@ -52,12 +52,13 @@ type LayoutAction =
       };
     }
   | { type: 'UNDO' }
-  | { type: 'REDO' };
+  | { type: 'REDO' }
+  | { type: 'RESET'; payload: LayoutState };
 
 type LayoutHistoryState = {
-  past: LayoutState[];
-  present: LayoutState;
-  future: LayoutState[];
+  past: LayoutStateWithRevision[];
+  present: LayoutStateWithRevision;
+  future: LayoutStateWithRevision[];
 };
 
 const MAX_HISTORY_STEPS = 50;
@@ -70,7 +71,6 @@ export type LayoutState = {
   newComponents: Set<string>; // Created in FE, not yet in DB
   dirtyComponents: Set<string>; // Existing DB components modified in FE
   removedComponents: Set<string>; // Existing DB components deleted in FE
-  revision: number;
   // unplacedComponents: {
   //   desktop: Set<string>;
   //   tablet: Set<string>;
@@ -78,10 +78,14 @@ export type LayoutState = {
   // };
 };
 
+export type LayoutStateWithRevision = LayoutState & {
+  revision: number;
+};
+
 const layoutReducer = (
-  state: LayoutState,
+  state: LayoutStateWithRevision,
   action: LayoutAction,
-): LayoutState => {
+): LayoutStateWithRevision => {
   switch (action.type) {
     case 'NEW_COMPONENT': {
       const { targetParentId, newComponent, breakpoint, slot } = action.payload;
@@ -716,6 +720,16 @@ const historyLayoutReducer = (
         future: remainingFuture,
       };
     }
+    case 'RESET': {
+      return {
+        past: [],
+        present: {
+          ...action.payload,
+          revision: history.present.revision + 1,
+        },
+        future: [],
+      };
+    }
     default: {
       const nextPresent = layoutReducer(history.present, action);
       if (nextPresent === history.present) return history;
@@ -734,7 +748,10 @@ const historyLayoutReducer = (
 const useLayoutReducer = (initialState: LayoutState) => {
   const [history, dispatch] = useReducer(historyLayoutReducer, {
     past: [],
-    present: initialState,
+    present: {
+      ...initialState,
+      revision: 0,
+    },
     future: [],
   });
 

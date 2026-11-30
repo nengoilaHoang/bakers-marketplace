@@ -8,6 +8,7 @@ export function toRecipeCardData(recipe: Recipe): RecipeCardData {
   return {
     id: recipe.id,
     title: recipe.title,
+    coverImgUrl: recipe.coverImgUrl ?? undefined,
     href: `/recipes/${encodeURIComponent(recipe.id)}`,
     description: recipe.description?.trim() || undefined,
     postedAt: formatDate(recipe.createdAt),

@@ -8,11 +8,7 @@ type StorefrontEditLayoutProps = Readonly<{
 
 const StorefrontEditLayout = ({ children }: StorefrontEditLayoutProps) => {
   return (
-    <StorefrontCanvasProvider
-      initialBreakpoint={'desktop'}
-      initialZoom={1}
-      initialIsPreview={false}
-    >
+    <StorefrontCanvasProvider initialBreakpoint={'desktop'} initialZoom={1}>
       <div className='flex flex-col relative h-screen w-screen overflow-hidden'>
         <CanvasTopBar></CanvasTopBar>
         <div className='relative flex flex-col flex-1 min-h-0 overflow-y-auto overflow-x-hidden'>

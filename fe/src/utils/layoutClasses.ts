@@ -47,8 +47,8 @@ export const HERO_TYPOGRAPHY_PRESETS: Record<
 };
 
 const DIMENSION_MAP: Record<'h' | 'w', Record<DimensionType, string>> = {
-  w: { full: 'w-full', auto: 'w-auto', sm: 'w-1/4', md: 'w-1/2', lg: 'w-3/4' },
-  h: { full: 'h-full', auto: 'h-auto', sm: 'h-1/4', md: 'h-1/2', lg: 'h-3/4' },
+  w: { full: '100%', auto: 'auto', sm: '25%', md: '50%', lg: '75%' },
+  h: { full: '100%', auto: 'auto', sm: '25%', md: '50%', lg: '75%' },
 };
 
 export const HERO_POSITION_CLASSES: Record<
@@ -181,28 +181,24 @@ function getPaddingClass(
   return PADDING_MAP[side][padding] ?? '';
 }
 
-const getDimensionClass = (
+export const getDimensionStyle = (
   prefix: 'h' | 'w',
   value?: DimensionType,
-): string | CSSProperties => {
-  if (!value) return '';
+): CSSProperties => {
+  if (!value) return {};
 
-  if (typeof value === 'number') {
-    switch (prefix) {
-      case 'h':
-        return {
-          height: `${value}px`,
-        };
-      case 'w':
-        return {
-          width: `${value}px`,
-        };
-      default:
-        return '';
+  if (prefix === 'h') {
+    if (typeof value === 'number') {
+      return { height: `${value}px` };
     }
+    return DIMENSION_MAP.h[value] ? { height: DIMENSION_MAP.h[value] } : {};
   }
 
-  return DIMENSION_MAP[prefix][value] ?? '';
+  if (typeof value === 'number') {
+    return { width: `${value}px` };
+  }
+
+  return { width: DIMENSION_MAP[prefix][value] };
 };
 
 export function getSurfaceThemeClass(theme?: SurfaceTheme): string {
@@ -284,8 +280,8 @@ export function getBaseLayoutClassesAndStyle(
 
   const objects = [
     // Dimensions
-    widthConfig && getDimensionClass('w', widthConfig),
-    heightConfig && getDimensionClass('h', heightConfig),
+    widthConfig && getDimensionStyle('w', widthConfig),
+    heightConfig && getDimensionStyle('h', heightConfig),
 
     // Alignments
     alignXConfig && getAlignXClass(alignXConfig),

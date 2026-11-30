@@ -1,6 +1,6 @@
 export type Recipe = {
   id: string;
-  coverImgId?: string | null;
+  coverImgUrl?: string | null;
   userId?: string | null;
   title: string;
   description?: string | null;
@@ -28,10 +28,10 @@ export type RecipeIngredient = {
   // PostgreSQL decimal columns may be serialized as strings.
   amount?: number | string | null;
   unit?: string | null;
-  coverImgId?: string | null;
+  coverImgUrl?: string | null;
 };
 
-export type RecipeTool = Omit<RecipeIngredient, "unit">;
+export type RecipeTool = Omit<RecipeIngredient, 'unit'>;
 
 export type RecipeStep = {
   id: string;
@@ -61,7 +61,7 @@ export type RecipeDetail = Recipe & {
   recipeTags: RecipeTag[];
 };
 
-export type RecipeSearchMatchMode = "complete" | "flexible";
+export type RecipeSearchMatchMode = 'complete' | 'flexible';
 
 export type RecipeRequirementMatch = {
   matched: number;
@@ -88,10 +88,11 @@ export type RecipeIngredientFormValue = {
   name: string;
   amount?: number | null;
   unit?: string | null;
-  coverImgId?: string | null;
+  coverImgUrl?: string | null;
+  coverFile?: File | null;
 };
 
-export type RecipeToolFormValue = Omit<RecipeIngredientFormValue, "unit">;
+export type RecipeToolFormValue = Omit<RecipeIngredientFormValue, 'unit'>;
 
 export type RecipeStepFormValue = {
   id?: string;
@@ -113,7 +114,8 @@ export type RecipeFormValues = {
   description: string | null;
   portion: number | null;
   isPublic: boolean;
-  coverImgId?: string | null;
+  coverImgUrl?: string | null;
+  coverFile?: File | null;
   recipeIngredients: RecipeIngredientFormValue[];
   recipeTools: RecipeToolFormValue[];
   steps: RecipeStepFormValue[];
@@ -125,12 +127,13 @@ export type RecipeIngredientMutationFields = {
   name: string;
   amount: number | null;
   unit: string | null;
-  coverImgId: string | null;
+  coverImgUrl: string | null;
+  coverFile?: File | null;
 };
 
 export type RecipeToolMutationFields = Omit<
   RecipeIngredientMutationFields,
-  "unit"
+  'unit'
 >;
 
 export type RecipeStepMutationFields = {
@@ -158,7 +161,8 @@ export type RecipeMutationPayload = {
   description: string | null;
   portion: number | null;
   isPublic: boolean;
-  coverImgId: string | null;
+  coverImgUrl: string | null;
+  coverFile?: File | null;
   recipeIngredients: RecipeRelationMutation<RecipeIngredientMutationFields>;
   recipeTools: RecipeRelationMutation<RecipeToolMutationFields>;
   steps: RecipeRelationMutation<RecipeStepMutationFields>;

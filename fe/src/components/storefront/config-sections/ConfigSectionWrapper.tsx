@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from 'react';
 import { SectionId } from '../ComponentInspector';
+import { useInspectorFilter } from './InspectorFilterContext';
 
-type ConfigSectionProps = {
+type ConfigSectionWrapperProps = {
   id: SectionId;
   title: string;
   description?: string;
@@ -18,10 +20,66 @@ const ConfigSectionWrapper = ({
   onToggle,
   children,
   zIndex = 10,
-}: ConfigSectionProps) => {
+}: ConfigSectionWrapperProps) => {
+  const query = useInspectorFilter();
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const [hasMatchingLabel, setHasMatchingLabel] = useState(true);
+
+  const sectionMatches = Boolean(query) && title.toLowerCase().includes(query);
+
+  useEffect(() => {
+    const container = sectionRef.current;
+    if (!container) return;
+
+    const labels = Array.from(container.querySelectorAll('label'));
+
+    if (!query) {
+      for (const label of labels) {
+        const fieldEl = label.parentElement?.parentElement;
+        if (fieldEl?.dataset.inspectorHidden === 'true') {
+          fieldEl.classList.remove('hidden');
+          delete fieldEl.dataset.inspectorHidden;
+        }
+      }
+      queueMicrotask(() => setHasMatchingLabel(true));
+      return;
+    }
+
+    let anyMatched = false;
+    for (const label of labels) {
+      const labelMatches =
+        label.textContent?.toLowerCase().includes(query) ?? false;
+      if (labelMatches) anyMatched = true;
+
+      const fieldEl = label.parentElement?.parentElement;
+      const isSingleFieldWrapper =
+        fieldEl &&
+        !fieldEl.hasAttribute('data-section-body') &&
+        fieldEl.querySelectorAll('label').length === 1;
+
+      if (isSingleFieldWrapper) {
+        if (!sectionMatches && !labelMatches) {
+          fieldEl.classList.add('hidden');
+          fieldEl.dataset.inspectorHidden = 'true';
+        } else if (fieldEl.dataset.inspectorHidden === 'true') {
+          fieldEl.classList.remove('hidden');
+          delete fieldEl.dataset.inspectorHidden;
+        }
+      }
+    }
+
+    queueMicrotask(() => setHasMatchingLabel(anyMatched));
+  }, [query, sectionMatches, children]);
+
+  const isVisible = !query || sectionMatches || hasMatchingLabel;
+  const effectiveOpen = Boolean(query) || isOpen;
+
   return (
     <div
-      className='relative border-b border-zinc-200/80 transition-colors'
+      ref={sectionRef}
+      className={`relative border-b border-zinc-200/80 transition-colors ${
+        isVisible ? '' : 'hidden'
+      }`}
       style={{ zIndex }}
     >
       <button
@@ -33,7 +91,7 @@ const ConfigSectionWrapper = ({
           {title}
         </span>
         <span
-          className={`text-[10px] text-zinc-400 transition-transform duration-200 ease-out select-none ${isOpen ? '-rotate-90' : ''}`.trim()}
+          className={`text-[10px] text-zinc-400 transition-transform duration-200 ease-out select-none ${effectiveOpen ? '-rotate-90' : ''}`.trim()}
         >
           <svg
             xmlns='http://www.w3.org/2000/svg'
@@ -47,11 +105,11 @@ const ConfigSectionWrapper = ({
         </span>
       </button>
       <div
-        className={`grid transition-[grid-template-rows] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] overflow-hidden'}`}
+        className={`grid transition-[grid-template-rows] duration-200 ease-out ${effectiveOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] overflow-hidden'}`}
       >
         <div className={`min-w-0 min-h-0`}>
-          <div className={`pb-4 pt-0 space-y-3`}>
-            {description && (
+          <div data-section-body className={`pb-4 pt-0 space-y-3`}>
+            {description && !query && (
               <p className='text-xs text-zinc-500 leading-relaxed'>
                 {description}
               </p>

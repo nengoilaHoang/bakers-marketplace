@@ -293,6 +293,7 @@ const CanvasSelectionOverlay = ({
     };
   }, [
     artboardRef,
+    breakpoint,
     components,
     isResizing,
     selectedComponentId,

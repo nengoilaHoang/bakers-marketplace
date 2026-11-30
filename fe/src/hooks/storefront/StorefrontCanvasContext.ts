@@ -14,8 +14,6 @@ export type StorefrontCanvasContextValue = {
   setZoom: (zoom: number) => void;
   breakpoint: DeviceBreakpointWithFluid;
   setBreakpoint: (breakpoint: DeviceBreakpointWithFluid) => void;
-  isPreview: boolean;
-  setIsPreview: (isPreview: boolean) => void;
   isDragging: boolean;
   setIsDragging: (isDragging: boolean) => void;
   isResizing: boolean;

@@ -120,7 +120,10 @@ function ingredientFields(
     name: normalizeRequiredText(ingredient.name),
     amount: normalizeAmount(ingredient.amount),
     unit: normalizeNullableText(ingredient.unit),
-    coverImgId: normalizeNullableText(ingredient.coverImgId),
+    coverImgUrl: normalizeNullableText(ingredient.coverImgUrl),
+    ...('coverFile' in ingredient && ingredient.coverFile
+      ? { coverFile: ingredient.coverFile }
+      : {}),
   };
 }
 
@@ -130,7 +133,10 @@ function toolFields(
   return {
     name: normalizeRequiredText(tool.name),
     amount: normalizeAmount(tool.amount),
-    coverImgId: normalizeNullableText(tool.coverImgId),
+    coverImgUrl: normalizeNullableText(tool.coverImgUrl),
+    ...('coverFile' in tool && tool.coverFile
+      ? { coverFile: tool.coverFile }
+      : {}),
   };
 }
 
@@ -178,19 +184,19 @@ export function recipeDetailToFormValues(recipe: RecipeDetail): RecipeFormValues
     description: recipe.description ?? null,
     portion: recipe.portion ?? null,
     isPublic: recipe.isPublic ?? false,
-    coverImgId: recipe.coverImgId ?? null,
+    coverImgUrl: recipe.coverImgUrl ?? null,
     recipeIngredients: recipe.recipeIngredients.map((ingredient) => ({
       id: ingredient.id,
       name: ingredient.name,
       amount: normalizeAmount(ingredient.amount),
       unit: ingredient.unit ?? null,
-      coverImgId: ingredient.coverImgId ?? null,
+      coverImgUrl: ingredient.coverImgUrl ?? null,
     })),
     recipeTools: recipe.recipeTools.map((tool) => ({
       id: tool.id,
       name: tool.name,
       amount: normalizeAmount(tool.amount),
-      coverImgId: tool.coverImgId ?? null,
+      coverImgUrl: tool.coverImgUrl ?? null,
     })),
     steps: [...recipe.steps]
       .sort((left, right) => left.stepOrder - right.stepOrder)
@@ -214,7 +220,8 @@ export function buildRecipeMutationPayload(
     description: normalizeNullableText(values.description),
     portion: values.portion,
     isPublic: values.isPublic,
-    coverImgId: normalizeNullableText(values.coverImgId),
+    coverImgUrl: normalizeNullableText(values.coverImgUrl),
+    ...(values.coverFile ? { coverFile: values.coverFile } : {}),
     recipeIngredients: buildRelationMutation(
       values.recipeIngredients,
       original?.recipeIngredients,
