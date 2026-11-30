@@ -10,7 +10,7 @@ const CLOUDFRONT_PREFIX = process.env.CLOUDFRONT_PREFIX!;
 
 export class S3Service {
   private readonly s3: S3Client;
-  private readonly communityPrefix: string = 'community';
+  public readonly communityPrefix: string = 'community';
   constructor(
     private readonly bucketName: string,
     private readonly region: string,
@@ -21,18 +21,22 @@ export class S3Service {
     });
   }
 
-  public uploadFiles = async (files: File[]) => {
+  public uploadFiles = async (files: File[], prefix?: string) => {
+    const normalizedPrefix = prefix?.replace(/^\/+|\/+$/g, '');
+    const keyPrefix = normalizedPrefix ? `${normalizedPrefix}/` : '';
+
     const commands = files.map(async (file) => {
+      const key = `${keyPrefix}${file.name}`;
       const command = new PutObjectCommand({
         Bucket: this.bucketName,
         Body: Buffer.from(await file.arrayBuffer()), // avoids stream-length errors
-        Key: `${this.communityPrefix}/${file.name}`,
+        Key: key,
         ContentType: file.type,
       });
       const result = await this.s3.send(command);
       return {
         ...result,
-        cloudfrontUrl: `${this.cloudfrontPrefix}/${this.communityPrefix}/${file.name}`,
+        cloudfrontUrl: `${this.cloudfrontPrefix}/${key}`,
       };
     });
 

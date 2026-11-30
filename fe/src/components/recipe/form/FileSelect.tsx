@@ -1,0 +1,289 @@
+import Icon from '@/components/ui/Icon';
+import PlusCircle from '@/components/ui/PlusCircle';
+import { cn } from '@/lib/cn';
+import {
+  type ChangeEvent,
+  type DragEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+type FileSelectProps = Readonly<{
+  id?: string;
+  name?: string;
+  value?: File | null;
+  previewUrl?: string | null;
+  accept?: string;
+  label?: string;
+  hint?: string;
+  variant?: 'default' | 'compact';
+  disabled?: boolean;
+  className?: string;
+  onChange: (file: File | null) => void;
+  onRemoveExisting?: () => void;
+}>;
+
+export default function FileSelect({
+  id,
+  name,
+  value = null,
+  previewUrl = null,
+  accept = 'image/jpeg,image/png,image/webp,image/gif',
+  label = 'Tải ảnh lên',
+  hint = 'Kéo thả hoặc bấm để chọn tệp (JPG, PNG, WEBP, GIF)',
+  variant = 'default',
+  disabled = false,
+  className,
+  onChange,
+  onRemoveExisting,
+}: FileSelectProps) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const objectUrl = useMemo(
+    () => (value ? URL.createObjectURL(value) : null),
+    [value],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [objectUrl]);
+
+  const activePreviewUrl = objectUrl ?? previewUrl;
+  const isImagePreview =
+    Boolean(activePreviewUrl) &&
+    (!value || value.type.startsWith('image/'));
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) return;
+    onChange(file);
+  }
+
+  function handleDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    if (disabled) return;
+
+    const file = event.dataTransfer.files?.[0] ?? null;
+    if (!file) return;
+    onChange(file);
+  }
+
+  function handleRemove() {
+    if (disabled) return;
+
+    if (inputRef.current) {
+      inputRef.current.value = '';
+    }
+
+    if (value) {
+      onChange(null);
+    } else if (previewUrl) {
+      onRemoveExisting?.();
+    }
+  }
+
+  if (variant === 'compact') {
+    if (activePreviewUrl) {
+      return (
+        <div
+          className={cn(
+            'group relative size-10 shrink-0 overflow-hidden rounded-control border border-accent/50 bg-surface',
+            className,
+          )}
+        >
+          <label
+            htmlFor={inputId}
+            title={value?.name ?? label}
+            className={cn(
+              'block size-full cursor-pointer',
+              disabled && 'cursor-not-allowed opacity-60',
+            )}
+          >
+            {isImagePreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={activePreviewUrl}
+                alt={value?.name ?? label}
+                className='size-full object-cover'
+              />
+            ) : (
+              <span className='grid size-full place-items-center'>
+                <Icon name='file' className='size-4 text-ink-muted' />
+              </span>
+            )}
+          </label>
+          {!disabled && (
+            <button
+              type='button'
+              onClick={handleRemove}
+              aria-label='Xóa ảnh đã chọn'
+              title='Xóa ảnh đã chọn'
+              className='absolute top-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-page/90 text-ink-muted opacity-0 shadow-xs transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink'
+            >
+              <Icon name='close' className='size-2.5' />
+            </button>
+          )}
+          <input
+            ref={inputRef}
+            id={inputId}
+            name={name}
+            type='file'
+            accept={accept}
+            disabled={disabled}
+            onChange={handleFileChange}
+            className='sr-only'
+          />
+        </div>
+      );
+    }
+
+    return (
+      <label
+        htmlFor={inputId}
+        title={label}
+        aria-label={label}
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!disabled) setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        className={cn(
+          'grid size-10 shrink-0 cursor-pointer place-items-center rounded-control border border-dashed border-accent bg-surface text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink focus-within:ring-2 focus-within:ring-accent',
+          isDragging && 'bg-highlight-soft',
+          disabled && 'cursor-not-allowed opacity-60',
+          className,
+        )}
+      >
+        <input
+          ref={inputRef}
+          id={inputId}
+          name={name}
+          type='file'
+          accept={accept}
+          disabled={disabled}
+          onChange={handleFileChange}
+          className='sr-only'
+        />
+        <Icon name='image' className='size-4' />
+      </label>
+    );
+  }
+
+  if (activePreviewUrl) {
+    return (
+      <div
+        className={cn(
+          'relative overflow-hidden rounded-media border border-accent/40 bg-surface p-2',
+          className,
+        )}
+      >
+        <div className='relative aspect-375/245 w-full overflow-hidden rounded-box bg-surface-soft'>
+          {isImagePreview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={activePreviewUrl}
+              alt={value?.name ?? 'Ảnh đã chọn'}
+              className='size-full object-cover'
+            />
+          ) : (
+            <div className='flex size-full flex-col items-center justify-center gap-1 p-4 text-center'>
+              <Icon name='file' className='size-8 text-ink-muted' />
+              <span className='max-w-full truncate text-body-sm font-medium text-ink'>
+                {value?.name}
+              </span>
+            </div>
+          )}
+
+          {!disabled && (
+            <div className='absolute top-2 right-2 flex items-center gap-1.5'>
+              <label
+                htmlFor={inputId}
+                className='cursor-pointer rounded-full bg-page/90 px-3 py-1 text-caption font-medium text-ink shadow-soft transition-colors hover:bg-page'
+              >
+                Đổi tệp
+              </label>
+              <button
+                type='button'
+                onClick={handleRemove}
+                aria-label='Xóa tệp đã chọn'
+                title='Xóa tệp đã chọn'
+                className='grid size-7 place-items-center rounded-full bg-page/90 text-ink-muted shadow-soft transition-colors hover:bg-page hover:text-ink'
+              >
+                <Icon name='close' className='size-4' />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {value && (
+          <p className='mt-2 truncate px-1 text-caption text-ink-muted'>
+            {value.name}
+          </p>
+        )}
+
+        <input
+          ref={inputRef}
+          id={inputId}
+          name={name}
+          type='file'
+          accept={accept}
+          disabled={disabled}
+          onChange={handleFileChange}
+          className='sr-only'
+        />
+      </div>
+    );
+  }
+
+  return (
+    <label
+      htmlFor={inputId}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (!disabled) setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={handleDrop}
+      className={cn(
+        'group grid aspect-375/245 w-full cursor-pointer rounded-media bg-surface p-2 transition-colors focus-within:ring-2 focus-within:ring-accent',
+        disabled && 'cursor-not-allowed opacity-60',
+        className,
+      )}
+    >
+      <input
+        ref={inputRef}
+        id={inputId}
+        name={name}
+        type='file'
+        accept={accept}
+        disabled={disabled}
+        onChange={handleFileChange}
+        className='sr-only'
+      />
+      <span
+        className={cn(
+          'grid place-items-center rounded-box border border-dashed border-accent p-4 text-center transition-colors',
+          isDragging && 'bg-highlight-soft/60',
+        )}
+      >
+        <span className='flex flex-col items-center gap-2 rounded-box bg-highlight-soft px-4 py-3 transition-colors group-hover:bg-highlight'>
+          <PlusCircle className='size-9' />
+          <span className='text-body-sm font-medium text-ink'>{label}</span>
+          {hint && <span className='text-caption text-ink-muted'>{hint}</span>}
+        </span>
+      </span>
+    </label>
+  );
+}

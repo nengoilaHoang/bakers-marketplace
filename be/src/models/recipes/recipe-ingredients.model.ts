@@ -4,6 +4,7 @@ export const RecipeIngredientSchema = z.object({
   id: z.uuidv4().optional(),
   recipeId: z.uuidv4(),
   coverImgId: z.uuidv4().nullable().optional(),
+  coverFile: z.file().nullable().optional(),
   name: z.string().trim().min(1),
   amount: z.number().nonnegative().nullable().optional(),
   unit: z.string().trim().min(1).nullable().optional(),

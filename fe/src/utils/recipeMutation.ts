@@ -121,6 +121,9 @@ function ingredientFields(
     amount: normalizeAmount(ingredient.amount),
     unit: normalizeNullableText(ingredient.unit),
     coverImgId: normalizeNullableText(ingredient.coverImgId),
+    ...('coverFile' in ingredient && ingredient.coverFile
+      ? { coverFile: ingredient.coverFile }
+      : {}),
   };
 }
 
@@ -131,6 +134,9 @@ function toolFields(
     name: normalizeRequiredText(tool.name),
     amount: normalizeAmount(tool.amount),
     coverImgId: normalizeNullableText(tool.coverImgId),
+    ...('coverFile' in tool && tool.coverFile
+      ? { coverFile: tool.coverFile }
+      : {}),
   };
 }
 
@@ -215,6 +221,7 @@ export function buildRecipeMutationPayload(
     portion: values.portion,
     isPublic: values.isPublic,
     coverImgId: normalizeNullableText(values.coverImgId),
+    ...(values.coverFile ? { coverFile: values.coverFile } : {}),
     recipeIngredients: buildRelationMutation(
       values.recipeIngredients,
       original?.recipeIngredients,

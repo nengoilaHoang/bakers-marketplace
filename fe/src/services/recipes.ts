@@ -10,6 +10,7 @@ import type {
 	RecipesPage,
 } from '@/types/recipe';
 import request from '@/lib/api';
+import { extractBlobs } from '@/utils/extractBlobs';
 
 type RecipesApiResponse = {
 	data: {
@@ -214,14 +215,30 @@ export async function createRecipe(
 	);
 }
 
+function buildRecipeFormData(payload: Record<string, unknown>): FormData {
+	const formData = new FormData();
+
+	const serialized = extractBlobs(payload, formData) as Record<string, unknown>;
+	for (const [key, value] of Object.entries(serialized)) {
+		if (value === undefined) continue;
+		if (typeof value === 'object') {
+			formData.append(key, JSON.stringify(value));
+		} else {
+			formData.append(key, String(value));
+		}
+	}
+
+	return formData;
+}
+
 export async function updateRecipe(
 	id: string,
 	payload: RecipeMutationPayload,
 ): Promise<RecipeDetail> {
+	const formData = buildRecipeFormData({ id, ...payload });
 	const response = await request<{ data: RecipeDetail | null }>('/recipes', {
 		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ id, ...payload }),
+		body: formData,
 	});
 
 	return parseRecipeDetail(

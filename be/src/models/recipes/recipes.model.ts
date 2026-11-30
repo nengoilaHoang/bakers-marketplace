@@ -1,8 +1,39 @@
 import { z } from 'zod';
+import {
+	RecipeIngredientCreateSchema,
+	RecipeIngredientUpdateSchema,
+} from './recipe-ingredients.model.js';
+import {
+	RecipeNoteCreateSchema,
+	RecipeNoteUpdateSchema,
+} from './recipe-notes.model.js';
+import { StepCreateSchema, StepUpdateSchema } from './recipe-steps.model.js';
+import {
+	RecipeTagCreateSchema,
+	RecipeTagUpdateSchema,
+} from './recipe-tags.model.js';
+import {
+	RecipeToolCreateSchema,
+	RecipeToolUpdateSchema,
+} from './recipe-tools.model.js';
+
+const relationMutationSchema = <
+  TCreate extends z.ZodType,
+  TUpdate extends z.ZodType,
+>(
+  createSchema: TCreate,
+  updateSchema: TUpdate,
+) =>
+  z.object({
+    create: z.array(createSchema).default([]),
+    update: z.array(updateSchema).default([]),
+    delete: z.array(z.uuidv4()).default([]),
+  });
 
 export const RecipeSchema = z.object({
   id: z.uuidv4().optional(),
   coverImgId: z.uuidv4().nullable().optional(),
+  coverFile: z.file().nullable().optional(),
   userId: z.uuidv4().nullable().optional(),
   title: z.string().trim().min(1),
   description: z.string().nullable().optional(),
@@ -23,6 +54,30 @@ export const RecipeUpdateSchema = RecipeSchema.omit({
   createdAt: true,
   updatedAt: true,
 }).partial();
+
+export const RecipeUpdatePayloadSchema = RecipeUpdateSchema.extend({
+  id: z.uuidv4(),
+  recipeIngredients: relationMutationSchema(
+    RecipeIngredientCreateSchema.omit({ recipeId: true }),
+    RecipeIngredientUpdateSchema.extend({ id: z.uuidv4() }),
+  ).optional(),
+  recipeTools: relationMutationSchema(
+    RecipeToolCreateSchema.omit({ recipeId: true }),
+    RecipeToolUpdateSchema.extend({ id: z.uuidv4() }),
+  ).optional(),
+  steps: relationMutationSchema(
+    StepCreateSchema.omit({ recipeId: true }),
+    StepUpdateSchema.extend({ id: z.uuidv4() }),
+  ).optional(),
+  recipeNotes: relationMutationSchema(
+    RecipeNoteCreateSchema.omit({ recipeId: true }),
+    RecipeNoteUpdateSchema.extend({ id: z.uuidv4() }),
+  ).optional(),
+  recipeTags: relationMutationSchema(
+    RecipeTagCreateSchema.omit({ recipeId: true }),
+    RecipeTagUpdateSchema.extend({ id: z.uuidv4() }),
+  ).optional(),
+});
 
 export type RecipeData = z.infer<typeof RecipeSchema>;
 export type RecipeCreate = z.infer<typeof RecipeCreateSchema>;

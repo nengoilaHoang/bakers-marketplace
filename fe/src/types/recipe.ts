@@ -31,7 +31,7 @@ export type RecipeIngredient = {
   coverImgId?: string | null;
 };
 
-export type RecipeTool = Omit<RecipeIngredient, "unit">;
+export type RecipeTool = Omit<RecipeIngredient, 'unit'>;
 
 export type RecipeStep = {
   id: string;
@@ -61,7 +61,7 @@ export type RecipeDetail = Recipe & {
   recipeTags: RecipeTag[];
 };
 
-export type RecipeSearchMatchMode = "complete" | "flexible";
+export type RecipeSearchMatchMode = 'complete' | 'flexible';
 
 export type RecipeRequirementMatch = {
   matched: number;
@@ -89,9 +89,10 @@ export type RecipeIngredientFormValue = {
   amount?: number | null;
   unit?: string | null;
   coverImgId?: string | null;
+  coverFile?: File | null;
 };
 
-export type RecipeToolFormValue = Omit<RecipeIngredientFormValue, "unit">;
+export type RecipeToolFormValue = Omit<RecipeIngredientFormValue, 'unit'>;
 
 export type RecipeStepFormValue = {
   id?: string;
@@ -114,6 +115,7 @@ export type RecipeFormValues = {
   portion: number | null;
   isPublic: boolean;
   coverImgId?: string | null;
+  coverFile?: File | null;
   recipeIngredients: RecipeIngredientFormValue[];
   recipeTools: RecipeToolFormValue[];
   steps: RecipeStepFormValue[];
@@ -126,11 +128,12 @@ export type RecipeIngredientMutationFields = {
   amount: number | null;
   unit: string | null;
   coverImgId: string | null;
+  coverFile?: File | null;
 };
 
 export type RecipeToolMutationFields = Omit<
   RecipeIngredientMutationFields,
-  "unit"
+  'unit'
 >;
 
 export type RecipeStepMutationFields = {
@@ -159,6 +162,7 @@ export type RecipeMutationPayload = {
   portion: number | null;
   isPublic: boolean;
   coverImgId: string | null;
+  coverFile?: File | null;
   recipeIngredients: RecipeRelationMutation<RecipeIngredientMutationFields>;
   recipeTools: RecipeRelationMutation<RecipeToolMutationFields>;
   steps: RecipeRelationMutation<RecipeStepMutationFields>;

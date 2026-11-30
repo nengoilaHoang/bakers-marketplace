@@ -1,4 +1,6 @@
+import filesDao from '#/daos/files/files.dao.js';
 import database from '#/db/index.js';
+import { hydrateLayoutMediaUrls } from '#/utils/layoutMedia.js';
 import {
 	InsertPageLayoutRecord,
 	PageLayout,
@@ -44,7 +46,8 @@ export class PageLayoutDao {
 
     if (!rawData || rawData.length === 0) return [];
 
-    return z.array(PageLayoutSchema).parse(rawData);
+    const hydratedData = await hydrateLayoutMediaUrls(rawData, filesDao);
+    return z.array(PageLayoutSchema).parse(hydratedData);
   };
 
   public getReleaseSummaryPages = async (

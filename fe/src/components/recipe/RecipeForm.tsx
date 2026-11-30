@@ -1,6 +1,10 @@
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
-import ListPanel, { AddRowButton, EmptyRows } from '@/components/recipe/form/ListPanel';
+import FileSelect from '@/components/recipe/form/FileSelect';
+import ListPanel, {
+  AddRowButton,
+  EmptyRows,
+} from '@/components/recipe/form/ListPanel';
 import RemoveButton from '@/components/recipe/form/RemoveButton';
 import SortableTextList, {
   type SortableTextListItem,
@@ -37,11 +41,13 @@ type KeyedItem = {
 type IngredientDraft = Omit<RecipeIngredientFormValue, 'amount'> &
   KeyedItem & {
     amount: string;
+    coverFile: File | null;
   };
 
 type ToolDraft = Omit<RecipeToolFormValue, 'amount'> &
   KeyedItem & {
     amount: string;
+    coverFile: File | null;
   };
 
 type TagDraft = RecipeTagFormValue & KeyedItem;
@@ -93,11 +99,11 @@ function ListSection({
   title,
   hint,
   children,
-}: {
+}: Readonly<{
   title: string;
   hint?: string;
   children: ReactNode;
-}) {
+}>) {
   return (
     <section className='flex flex-col gap-3'>
       <div className='flex flex-col gap-0.5'>
@@ -114,21 +120,28 @@ export default function RecipeForm({
   submitLabel,
   cancelHref,
   onSubmit,
-}: RecipeFormProps) {
+}: Readonly<RecipeFormProps>) {
   const initialValues = initialRecipe
     ? recipeDetailToFormValues(initialRecipe)
     : EMPTY_FORM_VALUES;
   const [title, setTitle] = useState(initialValues.title);
-  const [description, setDescription] = useState(initialValues.description ?? '');
+  const [description, setDescription] = useState(
+    initialValues.description ?? '',
+  );
   const [portion, setPortion] = useState(
     initialValues.portion == null ? '' : String(initialValues.portion),
   );
   const [isPublic, setIsPublic] = useState(initialValues.isPublic);
+  const [coverImgId, setCoverImgId] = useState<string | null>(
+    initialValues.coverImgId ?? null,
+  );
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [ingredients, setIngredients] = useState<IngredientDraft[]>(() =>
     initialValues.recipeIngredients.map((ingredient, index) => ({
       ...ingredient,
       key: loadedKey('ingredient', ingredient.id, index),
       amount: formatAmountForInput(ingredient.amount),
+      coverFile: null,
     })),
   );
   const [tools, setTools] = useState<ToolDraft[]>(() =>
@@ -136,6 +149,7 @@ export default function RecipeForm({
       ...tool,
       key: loadedKey('tool', tool.id, index),
       amount: formatAmountForInput(tool.amount),
+      coverFile: null,
     })),
   );
   const [tags, setTags] = useState<TagDraft[]>(() =>
@@ -258,19 +272,24 @@ export default function RecipeForm({
       description,
       portion: parsedPortion,
       isPublic,
-      coverImgId: initialValues.coverImgId ?? null,
+      coverImgId,
+      ...(coverFile ? { coverFile } : {}),
       recipeIngredients: ingredients.map((ingredient, index) => ({
         id: ingredient.id,
         name: ingredient.name,
         amount: ingredientAmounts[index],
         unit: ingredient.unit ?? null,
-        coverImgId: ingredient.coverImgId ?? null,
+        ...(ingredient.coverFile
+          ? { coverFile: ingredient.coverFile }
+          : { coverImgId: ingredient.coverImgId }),
       })),
       recipeTools: tools.map((tool, index) => ({
         id: tool.id,
         name: tool.name,
         amount: toolAmounts[index],
-        coverImgId: tool.coverImgId ?? null,
+        ...(tool.coverFile
+          ? { coverFile: tool.coverFile }
+          : { coverImgId: tool.coverImgId }),
       })),
       steps: steps.map((step) => ({
         id: step.id,
@@ -284,7 +303,7 @@ export default function RecipeForm({
     };
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (isSubmitting) return;
@@ -336,6 +355,17 @@ export default function RecipeForm({
             placeholder='Giới thiệu đôi nét về công thức của bạn!'
           />
         </Field>
+        <Field label='Ảnh bìa' htmlFor='recipe-cover-image'>
+          <FileSelect
+            id='recipe-cover-image'
+            name='coverImage'
+            value={coverFile}
+            onChange={setCoverFile}
+            onRemoveExisting={() => setCoverImgId(null)}
+            disabled={isSubmitting}
+            className='mx-auto max-w-md'
+          />
+        </Field>
       </div>
 
       <div className='flex flex-col items-center gap-5 bg-surface px-5 py-7 shadow-soft'>
@@ -365,7 +395,10 @@ export default function RecipeForm({
       </div>
 
       <div className='flex flex-col gap-10 px-5 sm:px-12'>
-        <ListSection title='Nhãn' hint='Thêm các nhãn để dễ phân loại và tìm kiếm công thức'>
+        <ListSection
+          title='Nhãn'
+          hint='Thêm các nhãn để dễ phân loại và tìm kiếm công thức'
+        >
           <fieldset disabled={isSubmitting} className='min-w-0'>
             <legend className='sr-only'>Danh sách nhãn</legend>
             <ListPanel>
@@ -381,13 +414,19 @@ export default function RecipeForm({
                         tone='accent'
                         size='sm'
                         value={tag.name}
-                        onChange={(event) => updateTag(tag.key, event.target.value)}
+                        onChange={(event) =>
+                          updateTag(tag.key, event.target.value)
+                        }
                         required
                         placeholder='Ví dụ: Món chay'
                       />
                       <RemoveButton
                         label={`Xóa nhãn ${index + 1}`}
-                        onClick={() => setTags((current) => current.filter((item) => item.key !== tag.key))}
+                        onClick={() =>
+                          setTags((current) =>
+                            current.filter((item) => item.key !== tag.key),
+                          )
+                        }
                       />
                     </li>
                   ))}
@@ -395,16 +434,21 @@ export default function RecipeForm({
               )}
               <AddRowButton
                 label='Thêm nhãn'
-                onClick={() => setTags((current) => [
-                  ...current,
-                  { key: createClientKey('tag'), name: '' },
-                ])}
+                onClick={() =>
+                  setTags((current) => [
+                    ...current,
+                    { key: createClientKey('tag'), name: '' },
+                  ])
+                }
               />
             </ListPanel>
           </fieldset>
         </ListSection>
 
-        <ListSection title='Nguyên liệu' hint='Tên, số lượng và đơn vị của từng nguyên liệu'>
+        <ListSection
+          title='Nguyên liệu'
+          hint='Tên, số lượng và đơn vị của từng nguyên liệu'
+        >
           <fieldset disabled={isSubmitting} className='min-w-0'>
             <legend className='sr-only'>Danh sách nguyên liệu</legend>
             <ListPanel>
@@ -415,15 +459,33 @@ export default function RecipeForm({
                   {ingredients.map((ingredient, index) => (
                     <li
                       key={ingredient.key}
-                      className='grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem_auto]'
+                      className='grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_7rem_8rem_auto]'
                     >
+                      <FileSelect
+                        id={`ingredient-image-${ingredient.key}`}
+                        name={`ingredient-image-${index}`}
+                        variant='compact'
+                        label={`Chọn ảnh nguyên liệu ${index + 1}`}
+                        value={ingredient.coverFile}
+                        onChange={(file) =>
+                          updateIngredient(ingredient.key, { coverFile: file })
+                        }
+                        onRemoveExisting={() =>
+                          updateIngredient(ingredient.key, { coverImgId: null })
+                        }
+                        disabled={isSubmitting}
+                      />
                       <Input
                         id={`ingredient-name-${ingredient.key}`}
                         aria-label={`Tên nguyên liệu ${index + 1}`}
                         tone='accent'
                         size='sm'
                         value={ingredient.name}
-                        onChange={(event) => updateIngredient(ingredient.key, { name: event.target.value })}
+                        onChange={(event) =>
+                          updateIngredient(ingredient.key, {
+                            name: event.target.value,
+                          })
+                        }
                         required
                         placeholder='Tên nguyên liệu'
                         className='max-sm:col-span-3'
@@ -437,7 +499,11 @@ export default function RecipeForm({
                         tone='accent'
                         size='sm'
                         value={ingredient.amount}
-                        onChange={(event) => updateIngredient(ingredient.key, { amount: event.target.value })}
+                        onChange={(event) =>
+                          updateIngredient(ingredient.key, {
+                            amount: event.target.value,
+                          })
+                        }
                         placeholder='Số lượng'
                       />
                       <Input
@@ -446,12 +512,22 @@ export default function RecipeForm({
                         tone='accent'
                         size='sm'
                         value={ingredient.unit ?? ''}
-                        onChange={(event) => updateIngredient(ingredient.key, { unit: event.target.value })}
+                        onChange={(event) =>
+                          updateIngredient(ingredient.key, {
+                            unit: event.target.value,
+                          })
+                        }
                         placeholder='g, ml…'
                       />
                       <RemoveButton
                         label={`Xóa nguyên liệu ${index + 1}`}
-                        onClick={() => setIngredients((current) => current.filter((item) => item.key !== ingredient.key))}
+                        onClick={() =>
+                          setIngredients((current) =>
+                            current.filter(
+                              (item) => item.key !== ingredient.key,
+                            ),
+                          )
+                        }
                       />
                     </li>
                   ))}
@@ -459,22 +535,28 @@ export default function RecipeForm({
               )}
               <AddRowButton
                 label='Thêm nguyên liệu'
-                onClick={() => setIngredients((current) => [
-                  ...current,
-                  {
-                    key: createClientKey('ingredient'),
-                    name: '',
-                    amount: '',
-                    unit: null,
-                    coverImgId: null,
-                  },
-                ])}
+                onClick={() =>
+                  setIngredients((current) => [
+                    ...current,
+                    {
+                      key: createClientKey('ingredient'),
+                      name: '',
+                      amount: '',
+                      unit: null,
+                      coverImgId: null,
+                      coverFile: null,
+                    },
+                  ])
+                }
               />
             </ListPanel>
           </fieldset>
         </ListSection>
 
-        <ListSection title='Dụng cụ' hint='Các dụng cụ và số lượng cần chuẩn bị'>
+        <ListSection
+          title='Dụng cụ'
+          hint='Các dụng cụ và số lượng cần chuẩn bị'
+        >
           <fieldset disabled={isSubmitting} className='min-w-0'>
             <legend className='sr-only'>Danh sách dụng cụ</legend>
             <ListPanel>
@@ -485,15 +567,31 @@ export default function RecipeForm({
                   {tools.map((tool, index) => (
                     <li
                       key={tool.key}
-                      className='grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-3'
+                      className='grid grid-cols-[auto_minmax(0,1fr)_7rem_auto] items-center gap-3'
                     >
+                      <FileSelect
+                        id={`tool-image-${tool.key}`}
+                        name={`tool-image-${index}`}
+                        variant='compact'
+                        label={`Chọn ảnh dụng cụ ${index + 1}`}
+                        value={tool.coverFile}
+                        onChange={(file) =>
+                          updateTool(tool.key, { coverFile: file })
+                        }
+                        onRemoveExisting={() =>
+                          updateTool(tool.key, { coverImgId: null })
+                        }
+                        disabled={isSubmitting}
+                      />
                       <Input
                         id={`tool-name-${tool.key}`}
                         aria-label={`Tên dụng cụ ${index + 1}`}
                         tone='accent'
                         size='sm'
                         value={tool.name}
-                        onChange={(event) => updateTool(tool.key, { name: event.target.value })}
+                        onChange={(event) =>
+                          updateTool(tool.key, { name: event.target.value })
+                        }
                         required
                         placeholder='Tên dụng cụ'
                       />
@@ -506,12 +604,18 @@ export default function RecipeForm({
                         tone='accent'
                         size='sm'
                         value={tool.amount}
-                        onChange={(event) => updateTool(tool.key, { amount: event.target.value })}
+                        onChange={(event) =>
+                          updateTool(tool.key, { amount: event.target.value })
+                        }
                         placeholder='Số lượng'
                       />
                       <RemoveButton
                         label={`Xóa dụng cụ ${index + 1}`}
-                        onClick={() => setTools((current) => current.filter((item) => item.key !== tool.key))}
+                        onClick={() =>
+                          setTools((current) =>
+                            current.filter((item) => item.key !== tool.key),
+                          )
+                        }
                       />
                     </li>
                   ))}
@@ -519,15 +623,18 @@ export default function RecipeForm({
               )}
               <AddRowButton
                 label='Thêm dụng cụ'
-                onClick={() => setTools((current) => [
-                  ...current,
-                  {
-                    key: createClientKey('tool'),
-                    name: '',
-                    amount: '',
-                    coverImgId: null,
-                  },
-                ])}
+                onClick={() =>
+                  setTools((current) => [
+                    ...current,
+                    {
+                      key: createClientKey('tool'),
+                      name: '',
+                      amount: '',
+                      coverImgId: null,
+                      coverFile: null,
+                    },
+                  ])
+                }
               />
             </ListPanel>
           </fieldset>
@@ -583,7 +690,9 @@ export default function RecipeForm({
             variant='outline'
             aria-disabled={isSubmitting}
             tabIndex={isSubmitting ? -1 : undefined}
-            className={isSubmitting ? 'pointer-events-none opacity-50' : undefined}
+            className={
+              isSubmitting ? 'pointer-events-none opacity-50' : undefined
+            }
           >
             Hủy
           </ButtonLink>
