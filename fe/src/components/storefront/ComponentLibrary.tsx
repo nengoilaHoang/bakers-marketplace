@@ -1,5 +1,6 @@
 // components/storefront/ComponentLibrary.tsx
 import { GrabOffsetModifier } from '@/hooks/storefront/useLayoutComponent';
+import { ComponentType } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
   ProductCardCommerceComponent,
@@ -11,6 +12,7 @@ import {
   FlattenRepeaterComponent,
 } from '@/utils/flattenLayout';
 import { useDraggable } from '@dnd-kit/react';
+import { useState } from 'react';
 import Icon from '../ui/Icon';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 
@@ -335,7 +337,22 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
   );
 };
 
+const COMPONENT_TABS: Array<{ value: ComponentType | 'ALL'; label: string }> = [
+  { value: 'ALL', label: 'All' },
+  { value: 'LEAF', label: 'Leaf' },
+  { value: 'COMMERCE', label: 'Commerce' },
+  { value: 'COMPOSITE', label: 'Composite' },
+  { value: 'REPEATER', label: 'Repeater' },
+];
+
 const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
+  const [type, setType] = useState<ComponentType | 'ALL'>('ALL');
+  const filteredComponents = COMPONENT_PREVIEWS.filter((c) => {
+    if (type === 'ALL') {
+      return true;
+    }
+    return c.type === type;
+  });
   return (
     <aside
       aria-label='Component Library'
@@ -365,10 +382,40 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
       </div>
       {/* Component Cards */}
       <div className='flex flex-col flex-1 min-h-0 gap-4 p-5 overflow-y-auto scroll-smooth scrollbar-thin scrollbar-gutter-both'>
-        {COMPONENT_PREVIEWS.map((c) => {
+        {filteredComponents.map((c) => {
           return <ComponentLibraryCard key={c.id} c={c} />;
         })}
       </div>
+
+      {/* Tabs */}
+      {isOpen && (
+        <div
+          role='tablist'
+          aria-label='Filter components by category'
+          aria-orientation='vertical'
+          className='absolute right-0 top-18 flex flex-col gap-2 translate-x-full'
+        >
+          {COMPONENT_TABS.map((tab) => {
+            const isActive = type === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type='button'
+                role='tab'
+                aria-selected={isActive}
+                onClick={() => setType(tab.value)}
+                className={`[writing-mode:vertical-rl] rotate-180 rounded-l-lg border border-r-0 px-2 py-2 text-[11px] tracking-wide transition-all cursor-pointer ${
+                  isActive
+                    ? 'border-zinc-200 bg-white font-semibold text-zinc-900 shadow-sm'
+                    : 'border-zinc-200/80 bg-zinc-100/90 font-medium text-zinc-500 hover:bg-white hover:text-zinc-800'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </aside>
   );
 };

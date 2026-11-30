@@ -1,23 +1,23 @@
 import { WithBase } from '@/utils/tsHelper';
 import {
-  CommerceComponent,
-  CreateCommerceComponent,
-  UpdateCommerceComponent,
+	CommerceComponent,
+	CreateCommerceComponent,
+	UpdateCommerceComponent,
 } from './commerce-component/commerce-component';
 import {
-  CompositeComponent,
-  CreateCompositeComponent,
-  UpdateCompositeComponent,
+	CompositeComponent,
+	CreateCompositeComponent,
+	UpdateCompositeComponent,
 } from './composite-component';
 import {
-  CreateLeafComponent,
-  LeafComponent,
-  UpdateLeafComponent,
+	CreateLeafComponent,
+	LeafComponent,
+	UpdateLeafComponent,
 } from './leaf-component';
 import {
-  CreateRepeaterComponent,
-  RepeaterComponent,
-  UpdateRepeaterComponent,
+	CreateRepeaterComponent,
+	RepeaterComponent,
+	UpdateRepeaterComponent,
 } from './repeater-component';
 
 export const DYNAMIC_PLACEHOLDER_REGEX = /\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g;
@@ -97,11 +97,13 @@ export type BaseLayoutComponentConfig<TConfig = unknown> = WithBase<
 export type UpdateBaseLayoutComponentConfig<TConfig = unknown> =
   BaseLayoutComponentConfig<TConfig>;
 
+export type ComponentType = 'COMPOSITE' | 'LEAF' | 'REPEATER' | 'COMMERCE';
+
 export type BaseLayoutComponent<TConfig = BaseLayoutComponentConfig<unknown>> =
   {
     id: string;
     name: string;
-    type: 'COMPOSITE' | 'LEAF' | 'REPEATER' | 'COMMERCE';
+    type: ComponentType;
     componentType: string;
     config: TConfig;
   };
@@ -111,7 +113,7 @@ export type UpdateBaseLayoutComponent<
 > = {
   id: string;
   name?: string;
-  type: 'COMPOSITE' | 'LEAF' | 'REPEATER' | 'COMMERCE';
+  type: ComponentType;
   componentType: string;
   config?: TConfig;
 };
@@ -120,7 +122,7 @@ export type CreateBaseLayoutComponent<
   TConfig = BaseLayoutComponentConfig<unknown>,
 > = {
   name: string;
-  type: 'COMPOSITE' | 'LEAF' | 'REPEATER' | 'COMMERCE';
+  type: ComponentType;
   componentType: string;
   config: TConfig;
 };
