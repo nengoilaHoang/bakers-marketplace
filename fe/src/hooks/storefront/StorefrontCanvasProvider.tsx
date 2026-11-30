@@ -27,6 +27,10 @@ const StorefrontCanvasProvider = ({
   const [layoutHistory, setLayoutHistory] =
     useState<LayoutHistoryControls | null>(null);
 
+  const updateZoom = useCallback((newZoom: number) => {
+    setZoom(Math.min(Math.max(0.5, newZoom), 1.5));
+  }, []);
+
   const noop = () => {};
 
   const selectPage = useCallback((pageId: string | null) => {
@@ -67,7 +71,7 @@ const StorefrontCanvasProvider = ({
   const contextValue: StorefrontCanvasContextValue = useMemo(
     () => ({
       zoom,
-      setZoom,
+      setZoom: updateZoom,
       breakpoint,
       setBreakpoint,
       isDragging,
@@ -95,6 +99,7 @@ const StorefrontCanvasProvider = ({
       layoutHistory?.undo,
       selectPage,
       selectedComponentId,
+      updateZoom,
       zoom,
     ],
   );

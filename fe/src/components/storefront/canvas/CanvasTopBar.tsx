@@ -405,17 +405,26 @@ const CanvasTopBar = () => {
         <div className='flex items-center gap-1 text-xs text-zinc-600'>
           <button
             type='button'
-            onClick={() => onZoomChange(Math.max(0.5, zoom - 0.1))}
+            aria-label='Zoom out'
+            onClick={() => onZoomChange(zoom - 0.1)}
             className='rounded border border-zinc-200 px-2 py-0.5 hover:bg-zinc-50'
           >
             -
           </button>
-          <span className='font-mono w-10 text-center'>
-            {Math.round(zoom * 100)}%
-          </span>
           <button
             type='button'
-            onClick={() => onZoomChange(Math.min(1.5, zoom + 0.1))}
+            aria-label='Reset zoom'
+            title='Reset zoom (Ctrl+0)'
+            disabled={zoom === 1}
+            onClick={() => onZoomChange(1)}
+            className='font-mono w-12 rounded px-1 py-0.5 text-center transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-60'
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type='button'
+            aria-label='Zoom in'
+            onClick={() => onZoomChange(zoom + 0.1)}
             className='rounded border border-zinc-200 px-2 py-0.5 hover:bg-zinc-50'
           >
             +

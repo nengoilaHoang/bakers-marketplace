@@ -2,7 +2,7 @@
 // components/storefront/canvas/CanvasStage.tsx
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import { BREAKPOINT_PRESETS } from '@/types/canvas';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CanvasIframe } from './CanvasIframe';
 import CanvasSelectionOverlay from './CanvasSelectionOverlay';
 
@@ -12,40 +12,188 @@ type CanvasStageProps = {
 
 const CanvasStage = ({ children }: CanvasStageProps) => {
   const artboardContainerRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
   const [isIframeReady, setIsIframeReady] = useState(false);
-  const { selectComponent, zoom, breakpoint, isResizing, isDragging } =
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+
+  const panStartRef = useRef({ x: 0, y: 0 });
+  const hasDraggedRef = useRef(false);
+
+  const { selectComponent, zoom, setZoom, breakpoint, isResizing, isDragging } =
     useStorefrontCanvasContext();
+  const zoomRef = useRef(zoom);
+
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+
   const widthStyle = BREAKPOINT_PRESETS[breakpoint].width;
 
+  // Get the root of the iframe document when mounted
   const handleArtboardMount = useCallback((root: HTMLElement) => {
     artboardContainerRef.current = root;
     setIsIframeReady(true);
   }, []);
 
-  const handleStageBackgroundClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      selectComponent(null);
+  useEffect(() => {
+    const iframeWindow = isIframeReady
+      ? artboardContainerRef.current?.ownerDocument.defaultView
+      : null;
+    const targets = Array.from(
+      new Set([window, ...(iframeWindow ? [iframeWindow] : [])]),
+    );
+
+    const interceptZoom = (e: WheelEvent) => {
+      const isMod = e.ctrlKey || e.metaKey;
+
+      const fromIframe = iframeWindow && e.currentTarget === iframeWindow;
+      const fromStage =
+        e.target instanceof Node && stageRef.current?.contains(e.target);
+      if (!fromIframe && !fromStage) return;
+
+      e.preventDefault();
+
+      // Normalize line/page wheel units to pixels
+      const unitMultiplier =
+        e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
+
+      const rawX = e.deltaX * unitMultiplier;
+      const rawY = e.deltaY * unitMultiplier;
+
+      if (isMod) {
+        if (rawY > 0) setZoom(zoomRef.current - 0.05);
+        else if (rawY < 0) setZoom(zoomRef.current + 0.05);
+        return;
+      }
+
+      // Support Shift + vertical wheel for horizontal panning when deltaX is 0
+      const dx = e.shiftKey && rawX === 0 ? rawY : rawX;
+      const dy = e.shiftKey && rawX === 0 ? 0 : rawY;
+
+      setPan((prev) => ({
+        x: prev.x - dx,
+        y: prev.y - dy,
+      }));
+    };
+
+    const zoomShortcuts = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (!['+', '-', '=', '0'].includes(e.key)) return;
+
+      e.preventDefault();
+      switch (e.key) {
+        case '+':
+        case '=':
+          setZoom(zoomRef.current + 0.05);
+          break;
+        case '-':
+          setZoom(zoomRef.current - 0.05);
+          break;
+        case '0':
+          setZoom(1);
+          break;
+      }
+    };
+
+    for (const target of targets) {
+      target.addEventListener('wheel', interceptZoom, { passive: false });
+      target.addEventListener('keydown', zoomShortcuts);
     }
-  };
+
+    return () => {
+      for (const target of targets) {
+        target.removeEventListener('wheel', interceptZoom);
+        target.removeEventListener('keydown', zoomShortcuts);
+      }
+    };
+  }, [isIframeReady, pan.x, pan.y, setZoom]);
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const isBgClick = e.target === e.currentTarget && e.button === 0;
+      const isMiddleClick = e.button === 1;
+
+      if (!isBgClick && !isMiddleClick) return;
+
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+
+      setIsPanning(true);
+      hasDraggedRef.current = false;
+      panStartRef.current = {
+        x: e.clientX - pan.x,
+        y: e.clientY - pan.y,
+      };
+    },
+    [pan.x, pan.y],
+  );
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isPanning) return;
+
+      const nextX = e.clientX - panStartRef.current.x;
+      const nextY = e.clientY - panStartRef.current.y;
+
+      if (Math.abs(nextX - pan.x) > 4 || Math.abs(nextY - pan.y) > 4) {
+        hasDraggedRef.current = true;
+      }
+
+      setPan({ x: nextX, y: nextY });
+    },
+    [isPanning, pan.x, pan.y],
+  );
+
+  const handlePointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isPanning) return;
+
+      e.currentTarget.releasePointerCapture(e.pointerId);
+      setIsPanning(false);
+
+      // Only deselect if the user clicked the bg without dragging
+      if (
+        !hasDraggedRef.current &&
+        e.target === e.currentTarget &&
+        e.button === 0
+      ) {
+        selectComponent(null);
+      }
+    },
+    [isPanning, selectComponent],
+  );
 
   return (
     <div
-      onClick={handleStageBackgroundClick}
-      className='flex-1 overflow-auto bg-zinc-200/70 p-10 flex items-start justify-center relative select-none'
+      ref={stageRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      className={`flex-1 overflow-hidden bg-zinc-200/70 p-10 flex items-start justify-center relative select-none ${
+        isPanning ? 'cursor-grabbing' : 'cursor-grab'
+      }`}
       style={{
         backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
         backgroundSize: '16px 16px',
+        backgroundPosition: `${pan.x}px ${pan.y}px`,
       }}
     >
       <div
         style={{
-          transform: `scale(${zoom})`,
+          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: 'top center',
           width:
             typeof widthStyle === 'number' ? `${widthStyle}px` : widthStyle,
-          transition: 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: isPanning
+            ? 'none'
+            : 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
-        className='relative max-w-full shrink-0'
+        className={`relative max-w-full shrink-0 ${
+          isPanning ? 'pointer-events-none' : ''
+        }`}
       >
         <CanvasIframe
           onArtboardMount={handleArtboardMount}
