@@ -9,18 +9,15 @@ type StorefrontCanvasProviderProps = {
   children: React.ReactNode;
   initialZoom: number;
   initialBreakpoint: DeviceBreakpointWithFluid;
-  initialIsPreview: boolean;
 };
 
 const StorefrontCanvasProvider = ({
   children,
   initialZoom,
   initialBreakpoint,
-  initialIsPreview,
 }: StorefrontCanvasProviderProps) => {
   const [zoom, setZoom] = useState(initialZoom);
   const [breakpoint, setBreakpoint] = useState(initialBreakpoint);
-  const [isPreview, setIsPreview] = useState(initialIsPreview);
   const [isDragging, setIsDragging] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
   const [currentPageId, setCurrentPageId] = useState<string | null>(null);
@@ -73,8 +70,6 @@ const StorefrontCanvasProvider = ({
       setZoom,
       breakpoint,
       setBreakpoint,
-      isPreview,
-      setIsPreview,
       isDragging,
       setIsDragging,
       isResizing,
@@ -90,18 +85,17 @@ const StorefrontCanvasProvider = ({
       registerLayoutHistory: setLayoutHistory,
     }),
     [
-      zoom,
       breakpoint,
-      isPreview,
+      currentPageId,
       isDragging,
       isResizing,
-      currentPageId,
+      layoutHistory?.canRedo,
+      layoutHistory?.canUndo,
+      layoutHistory?.redo,
+      layoutHistory?.undo,
       selectPage,
       selectedComponentId,
-      layoutHistory?.canUndo,
-      layoutHistory?.canRedo,
-      layoutHistory?.undo,
-      layoutHistory?.redo,
+      zoom,
     ],
   );
 

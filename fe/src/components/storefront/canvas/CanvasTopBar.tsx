@@ -243,8 +243,6 @@ const CanvasTopBar = () => {
     setBreakpoint: onBreakpointChange,
     zoom,
     setZoom: onZoomChange,
-    isPreview,
-    setIsPreview: onTogglePreview,
     currentPageId,
   } = canvasCtx;
 
@@ -269,8 +267,6 @@ const CanvasTopBar = () => {
 
   // Watch for keystrokes
   useEffect(() => {
-    if (!isPreview) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -304,7 +300,7 @@ const CanvasTopBar = () => {
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [canRedo, canUndo, isPreview, redo, undo]);
+  }, [canRedo, canUndo, redo, undo]);
 
   const handlePageChange = useCallback(
     (pageId: string) => {
@@ -382,7 +378,7 @@ const CanvasTopBar = () => {
             type='button'
             aria-label='Undo'
             title='Undo (Ctrl+Z)'
-            disabled={!canUndo || isPreview}
+            disabled={!canUndo}
             onClick={undo}
             className='inline-flex items-center justify-center rounded border border-zinc-200 p-1.5 text-zinc-700 transition-colors hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-40'
           >
@@ -392,7 +388,7 @@ const CanvasTopBar = () => {
             type='button'
             aria-label='Redo'
             title='Redo (Ctrl+Shift+Z)'
-            disabled={!canRedo || isPreview}
+            disabled={!canRedo}
             onClick={redo}
             className='inline-flex items-center justify-center rounded border border-zinc-200 p-1.5 text-zinc-700 transition-colors hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-40'
           >
@@ -425,18 +421,6 @@ const CanvasTopBar = () => {
             +
           </button>
         </div>
-
-        <button
-          type='button'
-          onClick={() => onTogglePreview(!isPreview)}
-          className={`rounded-md px-3 py-1 text-xs font-medium border transition-colors ${
-            isPreview
-              ? 'bg-amber-50 border-amber-300 text-amber-900'
-              : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50'
-          }`}
-        >
-          {isPreview ? 'Exit Preview' : 'Preview'}
-        </button>
       </div>
     </div>
   );

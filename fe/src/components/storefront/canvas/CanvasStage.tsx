@@ -13,32 +13,14 @@ type CanvasStageProps = {
 const CanvasStage = ({ children }: CanvasStageProps) => {
   const artboardContainerRef = useRef<HTMLElement | null>(null);
   const [isIframeReady, setIsIframeReady] = useState(false);
-  const {
-    selectComponent,
-    zoom,
-    breakpoint,
-    isPreview,
-    isResizing,
-    isDragging,
-  } = useStorefrontCanvasContext();
+  const { selectComponent, zoom, breakpoint, isResizing, isDragging } =
+    useStorefrontCanvasContext();
   const widthStyle = BREAKPOINT_PRESETS[breakpoint].width;
 
   const handleArtboardMount = useCallback((root: HTMLElement) => {
     artboardContainerRef.current = root;
     setIsIframeReady(true);
   }, []);
-
-  const handleCaptureClick = (e: React.MouseEvent) => {
-    if (isPreview) return;
-    const target = e.target as HTMLElement;
-    const interactive = target.closest(
-      'a, form, button:not([data-cms-action])',
-    );
-    if (interactive?.tagName === 'A') {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  };
 
   const handleStageBackgroundClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
@@ -67,15 +49,14 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
       >
         <CanvasIframe
           onArtboardMount={handleArtboardMount}
-          onClickCapture={handleCaptureClick}
           className={`w-full min-h-200 border-0 rounded-md bg-white shadow-2xl ring-1 ring-zinc-300 transition-shadow duration-150 ${
-            isPreview || isResizing ? 'pointer-events-none select-none' : ''
+            isResizing ? 'pointer-events-none select-none' : ''
           }`}
           freezeHeight={isDragging}
         >
           {() => children}
         </CanvasIframe>
-        {!isPreview && isIframeReady && (
+        {isIframeReady && (
           <CanvasSelectionOverlay artboardRef={artboardContainerRef} />
         )}
       </div>
