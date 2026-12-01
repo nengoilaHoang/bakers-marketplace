@@ -2,41 +2,125 @@ import {
 	DimensionType,
 	HorizontalAlignType,
 	PaddingType,
+	SurfaceTheme,
+	TextConfig,
 	VerticalAlignType,
 } from '@/types/layout-component';
+import {
+	ASPECT_RATIO_REGEX,
+	AspectRatioValue,
+	MediaFit,
+	STANDARD_ASPECT_RATIOS,
+} from '@/types/layout-component/aspect-ratio';
+import {
+	HeroBannerContentPosition,
+	HeroBannerContentSize,
+} from '@/types/layout-component/commerce-component';
 import { CSSProperties } from 'react';
 import { FlattenComponent } from './flattenLayout';
+
+export const HERO_TYPOGRAPHY_PRESETS: Record<
+  HeroBannerContentSize,
+  { eyebrow: string; title: string; subtitle: string }
+> = {
+  compact: {
+    eyebrow: 'text-[10px] sm:text-xs tracking-wider uppercase',
+    title: 'text-lg sm:text-2xl md:text-3xl lg:text-4xl leading-tight',
+    subtitle: 'text-xs sm:text-sm md:text-base text-ink-muted',
+  },
+  medium: {
+    eyebrow: 'text-[10px] sm:text-xs md:text-sm tracking-wider uppercase',
+    title: 'text-xl sm:text-3xl md:text-4xl lg:text-5xl leading-tight',
+    subtitle: 'text-xs sm:text-sm md:text-base lg:text-lg text-ink-muted',
+  },
+  large: {
+    eyebrow: 'text-xs sm:text-sm tracking-widest uppercase',
+    title: 'text-2xl sm:text-4xl md:text-5xl lg:text-6xl leading-tight',
+    subtitle: 'text-sm sm:text-base md:text-lg lg:text-xl text-ink-muted',
+  },
+  impact: {
+    eyebrow: 'text-xs sm:text-sm md:text-base tracking-widest uppercase',
+    title:
+      'text-3xl sm:text-5xl md:text-6xl lg:text-7xl leading-none tracking-tight',
+    subtitle: 'text-sm sm:text-lg md:text-xl lg:text-2xl text-ink-muted',
+  },
+};
 
 const DIMENSION_MAP: Record<'h' | 'w', Record<DimensionType, string>> = {
   w: { full: 'w-full', auto: 'w-auto', sm: 'w-1/4', md: 'w-1/2', lg: 'w-3/4' },
   h: { full: 'h-full', auto: 'h-auto', sm: 'h-1/4', md: 'h-1/2', lg: 'h-3/4' },
 };
 
-const getDimensionClass = (
-  prefix: 'h' | 'w',
-  value?: DimensionType,
-): string | CSSProperties => {
-  if (!value) return '';
-
-  if (typeof value === 'number') {
-    switch (prefix) {
-      case 'h':
-        return {
-          height: `${value}px`,
-        };
-      case 'w':
-        return {
-          width: `${value}px`,
-        };
-      default:
-        return '';
-    }
-  }
-
-  return DIMENSION_MAP[prefix][value] ?? '';
+export const HERO_POSITION_CLASSES: Record<
+  'mobile' | 'tablet' | 'desktop',
+  Record<HeroBannerContentPosition, string>
+> = {
+  mobile: {
+    'top-left': 'top-0 left-0 translate-x-0 translate-y-0 text-left',
+    'top-center': 'top-0 left-1/2 -translate-x-1/2 translate-y-0 text-center',
+    'top-right': 'top-0 left-full -translate-x-full translate-y-0 text-right',
+    'middle-left': 'top-1/2 left-0 translate-x-0 -translate-y-1/2 text-left',
+    'middle-center':
+      'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center',
+    'middle-right':
+      'top-1/2 left-full -translate-x-full -translate-y-1/2 text-right',
+    'bottom-left': 'top-full left-0 translate-x-0 -translate-y-full text-left',
+    'bottom-center':
+      'top-full left-1/2 -translate-x-1/2 -translate-y-full text-center',
+    'bottom-right':
+      'top-full left-full -translate-x-full -translate-y-full text-right',
+  },
+  tablet: {
+    'top-left':
+      'md:top-0 md:left-0 md:translate-x-0 md:translate-y-0 md:text-left',
+    'top-center':
+      'md:top-0 md:left-1/2 md:-translate-x-1/2 md:translate-y-0 md:text-center',
+    'top-right':
+      'md:top-0 md:left-full md:-translate-x-full md:translate-y-0 md:text-right',
+    'middle-left':
+      'md:top-1/2 md:left-0 md:translate-x-0 md:-translate-y-1/2 md:text-left',
+    'middle-center':
+      'md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:text-center',
+    'middle-right':
+      'md:top-1/2 md:left-full md:-translate-x-full md:-translate-y-1/2 md:text-right',
+    'bottom-left':
+      'md:top-full md:left-0 md:translate-x-0 md:-translate-y-full md:text-left',
+    'bottom-center':
+      'md:top-full md:left-1/2 md:-translate-x-1/2 md:-translate-y-full md:text-center',
+    'bottom-right':
+      'md:top-full md:left-full md:-translate-x-full md:-translate-y-full md:text-right',
+  },
+  desktop: {
+    'top-left':
+      'lg:top-0 lg:left-0 lg:translate-x-0 lg:translate-y-0 lg:text-left',
+    'top-center':
+      'lg:top-0 lg:left-1/2 lg:-translate-x-1/2 lg:translate-y-0 lg:text-center',
+    'top-right':
+      'lg:top-0 lg:left-full lg:-translate-x-full lg:translate-y-0 lg:text-right',
+    'middle-left':
+      'lg:top-1/2 lg:left-0 lg:translate-x-0 lg:-translate-y-1/2 lg:text-left',
+    'middle-center':
+      'lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-center',
+    'middle-right':
+      'lg:top-1/2 lg:left-full lg:-translate-x-full lg:-translate-y-1/2 lg:text-right',
+    'bottom-left':
+      'lg:top-full lg:left-0 lg:translate-x-0 lg:-translate-y-full lg:text-left',
+    'bottom-center':
+      'lg:top-full lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-full lg:text-center',
+    'bottom-right':
+      'lg:top-full lg:left-full lg:-translate-x-full lg:-translate-y-full lg:text-right',
+  },
 };
 
-const PADDING_MAP: Record<
+const SURFACE_THEME_MAP: Record<SurfaceTheme, string> = {
+  default: 'bg-page text-ink',
+  surface: 'bg-surface text-ink',
+  primary: 'bg-primary text-on-primary',
+  secondary: 'bg-secondary text-on-secondary',
+  accent: 'bg-accent text-on-accent',
+};
+
+export const PADDING_MAP: Record<
   't' | 'l' | 'r' | 'b',
   Record<'none' | 'sm' | 'md' | 'lg', string>
 > = {
@@ -44,6 +128,25 @@ const PADDING_MAP: Record<
   l: { none: 'pl-0', sm: 'pl-2', md: 'pl-4', lg: 'pl-8' },
   r: { none: 'pr-0', sm: 'pr-2', md: 'pr-4', lg: 'pr-8' },
   b: { none: 'pb-0', sm: 'pb-2', md: 'pb-4', lg: 'pb-8' },
+};
+
+export const getAspectRatio = (aspect: AspectRatioValue): string => {
+  let aspectRatio = '';
+  if (typeof aspect === 'number') {
+    aspectRatio = `${aspect}`;
+  }
+
+  if (typeof aspect === 'string') {
+    if (
+      (STANDARD_ASPECT_RATIOS as readonly string[]).includes(aspect) ||
+      ASPECT_RATIO_REGEX.test(aspect)
+    ) {
+      // Convert "16:9" -> "16 / 9" for valid CSS syntax
+      aspectRatio = aspect.replace(':', ' / ');
+    }
+  }
+
+  return aspectRatio;
 };
 
 function getPaddingClass(
@@ -78,6 +181,35 @@ function getPaddingClass(
   return PADDING_MAP[side][padding] ?? '';
 }
 
+const getDimensionClass = (
+  prefix: 'h' | 'w',
+  value?: DimensionType,
+): string | CSSProperties => {
+  if (!value) return '';
+
+  if (typeof value === 'number') {
+    switch (prefix) {
+      case 'h':
+        return {
+          height: `${value}px`,
+        };
+      case 'w':
+        return {
+          width: `${value}px`,
+        };
+      default:
+        return '';
+    }
+  }
+
+  return DIMENSION_MAP[prefix][value] ?? '';
+};
+
+export function getSurfaceThemeClass(theme?: SurfaceTheme): string {
+  if (!theme) return '';
+  return SURFACE_THEME_MAP[theme] ?? 'bg-page text-ink';
+}
+
 function getAlignXClass(alignX?: HorizontalAlignType): string {
   switch (alignX) {
     case 'left':
@@ -108,29 +240,33 @@ function getAlignYClass(alignY?: VerticalAlignType): string {
   }
 }
 
-type PaletteTypeToken =
-  | 'accent'
-  | 'background'
-  | 'primary'
-  | 'secondary'
-  | 'surface';
+export function getTextStyle(style: TextConfig): CSSProperties {
+  const fontWeight = {
+    'semi-bold': 600,
+    bold: 700,
+    'extra-bold': 800,
+  };
+  let textDecoration = 'none';
 
-function getColorPaletteType(token: PaletteTypeToken) {
-  switch (token) {
-    case 'surface':
-      return 'bg-surface text-ink';
-    case 'primary':
-      return 'bg-primary text-on-primary';
-    case 'accent':
-      return 'bg-accent text-on-accent';
-    default:
-      return 'bg-page text-ink';
+  if (style.decoration === 'strikethrough') {
+    textDecoration = 'line-through';
+  } else if (style.decoration === 'underline') {
+    textDecoration = 'underline';
   }
+
+  return {
+    color: style.textColor,
+    ...(style.textAlign ? { textAlign: style.textAlign } : {}),
+    textDecoration,
+    fontStyle: style.fontStyle,
+    fontWeight:
+      typeof style.fontWeight === 'string'
+        ? (fontWeight[style.fontWeight] ?? 400)
+        : style.fontWeight,
+  };
 }
 
-// TODO: function getColorSchemeClass
-
-export function getBaseLayoutClassesAndStyles(
+export function getBaseLayoutClassesAndStyle(
   config: FlattenComponent['config'],
 ): [string, CSSProperties] | null {
   if (!config) return null;
@@ -138,36 +274,31 @@ export function getBaseLayoutClassesAndStyles(
   let style: CSSProperties = {};
   const classes: (string | undefined)[] = [];
 
+  const widthConfig = 'w' in config ? config.w : undefined;
+  const heightConfig = 'h' in config ? config.h : undefined;
+  const paddingConfig = 'padding' in config ? config.padding : undefined;
+  const surfaceThemeConfig =
+    'surfaceTheme' in config ? config.surfaceTheme : undefined;
+  const alignXConfig = 'alignSelfX' in config ? config.alignSelfX : undefined;
+  const alignYConfig = 'alignSelfY' in config ? config.alignSelfY : undefined;
+
   const objects = [
     // Dimensions
-    getDimensionClass('w', config.w),
-    getDimensionClass('h', config.h),
-
-    // Grid Spans
-    config.wSpan ? `col-span-${config.wSpan}` : undefined,
-    config.hSpan ? `row-span-${config.hSpan}` : undefined,
+    widthConfig && getDimensionClass('w', widthConfig),
+    heightConfig && getDimensionClass('h', heightConfig),
 
     // Alignments
-    getAlignXClass(config.alignX),
-    getAlignYClass(config.alignY),
+    alignXConfig && getAlignXClass(alignXConfig),
+    alignYConfig && getAlignYClass(alignYConfig),
 
     // Paddings
-    config.padding && getPaddingClass('t', config.padding.top),
-    config.padding && getPaddingClass('b', config.padding.bottom),
-    config.padding && getPaddingClass('l', config.padding.left),
-    config.padding && getPaddingClass('r', config.padding.right),
+    paddingConfig && getPaddingClass('t', paddingConfig.top),
+    paddingConfig && getPaddingClass('b', paddingConfig.bottom),
+    paddingConfig && getPaddingClass('l', paddingConfig.left),
+    paddingConfig && getPaddingClass('r', paddingConfig.right),
 
-    // Color palette
-    config.colorPalette?.type === 'custom' ? 'bg-page text-ink' : undefined,
-    config.colorPalette?.type === 'custom'
-      ? {
-          '--color-page': config.colorPalette.bgColor,
-          '--color-ink': config.colorPalette.fgColor,
-        }
-      : undefined,
-
-    config.colorPalette?.type === 'palette' &&
-      getColorPaletteType(config.colorPalette.token),
+    // Theme token mapping
+    surfaceThemeConfig && getSurfaceThemeClass(surfaceThemeConfig),
   ];
 
   objects.forEach((element) => {
@@ -180,4 +311,16 @@ export function getBaseLayoutClassesAndStyles(
   });
 
   return [classes.filter(Boolean).join(' ').trim(), style];
+}
+
+const IMAGE_SCALE_CLASSES: Record<MediaFit, string> = {
+  cover: 'object-cover',
+  contain: 'object-contain',
+  fill: 'object-fill',
+  none: 'object-none',
+  'scale-down': 'object-scale-down',
+};
+
+export function getImageScaleClass(scale: MediaFit): string {
+  return IMAGE_SCALE_CLASSES[scale] ?? '';
 }

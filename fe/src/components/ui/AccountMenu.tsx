@@ -16,11 +16,12 @@ export default function AccountMenu() {
   const { ref, isOpen, toggle, close } = useDropdown();
 
   const isVendor = account?.role === 'VENDOR';
+  const isAdmin = account?.role === 'ADMIN';
 
   if (!isAuthenticated || !account) {
     return (
       <ButtonLink href='/authen/login' size='sm' className='uppercase'>
-        Đăng nhập / Đăng ký
+        Đăng nhập<span className='hidden sm:inline'>/ Đăng ký</span>
       </ButtonLink>
     );
   }
@@ -57,14 +58,28 @@ export default function AccountMenu() {
           <p className='truncate border-b border-line px-4 py-2 text-meta text-ink-muted uppercase'>
             {account.displayName}
           </p>
-          {isVendor ? (
+          {isAdmin ? (
+            <Link href='/admin' className={MENU_ITEM_CLASSES}>
+              Trang quản trị
+            </Link>
+          ) : isVendor ? (
             <Link href='/vendors' className={MENU_ITEM_CLASSES}>
               Quản lý cửa hàng
             </Link>
           ) : (
-            <Link href='/me' className={MENU_ITEM_CLASSES}>
-              Trang cá nhân
-            </Link>
+            <>
+              <Link href='/me' className={MENU_ITEM_CLASSES}>
+                Trang cá nhân
+              </Link>
+              <Link href='/orders' className={MENU_ITEM_CLASSES} onClick={close}>
+                Đơn hàng của tôi
+              </Link>
+              {account.role === 'BAKER' && (
+                <Link href='/pre-orders' className={MENU_ITEM_CLASSES} onClick={close}>
+                  Đặt định kỳ
+                </Link>
+              )}
+            </>
           )}
           <Link href='/settings' className={MENU_ITEM_CLASSES} onClick={close}>
             Cài đặt

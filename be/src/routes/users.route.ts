@@ -1,11 +1,14 @@
-import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
-import { authenMiddleware, optionalAuthenMiddleware } from '#/middlewares/authen.middleware.js';
 import userSocialController from '#/controllers/user-social.controller.js';
-import type { OptionalAuthenticatedRequest } from '#/types/request.types.js';
+import {
+	authenMiddleware,
+	optionalAuthenMiddleware,
+} from '#/middlewares/authen.middleware.js';
 import { sameOriginJsonMiddleware } from '#/middlewares/same-origin-json.middleware.js';
 import { UserProfileUpdateSchema } from '#/models/users/user-profile.model.js';
 import userProfileService from '#/services/users/user-profile.service.js';
+import type { OptionalAuthenticatedRequest } from '#/types/request.types.js';
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 
 const router = Router();
 const reportLimit = rateLimit({
@@ -17,12 +20,20 @@ const reportLimit = rateLimit({
   message: { message: 'Bạn gửi báo cáo quá nhanh. Vui lòng thử lại sau.' },
 });
 
-router.get('/me/settings', authenMiddleware, async (req: OptionalAuthenticatedRequest, res) => {
-  res.set('Cache-Control', 'no-store');
-  res.json({ data: await userProfileService.getSettings(req.user!.id) });
-});
+router.get(
+  '/me/settings',
+  authenMiddleware,
+  async (req: OptionalAuthenticatedRequest, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ data: await userProfileService.getSettings(req.user!.id) });
+  },
+);
 
-router.get('/:userId', optionalAuthenMiddleware, userSocialController.getProfile);
+router.get(
+  '/:userId',
+  optionalAuthenMiddleware,
+  userSocialController.getProfile,
+);
 
 router.use(authenMiddleware);
 router.use(sameOriginJsonMiddleware);

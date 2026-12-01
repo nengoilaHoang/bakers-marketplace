@@ -23,7 +23,12 @@ function StarRow({ size, className }: { size: RatingSize; className: string }) {
   return (
     <span className={cn('flex gap-0.5', className)}>
       {[0, 1, 2, 3, 4].map((index) => (
-        <Icon key={index} name='star' fill='currentColor' className={STAR_SIZE[size]} />
+        <Icon
+          key={index}
+          name='star'
+          fill='currentColor'
+          className={STAR_SIZE[size]}
+        />
       ))}
     </span>
   );
@@ -104,14 +109,31 @@ type RatingInputProps = Readonly<{
 }>;
 
 // Chọn số sao (form bình luận).
-export function RatingInput({ name, defaultValue = 0, value, onChange, disabled = false, required = false, label }: RatingInputProps) {
+export function RatingInput({
+  name,
+  defaultValue = 0,
+  value,
+  onChange,
+  disabled = false,
+  required = false,
+  label,
+}: RatingInputProps) {
   const [internalValue, setInternalValue] = useState(defaultValue);
   const selected = value ?? internalValue;
   return (
-    <fieldset disabled={disabled} className='inline-flex items-center gap-2.5 disabled:opacity-50'>
+    <fieldset
+      disabled={disabled}
+      className='inline-flex items-center gap-2.5 disabled:opacity-50'
+    >
       <legend className='sr-only'>{label}</legend>
       {[1, 2, 3, 4, 5].map((star) => (
-        <label key={star} className={cn('flex', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}>
+        <label
+          key={star}
+          className={cn(
+            'flex',
+            disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+          )}
+        >
           <input
             type='radio'
             name={name}

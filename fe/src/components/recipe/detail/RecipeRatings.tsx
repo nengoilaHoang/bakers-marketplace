@@ -40,18 +40,33 @@ export default function RecipeRatings({ recipeId, ownerId }: { recipeId: string;
 
   useEffect(() => {
     if (isAuthenticating) return;
+    let cancelled = false;
     const controller = new AbortController();
-    void getRecipeRatings(recipeId, { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) setLoaded({ key: requestKey, page: data, error: '', unavailable: false });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setLoaded({ key: requestKey, page: null,
-          error: error instanceof ApiError ? error.message : 'Không thể tải đánh giá. Vui lòng thử lại.',
-          unavailable: error instanceof ApiError && error.status === 404,
+    const timer = window.setTimeout(() => {
+      void getRecipeRatings(recipeId, { signal: controller.signal })
+        .then((data) => {
+          if (!cancelled && !controller.signal.aborted) {
+            setLoaded({ key: requestKey, page: data, error: '', unavailable: false });
+          }
+        })
+        .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+          if (!cancelled && !controller.signal.aborted) {
+            setLoaded({
+              key: requestKey,
+              page: null,
+              error: error instanceof ApiError ? error.message : 'Không thể tải đánh giá. Vui lòng thử lại.',
+              unavailable: error instanceof ApiError && error.status === 404,
+            });
+          }
         });
-      });
-    return () => controller.abort();
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [recipeId, requestKey, isAuthenticating]);
 
   useEffect(() => () => {

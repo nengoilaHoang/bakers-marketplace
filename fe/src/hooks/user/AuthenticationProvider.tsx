@@ -1,7 +1,8 @@
 import request, { ApiError } from '@/lib/api';
+import { AUTH_ROUTES, isPublicRoute } from '@/proxy';
 import { getSession } from '@/services/users';
 import { User } from '@/types/user';
-import { useRouter } from 'next/navigation';
+import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AuthenticationContext from './AuthenticationContext';
 
@@ -18,14 +19,11 @@ const AuthenticationProvider = ({
     try {
       const userData = await getSession();
       setAccount(userData);
-      return userData;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setAccount(null);
         return null;
       }
-      console.error('Failed to load session:', error);
-      return null;
     }
   }, []);
 
@@ -55,7 +53,9 @@ const AuthenticationProvider = ({
     const refreshOnReturn = () => {
       if (document.visibilityState !== 'visible' || refreshing) return;
       refreshing = true;
-      void fetchSession().finally(() => { refreshing = false; });
+      void fetchSession().finally(() => {
+        refreshing = false;
+      });
     };
     // Email confirmation commonly happens in a different tab.
     window.addEventListener('focus', refreshOnReturn);
@@ -66,6 +66,21 @@ const AuthenticationProvider = ({
     };
   }, [fetchSession]);
 
+  useEffect(() => {
+    if (!router.isReady || isAuthenticating || account) return;
+
+    const pathname = router.asPath.split('?')[0];
+    if (AUTH_ROUTES.has(pathname) || isPublicRoute(pathname)) return;
+
+    void router.replace({
+      pathname: '/authen/login',
+      query: {
+        ...router.query,
+        next: encodeURIComponent(router.asPath),
+      },
+    });
+  }, [account, isAuthenticating, router]);
+
   const logout = useCallback(async () => {
     try {
       await request('/authen/logout', { method: 'POST' });
@@ -73,7 +88,9 @@ const AuthenticationProvider = ({
       console.error('Logout request failed:', err);
     } finally {
       setAccount(null);
-      router.replace('/authen/login');
+      void router.replace({
+        pathname: '/authen/login',
+      });
     }
   }, [router]);
 

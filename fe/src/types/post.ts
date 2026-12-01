@@ -1,4 +1,3 @@
-import type { RecipeMutationPayload } from '@/types/recipe';
 import type { Report } from '@/types/report';
 
 export type PostAuthor = {
@@ -73,8 +72,9 @@ export type PostCreatePayload = {
   title: string;
   content: string;
   tags: string[];
-  // Có recipe thì BE tạo 2 công thức giống nhau và thêm token [[recipe:<id bản snapshot>]] vào cuối content
-  recipe?: RecipeMutationPayload;
+  // Id một công thức của chính người viết (không phải snapshot). BE sao chép thành bản snapshot
+  // gắn vào bài và thêm token [[recipe:<id bản snapshot>]] vào cuối content.
+  recipeId?: string;
 };
 
 export type PostUpdatePayload = {

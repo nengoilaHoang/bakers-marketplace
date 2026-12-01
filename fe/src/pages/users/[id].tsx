@@ -54,24 +54,32 @@ export default function UserProfilePage() {
 
   useEffect(() => {
     if (!router.isReady || !id || isAuthenticating) return;
+    let cancelled = false;
     const controller = new AbortController();
-    void request<{ data: PublicProfile }>(`/users/${encodeURIComponent(id)}`, { signal: controller.signal })
-      .then(({ data }) => {
-        if (!controller.signal.aborted) {
-          setLoaded({ key: profileKey, attempt, profile: data, error: '' });
-          setAction({ key: profileKey, busy: '', error: '', success: '' });
-        }
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          setLoaded({ key: profileKey, attempt, profile: null, error:
-            error instanceof ApiError && (error.status === 404 || error.status === 400)
-              ? 'Không tìm thấy người dùng.'
-              : 'Không thể tải hồ sơ. Vui lòng thử lại.',
-          });
-        }
-      });
-    return () => controller.abort();
+    const timer = window.setTimeout(() => {
+      void request<{ data: PublicProfile }>(`/users/${encodeURIComponent(id)}`, { signal: controller.signal })
+        .then(({ data }) => {
+          if (!cancelled && !controller.signal.aborted) {
+            setLoaded({ key: profileKey, attempt, profile: data, error: '' });
+            setAction({ key: profileKey, busy: '', error: '', success: '' });
+          }
+        })
+        .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+          if (!cancelled && !controller.signal.aborted) {
+            setLoaded({ key: profileKey, attempt, profile: null, error:
+              error instanceof ApiError && (error.status === 404 || error.status === 400)
+                ? 'Không tìm thấy người dùng.'
+                : 'Không thể tải hồ sơ. Vui lòng thử lại.',
+            });
+          }
+        });
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [router.isReady, id, isAuthenticating, profileKey, attempt]);
 
   useEffect(() => {

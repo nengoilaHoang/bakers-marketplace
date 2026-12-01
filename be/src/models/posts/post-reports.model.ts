@@ -1,22 +1,34 @@
 import { z } from 'zod';
-import { Report, ReportCreateSchema, ReportSchema, type ReportData } from '#/models/moderation/reports.model.js';
 
-export const PostReportSchema = ReportSchema.extend({ target: z.object({ id: z.uuidv4() }) });
+import {
+	ReportSchema,
+	type ReportStatus,
+} from '#/models/reports/reports.model.js';
+import { ReportCreateSchema, ReportData } from '../moderation/reports.model.js';
+
+export const PostReportSchema = ReportSchema.extend({
+  targetPostId: z.uuidv4(),
+});
 
 export const PostReportCreateSchema = ReportCreateSchema.pick({
-	reason: true,
+  reason: true,
 });
 
 export type PostReportData = z.infer<typeof PostReportSchema>;
 export type PostReportCreate = z.infer<typeof PostReportCreateSchema>;
 
-export class ReportPost extends Report implements PostReportData {
-	target: { id: string };
+export class PostReport implements PostReportData {
+  id!: string;
+  targetPostId!: string;
+  reporterId?: string | null;
+  reason!: string;
+  status?: ReportStatus;
+  handledBy?: string | null;
+  handledAt?: Date | null;
+  note?: string | null;
+  createdAt?: Date;
 
-	constructor(data: ReportData & { target: { id: string } }) {
-		super(data);
-		this.target = data.target;
-	}
+  constructor(data: ReportData) {
+    Object.assign(this, data);
+  }
 }
-
-export { ReportPost as PostReport };

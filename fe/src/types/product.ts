@@ -1,15 +1,4 @@
-export type Image = {
-	id: string;
-	displayName: string | null;
-	originalName: string | null;
-	url: string;
-	contentType: string | null;
-	extName: string | null;
-	size: number | null;
-	checksum: string | null;
-	uploadedAt: string | null;
-	createdAt: string;
-};
+import { Image } from './files';
 
 export type ProductNote = {
 	id: string;
@@ -50,6 +39,8 @@ export type CollectionSummary = {
 export type Product = {
 	id: string;
 	brandId: string;
+	// Tiệm (thương hiệu) bán sản phẩm.
+	brand: { id: string; name: string } | null;
 	vendorId: string | null;
 	title: string;
 	description: string | null;
@@ -78,4 +69,21 @@ export type ProductInput = {
 	currency?: string;
 	unit: string;
 	expirationDate: string | null;
+};
+
+export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'popular';
+
+export type ProductFilters = {
+	tag?: string;
+	minPrice?: number;
+	maxPrice?: number;
+	inStockOnly?: boolean;
+	collection?: string;
+	brand?: string;
+};
+
+export type PaginatedProducts = {
+	items: Product[];
+	nextCursor: string | null;
+	hasNextPage: boolean;
 };

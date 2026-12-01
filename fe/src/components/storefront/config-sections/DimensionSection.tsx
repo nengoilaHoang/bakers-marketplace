@@ -1,52 +1,58 @@
-import { BaseLayoutComponentConfig } from '@/types/layout-component';
-import ConfigInput from './ConfigInput';
-import ConfigSectionWrapper from './ConfigSectionWrapper';
-import { SectionId } from '../ConfigSidebar';
+// components/storefront/config-sections/DimensionSection.tsx
+import { DimensionType } from '@/types/layout-component';
 import { useMemo } from 'react';
+import { SectionId } from '../ComponentInspector';
+import ConfigInput from './ConfigInput';
+import ConfigLabel from './ConfigLabel';
+import ConfigSectionWrapper from './ConfigSectionWrapper';
 
 type DimensionSectionProps = {
-  id: SectionId;
-  title: string;
-  description: string;
   isOpen: boolean;
-  toggleSection: (id: SectionId) => void;
+  toggleSection: () => void;
   dimensions: {
-    h: BaseLayoutComponentConfig['h'];
-    w: BaseLayoutComponentConfig['w'];
+    h?: DimensionType;
+    w: DimensionType;
   };
   onUpdate: (pathname: string, value: unknown) => void;
-	onActiveSectionChange: (isActive: boolean) => void;
+  onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
+  isBento?: boolean;
+  hideHeight?: boolean;
 };
 
 const DIMENSION_OPTIONS = {
-  Large: 'lg',
-  Medium: 'md',
-  Small: 'sm',
-  Auto: 'auto',
-  Full: 'full',
+  auto: 'Auto',
+  full: 'Full',
+  lg: 'Large',
+  md: 'Medium',
+  sm: 'Small',
 } as const;
 
+const formatDimensionValue = (value?: DimensionType): string => {
+  if (typeof value === 'number') return value.toFixed(2);
+  return value ?? 'auto';
+};
+
 const DimensionSection = ({
-  id,
-  title,
-  description,
   isOpen,
   toggleSection,
   dimensions,
   onUpdate,
-	onActiveSectionChange,
+  onActiveSectionChange,
   zIndex,
+  isBento = false,
+  hideHeight = false,
 }: DimensionSectionProps) => {
-  const sides: ReadonlyArray<
-    Readonly<{ key: keyof typeof dimensions; label: string }>
-  > = useMemo(
-    () => [
-      { key: 'w', label: 'Width' },
-      { key: 'h', label: 'Height' },
-    ],
-    [],
-  );
+  const id: SectionId = 'dimensions';
+  const title = 'Dimensions';
+  const description = 'Adjust the width and height of the component.';
+
+  const dimensionOptions = useMemo(() => {
+    if (!isBento) return DIMENSION_OPTIONS;
+    return Object.fromEntries(
+      Object.entries(DIMENSION_OPTIONS).filter(([key]) => key !== 'auto'),
+    );
+  }, [isBento]);
 
   return (
     <ConfigSectionWrapper
@@ -57,21 +63,50 @@ const DimensionSection = ({
       onToggle={toggleSection}
       zIndex={zIndex}
     >
-      <div className='flex flex-row w-full gap-2'>
-        {sides.map(({ key, label }) => (
+      {!hideHeight ? (
+        <div className='grid grid-cols-2 w-full gap-2'>
+          {/* Width */}
+          <div className='flex flex-col gap-2 justify-start items-start'>
+            <ConfigLabel label='Width' forId='w' />
+            <ConfigInput
+              id='w'
+              name='w'
+              inputType='select'
+              selectOptions={dimensionOptions}
+              currentValue={formatDimensionValue(dimensions.w)}
+              onValueChange={(val) => onUpdate('w', val)}
+              onOpenStateChange={onActiveSectionChange}
+            />
+          </div>
+
+          {/* Height */}
+          <div className='flex flex-col gap-2 justify-start items-start'>
+            <ConfigLabel label='Height' forId='h' />
+            <ConfigInput
+              id='h'
+              name='h'
+              inputType='select'
+              selectOptions={dimensionOptions}
+              currentValue={formatDimensionValue(dimensions.h)}
+              onValueChange={(val) => onUpdate('h', val)}
+              onOpenStateChange={onActiveSectionChange}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className='flex gap-2 justify-between items-center'>
+          <ConfigLabel label='Width' forId='w' />
           <ConfigInput
-            key={key}
-            id={`padding-${key}`}
-            name={`padding.${key}`}
-            label={label}
+            id='w'
+            name='w'
             inputType='select'
-            selectOptions={DIMENSION_OPTIONS}
-            currentValue={dimensions[key] ?? 'none'}
-            onValueChange={(val) => onUpdate(key, val)}
+            selectOptions={dimensionOptions}
+            currentValue={formatDimensionValue(dimensions.w)}
+            onValueChange={(val) => onUpdate('w', val)}
             onOpenStateChange={onActiveSectionChange}
           />
-        ))}
-      </div>
+        </div>
+      )}
     </ConfigSectionWrapper>
   );
 };

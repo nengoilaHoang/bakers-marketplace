@@ -9,6 +9,9 @@ type AppLayoutProps = Readonly<{
 
 function getActiveHref(pathname: string) {
   if (pathname.startsWith('/recipes')) return '/recipes';
+  if (pathname.startsWith('/products') || pathname === '/cart' || pathname === '/checkout') {
+    return '/products';
+  }
   if (pathname === '/' || pathname.startsWith('/posts')) return '/';
   return undefined;
 }
@@ -18,8 +21,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { pathname } = useRouter();
 
   return (
-    <SiteLayout headerVariant='session' activeHref={getActiveHref(pathname)}>
-      {children}
-    </SiteLayout>
+    <SiteLayout activeHref={getActiveHref(pathname)}>{children}</SiteLayout>
   );
 }

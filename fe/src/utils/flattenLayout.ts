@@ -1,89 +1,152 @@
 import { LayoutComponent } from '@/types/layout-component';
-import { CommerceComponent } from '@/types/layout-component/commerce-component';
 import {
-	CompositeComponent,
-	ResponsiveValue,
+	CommerceComponent,
+	CreateCommerceComponent,
+	UpdateCommerceComponent,
+} from '@/types/layout-component/commerce-component/commerce-component';
+import {
+	CreateGridCompositeComponent,
+	GridCompositeComponent,
+	UpdateGridCompositeComponent,
 } from '@/types/layout-component/composite-component';
-import { LeafComponent } from '@/types/layout-component/leaf-component';
-import { RepeaterComponent } from '@/types/layout-component/repeater-component';
+import {
+	CreateLeafComponent,
+	LeafComponent,
+	UpdateLeafComponent,
+} from '@/types/layout-component/leaf-component';
+import {
+	CollectionGridRepeaterComponent,
+	CreateCollectionGridRepeaterComponent,
+	UpdateCollectionGridRepeaterComponent,
+} from '@/types/layout-component/repeater-component';
 
-export type FlattenCompositeComponent = Omit<CompositeComponent, 'children'> & {
-	children: ResponsiveValue<Record<number, string>>;
-};
-
-export type FlattenRepeaterComponent = Omit<
-	RepeaterComponent,
-	'itemTemplate'
+export type FlattenGridCompositeComponent = Omit<
+  GridCompositeComponent,
+  'children'
 > & {
-	itemTemplate: string | null;
+  children: string[] | undefined;
 };
+
+export type NewFlattenGridCompositeComponent = Omit<
+  CreateGridCompositeComponent,
+  'children'
+> & {
+  children?: string[] | undefined;
+};
+
+export type UpdateFlattenGridCompositeComponent = Omit<
+  UpdateGridCompositeComponent,
+  'children'
+> & {
+  children?: string[] | undefined;
+};
+
+export type FlattenCompositeComponent = FlattenGridCompositeComponent;
+
+export type NewFlattenCompositeComponent = NewFlattenGridCompositeComponent;
+
+export type UpdateFlattenCompositeComponent =
+  UpdateFlattenGridCompositeComponent;
+
+export type FlattenCollectionGridRepeaterComponent = Omit<
+  CollectionGridRepeaterComponent,
+  'itemTemplate'
+> & {
+  itemTemplate: string | null;
+};
+
+export type NewFlattenCollectionGridRepeaterComponent = Omit<
+  CreateCollectionGridRepeaterComponent,
+  'itemTemplate'
+> & {
+  itemTemplate?: string | null;
+};
+
+export type UpdateFlattenCollectionGridRepeaterComponent = Omit<
+  UpdateCollectionGridRepeaterComponent,
+  'itemTemplate'
+> & {
+  itemTemplate?: string | null;
+};
+
+export type FlattenRepeaterComponent = FlattenCollectionGridRepeaterComponent;
+
+export type NewFlattenRepeaterComponent =
+  NewFlattenCollectionGridRepeaterComponent;
+
+export type UpdateFlattenRepeaterComponent =
+  UpdateFlattenCollectionGridRepeaterComponent;
 
 export type FlattenComponent =
-	| FlattenCompositeComponent
-	| FlattenRepeaterComponent
-	| LeafComponent
-	| CommerceComponent;
+  | FlattenCompositeComponent
+  | FlattenRepeaterComponent
+  | LeafComponent
+  | CommerceComponent;
+
+export type NewFlattenComponent =
+  | NewFlattenCompositeComponent
+  | NewFlattenRepeaterComponent
+  | CreateLeafComponent
+  | CreateCommerceComponent;
+
+export type UpdateFlattenComponent =
+  | UpdateFlattenCompositeComponent
+  | UpdateFlattenRepeaterComponent
+  | UpdateLeafComponent
+  | UpdateCommerceComponent;
+
+export type PutFlattenComponent = UpdateFlattenComponent | NewFlattenComponent;
 
 const flattenLayout = (component: LayoutComponent): FlattenComponent[] => {
-	const flattenComponents: FlattenComponent[] = [];
-	switch (component.type) {
-		case 'COMPOSITE': {
-			const transformedChildren = Object.fromEntries(
-				Object.entries(component.children).map(([bp, value]) => [
-					bp,
-					Object.fromEntries(
-						Object.entries(value ?? {}).map(([slot, child]) => [
-							slot,
-							child.id,
-						]),
-					),
-				]),
-			) as ResponsiveValue<Record<number, string>>;
+  const flattenComponents: FlattenComponent[] = [];
+  switch (component.type) {
+    case 'COMPOSITE': {
+      const visitedChildIds = new Set<string>();
 
-			const visitedChildIds = new Set<string>();
+      const { children, ...rest } = component;
+      const composite: FlattenCompositeComponent = {
+        ...rest,
+        children:
+          children.length > 0 ? children.map((child) => child.id) : undefined,
+      };
+      if (!component.slots) {
+        flattenComponents.push(composite);
+        break;
+      }
+      component.children.forEach((child) => {
+        if (child && !visitedChildIds.has(child.id)) {
+          visitedChildIds.add(child.id);
+          flattenComponents.push(...flattenLayout(child));
+        }
+      });
 
-			const composite: FlattenCompositeComponent = {
-				...component,
-				children: transformedChildren,
-			};
-			Object.values(component.children).forEach((slots) => {
-				if (slots) {
-					Object.values(slots).forEach((child) => {
-						if (child && !visitedChildIds.has(child.id)) {
-							visitedChildIds.add(child.id);
-							flattenComponents.push(...flattenLayout(child));
-						}
-					});
-				}
-			});
+      flattenComponents.push(composite);
+      break;
+    }
+    case 'REPEATER': {
+      const repeater: FlattenRepeaterComponent = {
+        ...component,
+        itemTemplate: component.itemTemplate?.id ?? null,
+      };
+      if (component.itemTemplate) {
+        flattenComponents.push(...flattenLayout(component.itemTemplate));
+      }
+      flattenComponents.push(repeater);
+      break;
+    }
+    case 'COMMERCE': {
+      flattenComponents.push(component as CommerceComponent);
+      break;
+    }
+    case 'LEAF': {
+      flattenComponents.push(component as LeafComponent);
+      break;
+    }
+    default:
+      break;
+  }
 
-			flattenComponents.push(composite);
-			break;
-		}
-		case 'REPEATER': {
-			const repeater: FlattenRepeaterComponent = {
-				...component,
-				itemTemplate: component.itemTemplate?.id ?? null,
-			};
-			if (component.itemTemplate) {
-				flattenComponents.push(...flattenLayout(component.itemTemplate));
-			}
-			flattenComponents.push(repeater);
-			break;
-		}
-		case 'COMMERCE': {
-			flattenComponents.push(component as CommerceComponent);
-			break;
-		}
-		case 'LEAF': {
-			flattenComponents.push(component as LeafComponent);
-			break;
-		}
-		default:
-			break;
-	}
-
-	return flattenComponents;
+  return flattenComponents;
 };
 
 export default flattenLayout;

@@ -13,41 +13,6 @@ export async function up(knex: Knex): Promise<void> {
     table.index(['following_id'], 'idx_user_follows_following_id');
   });
 
-  await knex.schema.alterTable('reports', (table) => {
-    table.text('description').nullable();
-    table.text('status').notNullable().defaultTo('PENDING');
-    table.check("status IN ('PENDING', 'DISMISSED', 'RESOLVED')", [], 'reports_status_check');
-    table.index(['reporter_id', 'status'], 'idx_reports_reporter_status');
-    table.uuid('handled_by').nullable().references('id').inTable('users').onDelete('SET NULL');
-    table.timestamp('handled_at', { useTz: true, precision: 3 }).nullable();
-    table.text('note').nullable();
-  });
-
-  await knex.schema.createTable('user_reports', (table) => {
-    table.uuid('id').primary().references('id').inTable('reports').onDelete('CASCADE');
-    table.uuid('reported_user_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
-    table.index(['reported_user_id'], 'idx_user_reports_target');
-  });
-
-  await knex.schema.alterTable('images', (table) => {
-    table.integer('width').nullable();
-    table.integer('height').nullable();
-    table.check('width IS NULL OR width > 0', [], 'images_positive_width');
-    table.check('height IS NULL OR height > 0', [], 'images_positive_height');
-  });
-
-  await knex.schema.createTable('ratings', (table) => {
-    table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
-    table.uuid('rater_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
-    table.specificType('rating', 'double precision').notNullable();
-    table.text('comment').nullable();
-    table.timestamp('rated_at', { useTz: true, precision: 3 }).notNullable().defaultTo(knex.fn.now());
-    table.timestamp('updated_at', { useTz: true, precision: 3 }).notNullable().defaultTo(knex.fn.now());
-    table.check('rating BETWEEN 1 AND 5', [], 'ratings_valid_rating');
-    table.check('comment IS NULL OR char_length(comment) <= 2000', [], 'ratings_comment_length');
-    table.unique(['id', 'rater_id'], { indexName: 'uq_ratings_id_rater' });
-    table.index(['rater_id'], 'idx_ratings_rater_id');
-  });
   await knex.raw('CREATE INDEX idx_ratings_rated_at ON ratings (rated_at DESC, id DESC)');
 
   await knex.schema.createTable('recipe_ratings', (table) => {
@@ -91,19 +56,6 @@ export async function down(knex: Knex): Promise<void> {
   await knex.raw('DROP FUNCTION cleanup_recipe_rating_base()');
   await knex.schema.dropTable('rating_media');
   await knex.schema.dropTable('recipe_ratings');
-  await knex.schema.dropTable('ratings');
-
-  await knex.schema.alterTable('images', (table) => {
-    table.dropChecks('images_positive_width');
-    table.dropChecks('images_positive_height');
-    table.dropColumns('width', 'height');
-  });
-
-  await knex.schema.dropTable('user_reports');
-  await knex.schema.alterTable('reports', (table) => {
-    table.dropIndex(['reporter_id', 'status'], 'idx_reports_reporter_status');
-    table.dropChecks('reports_status_check');
-    table.dropColumns('description', 'status', 'handled_by', 'handled_at', 'note');
-  });
+  await knex.raw('DROP INDEX IF EXISTS idx_ratings_rated_at');
   await knex.schema.dropTable('user_follows');
 }

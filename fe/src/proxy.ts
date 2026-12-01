@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-const GUEST_ROUTES = new Set([
+export const AUTH_ROUTES = new Set([
   '/authen/login',
   '/authen/register',
   '/authen/forgot-password',
@@ -12,20 +12,32 @@ const PUBLIC_ROUTES = new Set([
   '/recipes',
   '/recipes/search',
   '/vendors/products/search',
+  '/products',
+  '/cart',
   '/authen/google/callback',
   '/authen/google/callbackRegister',
+  '/payments/vnpay/return',
 ]);
 
-const PUBLIC_ROUTE_PREFIXES = ['/authen/verify/', '/authen/reset-password/', '/authen/change-email/'];
+const PUBLIC_ROUTE_PREFIXES = [
+  '/authen/verify/',
+  '/authen/reset-password/',
+  '/authen/change-email/',
+  '/store/',
+];
 
 // Chỉ khớp trang chi tiết /posts/<uuid> và /recipes/<uuid>,
 // không khớp /posts/new, /recipes/new, /<...>/<uuid>/edit
-const PUBLIC_DETAIL_PATTERN = /^\/(posts|recipes|users)\/[0-9a-f-]{36}$/i;
+const PUBLIC_DETAIL_PATTERN = /^\/(posts|recipes)\/[0-9a-f-]{36}$/i;
 
-function isPublicRoute(pathname: string): boolean {
+// Trang chi tiết sản phẩm /products/<slug>
+const PRODUCT_DETAIL_PATTERN = /^\/products\/[a-z0-9-]+$/i;
+
+export function isPublicRoute(pathname: string): boolean {
   return (
     PUBLIC_ROUTES.has(pathname) ||
     PUBLIC_DETAIL_PATTERN.test(pathname) ||
+    PRODUCT_DETAIL_PATTERN.test(pathname) ||
     PUBLIC_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   );
 }
@@ -34,20 +46,24 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const hasAccessToken = request.cookies.has('accessToken');
   const hasRefreshToken = request.cookies.has('refreshToken');
-  const hasActiveSession = hasAccessToken && hasRefreshToken;
-  const canAccessProtectedRoutes = hasActiveSession;
-  const isGuestRoute = GUEST_ROUTES.has(pathname);
+  // Access token chỉ sống 15 phút; còn refresh token là còn phiên đăng nhập,
+  // lần gọi API đầu tiên trên trang sẽ tự lấy access token mới (lib/api.ts).
+  const canAccessProtectedRoutes = hasRefreshToken;
+  const isAuthRoute = AUTH_ROUTES.has(pathname);
 
-  if (isGuestRoute && canAccessProtectedRoutes) {
+  // Chỉ đẩy khỏi trang đăng nhập khi chắc chắn đang đăng nhập (đủ 2 token).
+  if (isAuthRoute && hasAccessToken && hasRefreshToken) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
-  if (isGuestRoute || isPublicRoute(pathname)) {
+  if (isAuthRoute || isPublicRoute(pathname)) {
     return NextResponse.next();
   }
 
   if (!canAccessProtectedRoutes) {
-    const loginUrl = new URL('/authen/login', request.url);
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/authen/login';
+    loginUrl.search = ''; // clear existing query params if needed
     loginUrl.searchParams.set('next', `${pathname}${search}`);
 
     return NextResponse.redirect(loginUrl);

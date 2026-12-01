@@ -16,7 +16,7 @@ class PostReportDAO {
 		return this.db.instance.transaction(async (trx) => {
 			const report = await reportDAO.create(trx, reporterId, reason);
 
-			await trx(this.tableName).insert({ id: report.id, postId });
+			await trx(this.tableName).insert({ id: report.id, targetPostId: postId });
 
 			return new PostReport({ ...reportDataFromRow(report), target: { id: postId } });
 		});
@@ -30,7 +30,7 @@ class PostReportDAO {
 			await this.db.instance(`${this.tableName} as pr`)
 				.select('pr.id')
 				.join(`${this.reportsTableName} as r`, 'r.id', 'pr.id')
-				.where({ 'pr.postId': postId, 'r.reporterId': reporterId })
+				.where({ 'pr.targetPostId': postId, 'r.reporterId': reporterId })
 				.first(),
 		);
 	}

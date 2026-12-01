@@ -1,52 +1,67 @@
 import { BaseLayoutComponentConfig } from '@/types/layout-component';
-import { SectionId } from '../ConfigSidebar';
 import { useMemo } from 'react';
-import ConfigSectionWrapper from './ConfigSectionWrapper';
+import { SectionId } from '../ComponentInspector';
 import ConfigInput from './ConfigInput';
+import ConfigLabel from './ConfigLabel';
+import ConfigSectionWrapper from './ConfigSectionWrapper';
 
 type AlignmentSectionProps = {
-  id: SectionId;
-  title: string;
-  description: string;
   isOpen: boolean;
-  toggleSection: (id: SectionId) => void;
+  toggleSection: () => void;
   alignment: {
-    horizontal: BaseLayoutComponentConfig['alignX'];
-    vertical: BaseLayoutComponentConfig['alignY'];
+    horizontal: BaseLayoutComponentConfig['alignSelfX'];
+    vertical: BaseLayoutComponentConfig['alignSelfY'];
   };
   onUpdate: (pathname: string, value: unknown) => void;
-	onActiveSectionChange: (isActive: boolean) => void;
+  onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
 };
 
-const ALIGNMENT_OPTIONS = {
-  Left: 'left',
-  Center: 'center',
-  Right: 'right',
-  Top: 'top',
-  Middle: 'middle',
-  Bottom: 'bottom',
+const HORIZONTAL_OPTIONS = {
+  left: 'Left',
+  center: 'Center',
+  right: 'Right',
+  stretch: 'Stretch',
+} as const;
+
+const VERTICAL_OPTIONS = {
+  top: 'Top',
+  center: 'Center',
+  bottom: 'Bottom',
+  stretch: 'Stretch',
 } as const;
 
 const AlignmentSection = ({
-  id,
-  title,
-  description,
   isOpen,
   toggleSection,
   alignment,
   onUpdate,
-	onActiveSectionChange,
+  onActiveSectionChange,
   zIndex,
 }: AlignmentSectionProps) => {
-  const sides: ReadonlyArray<
-    Readonly<{ key: keyof typeof alignment; label: string }>
-  > = useMemo(
+  const id: SectionId = 'alignment';
+  const title = 'Alignment';
+  const description =
+    'Set the horizontal and vertical alignment of the component.';
+
+  const configs = useMemo(
     () => [
-      { key: 'horizontal', label: 'Horizontal' },
-      { key: 'vertical', label: 'Vertical' },
+      {
+        id: 'alignment-horizontal',
+        name: 'alignSelfX',
+        label: 'Horizontal',
+        options: HORIZONTAL_OPTIONS,
+        value: alignment.horizontal ?? 'left',
+      },
+      {
+        id: 'alignment-vertical',
+        name: 'alignSelfY',
+        label: 'Vertical',
+        options: VERTICAL_OPTIONS,
+        value: alignment.vertical ?? 'top',
+      },
     ],
-    [],
+    [alignment],
   );
 
   return (
@@ -58,19 +73,27 @@ const AlignmentSection = ({
       onToggle={toggleSection}
       zIndex={zIndex}
     >
-      {sides.map(({ key, label }) => (
-        <ConfigInput
-          key={key}
-          id={`alignment-${key}`}
-          name={`alignment.${key}`}
-          label={label}
-          inputType='select'
-          selectOptions={ALIGNMENT_OPTIONS}
-          currentValue={alignment[key] ?? 'left'}
-          onValueChange={(val) => onUpdate(`alignment.${key}`, val)}
-          onOpenStateChange={onActiveSectionChange}
-        />
-      ))}
+      <div className='grid grid-cols-2 w-full gap-2'>
+        {configs.map(({ name, id, label, options, value }) => {
+          return (
+            <div
+              key={name}
+              className='flex flex-col gap-2 justify-start items-start'
+            >
+              <ConfigLabel label={label} forId={id}></ConfigLabel>
+              <ConfigInput
+                id={id}
+                name={name}
+                inputType='select'
+                selectOptions={options}
+                currentValue={value}
+                onValueChange={(val) => onUpdate(name, val)}
+                onOpenStateChange={onActiveSectionChange}
+              />
+            </div>
+          );
+        })}
+      </div>
     </ConfigSectionWrapper>
   );
 };
