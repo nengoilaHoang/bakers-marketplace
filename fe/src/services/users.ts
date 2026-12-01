@@ -55,3 +55,16 @@ export async function reportUser(id: string, reason: string): Promise<void> {
     body: JSON.stringify({ reason }),
   });
 }
+
+/**
+ * Register As Baker: khách hàng đồng ý thoả thuận là thành Baker ngay, không chờ duyệt.
+ * Role mới có trong DB nhưng access token cũ vẫn ghi CUSTOMER, nên làm mới token luôn.
+ */
+export async function registerAsBaker(): Promise<User> {
+  const res = await request<{ data: User }>('/users/me/baker', {
+    method: 'POST',
+    body: JSON.stringify({ acceptTerms: true }),
+  });
+  await request('/authen/refresh', { method: 'POST' });
+  return res.data;
+}

@@ -10,6 +10,7 @@ import {
 } from '#/models/orders/orders.model.js';
 import type { PreOrderStatus } from '#/models/pre-orders/pre-orders.model.js';
 import paymentService from '#/services/payments.service.js';
+import { calculateItemAmounts } from '#/utils/order-amounts.js';
 
 // How often requests and cycles are checked
 const CHECK_INTERVAL_MS = 10_000;
@@ -211,6 +212,8 @@ class PreOrderSchedulerService {
           // The price the vendors approved in the request
           unitPrice: item.unitPrice,
           unitCost: item.unitCost,
+          // Same commission split as a normal order (a DECLINED item keeps its figures, like there)
+          ...calculateItemAmounts(item.unitPrice, item.quantity),
           unit: item.unit,
           quantity: item.quantity,
           note: item.note ?? undefined,
@@ -236,7 +239,8 @@ class PreOrderSchedulerService {
         (sum, item) => sum + Number(item.unitPrice) * item.quantity,
         0,
       );
-      const deliveryFee = TEMP_DELIVERY_FEE;
+      // Same rule as a normal order: nothing to deliver, no delivery fee
+      const deliveryFee = subtotal > 0 ? TEMP_DELIVERY_FEE : 0;
       const orderStatus: OrderStatus =
         delivered.length > 0 ? 'APPROVED' : 'DECLINED';
       const cycleCount = await this.countCycles(cycle.requestId, trx);

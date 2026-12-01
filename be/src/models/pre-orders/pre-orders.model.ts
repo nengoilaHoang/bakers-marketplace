@@ -46,7 +46,7 @@ export const CycleStatusSchema = z.enum([
   'CANCELLED',
 ]);
 
-// Payment is not built yet: these are stored with their defaults only
+// billingPreference is stored with its default only; defaultPaymentMethod (a saved card) is charged on every cycle
 export const BillingTypeSchema = z.enum(['PREPAID', 'PER_DELIVERY']);
 
 export const PreOrderCreateSchema = OrderCreateSchema.omit({

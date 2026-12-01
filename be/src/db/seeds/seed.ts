@@ -99,6 +99,15 @@ const bakerUser = {
   role: 'BAKER',
 };
 
+// A customer with no data of its own, kept for sending a vendor application from scratch.
+// Inserted apart from `users` so it does not author seeded recipes or posts.
+const applicantUser = {
+  email: 'thutrang@example.com',
+  displayname: 'Đỗ Thu Trang',
+  hashed_password: SEED_PASSWORD_HASH,
+  role: 'CUSTOMER',
+};
+
 const bakerAddress = {
   recipientName: 'Võ Lan Anh',
   phone: '0934567890',
@@ -787,6 +796,100 @@ const preOrders: SeedPreOrder[] = [
 ];
 
 // ==========================================================
+// VENDOR APPLICATIONS CONFIG
+// ==========================================================
+// Sample papers: picsum images for ID cards, a public sample PDF for business licenses
+const SAMPLE_LICENSE_PDF = 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+
+type SeedVendorApplication = {
+  applicantEmail: string;
+  status: 'PENDING' | 'DECLINED';
+  createdHoursAgo: number;
+  declineReason?: string;
+  brandName: string;
+  taxCode: string;
+  contact: {
+    representativeName: string;
+    representativeRole: string;
+    businessEmail: string;
+    businessPhone: string;
+    businessAddress: string;
+  };
+} & (
+  | { businessType: 'INDIVIDUAL'; citizenId: string }
+  | {
+      businessType: 'HOUSEHOLD' | 'COMPANY';
+      legalBusinessName: string;
+      entityType: string;
+      yearOfEstablishment: number;
+      businessDescription: string;
+      businessWebsiteUrl?: string;
+    }
+);
+
+const vendorApplications: SeedVendorApplication[] = [
+  {
+    // Waiting: an individual seller with ID card photos
+    applicantEmail: 'quochuy@example.com',
+    status: 'PENDING',
+    createdHoursAgo: 5,
+    businessType: 'INDIVIDUAL',
+    brandName: 'Bếp Nhà Huy',
+    taxCode: '8123456789',
+    citizenId: '079201001234',
+    contact: {
+      representativeName: 'Đặng Quốc Huy',
+      representativeRole: 'Chủ tiệm',
+      businessEmail: 'bepnhahuy@example.com',
+      businessPhone: '0938111222',
+      businessAddress: '15 Trần Hưng Đạo, Phường Cầu Ông Lãnh, Thành phố Hồ Chí Minh',
+    },
+  },
+  {
+    // Waiting: a company with a business license (PDF)
+    applicantEmail: 'baongoc@example.com',
+    status: 'PENDING',
+    createdHoursAgo: 26,
+    businessType: 'COMPANY',
+    brandName: 'Ngọc Bakery House',
+    taxCode: '0109876543',
+    legalBusinessName: 'Công ty TNHH Ngọc Bakery House',
+    entityType: 'LIMITED_LIABILITY_COMPANY',
+    yearOfEstablishment: 2019,
+    businessDescription: 'Sản xuất và phân phối bánh ngọt, bánh mì tươi cho quán cà phê tại Hà Nội.',
+    businessWebsiteUrl: 'https://ngocbakery.example.com',
+    contact: {
+      representativeName: 'Trần Bảo Ngọc',
+      representativeRole: 'Giám đốc',
+      businessEmail: 'contact@ngocbakery.example.com',
+      businessPhone: '0243999888',
+      businessAddress: '120 Bà Triệu, Phường Hai Bà Trưng, Thành phố Hà Nội',
+    },
+  },
+  {
+    // Declined: the applicant may send a new one
+    applicantEmail: 'hoangnam@example.com',
+    status: 'DECLINED',
+    createdHoursAgo: 72,
+    declineReason: 'Giấy phép kinh doanh bị mờ, không đọc được mã số thuế. Vui lòng gửi lại bản rõ hơn.',
+    businessType: 'HOUSEHOLD',
+    brandName: 'Bánh Mì Nam Béo',
+    taxCode: '0401234567',
+    legalBusinessName: 'Hộ kinh doanh Lê Hoàng Nam',
+    entityType: 'OTHER',
+    yearOfEstablishment: 2021,
+    businessDescription: 'Bánh mì que và bánh mì thịt bán tại Đà Nẵng.',
+    contact: {
+      representativeName: 'Lê Hoàng Nam',
+      representativeRole: 'Chủ hộ kinh doanh',
+      businessEmail: 'nambeo@example.com',
+      businessPhone: '0905123456',
+      businessAddress: '88 Nguyễn Văn Linh, Phường Hải Châu, Thành phố Đà Nẵng',
+    },
+  },
+];
+
+// ==========================================================
 // POSTS CONFIG
 // ==========================================================
 type PostSeed = {
@@ -1164,6 +1267,12 @@ export async function seed(knex: Knex): Promise<void> {
     await trx('products').del();
     await trx('collections').del();
 
+    // Vendor applications (their papers reference images / documents)
+    await trx('company_vendor_applications').del();
+    await trx('individual_vendor_applications').del();
+    await trx('vendor_application_contact_infos').del();
+    await trx('vendor_applications').del();
+
     // Vendors & Brands Cleanup (Brands reference Vendors, so delete Brands first)
     await trx('brands').del();
     await trx('vendor_contact_infos').del();
@@ -1216,6 +1325,7 @@ export async function seed(knex: Knex): Promise<void> {
 
     const [adminRow] = await trx('users').insert(adminUser).returning(['id']);
     const [bakerRow] = await trx('users').insert(bakerUser).returning(['id']);
+    await trx('users').insert(applicantUser);
 
     const generatedRecipes: RecipeSeed[] = [...baseRecipes];
     for (const flavor of flavors) {
@@ -2999,6 +3109,84 @@ export async function seed(knex: Knex): Promise<void> {
           timestamp: entry.at,
         })),
       );
+    }
+
+    // =========================================================================
+    // 12. SEED VENDOR APPLICATIONS
+    // =========================================================================
+    for (const application of vendorApplications) {
+      const applicantId = getUserId(application.applicantEmail);
+      const created = hoursAgo(trx, application.createdHoursAgo);
+      const slug = application.brandName.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase();
+
+      const [row] = await trx('vendor_applications')
+        .insert({
+          applicant_id: applicantId,
+          business_type: application.businessType,
+          brand_name: application.brandName,
+          tax_code: application.taxCode,
+          status: application.status,
+          decline_reason: application.declineReason ?? null,
+          reviewed_by: application.status === 'DECLINED' ? adminId : null,
+          reviewed_at: application.status === 'DECLINED' ? hoursAgo(trx, application.createdHoursAgo - 20) : null,
+          created_at: created,
+          updated_at: created,
+        })
+        .returning(['id']);
+
+      await trx('vendor_application_contact_infos').insert({
+        id: row.id,
+        representative_name: application.contact.representativeName,
+        representative_role: application.contact.representativeRole,
+        business_email: application.contact.businessEmail,
+        business_phone: application.contact.businessPhone,
+        business_address: application.contact.businessAddress,
+      });
+
+      if (application.businessType === 'INDIVIDUAL') {
+        const cardFiles = await trx('files')
+          .insert(
+            (['front', 'back'] as const).map((side) => ({
+              display_name: `CCCD mặt ${side === 'front' ? 'trước' : 'sau'}`,
+              original_name: `cccd-${side}.jpg`,
+              url: `https://picsum.photos/seed/${slug}-cccd-${side}/856/540`,
+              content_type: 'image/jpeg',
+              ext_name: '.jpg',
+              uploaded_at: created,
+            })),
+          )
+          .returning(['id']);
+        await trx('images').insert(cardFiles.map((file) => ({ id: file.id, width: 856, height: 540 })));
+
+        await trx('individual_vendor_applications').insert({
+          id: row.id,
+          citizen_id: application.citizenId,
+          identity_card_front_doc_id: cardFiles[0].id,
+          identity_card_back_doc_id: cardFiles[1].id,
+        });
+      } else {
+        const [licenseFile] = await trx('files')
+          .insert({
+            display_name: 'Giấy phép kinh doanh',
+            original_name: `giay-phep-${slug}.pdf`,
+            url: SAMPLE_LICENSE_PDF,
+            content_type: 'application/pdf',
+            ext_name: '.pdf',
+            uploaded_at: created,
+          })
+          .returning(['id']);
+        await trx('documents').insert({ id: licenseFile.id, page_count: 1 });
+
+        await trx('company_vendor_applications').insert({
+          id: row.id,
+          legal_business_name: application.legalBusinessName,
+          entity_type: application.entityType,
+          year_of_establishment: application.yearOfEstablishment,
+          business_license_doc_id: licenseFile.id,
+          business_description: application.businessDescription,
+          business_website_url: application.businessWebsiteUrl ?? null,
+        });
+      }
     }
   });
 }

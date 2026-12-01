@@ -108,6 +108,9 @@ function getOrderErrorMessage(error: unknown): string {
     if (error.code === 'PRODUCT_NOT_FOUND') {
       return 'Một số món đã ngừng bán. Hãy quay lại giỏ hàng để cập nhật.';
     }
+    if (error.code === 'INVALID_PAYMENT_METHOD') {
+      return 'Thẻ đã chọn không dùng được cho đặt định kỳ. Hãy chọn một thẻ đã lưu của bạn.';
+    }
     if (error.code === 'INVALID_START_DATE') {
       return `Ngày bắt đầu phải từ hôm nay tới ${PRE_ORDER_MAX_START_DAYS} ngày sau.`;
     }
@@ -261,13 +264,19 @@ function CheckoutForm({
       let paymentUrl: string | undefined;
 
       if (isRecurring) {
+        // Mỗi kỳ hệ thống tự trừ tiền, nên chỉ nhận thẻ đã lưu (không tiền mặt, không VNPAY một lần)
+        if (!selectedPaymentMethodId) {
+          setSubmitError('Đặt định kỳ cần một thẻ đã lưu để trừ tiền mỗi kỳ. Hãy chọn hoặc thêm thẻ quốc tế.');
+          setIsSubmitting(false);
+          return;
+        }
         const res = await createPreOrder({
           shippingAddress,
           items: orderItems,
           frequency,
           durationMonths,
           startDate,
-          ...paymentPayload,
+          defaultPaymentMethod: selectedPaymentMethodId,
         });
         target = `/pre-orders/${res.data.id}?placed=1`;
       } else {
@@ -360,6 +369,14 @@ function CheckoutForm({
       <div className='flex flex-col gap-8 lg:col-span-2'>
         {step === 1 && (
           <>
+            {account?.role === 'CUSTOMER' && (
+              <p className='text-body-sm text-ink-muted'>
+                Muốn đặt hàng giao định kỳ mỗi tháng?{' '}
+                <Link href='/baker-registration' className='font-medium text-ink underline'>
+                  Trở thành Baker
+                </Link>
+              </p>
+            )}
             {canPreOrder && (
               <fieldset className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
                 <legend className='sr-only'>Cách đặt</legend>
@@ -565,6 +582,12 @@ function CheckoutForm({
           </>
         )}
 
+        {step === 2 && isRecurring && (
+          <Alert tone='info'>
+            Đặt định kỳ trừ tiền tự động mỗi kỳ, nên cần chọn một <strong>thẻ quốc tế đã lưu</strong>. Không dùng được
+            tiền mặt hay VNPAY một lần.
+          </Alert>
+        )}
         {step === 2 && (
           <CardsDisplay
             selectedId={selectedPaymentMethodId}
@@ -646,7 +669,7 @@ function CheckoutForm({
         )}
         <p className='text-caption font-light text-ink-muted'>
           {isRecurring
-            ? 'Chưa cần thanh toán lúc này (thanh toán khi nhận mỗi kỳ). Yêu cầu được gửi tới các tiệm để duyệt một lần.'
+            ? 'Chưa trừ tiền lúc này. Yêu cầu được gửi tới các tiệm để duyệt một lần; mỗi kỳ khi đơn được tạo, hệ thống trừ tiền vào thẻ đã chọn.'
             : 'Chưa cần thanh toán lúc này. Đơn được gửi tới các tiệm để xác nhận.'}
         </p>
         {submitError && (

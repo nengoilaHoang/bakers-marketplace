@@ -1,20 +1,17 @@
-# Test module Đặt định kỳ
+# Test module Đặt định kỳ (PreOrder)
 
-> Branch `thuan/feat/admin-module`, chưa commit. Mật khẩu mọi tài khoản: `Bakers@123`.
-> Làm lần lượt từ kịch bản 1 tới 7. Đổi tài khoản: menu tài khoản góc phải → **Đăng xuất** → đăng nhập lại.
+> Mật khẩu mọi tài khoản: `Bakers@123`.
+> Làm lần lượt từ kịch bản 1 tới 8. Đổi tài khoản: menu tài khoản góc phải → **Đăng xuất** → đăng nhập lại.
 
 ## Chuẩn bị
 
-Migration gốc có thêm bảng mới nên phải dựng lại DB (mất dữ liệu local):
-
 ```sh
-cd be
-npm run db:rollback -- --all && npm run db:migrate
-npm run db:seed
+cd be && npm run db:seed        # xoá dữ liệu cũ, nạp dữ liệu mẫu
 cd .. && docker compose up -d --build backend frontend
 ```
 
-Rollback lỗi thì xoá DB `bakers_marketplace`, tạo lại rồi chạy `npm run db:migrate` và `npm run db:seed`.
+- DB chưa có bảng mới nhất (lỗi thiếu bảng khi seed) thì dựng lại: `cd be && npm run db:rollback -- --all && npm run db:migrate && npm run db:seed`. Rollback lỗi thì xoá DB `bakers_marketplace`, tạo lại rồi migrate + seed.
+- Thanh toán dùng Stripe ở chế độ test: `be/.env` cần `STRIPE_SECRET_KEY`, `fe/.env` cần `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (như phần thanh toán đơn thường).
 
 Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm run db:seed`.
 
@@ -24,6 +21,7 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 | `vendor.mattroi@example.com` | Tiệm **Sunrise Patisserie** (Croissant, Tart, Su kem) |
 | `vendor.hoasen@example.com` | Tiệm **Hoa Sen Bakery** (Bông lan, Trung thu) |
 | `thaovy@example.com` | Khách thường, **không** đặt định kỳ được |
+| `admin@example.com` | Admin (giao hàng) |
 
 | Sản phẩm | Tiệm | Giá | Tồn kho |
 |---|---|---|---|
@@ -32,14 +30,18 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 | Bánh Bông Lan Trứng Muối | Hoa Sen | 65.000đ / hộp | 40 |
 | Bánh Trung Thu Thập Cẩm | Hoa Sen | 85.000đ / cái | 120 |
 
+**Thẻ test Stripe:** số `4242 4242 4242 4242`, hạn bất kỳ trong tương lai (ví dụ `12/30`), CVC bất kỳ (ví dụ `123`).
+
 **Cách hoạt động:**
-- Baker gửi yêu cầu. Mỗi tiệm duyệt phần của mình **một lần** cho cả đợt, hạn duyệt **1 tiếng** (chạy thật sẽ là 24 giờ).
-- Tới mỗi kỳ (00:00 ngày giao), hệ thống tự tạo một đơn **Đã xác nhận** kèm vận đơn. Tiệm không cần duyệt lại.
+- Baker gửi yêu cầu, chọn tần suất (mỗi tháng 1 hoặc 2 lần), số tháng, ngày giao kỳ đầu và **một thẻ đã lưu** để trả tiền mỗi kỳ.
+- Mỗi tiệm duyệt phần của mình **một lần** cho cả đợt, hạn duyệt **1 tiếng** (chạy thật sẽ là 24 giờ).
+- Tới mỗi kỳ (00:00 ngày giao, giờ VN), hệ thống tự tạo một đơn **Đã xác nhận** kèm vận đơn, trừ kho, rồi **trừ tiền vào thẻ đã chọn**. Tiệm không cần duyệt lại.
+- Mỗi món trong đơn của kỳ có hoa hồng sàn **5%** như đơn thường. Đơn có hàng thì cộng phí giao **30.000đ**.
 - Hệ thống kiểm tra mỗi **10 giây**, nên sau mỗi thao tác đợi khoảng 10 giây rồi tải lại trang.
 
 ---
 
-## Kịch bản 1: Đặt định kỳ 2 tiệm → 1 duyệt, 1 từ chối → kỳ 1 tự tạo đơn
+## Kịch bản 1: Đặt định kỳ 2 tiệm → 1 duyệt, 1 từ chối → kỳ 1 tự tạo đơn và trừ tiền
 
 **Bước 1. Baker gửi yêu cầu** (đăng nhập `lananh.baker`)
 
@@ -51,13 +53,17 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
    - Tần suất **Mỗi tháng 2 lần**
    - Trong **1 tháng**
    - Ngày giao kỳ đầu là **hôm nay**
-
-   ✅ Bên phải ghi **Mỗi kỳ (2 món)**, tổng **135.000đ**, **Số kỳ: 2**, **Dự kiến cả đợt 270.000đ**.
-5. Điền địa chỉ như khi đặt đơn thường → **Gửi đặt định kỳ**.
+5. Điền địa chỉ như khi đặt đơn thường.
+   ✅ Bên phải ghi **Mỗi kỳ (2 món)**, tạm tính **135.000đ** + phí giao **30.000đ**, **Số kỳ: 2**, **Dự kiến cả đợt 330.000đ**.
+6. **Chọn phương thức thanh toán**.
+   ✅ Có hộp xanh *"Đặt định kỳ trừ tiền tự động mỗi kỳ, nên cần chọn một thẻ quốc tế đã lưu…"*.
+7. Bấm **Gửi đặt định kỳ** khi chưa chọn thẻ (hoặc chọn **Thẻ nội địa (VNPAY)**).
+   ✅ Báo *"Đặt định kỳ cần một thẻ đã lưu để trừ tiền mỗi kỳ…"*, chưa gửi.
+8. **Chọn phương thức thanh toán** → **Thẻ quốc tế** → **+ Thêm thẻ quốc tế mới** → nhập thẻ test → **Lưu thẻ** (đã có thẻ thì chọn luôn) → **Gửi đặt định kỳ**.
    ✅ Sang trang yêu cầu `DK-...`:
    - Trạng thái **Chờ tiệm duyệt**, có đồng hồ đếm ngược 1 tiếng.
    - **Lịch giao** có 2 kỳ: hôm nay và 14 ngày sau.
-   - Cả 2 món ghi **Chờ tiệm duyệt**.
+   - Cả 2 món ghi **Chờ tiệm duyệt**. Ô bên phải ghi *Thanh toán: Trừ vào thẻ đã lưu mỗi kỳ*.
    - Giỏ hàng không còn 2 món vừa đặt.
 
 **Bước 2. Sunrise duyệt** (đăng nhập `vendor.mattroi`)
@@ -76,18 +82,30 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 
 ✅ Menu tài khoản → **Đặt định kỳ** → mở yêu cầu:
 - Trạng thái **Đang giao định kỳ**.
-- Bông lan bị gạch, ghi **Tiệm từ chối** kèm lý do. **Mỗi kỳ** còn **70.000đ**.
+- Bông lan bị gạch, ghi **Tiệm từ chối** kèm lý do. **Mỗi kỳ** (tiền hàng) còn **70.000đ**.
 - Kỳ 1 ghi **Đã tạo đơn**, có link **Đơn BM...**.
 - Kỳ 2 ghi **Chưa tới** và **không có** nút *Bỏ qua kỳ này* (kỳ cuối còn lại không bỏ qua được).
 
-**Bước 5. Mở đơn của kỳ 1** (bấm link **Đơn BM...**)
+**Bước 5. Mở đơn của kỳ 1** (bấm link **Đơn BM...**, ghi lại mã đơn)
 
 ✅ Đơn được tạo tự động:
 - Trạng thái **Đã xác nhận**, không có đồng hồ hạn duyệt, không có nút huỷ.
 - Dòng *"Đơn tạo tự động cho kỳ 1/2 của đặt định kỳ DK-..."*, nút **Xem đặt định kỳ** quay về yêu cầu.
-- Chỉ có Croissant ×2, tổng **70.000đ**. Có mục **Theo dõi giao hàng** ở bước *Đã tạo vận đơn*.
+- Chỉ có Croissant ×2: tạm tính **70.000đ**, phí giao **30.000đ**, tổng **100.000đ**.
+- Có mục **Theo dõi giao hàng** ở bước *Đã tạo vận đơn*.
 
-**Bước 6. Kiểm tra phía tiệm và admin**
+**Bước 6. Kiểm tra tiền và hoa hồng** (thay `BM...` bằng mã đơn vừa ghi)
+
+```sh
+docker exec bakers_postgres psql -U bakers_admin -d bakers_marketplace -c "SELECT payment_method, payment_status, amount FROM payments WHERE order_id = (SELECT id FROM orders WHERE order_number = 'BM...');"
+docker exec bakers_postgres psql -U bakers_admin -d bakers_marketplace -c "SELECT product_title, status, gross_amount, commission_rate, commission_amount, vendor_net_amount FROM order_items WHERE order_id = (SELECT id FROM orders WHERE order_number = 'BM...');"
+```
+
+✅ Kết quả:
+- 1 dòng payment: `INTERNATIONAL_CARD`, số tiền `100000.00`, trạng thái `SUCCESSFUL` với thẻ test 4242.
+- Croissant: `gross_amount` **70000**, `commission_rate` **5**, `commission_amount` **3500**, `vendor_net_amount` **66500**.
+
+**Bước 7. Kiểm tra phía tiệm và admin**
 
 1. `vendor.mattroi` → **Đơn hàng**: thấy đơn đó ở trạng thái **Đã xác nhận**. Mở ra có dòng *"…tiệm đã duyệt từ đầu nên không cần duyệt lại"*.
 2. `vendor.mattroi` → **Tồn kho**: Croissant còn **58** (đã trừ 2).
@@ -119,7 +137,7 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 
 ## Kịch bản 4: Huỷ cả yêu cầu (đăng nhập `lananh.baker`)
 
-1. **Cửa hàng** → **Bánh Su Kem** → **Mua ngay** → **Đặt hàng** → **Đặt định kỳ**: mỗi tháng 1 lần, 3 tháng, bắt đầu **ngày mai** → **Gửi đặt định kỳ**.
+1. **Cửa hàng** → **Bánh Su Kem** → **Mua ngay** → **Đặt hàng** → **Đặt định kỳ**: mỗi tháng 1 lần, 3 tháng, bắt đầu **ngày mai** → chọn thẻ đã lưu → **Gửi đặt định kỳ**.
 2. Ở kỳ 2 bấm **Bỏ qua kỳ này** → xác nhận.
 3. Bấm **Huỷ đặt định kỳ** → ghi lý do `Tiệm tạm nghỉ` → **Huỷ đặt định kỳ**.
    ✅ Trạng thái **Đã huỷ**:
@@ -133,15 +151,17 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 
 **a) Một tiệm duyệt, tiệm kia im lặng**
 
-1. `lananh.baker` đặt định kỳ **Croissant ×1** + **Bông lan ×1**, bắt đầu **ngày mai**.
+1. `lananh.baker` đặt định kỳ **Croissant ×1** + **Bông lan ×1**, bắt đầu **ngày mai**, chọn thẻ đã lưu.
 2. `vendor.mattroi` **duyệt**. `vendor.hoasen` **không làm gì**.
-3. Cho hết hạn ngay (xem **Mẹo 2** bên dưới, khỏi đợi 1 tiếng) → `lananh.baker` mở lại yêu cầu.
+3. Cho hết hạn ngay (**Mẹo 2** bên dưới, khỏi đợi 1 tiếng) → `lananh.baker` mở lại yêu cầu.
    ✅ Kết quả:
    - Trạng thái **Đã duyệt, chờ bắt đầu**.
    - Bông lan ghi **Tiệm không phản hồi**, bị gạch. **Mỗi kỳ** còn **35.000đ**.
    - Lịch sử có *"Hết hạn duyệt: Hoa Sen Bakery không phản hồi 1 món"*.
 4. `vendor.hoasen` mở yêu cầu đó.
    ✅ Thấy *"Tiệm không duyệt trước hạn…"*, không còn nút duyệt.
+
+> Không muốn tạo mới: yêu cầu mẫu `DK-…` *Croissant ×20 + Bông lan ×5* đang đúng tình huống này (Sunrise đã duyệt, Hoa Sen chưa). Dùng Mẹo 2 với mã của nó; khi đó **Mỗi kỳ** còn **700.000đ** và yêu cầu này không dùng cho kịch bản 2 được nữa.
 
 **b) Không tiệm nào duyệt**
 
@@ -152,20 +172,27 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 ## Kịch bản 6: Thiếu hàng ở một kỳ
 
 1. `lananh.baker` đặt định kỳ **Croissant ×40**: mỗi tháng 2 lần, 1 tháng, bắt đầu **hôm nay**. `vendor.mattroi` duyệt.
-   ✅ Kỳ 1 tạo đơn **Đã xác nhận**, tồn kho Croissant giảm 40.
+   ✅ Kỳ 1 tạo đơn **Đã xác nhận** (tổng 1.430.000đ, đã trừ tiền thẻ), tồn kho Croissant giảm 40.
 2. Cho kỳ 2 tới ngày ngay (**Mẹo 1** bên dưới).
    ✅ Đơn kỳ 2 có:
    - Trạng thái **Bị từ chối**.
    - Croissant ghi **Tiệm từ chối**, lý do *"Không đủ hàng cho kỳ này"*.
-   - Tổng **0đ**, không có vận đơn, tồn kho không đổi.
+   - Tổng **0đ** (không tính phí giao), không có vận đơn, tồn kho không đổi.
+   - **Không trừ tiền**: bảng `payments` không có dòng nào cho đơn này (lệnh ở Bước 6 kịch bản 1).
 3. Mở lại yêu cầu.
    ✅ Trạng thái **Đã xong**, vì kỳ 2 là kỳ cuối.
 
-## Kịch bản 7: Các trường hợp bị chặn
+## Kịch bản 7: Thẻ không hợp lệ
+
+Gửi yêu cầu bằng API với id thẻ không phải của mình (ví dụ id thẻ của tài khoản khác, hoặc một uuid bất kỳ) trong `defaultPaymentMethod`.
+✅ BE trả **400** `INVALID_PAYMENT_METHOD`; trang Đặt hàng hiện *"Thẻ đã chọn không dùng được cho đặt định kỳ…"*.
+
+## Kịch bản 8: Các trường hợp bị chặn
 
 | Thử | Tài khoản | Kết quả đúng |
 |---|---|---|
 | Thêm món vào giỏ → **Đặt hàng** | `thaovy` | Không có mục **Cách đặt**, chỉ đặt đơn thường |
+| Gửi đặt định kỳ khi chưa chọn thẻ đã lưu | `lananh.baker` | Báo *"Đặt định kỳ cần một thẻ đã lưu…"*, không gửi |
 | Ô ngày giao kỳ đầu | `lananh.baker` | Không chọn được ngày trước hôm nay hay quá 60 ngày sau |
 | **Sản phẩm** → xoá **Bánh Su Kem** | `vendor.mattroi` | Báo *"Không thể xoá … vì vẫn còn đơn hàng hoặc đặt định kỳ chưa xong…"* (Su kem nằm trong yêu cầu mẫu đang giao) |
 | Bấm **Duyệt** khi yêu cầu vừa quá hạn (trước khi trang kịp tải lại) | vendor | Báo *"Đã quá hạn duyệt yêu cầu này…"* |
@@ -192,7 +219,6 @@ docker exec bakers_postgres psql -U bakers_admin -d bakers_marketplace -c "UPDAT
 ## Lưu ý
 
 - **Hạn duyệt:** chỉnh ở `PRE_ORDER_APPROVAL_WINDOW_MINUTES` trong `be/src/models/pre-orders/pre-orders.model.ts`. Đang để 60 (1 tiếng); chạy thật thì đổi thành `24 * 60`. Sửa xong chạy `docker compose up -d --build backend`.
-- **Giá:** mọi kỳ tính theo giá lúc gửi yêu cầu.
-- **Tồn kho:** gửi yêu cầu chưa trừ kho; mỗi kỳ trừ kho lúc tạo đơn.
-- **Thanh toán:** chưa làm. DB đã có sẵn cột hình thức thanh toán (mặc định *trả khi nhận mỗi kỳ*, *tiền mặt*).
-- Máy đồng đội cũng phải dựng lại DB như mục **Chuẩn bị**.
+- **Giá:** mọi kỳ tính theo giá lúc gửi yêu cầu. **Tồn kho:** gửi yêu cầu chưa trừ kho; mỗi kỳ trừ kho lúc tạo đơn.
+- **Thanh toán:** chỉ nhận thẻ đã lưu của chính Baker (`defaultPaymentMethod`). Trừ tiền lỗi thì đơn của kỳ vẫn giữ, lỗi chỉ ghi ở log backend.
+- **Hoa hồng:** cùng công thức với đơn thường, nằm ở `be/src/utils/order-amounts.ts` (`PLATFORM_COMMISSION_PERCENT = 5`).

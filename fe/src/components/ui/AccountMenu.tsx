@@ -79,6 +79,16 @@ export default function AccountMenu() {
                   Đặt định kỳ
                 </Link>
               )}
+              {account.role === 'CUSTOMER' && (
+                <>
+                  <Link href='/baker-registration' className={MENU_ITEM_CLASSES} onClick={close}>
+                    Trở thành Baker
+                  </Link>
+                  <Link href='/vendor-application' className={MENU_ITEM_CLASSES} onClick={close}>
+                    Đăng ký bán hàng
+                  </Link>
+                </>
+              )}
             </>
           )}
           <Link href='/settings' className={MENU_ITEM_CLASSES} onClick={close}>

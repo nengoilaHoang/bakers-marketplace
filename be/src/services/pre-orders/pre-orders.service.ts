@@ -58,6 +58,19 @@ class PreOrderService {
       );
     }
 
+    // Every cycle is charged to this card, so it must be one of the baker's own saved cards
+    const card = await db.instance('saved_payment_methods as m')
+      .join('payment_profiles as p', 'p.id', 'm.paymentProfileId')
+      .where({ 'm.id': payload.defaultPaymentMethod, 'p.customerId': userId })
+      .first('m.id');
+
+    if (!card) {
+      throw new BadRequestError(
+        'Choose one of your saved cards to pay each cycle',
+        'INVALID_PAYMENT_METHOD',
+      );
+    }
+
     const requestId = await db.instance.transaction(async (trx) => {
       const products = await orderDAO.lockProducts(
         payload.items.map((item) => item.productId),

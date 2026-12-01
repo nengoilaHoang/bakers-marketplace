@@ -19,10 +19,10 @@ import {
 	ConflictError,
 	NotFoundError,
 } from '#/utils/http-errors.js';
+import { calculateItemAmounts } from '#/utils/order-amounts.js';
 import paymentService from '../payments.service.js';
 
 class OrderService {
-  private readonly PLATFORM_COMMISSION_RATE: number = 1.05;
   private readonly orderDAO = orderDAO;
   private readonly paymentService = paymentService;
 
@@ -62,26 +62,12 @@ class OrderService {
               );
             }
 
-            const grossAmount = Number(product.unitPrice) * item.quantity;
-            const commissionRate = Number(
-              ((this.PLATFORM_COMMISSION_RATE - 1) * 100).toFixed(2),
-            );
-            const commissionAmount = Number(
-              ((grossAmount * commissionRate) / 100).toFixed(2),
-            );
-            const vendorNetAmount = Number(
-              (grossAmount - commissionAmount).toFixed(2),
-            );
-
             return {
               productId: product.id,
               productTitle: product.title,
               unitPrice: product.unitPrice,
               unitCost: product.unitCost,
-              grossAmount,
-              commissionRate,
-              commissionAmount,
-              vendorNetAmount,
+              ...calculateItemAmounts(product.unitPrice, item.quantity),
               unit: product.unit,
               quantity: item.quantity,
               note: item.note,
