@@ -45,7 +45,7 @@ export default function NewPostPage() {
   useEffect(() => {
     const controller = new AbortController();
     const requestTimer = window.setTimeout(() => {
-      getMyRecipes({ signal: controller.signal })
+      getMyRecipes(controller.signal)
         .then((recipes) => {
           if (!controller.signal.aborted) setMyRecipes(recipes);
         })

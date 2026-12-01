@@ -132,7 +132,12 @@ function ProfileContent({
       <div className='flex items-center gap-5'>
         <Avatar size='md' label={`Ảnh đại diện ${profile.displayName}`} />
         <div className='flex min-w-0 flex-col gap-1.5'>
-          <p className='text-h5 font-semibold wrap-break-word text-ink'>{profile.displayName}</p>
+          <Link
+            href={`/users/${profile.id}`}
+            className='text-h5 font-semibold wrap-break-word text-ink underline-offset-4 hover:underline'
+          >
+            {profile.displayName}
+          </Link>
           {roleLabel && (
             <span>
               <Badge tone='secondary'>{roleLabel}</Badge>
@@ -143,17 +148,6 @@ function ProfileContent({
           </p>
         </div>
       </div>
-
-      <dl className='grid grid-cols-2 gap-3 rounded-panel bg-highlight px-5 py-4 text-center'>
-        <div>
-          <dt className='text-meta text-ink-muted uppercase'>Bài viết</dt>
-          <dd className='text-h4 font-semibold text-ink'>{profile.postCount}</dd>
-        </div>
-        <div>
-          <dt className='text-meta text-ink-muted uppercase'>Công thức</dt>
-          <dd className='text-h4 font-semibold text-ink'>{profile.recipeCount}</dd>
-        </div>
-      </dl>
 
       {isSelf ? null : currentUserId ? (
         <ReportUserForm profile={profile} />

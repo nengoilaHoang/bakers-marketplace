@@ -104,12 +104,7 @@ class UserSocialDAO {
           'Bạn đã có báo cáo đang chờ xử lý cho người dùng này.',
         );
 
-      const report = await reportDAO.create(
-        trx,
-        actorId,
-        payload.reason,
-        payload.description,
-      );
+      const report = await reportDAO.create(trx, actorId, payload.reason);
       await trx('user_reports').insert({
         id: report.id,
         targetUserId: userId,

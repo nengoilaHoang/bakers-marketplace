@@ -16,15 +16,9 @@ export const ReportSchema = z.object({
   handledBy: z.uuidv4().nullable(),
   handledAt: z.date().nullable(),
   note: z.string().nullable(),
-  // Existing reporter context is distinct from the moderator's note.
-  description: z.string().nullable(),
 });
 export type ReportData = z.infer<typeof ReportSchema>;
-export const ReportCreateSchema = ReportSchema.pick({ reason: true })
-  .extend({
-    description: z.string().trim().max(2000).optional(),
-  })
-  .strict();
+export const ReportCreateSchema = ReportSchema.pick({ reason: true }).strict();
 
 export class Report implements ReportData {
   id!: string;
@@ -35,7 +29,6 @@ export class Report implements ReportData {
   handledBy!: ReportData['handledBy'];
   handledAt!: Date | null;
   note!: string | null;
-  description!: string | null;
 
   constructor(data: ReportData) {
     Object.assign(this, data);
@@ -51,7 +44,6 @@ export type ReportRow = {
   handledBy: string | null;
   handledAt: Date | null;
   note: string | null;
-  description: string | null;
 };
 
 export function reportDataFromRow(row: ReportRow): ReportData {
@@ -64,6 +56,5 @@ export function reportDataFromRow(row: ReportRow): ReportData {
     handledBy: row.handledBy ?? null,
     handledAt: row.handledAt,
     note: row.note,
-    description: row.description,
   };
 }
