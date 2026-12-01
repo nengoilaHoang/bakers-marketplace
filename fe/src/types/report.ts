@@ -8,7 +8,6 @@ export type Report = {
   handledBy: { id: string } | null;
   handledAt: string | null;
   note: string | null;
-  description: string | null;
 };
 
 export type ReportUser = Report & { target: { id: string } };

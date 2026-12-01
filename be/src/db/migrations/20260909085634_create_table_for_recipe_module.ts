@@ -594,8 +594,6 @@ export async function up(knex: Knex): Promise<void> {
 
       table.text('reason').notNullable();
 
-      table.text('description').nullable();
-
       table
         .enum('status', ['PENDING', 'DISMISSED', 'RESOLVED'], {
           useNative: true,

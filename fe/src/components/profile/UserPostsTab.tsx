@@ -5,7 +5,7 @@ import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import Icon from '@/components/ui/Icon';
-import { deletePost, getMyPosts } from '@/services/posts';
+import { deletePost, getMyPosts, getUserPosts } from '@/services/posts';
 import type { Post, PostCursor } from '@/types/post';
 import { formatDate } from '@/utils/format';
 
@@ -15,7 +15,9 @@ function getErrorMessage(error: unknown): string {
     : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 }
 
-export default function MyPostsTab() {
+export default function UserPostsTab({
+  userId,
+}: Readonly<{ userId?: string }>) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<PostCursor | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -27,7 +29,7 @@ export default function MyPostsTab() {
 
     async function loadFirstPage() {
       try {
-        const page = await getMyPosts();
+        const page = userId ? await getUserPosts(userId) : await getMyPosts();
 
         if (!ignore) {
           setPosts(page.posts);
@@ -45,7 +47,7 @@ export default function MyPostsTab() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [userId]);
 
   async function handleLoadMore() {
     if (!cursor) return;
@@ -53,7 +55,9 @@ export default function MyPostsTab() {
     setIsLoadingMore(true);
 
     try {
-      const page = await getMyPosts({ cursor });
+      const page = userId
+        ? await getUserPosts(userId, { cursor })
+        : await getMyPosts({ cursor });
       setPosts((current) => [...current, ...page.posts]);
       setCursor(page.cursor);
     } catch (requestError) {
@@ -76,7 +80,11 @@ export default function MyPostsTab() {
 
   if (isLoading) {
     return (
-      <div role='status' aria-label='Đang tải bài viết' className='flex flex-col gap-3 motion-safe:animate-pulse'>
+      <div
+        role='status'
+        aria-label='Đang tải bài viết'
+        className='flex flex-col gap-3 motion-safe:animate-pulse'
+      >
         <div className='h-20 rounded-box bg-surface-soft' />
         <div className='h-20 rounded-box bg-surface-soft' />
         <div className='h-20 rounded-box bg-surface-soft' />
@@ -113,7 +121,9 @@ export default function MyPostsTab() {
                 {post.title}
               </Link>
               <p className='mt-1 flex flex-wrap items-center gap-x-3 text-caption font-light text-ink-muted'>
-                <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+                <time dateTime={post.createdAt}>
+                  {formatDate(post.createdAt)}
+                </time>
                 <span className='inline-flex items-center gap-1'>
                   <Icon name='heart' className='size-3.5' />
                   {post.likeCount}
@@ -127,11 +137,19 @@ export default function MyPostsTab() {
               </p>
             </div>
             <div className='flex shrink-0 gap-2'>
-              <ButtonLink href={`/posts/${post.id}/edit`} variant='outline' size='sm'>
+              <ButtonLink
+                href={`/posts/${post.id}/edit`}
+                variant='outline'
+                size='sm'
+              >
                 <Icon name='edit' className='size-4' />
                 Sửa
               </ButtonLink>
-              <Button variant='ghost' size='sm' onClick={() => void handleDelete(post)}>
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={() => void handleDelete(post)}
+              >
                 <Icon name='trash' className='size-4' />
                 Xoá
               </Button>
@@ -142,7 +160,11 @@ export default function MyPostsTab() {
 
       {cursor && (
         <div className='mt-8 flex justify-center'>
-          <Button variant='outline' onClick={() => void handleLoadMore()} disabled={isLoadingMore}>
+          <Button
+            variant='outline'
+            onClick={() => void handleLoadMore()}
+            disabled={isLoadingMore}
+          >
             {isLoadingMore ? 'Đang tải...' : 'Tải thêm'}
           </Button>
         </div>

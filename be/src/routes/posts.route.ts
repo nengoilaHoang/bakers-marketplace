@@ -13,7 +13,11 @@ router.get('/feed', optionalAuthenMiddleware, postController.getFeed);
 router.get('/search', optionalAuthenMiddleware, postController.search);
 router.get('/mine', authenMiddleware, postController.getMine);
 router.get('/saved', authenMiddleware, postController.getSaved);
-router.get('/user/:userId', optionalAuthenMiddleware, postController.getByUserId);
+router.get(
+  '/users/:userId',
+  optionalAuthenMiddleware,
+  postController.getByUserId,
+);
 
 router.get('/', optionalAuthenMiddleware, postController.getPosts);
 router.post('/', authenMiddleware, postController.create);
@@ -37,9 +41,9 @@ router.post('/:id/reports', authenMiddleware, postController.report);
 router.get('/:id/comments', postController.getComments);
 router.post('/:id/comments', authenMiddleware, postController.createComment);
 router.delete(
-	'/:id/comments/:commentId',
-	authenMiddleware,
-	postController.deleteComment,
+  '/:id/comments/:commentId',
+  authenMiddleware,
+  postController.deleteComment,
 );
 
 export default router;
