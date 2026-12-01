@@ -22,6 +22,7 @@ const PUBLIC_ROUTES = new Set([
 const PUBLIC_ROUTE_PREFIXES = [
   '/authen/verify/',
   '/authen/reset-password/',
+  '/authen/change-email/',
   '/store/',
 ];
 

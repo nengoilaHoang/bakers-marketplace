@@ -21,6 +21,7 @@ const router = Router();
 router.use('/authen', authenRouter);
 router.use('/recipes', recipesRouter);
 router.use('/posts', postsRouter);
+router.use('/users', usersRouter);
 router.use('/storefronts', storefrontsRouter);
 router.use('/pages', pageLayoutsRouter);
 router.use('/layout-components', layoutComponentsRouter);

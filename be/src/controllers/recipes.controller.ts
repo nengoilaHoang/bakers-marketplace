@@ -12,10 +12,15 @@ import recipeService from '#/services/recipes/recipes.service.js';
 
 import {
 	RecipeCreateSchema,
+	RecipeIdParamsSchema,
 	RecipeUpdatePayloadSchema,
+	RecipeUserParamsSchema,
 	type RecipeCursor,
 } from '#/models/recipes/recipes.model.js';
-import { AuthenticatedRequest } from '#/types/request.types.js';
+import {
+	AuthenticatedRequest,
+	OptionalAuthenticatedRequest,
+} from '#/types/request.types.js';
 
 type RecipeIdParams = {
   id: string;
@@ -25,8 +30,8 @@ type RecipeUserIdParams = {
 };
 
 class RecipeController {
-  private recipeService = recipeService;
-  private stepsService = stepsService;
+  private readonly recipeService = recipeService;
+  private readonly stepsService = stepsService;
   public getAll = asyncHandler(
     async (req: Request, res: Response): Promise<void> => {
       const recipes = await this.recipeService.getAll();
@@ -57,10 +62,14 @@ class RecipeController {
   );
 
   public getById = asyncHandler(
-    async (req: Request<RecipeIdParams>, res: Response): Promise<void> => {
-      const { id } = req.params;
+    async (
+      req: OptionalAuthenticatedRequest<RecipeIdParams>,
+      res: Response,
+    ): Promise<void> => {
+      res.set('Cache-Control', 'private, no-store');
+      const { id } = RecipeIdParamsSchema.parse(req.params);
 
-      const recipe = await recipeService.getById(id);
+      const recipe = await recipeService.getVisibleById(id, req.user?.id);
 
       if (!recipe) {
         res.status(404).json({
@@ -77,11 +86,15 @@ class RecipeController {
   );
 
   public getByUserId = asyncHandler(
-    async (req: Request<RecipeUserIdParams>, res: Response): Promise<void> => {
-      const { userId } = req.params;
+    async (
+      req: OptionalAuthenticatedRequest<RecipeUserIdParams>,
+      res: Response,
+    ): Promise<void> => {
+      const { userId } = RecipeUserParamsSchema.parse(req.params);
 
-      const recipes = await recipeService.getByUserId(userId);
+      const recipes = await recipeService.getByUserId(userId, req.user?.id);
 
+      res.set('Cache-Control', 'private, no-store');
       res.status(200).json({
         data: recipes,
       });
@@ -90,8 +103,9 @@ class RecipeController {
 
   public getMine = asyncHandler(
     async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-      const recipes = await recipeService.getByUserId(req.user.id);
+      const recipes = await recipeService.getByUserId(req.user.id, req.user.id);
 
+      res.set('Cache-Control', 'private, no-store');
       res.status(200).json({
         data: recipes,
       });

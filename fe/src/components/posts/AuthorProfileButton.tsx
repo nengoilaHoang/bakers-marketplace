@@ -91,17 +91,24 @@ function ProfileContent({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      getUserProfile(userId, { signal: controller.signal })
+        .then((data) => {
+          if (!cancelled && !controller.signal.aborted) setProfile(data);
+        })
+        .catch((requestError) => {
+          if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
+          if (!cancelled && !controller.signal.aborted) setError(getErrorMessage(requestError));
+        });
+    }, 0);
 
-    getUserProfile(userId, { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) setProfile(data);
-      })
-      .catch((requestError) => {
-        if (!controller.signal.aborted) setError(getErrorMessage(requestError));
-      });
-
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [userId]);
 
   if (error) {

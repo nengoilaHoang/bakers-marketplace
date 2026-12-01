@@ -1,3 +1,5 @@
+import type { Rating } from '@/types/rating';
+
 export type Recipe = {
   id: string;
   coverImgUrl?: string | null;
@@ -10,6 +12,24 @@ export type Recipe = {
   createdAt?: string;
   updatedAt?: string;
 };
+
+export type RecipeRating = Rating & { target: { id: string } };
+
+export type RecipeRatingSummary = {
+  average: number;
+  count: number;
+  distribution: Record<'1' | '2' | '3' | '4' | '5', number>;
+};
+
+export type RecipeRatingsPage = {
+  summary: RecipeRatingSummary;
+  myRating: RecipeRating | null;
+  reviews: RecipeRating[];
+  nextCursor: string | null;
+};
+
+export type RecipeRatingPayload = { rating: number; comment: string | null; mediaIds?: string[] };
+export type RecipeRatingReceipt = Pick<RecipeRatingsPage, 'summary' | 'myRating'>;
 
 export type RecipeCursor = {
   createdAt: string;

@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 
+import ApiErrorAlert from '@/components/dashboard/ApiErrorAlert';
+import Panel from '@/components/dashboard/Panel';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
 import Input, { Textarea } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
-import ApiErrorAlert from '@/components/dashboard/ApiErrorAlert';
-import Panel from '@/components/dashboard/Panel';
 
 export type ProductFormValues = {
   brandId: string;
@@ -165,7 +165,12 @@ export default function ProductForm({
               onChange={(event) => update('unitPrice', event.target.value)}
             />
           </Field>
-          <Field label='Giá vốn' htmlFor='product-cost' required hint='Không lớn hơn giá bán.'>
+          <Field
+            label='Giá vốn'
+            htmlFor='product-cost'
+            required
+            hint='Không lớn hơn giá bán.'
+          >
             <Input
               id='product-cost'
               type='number'
@@ -175,7 +180,12 @@ export default function ProductForm({
               onChange={(event) => update('unitCost', event.target.value)}
             />
           </Field>
-          <Field label='Đơn vị' htmlFor='product-unit' required hint='Cái, hộp, ổ, kg…'>
+          <Field
+            label='Đơn vị'
+            htmlFor='product-unit'
+            required
+            hint='Cái, hộp, ổ, kg…'
+          >
             <Input
               id='product-unit'
               required

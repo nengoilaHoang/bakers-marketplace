@@ -1,38 +1,45 @@
 import db from '#/db/index.js';
-import type { Knex } from 'knex';
 import {
-  Recipe,
-  type RecipeCreate,
-  type RecipeUpdate,
-  type RecipeCursor,
-  type GetRecipesResult
+	Recipe,
+	type GetRecipesResult,
+	type RecipeCreate,
+	type RecipeCursor,
+	type RecipeUpdate,
 } from '#/models/recipes/recipes.model.js';
+import type { Knex } from 'knex';
 
 class RecipeDAO {
   private readonly tableName = 'recipes';
   private db = db;
 
   public async getAll(): Promise<Recipe[]> {
-    const data = await this.db.instance<Recipe>(this.tableName)
-      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+    const data = await this.db
+      .instance<Recipe>(this.tableName)
+      .leftJoin(
+        'files as cover_file',
+        'cover_file.id',
+        `${this.tableName}.coverImgId`,
+      )
       .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
       .where({ isPublic: true, isSnapshot: false })
       .orderBy(`${this.tableName}.createdAt`, 'desc');
-    return data.map(
-      (recipe) => new Recipe(recipe),
-    );
+    return data.map((recipe) => new Recipe(recipe));
   }
 
-  public async getRecipes( cursor?: RecipeCursor,): Promise<GetRecipesResult> 
-  {
-    const query = this.db.instance<Recipe>(this.tableName)
-      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+  public async getRecipes(cursor?: RecipeCursor): Promise<GetRecipesResult> {
+    const query = this.db
+      .instance<Recipe>(this.tableName)
+      .leftJoin(
+        'files as cover_file',
+        'cover_file.id',
+        `${this.tableName}.coverImgId`,
+      )
       .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
       .where({
         isPublic: true,
         isSnapshot: false,
       });
-      
+
     if (cursor) {
       query.andWhere((builder) => {
         builder
@@ -50,9 +57,7 @@ class RecipeDAO {
       .orderBy(`${this.tableName}.id`, 'desc')
       .limit(20);
 
-    const recipes = data.map(
-      (recipe) => new Recipe(recipe),
-    );
+    const recipes = data.map((recipe) => new Recipe(recipe));
 
     const lastRecipe = data.at(-1);
 
@@ -67,11 +72,14 @@ class RecipeDAO {
     };
   }
 
-  public async getById(
-    id: string,
-  ): Promise<Recipe | null> {
-    const data = await this.db.instance<Recipe>(this.tableName)
-      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+  public async getById(id: string): Promise<Recipe | null> {
+    const data = await this.db
+      .instance<Recipe>(this.tableName)
+      .leftJoin(
+        'files as cover_file',
+        'cover_file.id',
+        `${this.tableName}.coverImgId`,
+      )
       .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
       .where(`${this.tableName}.id`, id)
       .first();
@@ -85,16 +93,22 @@ class RecipeDAO {
 
   public async getByUserId(
     userId: string,
+    viewerId?: string,
   ): Promise<Recipe[]> {
-    const data = await this.db.instance<Recipe>(this.tableName)
-      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+    const query = this.db
+      .instance<Recipe>(this.tableName)
+      .leftJoin(
+        'files as cover_file',
+        'cover_file.id',
+        `${this.tableName}.coverImgId`,
+      )
       .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
       .where({ userId: userId, isSnapshot: false })
       .orderBy(`${this.tableName}.createdAt`, 'desc');
+    if (viewerId !== userId) query.andWhere({ isPublic: true });
+    const data = await query.orderBy('createdAt', 'desc');
 
-    return data.map(
-      (recipe) => new Recipe(recipe),
-    );
+    return data.map((recipe) => new Recipe(recipe));
   }
 
   public async create(
@@ -107,9 +121,9 @@ class RecipeDAO {
       userId,
     };
 
-    const query = (trx ?? this.db.instance)<Recipe>(
-      this.tableName,
-    ).insert(data).returning('*');
+    const query = (trx ?? this.db.instance)<Recipe>(this.tableName)
+      .insert(data)
+      .returning('*');
     const [createdRecipe] = await query;
 
     return new Recipe(createdRecipe);
@@ -146,12 +160,9 @@ class RecipeDAO {
     return new Recipe(updatedRecipe);
   }
 
-  public async delete(
-    id: string,
-  ): Promise<Recipe | null> {
-    const [deletedRecipe] = await this.db.instance<Recipe>(
-      this.tableName,
-    )
+  public async delete(id: string): Promise<Recipe | null> {
+    const [deletedRecipe] = await this.db
+      .instance<Recipe>(this.tableName)
       .where('id', id)
       .del()
       .returning('*');
@@ -211,11 +222,12 @@ class RecipeDAO {
   }
 
   public async checkRecipeOwner(
-    userId:string,
+    userId: string,
     recipeId: string,
-  ): Promise<boolean>{
+  ): Promise<boolean> {
     return Boolean(
-      await this.db.instance<Recipe>(this.tableName)
+      await this.db
+        .instance<Recipe>(this.tableName)
         .select('id')
         .where({ id: recipeId, userId })
         .first(),
@@ -226,9 +238,7 @@ class RecipeDAO {
     recipe: RecipeCreate | RecipeUpdate,
   ): Partial<Recipe> {
     return Object.fromEntries(
-      Object.entries(recipe).filter(
-        ([, value]) => value !== undefined,
-      ),
+      Object.entries(recipe).filter(([, value]) => value !== undefined),
     );
   }
 }

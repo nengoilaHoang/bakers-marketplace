@@ -28,7 +28,7 @@ class ReportDAO {
 
 	public async getTargetById(id: string): Promise<ReportTarget | null> {
 		const row: ReportTarget | undefined = await this.db.instance(`${this.tableName} as r`)
-			.select('r.id', 'r.status', 'pr.postId', 'ur.targetUserId')
+			.select('r.id', 'r.status', 'pr.targetPostId', 'ur.targetUserId')
 			.leftJoin('post_reports as pr', 'pr.id', 'r.id')
 			.leftJoin('user_reports as ur', 'ur.id', 'r.id')
 			.where('r.id', id)
@@ -40,7 +40,7 @@ class ReportDAO {
 	public async getByPostId(postId: string): Promise<ReportView[]> {
 		const rows: ReportViewRow[] = await this.selectViews()
 			.join('post_reports as pr', 'pr.id', 'r.id')
-			.where('pr.postId', postId);
+			.where('pr.targetPostId', postId);
 
 		return rows.map((row) => this.toView(row));
 	}
@@ -78,7 +78,7 @@ class ReportDAO {
 	): Promise<string[]> {
 		const knex = trx ?? this.db.instance;
 		const handled: { id: string }[] = await this.pending(trx)
-			.whereIn('id', knex('post_reports').select('id').where('postId', postId))
+			.whereIn('id', knex('post_reports').select('id').where('targetPostId', postId))
 			.update(this.handledData(status, handledBy, note, trx))
 			.returning('id');
 

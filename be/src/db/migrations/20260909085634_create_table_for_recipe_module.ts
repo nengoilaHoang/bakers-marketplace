@@ -21,8 +21,8 @@ export async function up(knex: Knex): Promise<void> {
     .createTable('files', (table) => {
       table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
-      table.text('display_name');
-      table.text('original_name');
+      table.text('display_name').notNullable();
+      table.text('original_name').notNullable();
 
       table.string('url', URL_MAX_LENGTH).notNullable();
 
@@ -55,6 +55,9 @@ export async function up(knex: Knex): Promise<void> {
       table.smallint('width').unsigned().nullable();
 
       table.smallint('height').unsigned().nullable();
+
+      table.check('width IS NULL OR width > 0', [], 'images_positive_width');
+      table.check('height IS NULL OR height > 0', [], 'images_positive_height');
     })
 
     .createTable('documents', (table) => {
@@ -591,6 +594,8 @@ export async function up(knex: Knex): Promise<void> {
 
       table.text('reason').notNullable();
 
+      table.text('description').nullable();
+
       table
         .enum('status', ['PENDING', 'DISMISSED', 'RESOLVED'], {
           useNative: true,
@@ -617,6 +622,7 @@ export async function up(knex: Knex): Promise<void> {
         .defaultTo(knex.fn.now());
 
       table.index(['reporter_id'], 'idx_reports_reporter_id');
+      table.index(['reporter_id', 'status'], 'idx_reports_reporter_status');
       table.index(['status', 'created_at'], 'idx_reports_status_created');
     })
 
@@ -629,13 +635,13 @@ export async function up(knex: Knex): Promise<void> {
         .onDelete('CASCADE');
 
       table
-        .uuid('post_id')
+        .uuid('target_post_id')
         .notNullable()
         .references('id')
         .inTable('posts')
         .onDelete('CASCADE');
 
-      table.index(['post_id'], 'idx_post_reports_post_id');
+      table.index(['target_post_id'], 'idx_post_reports_target_post_id');
     })
 
     .createTable('user_reports', (table) => {
@@ -1305,8 +1311,19 @@ export async function up(knex: Knex): Promise<void> {
         .notNullable()
         .defaultTo(knex.fn.now());
 
-      table.check('rating BETWEEN 1 AND 5', [], 'chk_ratings_rating_range');
+      table
+        .timestamp('updated_at', { useTz: true })
+        .notNullable()
+        .defaultTo(knex.fn.now());
 
+      table.check('rating BETWEEN 1 AND 5', [], 'chk_ratings_rating_range');
+      table.check(
+        'comment IS NULL OR char_length(comment) <= 2000',
+        [],
+        'ratings_comment_length',
+      );
+
+      table.unique(['id', 'rater_id'], { indexName: 'uq_ratings_id_rater' });
       table.index(['rater_id'], 'idx_ratings_rater_id');
     })
 

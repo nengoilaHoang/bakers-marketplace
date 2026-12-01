@@ -1073,7 +1073,7 @@ async function seedReport(
     .returning(['id']);
 
   if ('postId' in report.target) {
-    await trx('post_reports').insert({ id: created.id, post_id: report.target.postId });
+    await trx('post_reports').insert({ id: created.id, target_post_id: report.target.postId });
   } else {
     await trx('user_reports').insert({
       id: created.id,
@@ -2326,7 +2326,7 @@ export async function seed(knex: Knex): Promise<void> {
 
         await trx('post_reports').insert({
           id: report.id,
-          post_id: postId,
+          target_post_id: postId,
         });
       }
     }

@@ -1,3 +1,4 @@
+import type { Report } from '@/types/report';
 
 export type PostAuthor = {
   id: string;
@@ -42,6 +43,16 @@ export type PostsPage = {
   cursor: PostCursor | null;
 };
 
+export type PostFeedDirection = 'initial' | 'newer' | 'older';
+
+export type PostFeedPage = {
+  newerPosts: Post[];
+  olderPosts: Post[];
+  pageSize: 10;
+  hasMoreNewer: boolean;
+  hasMoreOlder: boolean;
+};
+
 export type PostSearchParams = {
   q?: string;
   tag?: string;
@@ -81,13 +92,7 @@ export type PostSaveStatus = {
   saved: boolean;
 };
 
-export type PostReport = {
-  id: string;
-  postId: string;
-  reporterId: string | null;
-  reason: string;
-  createdAt: string;
-};
+export type PostReport = Report & { target: { id: string } };
 
 export type SessionUser = {
   id: string;
