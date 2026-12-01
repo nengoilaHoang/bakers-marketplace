@@ -6,7 +6,6 @@ interface CanvasIframeProps {
   children: (iframeDoc: Document) => React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
-  onClickCapture?: (e: React.MouseEvent) => void;
   onArtboardMount?: (root: HTMLElement) => void;
   freezeHeight?: boolean;
 }
@@ -15,7 +14,6 @@ export const CanvasIframe = ({
   children,
   className,
   style,
-  onClickCapture,
   onArtboardMount,
   freezeHeight = false,
 }: CanvasIframeProps) => {
@@ -139,7 +137,6 @@ export const CanvasIframe = ({
       className={className}
       style={style}
       title='Storefront Artboard'
-      onClickCapture={onClickCapture}
     >
       {mountNode && iframeDoc
         ? createPortal(children(iframeDoc), mountNode)

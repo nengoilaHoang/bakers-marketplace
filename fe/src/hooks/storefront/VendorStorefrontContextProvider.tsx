@@ -22,15 +22,35 @@ const VendorStorefrontContextProvider = ({
   const { account, isAuthenticating } = useAuth();
   const [storefront, setStorefront] = useState<Storefront | null>(null);
   const [currentReleaseId, setCurrentReleaseId] = useState<string | null>(null);
-  const currentRelease = useMemo(
-    () => storefront?.releases.find((r) => r.id === currentReleaseId) ?? null,
-    [currentReleaseId, storefront?.releases],
-  );
-  const [mutatedCurrentRelease, setMutatedCurrentRelease] =
-    useState<StorefrontRelease | null>(currentRelease);
+  const [currentRelease, setCurrentRelease] =
+    useState<StorefrontRelease | null>(null);
+
   const [isSavingThemeSettings, setIsSavingThemeSettings] = useState(false);
 
   const isVendor = account?.role === 'VENDOR';
+
+  useEffect(() => {
+    if (!storefront || !currentReleaseId) {
+      queueMicrotask(() => setCurrentRelease(null));
+      return;
+    }
+
+    const matchedRelease =
+      storefront.releases.find((r) => r.id === currentReleaseId) ?? null;
+
+    queueMicrotask(() =>
+      setCurrentRelease((prev) => {
+        // Preserve in-progress themeSettings edits if still on the same release
+        if (prev && prev.id === matchedRelease?.id) {
+          return {
+            ...prev,
+            ...matchedRelease,
+          };
+        }
+        return matchedRelease;
+      }),
+    );
+  }, [storefront, currentReleaseId]);
 
   // Check if the current authenticated user is in /vendors
   useEffect(() => {
@@ -41,9 +61,6 @@ const VendorStorefrontContextProvider = ({
   }, [isAuthenticating, isVendor, router]);
 
   // Update the mutated version every time currentRelease is recalculated
-  useEffect(() => {
-    queueMicrotask(() => setMutatedCurrentRelease(currentRelease));
-  }, [currentRelease]);
 
   // Fetch vendor's storefront on first load
   useEffect(() => {
@@ -100,7 +117,6 @@ const VendorStorefrontContextProvider = ({
     if (!release) {
       queueMicrotask(() => {
         setCurrentReleaseId(null);
-        setMutatedCurrentRelease(null);
       });
       throw new Error('Something went wrong');
     }
@@ -110,7 +126,6 @@ const VendorStorefrontContextProvider = ({
       return;
     }
 
-    queueMicrotask(() => setMutatedCurrentRelease(null));
     // CACHE MISS: fetch once and store into storefront state
     const controller = new AbortController();
     getStorefrontReleasePages(currentReleaseId, controller.signal)
@@ -136,7 +151,7 @@ const VendorStorefrontContextProvider = ({
 
   const updateTypography = useCallback(
     <K extends keyof Typography>(key: K, value: Typography[K]) => {
-      setMutatedCurrentRelease((prev) => {
+      setCurrentRelease((prev) => {
         if (!prev) return prev;
         const themeSettings = prev.themeSettings;
         const typography = themeSettings.typography;
@@ -159,7 +174,7 @@ const VendorStorefrontContextProvider = ({
 
   const updateColorPalette = useCallback(
     <K extends keyof ColorPalette>(key: K, value: ColorPalette[K]) => {
-      setMutatedCurrentRelease((prev) => {
+      setCurrentRelease((prev) => {
         if (!prev) return prev;
         const themeSettings = prev.themeSettings;
         const colorPalette = themeSettings.colorPalette;
@@ -180,12 +195,11 @@ const VendorStorefrontContextProvider = ({
   );
 
   const saveThemeSettings = useCallback(async () => {
-    if (!mutatedCurrentRelease || isSavingThemeSettings) return;
-    const releaseId = mutatedCurrentRelease.id;
-    const { id: _tId, ...typography } =
-      mutatedCurrentRelease.themeSettings.typography;
+    if (!currentRelease || isSavingThemeSettings) return;
+    const releaseId = currentRelease.id;
+    const { id: _tId, ...typography } = currentRelease.themeSettings.typography;
     const { id: _cId, ...colorPalette } =
-      mutatedCurrentRelease.themeSettings.colorPalette;
+      currentRelease.themeSettings.colorPalette;
 
     setIsSavingThemeSettings(true);
     try {
@@ -205,7 +219,7 @@ const VendorStorefrontContextProvider = ({
           ),
         };
       });
-      setMutatedCurrentRelease((prev) =>
+      setCurrentRelease((prev) =>
         prev?.id === releaseId
           ? { ...prev, themeSettings: savedThemeSettings }
           : prev,
@@ -213,9 +227,9 @@ const VendorStorefrontContextProvider = ({
     } finally {
       setIsSavingThemeSettings(false);
     }
-  }, [isSavingThemeSettings, mutatedCurrentRelease]);
+  }, [isSavingThemeSettings, currentRelease]);
 
-  const revalidateLayouts = useCallback(async () => {
+  const revalidatePages = useCallback(async () => {
     if (!currentReleaseId) return;
     const pages = await getStorefrontReleasePages(currentReleaseId);
 
@@ -231,33 +245,49 @@ const VendorStorefrontContextProvider = ({
   }, [currentReleaseId]);
 
   const hasUnsavedThemeChanges = useMemo(() => {
-    if (!currentRelease || !mutatedCurrentRelease) return false;
+    if (!currentRelease || !storefront) return false;
+
+    const originalRelease = storefront.releases.find(
+      (r) => r.id === currentRelease.id,
+    );
+    if (!originalRelease) return false;
     return (
       JSON.stringify(currentRelease.themeSettings) !==
-      JSON.stringify(mutatedCurrentRelease.themeSettings)
+      JSON.stringify(originalRelease.themeSettings)
     );
-  }, [currentRelease, mutatedCurrentRelease]);
+  }, [currentRelease, storefront]);
+
+  const resetThemeSettings = useCallback(() => {
+    if (!currentRelease || !storefront) return;
+
+    const originalRelease = storefront.releases.find(
+      (r) => r.id === currentRelease.id,
+    );
+    setCurrentRelease(originalRelease ?? null);
+  }, [currentRelease, storefront]);
 
   const contextValue: VendorStorefrontContextValue = useMemo(
     () => ({
       storefront,
       setStorefront,
-      currentRelease: mutatedCurrentRelease,
+      currentRelease,
       setCurrentReleaseId,
       updateTypography,
       updateColorPalette,
       saveThemeSettings,
       hasUnsavedThemeChanges,
-      revalidateLayouts,
+      revalidateLayouts: revalidatePages,
+      resetThemeSettings,
     }),
     [
       storefront,
-      mutatedCurrentRelease,
+      currentRelease,
       updateTypography,
       updateColorPalette,
-      saveThemeSettings,
       hasUnsavedThemeChanges,
-      revalidateLayouts,
+      saveThemeSettings,
+      revalidatePages,
+      resetThemeSettings,
     ],
   );
 

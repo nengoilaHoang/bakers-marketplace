@@ -76,11 +76,7 @@ const StorefrontReleasePreview = ({
         }}
         className='pointer-events-none overflow-hidden'
       >
-        <StorefrontCanvasProvider
-          initialBreakpoint='desktop'
-          initialZoom={1}
-          initialIsPreview={true}
-        >
+        <StorefrontCanvasProvider initialBreakpoint='desktop' initialZoom={1}>
           <StorefrontRenderProvider value={renderValue}>
             <CanvasIframe className='h-full w-full border-0'>
               {() => (

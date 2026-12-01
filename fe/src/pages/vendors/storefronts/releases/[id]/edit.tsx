@@ -12,7 +12,7 @@ import flattenLayout from '@/utils/flattenLayout';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-function buildLayoutState(layout: PageLayout, revision: number): LayoutState {
+function buildLayoutState(layout: PageLayout): LayoutState {
   const flatComponents = flattenLayout(layout.root);
 
   return {
@@ -23,7 +23,6 @@ function buildLayoutState(layout: PageLayout, revision: number): LayoutState {
     newComponents: new Set(),
     dirtyComponents: new Set(),
     removedComponents: new Set(),
-    revision,
   };
 }
 
@@ -33,21 +32,37 @@ function StorefrontReleaseEditorSession({
   release: StorefrontRelease;
 }>) {
   const { currentPageId, selectComponent } = useStorefrontCanvasContext();
-  const { revalidateLayouts } = useVendorStorefrontContext();
-
-  const [revision, setRevision] = useState(0);
+  const { revalidateLayouts, currentRelease } = useVendorStorefrontContext();
 
   // Recalculate layoutStates whenever release.layouts is replaced by revalidateLayouts()
-  const layoutStates = useMemo(
-    () => release.layouts.map((item) => buildLayoutState(item, revision)),
-    [release.layouts, revision],
-  );
+  const [layoutStates, setLayoutStates] = useState<
+    Record<string, LayoutState>
+  >(() => ({}));
 
-  const layout = useMemo<LayoutState | undefined>(() => {
-    if (layoutStates.length === 0) return undefined;
+  useEffect(() => {
+    if (!currentPageId || !currentRelease) return;
+    const page = currentRelease.layouts.find((p) => p.id === currentPageId);
+    if (!page) return;
+
+    queueMicrotask(() =>
+      setLayoutStates((prev) => {
+        const prevPageState = prev[currentPageId];
+        const builtPageState = buildLayoutState(page);
+        if (prevPageState === builtPageState) return prev;
+        return {
+          ...prev,
+          [currentPageId]: builtPageState,
+        };
+      }),
+    );
+  }, [currentPageId, currentRelease]);
+
+  const layoutState = useMemo<LayoutState | null>(() => {
+    if (!currentPageId) return null;
+    if (Object.keys(layoutStates).length === 0) return null;
     return (
-      layoutStates.find((item) => item.id === currentPageId) ??
-      layoutStates.find((item) => item.type === 'HOME') ??
+      layoutStates[currentPageId] ??
+      Object.values(layoutStates).find((item) => item.type === 'HOME') ??
       layoutStates[0]
     );
   }, [currentPageId, layoutStates]);
@@ -55,14 +70,13 @@ function StorefrontReleaseEditorSession({
   const handleSaved = useCallback(async () => {
     selectComponent(null);
     await revalidateLayouts();
-    setRevision((r) => r + 1);
   }, [revalidateLayouts, selectComponent]);
 
   return (
     <div className='size-full flex flex-col flex-1 min-h-0'>
       <div className='relative bg-zinc-50 size-full flex-1 min-h-0 flex flex-col'>
         <StorefrontEditor
-          layoutState={layout}
+          layoutState={layoutState}
           themeSettings={release.themeSettings}
           onSaved={handleSaved}
         />

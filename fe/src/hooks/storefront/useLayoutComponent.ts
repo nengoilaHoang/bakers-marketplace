@@ -12,7 +12,7 @@ import React, { useCallback, useMemo } from 'react';
 import useStorefrontCanvasContext from './useStorefrontCanvasContext';
 import useStorefrontLayoutContext from './useStorefrontLayoutContext';
 
-class GrabOffsetModifier extends Modifier {
+export class GrabOffsetModifier extends Modifier {
   public apply(operation: DragOperation<Draggable, Droppable>): Coordinates {
     const { activatorEvent, source, transform } = operation;
 
@@ -64,7 +64,7 @@ const useLayoutComponent = ({
   const { ref, handleRef, isDragging, isDropping } = useDraggable({
     id: component.id,
     type: component.type,
-    disabled: isRoot || isResizing,
+    disabled: isPreview || isRoot || isResizing, // disabled when isPreview to allow the parent div to be draggable
     data: {
       componentId: component.id,
       sourceParentId,

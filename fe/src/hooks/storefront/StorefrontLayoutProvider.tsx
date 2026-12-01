@@ -13,6 +13,7 @@ import React, {
 import StorefrontLayoutContext, {
   StorefrontLayoutContextValue,
 } from './StorefrontLayoutContext';
+import { toastStore } from '../toastStore';
 import useLayoutReducer, { LayoutState } from './useLayoutReducer';
 import { useOptionalStorefrontCanvasContext } from './useStorefrontCanvasContext';
 
@@ -32,6 +33,13 @@ const StorefrontLayoutProvider = ({
   const { state, canUndo, canRedo, dispatch } = useLayoutReducer(initialState);
   const canvasCtx = useOptionalStorefrontCanvasContext();
   const [isSaving, setIsSaving] = useState(false);
+
+  // Sync reducer state and baseline when initialState is replaced (e.g. after save/revalidation or page switch)
+  useEffect(() => {
+    if (baselineStateRef.current === initialState) return;
+    baselineStateRef.current = initialState;
+    dispatch({ type: 'RESET', payload: initialState });
+  }, [initialState, dispatch]);
 
   // Clear selection if an undo/redo removes the currently selected component
   useEffect(() => {
@@ -87,12 +95,22 @@ const StorefrontLayoutProvider = ({
       breakpoint: DeviceBreakpoint,
       slot: number,
     ) => {
+      const parent = state.components[targetParentId];
+      if (parent?.type === 'COMPOSITE' && parent.slots?.[breakpoint]?.[slot]) {
+        toastStore.addToast({
+          type: 'warning',
+          message:
+            'You cannot place new items in occupied slots. Delete the item in the slot first and then retry.',
+        });
+        return;
+      }
+
       dispatch({
         type: 'NEW_COMPONENT',
         payload: { targetParentId, newComponent, breakpoint, slot },
       });
     },
-    [dispatch],
+    [dispatch, state.components],
   );
 
   const updateConfig = useCallback(

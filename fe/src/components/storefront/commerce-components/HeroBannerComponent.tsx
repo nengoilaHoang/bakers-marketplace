@@ -12,6 +12,7 @@ import {
 } from '@/types/layout-component/commerce-component';
 import {
   getAspectRatio,
+  getDimensionStyle,
   getImageScaleClass,
   getTextStyle,
   HERO_POSITION_CLASSES,
@@ -236,41 +237,108 @@ const HeroBannerComponent = ({
     return getHeroBannerCtaPositionClasses(ctaPosition);
   }, [ctaPosition]);
 
+  const { mobileRatio, tabletRatio, desktopRatio } = useMemo(() => {
+    const desktop = aspect ? getAspectRatio(aspect.desktop) || 'auto' : 'auto';
+    const tablet = aspect?.tablet
+      ? getAspectRatio(aspect.tablet) || desktop
+      : desktop;
+    const mobile = aspect?.mobile
+      ? getAspectRatio(aspect.mobile) || tablet
+      : tablet;
+
+    return {
+      mobileRatio: mobile,
+      tabletRatio: tablet,
+      desktopRatio: desktop,
+    };
+  }, [aspect]);
+
+  const isMobileAuto = mobileRatio === 'auto';
+  const isTabletAuto = tabletRatio === 'auto';
+  const isDesktopAuto = desktopRatio === 'auto';
+  const configHeight = 'h' in config ? config.h : undefined;
+  const isHeightAuto = configHeight === 'auto';
+  const isAnyAutoWithAutoHeight =
+    isHeightAuto && (isMobileAuto || isTabletAuto || isDesktopAuto);
+  const hasMedia =
+    mediaType === 'image' && Boolean(mobileMediaUrl || desktopMediaUrl);
+
   const containerClassName = useMemo(
     () =>
       cn(
-        'relative flex overflow-hidden',
+        'relative grid grid-cols-1 grid-rows-1 overflow-hidden',
         'aspect-(--aspect-ratio-mobile) md:aspect-(--aspect-ratio-tablet) lg:aspect-(--aspect-ratio-desktop)',
+        'h-(--hero-h-mobile) md:h-(--hero-h-tablet) lg:h-(--hero-h-desktop)',
+        !hasMedia && isHeightAuto && isMobileAuto && 'min-h-48',
+        !hasMedia && isHeightAuto && !isMobileAuto && 'min-h-0',
+        !hasMedia && isHeightAuto && isTabletAuto && 'md:min-h-48',
+        !hasMedia && isHeightAuto && !isTabletAuto && 'md:min-h-0',
+        !hasMedia && isHeightAuto && isDesktopAuto && 'lg:min-h-48',
+        !hasMedia && isHeightAuto && !isDesktopAuto && 'lg:min-h-0',
       ),
-    [],
+    [hasMedia, isDesktopAuto, isHeightAuto, isMobileAuto, isTabletAuto],
   );
 
   const containerStyle = useMemo(() => {
     const focalPointStyle = focalPoint ? getFocalPointStyle(focalPoint) : {};
+    const heightStyle = getDimensionStyle('h', configHeight);
+    const resolvedHeight = heightStyle.height
+      ? String(heightStyle.height)
+      : 'auto';
 
-    const aspectStyles = (function () {
-      if (!aspect) return {};
-
-      const desktopRatio = getAspectRatio(aspect.desktop);
-      const tabletRatio = aspect.tablet
-        ? getAspectRatio(aspect.tablet)
-        : desktopRatio;
-      const mobileRatio = aspect.mobile
-        ? getAspectRatio(aspect.mobile)
-        : tabletRatio;
-
-      return {
-        '--aspect-ratio-mobile': `${mobileRatio}`,
-        '--aspect-ratio-tablet': `${tabletRatio}`,
-        '--aspect-ratio-desktop': `${desktopRatio}`,
-      } as CSSProperties;
-    })();
+    const aspectStyles = {
+      // Clear inline height from baseStyle so responsive CSS vars control height per breakpoint
+      height: undefined,
+      '--aspect-ratio-mobile': `${mobileRatio}`,
+      '--aspect-ratio-tablet': `${tabletRatio}`,
+      '--aspect-ratio-desktop': `${desktopRatio}`,
+      // Ignore height constraint when aspect ratio is fixed; resolve to config.h when auto
+      '--hero-h-mobile': isMobileAuto ? resolvedHeight : 'auto',
+      '--hero-h-tablet': isTabletAuto ? resolvedHeight : 'auto',
+      '--hero-h-desktop': isDesktopAuto ? resolvedHeight : 'auto',
+    } as CSSProperties;
 
     return {
       ...focalPointStyle,
       ...aspectStyles,
     };
-  }, [aspect, focalPoint]);
+  }, [
+    configHeight,
+    desktopRatio,
+    focalPoint,
+    isDesktopAuto,
+    isMobileAuto,
+    isTabletAuto,
+    mobileRatio,
+    tabletRatio,
+  ]);
+
+  const mediaWrapperClassName = useMemo(
+    () =>
+      cn(
+        isMobileAuto && isHeightAuto
+          ? 'relative col-start-1 row-start-1 w-full h-auto'
+          : 'absolute inset-0 min-h-0 min-w-0',
+        isTabletAuto && isHeightAuto
+          ? 'md:relative md:inset-auto md:col-start-1 md:row-start-1 md:w-full md:h-auto'
+          : 'md:absolute md:inset-0 md:min-h-0 md:min-w-0',
+        isDesktopAuto && isHeightAuto
+          ? 'lg:relative lg:inset-auto lg:col-start-1 lg:row-start-1 lg:w-full lg:h-auto'
+          : 'lg:absolute lg:inset-0 lg:min-h-0 lg:min-w-0',
+      ),
+    [isDesktopAuto, isHeightAuto, isMobileAuto, isTabletAuto],
+  );
+
+  const autoImageHeightClassName = useMemo(
+    () =>
+      cn(
+        'w-full',
+        isMobileAuto && isHeightAuto ? 'h-auto' : 'h-full',
+        isTabletAuto && isHeightAuto ? 'md:h-auto' : 'md:h-full',
+        isDesktopAuto && isHeightAuto ? 'lg:h-auto' : 'lg:h-full',
+      ),
+    [isDesktopAuto, isHeightAuto, isMobileAuto, isTabletAuto],
+  );
 
   const editorProps = {
     'aria-label': 'Hero Banner',
@@ -288,39 +356,73 @@ const HeroBannerComponent = ({
     >
       {/* Background Media */}
       {mediaType === 'image' && (
-        <div className='absolute inset-0 min-h-0 min-w-0'>
+        <div className={mediaWrapperClassName}>
           {/* If you have distinct mobile & desktop URLs, render both and toggle visibility with CSS */}
-          {mobileMediaUrl && (
-            <Image
-              src={mobileMediaUrl}
-              draggable={false}
-              alt={altText || 'Hero Banner'}
-              fill
-              preload
-              sizes='100vw'
-              className={cn(
-                getImageScaleClass(fit),
-                // Show on mobile, hide on md/desktop
-                desktopMediaUrl ? 'block md:hidden' : 'block',
-              )}
-            />
-          )}
+          {mobileMediaUrl &&
+            (isAnyAutoWithAutoHeight ? (
+              <Image
+                src={mobileMediaUrl}
+                draggable={false}
+                alt={altText || 'Hero Banner'}
+                width={1600}
+                height={900}
+                preload
+                sizes='100vw'
+                className={cn(
+                  autoImageHeightClassName,
+                  getImageScaleClass(fit),
+                  // Show on mobile, hide on md/desktop
+                  desktopMediaUrl ? 'block md:hidden' : 'block',
+                )}
+              />
+            ) : (
+              <Image
+                src={mobileMediaUrl}
+                draggable={false}
+                alt={altText || 'Hero Banner'}
+                fill
+                preload
+                sizes='100vw'
+                className={cn(
+                  getImageScaleClass(fit),
+                  // Show on mobile, hide on md/desktop
+                  desktopMediaUrl ? 'block md:hidden' : 'block',
+                )}
+              />
+            ))}
 
-          {desktopMediaUrl && (
-            <Image
-              src={desktopMediaUrl}
-              draggable={false}
-              alt={altText || 'Hero Banner'}
-              fill
-              preload
-              sizes='100vw'
-              className={cn(
-                getImageScaleClass(fit),
-                // Hide on mobile, show on md/desktop
-                mobileMediaUrl ? 'hidden md:block' : 'block',
-              )}
-            />
-          )}
+          {desktopMediaUrl &&
+            (isAnyAutoWithAutoHeight ? (
+              <Image
+                src={desktopMediaUrl}
+                draggable={false}
+                alt={altText || 'Hero Banner'}
+                width={1600}
+                height={900}
+                preload
+                sizes='100vw'
+                className={cn(
+                  autoImageHeightClassName,
+                  getImageScaleClass(fit),
+                  // Hide on mobile, show on md/desktop
+                  mobileMediaUrl ? 'hidden md:block' : 'block',
+                )}
+              />
+            ) : (
+              <Image
+                src={desktopMediaUrl}
+                draggable={false}
+                alt={altText || 'Hero Banner'}
+                fill
+                preload
+                sizes='100vw'
+                className={cn(
+                  getImageScaleClass(fit),
+                  // Hide on mobile, show on md/desktop
+                  mobileMediaUrl ? 'hidden md:block' : 'block',
+                )}
+              />
+            ))}
         </div>
       )}
       {/* Overlay */}
@@ -339,7 +441,7 @@ const HeroBannerComponent = ({
         ></div>
       )}
 
-      <div className='relative w-full h-full z-20'>
+      <div className='relative col-start-1 row-start-1 w-full h-full z-20'>
         {/* Content Layer */}
         <div
           className={cn(

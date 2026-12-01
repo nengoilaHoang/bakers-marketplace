@@ -42,6 +42,7 @@ const CollectionGridComponent = ({
   const templateComponent = itemTemplate ? components[itemTemplate] : null;
 
   const isEditor = mode === NodeRendererMode.Editor;
+  const isPreview = mode === NodeRendererMode.Preview;
   const isPagination = config.layout === 'pagination';
 
   const [page, setPage] = useState(1);
@@ -126,6 +127,26 @@ const CollectionGridComponent = ({
         Drop a Product Card here to use as the repeated item template
       </div>
     </DropZone>
+  ) : isPreview ? (
+    <div className='flex h-full w-full flex-col justify-between gap-2 p-2'>
+      <div className='grid grid-cols-3 gap-2'>
+        {[0, 1, 2].map((idx) => (
+          <div
+            key={idx}
+            className='flex flex-col gap-1.5 rounded-md border border-zinc-200/80 bg-white p-1.5 shadow-2xs'
+          >
+            <div className='aspect-4/3 w-full rounded-xs bg-zinc-200/80' />
+            <div className='h-2 w-4/5 rounded-full bg-zinc-300/80' />
+            <div className='h-1.5 w-1/2 rounded-full bg-zinc-200' />
+          </div>
+        ))}
+      </div>
+      <div className='flex items-center justify-center gap-1'>
+        <span className='h-1.5 w-4 rounded-full bg-zinc-400' />
+        <span className='h-1.5 w-1.5 rounded-full bg-zinc-300' />
+        <span className='h-1.5 w-1.5 rounded-full bg-zinc-300' />
+      </div>
+    </div>
   ) : null;
 
   let gridContent = emptyTemplateContent;

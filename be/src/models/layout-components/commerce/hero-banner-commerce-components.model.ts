@@ -126,7 +126,7 @@ export const ImageHeroBannerConfigSchema = BaseHeroBannerConfigSchema.extend({
 
 export const VideoHeroBannerConfigSchema = BaseHeroBannerConfigSchema.extend({
   mediaType: z.literal(HeroBannerMediaTypeSchema.enum.video),
-  posterUrl: z.url().optional(), // Fallback for video
+  posterMediaUrl: z.url().optional(), // Fallback for video
   videoAutoplay: z.boolean().default(false),
 });
 
@@ -151,7 +151,7 @@ const CreateImageHeroBannerConfigSchema = ImageHeroBannerConfigSchema.omit({
 });
 
 const CreateVideoHeroBannerConfigSchema = VideoHeroBannerConfigSchema.omit({
-  posterUrl: true,
+  posterMediaUrl: true,
   desktopMediaUrl: true,
   mobileMediaUrl: true,
 }).extend({

@@ -1,6 +1,7 @@
 import { StorefrontNavPage } from '@/hooks/storefront/StorefrontRenderContext';
 import request from '@/lib/api';
 import { BrandPublicView } from '@/types/brand';
+import { extractBlobs } from '@/utils/extractBlobs';
 import { LayoutComponent } from '@/types/layout-component';
 import { CreateCompositeComponent } from '@/types/layout-component/composite-component';
 import {
@@ -150,31 +151,11 @@ function buildLayoutBatchFormData(
 ): FormData {
   const formData = new FormData();
 
-  const extractBlobs = (value: unknown, path: string): unknown => {
-    if (value instanceof Blob) {
-      const ext = value.type.split('/')[1] || 'bin';
-      const filename = value instanceof File ? value.name : `${path}.${ext}`;
-      formData.append(path, value, filename);
-      return undefined; // so that qs doesn't merge the filename and File into an array
-    }
-
-    if (Array.isArray(value)) {
-      return value.map((item, idx) => extractBlobs(item, `${path}.${idx}`));
-    }
-
-    if (value !== null && typeof value === 'object') {
-      return Object.fromEntries(
-        Object.entries(value).map(([k, v]) => [
-          k,
-          extractBlobs(v, path ? `${path}.${k}` : k),
-        ]),
-      );
-    }
-
-    return value;
-  };
-
-  const serializedComponents = extractBlobs(payload.components, 'components');
+  const serializedComponents = extractBlobs(
+    payload.components,
+    formData,
+    'components',
+  );
   formData.append('components', JSON.stringify(serializedComponents));
   if (payload.deleteIds.length > 0) {
     formData.append('deleteIds', JSON.stringify(payload.deleteIds));

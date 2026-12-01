@@ -7,6 +7,8 @@ import StorefrontReleasePreview from '@/components/storefront/StorefrontReleaseP
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { NextPageWithLayout } from '@/pages/_app';
 import { ColorPalette, FontType, Typography } from '@/types/theme-settings';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useMemo } from 'react';
 
 const DEFAULT_COLOR_PALETTE: ColorPalette = {
@@ -172,6 +174,8 @@ const COLOR_PAIR_FIELDS: Array<{
 ];
 
 const StorefrontPage: NextPageWithLayout = () => {
+  const router = useRouter();
+  const { pathname } = router;
   const {
     currentRelease,
     storefront,
@@ -211,11 +215,16 @@ const StorefrontPage: NextPageWithLayout = () => {
       {/* Main content: live theme preview */}
       <div className='p-6 lg:p-10'>
         {storefront && currentRelease ? (
-          <StorefrontReleasePreview
-            currentRelease={currentRelease}
-            brand={storefront.brand}
-            pageSlug={pageSlug}
-          />
+          <Link
+            href={`${pathname}/releases/${currentRelease.id}/edit`}
+            target='_blank'
+          >
+            <StorefrontReleasePreview
+              currentRelease={currentRelease}
+              brand={storefront.brand}
+              pageSlug={pageSlug}
+            />
+          </Link>
         ) : null}
       </div>
 

@@ -56,8 +56,10 @@ class RecipeIngredientDAO {
 
   public async getAllByRecipeId(recipeId: string): Promise<RecipeIngredient[]> {
     const data = await this.db.instance<RecipeIngredient>(this.tableName)
-      .where('recipeId', recipeId)
-      .orderBy('createdAt', 'desc');
+      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+      .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
+      .where(`${this.tableName}.recipeId`, recipeId)
+      .orderBy(`${this.tableName}.createdAt`, 'desc');
     return data.map((ingredient) => new RecipeIngredient(ingredient));
   }
 
@@ -67,8 +69,10 @@ class RecipeIngredientDAO {
     }
 
     const data = await this.db.instance<RecipeIngredient>(this.tableName)
-      .whereIn('recipeId', recipeIds)
-      .orderBy('createdAt', 'desc');
+      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+      .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
+      .whereIn(`${this.tableName}.recipeId`, recipeIds)
+      .orderBy(`${this.tableName}.createdAt`, 'desc');
     return data.map((ingredient) => new RecipeIngredient(ingredient));
   }
 

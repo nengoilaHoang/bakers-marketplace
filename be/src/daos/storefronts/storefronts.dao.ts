@@ -12,6 +12,8 @@ import {
 } from '#/models/storefronts/theme-settings.js';
 import { Knex } from 'knex';
 import z from 'zod';
+import filesDao from '#/daos/files/files.dao.js';
+import { hydrateLayoutMediaUrls } from '#/utils/layoutMedia.js';
 import { getReleasesQueryBuilder } from './queryBuiler.js';
 
 export class StorefrontDao {
@@ -125,7 +127,12 @@ export class StorefrontDao {
       withLayouts: !simple,
     }).where('sr.storefrontId', storefront.id);
 
-    const formattedReleases = z.array(StorefrontReleaseSchema).parse(releases);
+    const hydratedReleases = simple
+      ? releases
+      : await hydrateLayoutMediaUrls(releases, filesDao);
+    const formattedReleases = z
+      .array(StorefrontReleaseSchema)
+      .parse(hydratedReleases);
 
     return StorefrontWithBrandPublicViewSchema.parse({
       id: storefront.id,
@@ -147,7 +154,8 @@ export class StorefrontDao {
       return null;
     }
 
-    return StorefrontReleaseSchema.parse(rawData);
+    const hydratedData = await hydrateLayoutMediaUrls(rawData, filesDao);
+    return StorefrontReleaseSchema.parse(hydratedData);
   };
 
   public getStorefrontPage = async (domain: string, slug?: string) => {
@@ -186,7 +194,8 @@ export class StorefrontDao {
       return null;
     }
 
-    const release = StorefrontReleaseSchema.parse(rawData);
+    const hydratedData = await hydrateLayoutMediaUrls(rawData, filesDao);
+    const release = StorefrontReleaseSchema.parse(hydratedData);
     const brand = BrandPublicViewSchema.parse(rawData.brand);
     const layout = release.layouts[0] ?? null;
 

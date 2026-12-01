@@ -8,6 +8,7 @@ import { useDropdown } from '@/hooks/useDropdown';
 import { createStorefrontReleasePage } from '@/services/storefront';
 import { BREAKPOINT_PRESETS, DeviceBreakpointWithFluid } from '@/types/canvas';
 import { PageLayoutType } from '@/types/page-layout';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ConfigInput from '../config-sections/ConfigInput';
@@ -242,8 +243,6 @@ const CanvasTopBar = () => {
     setBreakpoint: onBreakpointChange,
     zoom,
     setZoom: onZoomChange,
-    isPreview,
-    setIsPreview: onTogglePreview,
     currentPageId,
   } = canvasCtx;
 
@@ -268,8 +267,6 @@ const CanvasTopBar = () => {
 
   // Watch for keystrokes
   useEffect(() => {
-    if (!isPreview) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -303,7 +300,7 @@ const CanvasTopBar = () => {
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [canRedo, canUndo, isPreview, redo, undo]);
+  }, [canRedo, canUndo, redo, undo]);
 
   const handlePageChange = useCallback(
     (pageId: string) => {
@@ -347,20 +344,31 @@ const CanvasTopBar = () => {
 
   return (
     <div className='flex h-12 w-full shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 z-20 shadow-sx'>
-      <div className='flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1'>
-        {(Object.keys(BREAKPOINT_PRESETS) as DeviceBreakpointWithFluid[]).map(
-          (bp) => (
-            <button
-              key={bp}
-              disabled={vpWidth < Number(BREAKPOINT_PRESETS[bp].width) + 80}
-              type='button'
-              onClick={() => onBreakpointChange(bp)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${currentBreakpoint === bp ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600 not-disabled:hover:text-zinc-900'} `}
-            >
-              {bp.charAt(0).toUpperCase() + bp.slice(1)}
-            </button>
-          ),
-        )}
+      <div className='flex items-center gap-3'>
+        <Link
+          href='/vendors/storefronts'
+          aria-label='Back to storefront'
+          className='inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-900'
+        >
+          <Icon name='chevron-left' className='size-3.5' />
+          <span>Back</span>
+        </Link>
+
+        <div className='flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1'>
+          {(Object.keys(BREAKPOINT_PRESETS) as DeviceBreakpointWithFluid[]).map(
+            (bp) => (
+              <button
+                key={bp}
+                disabled={vpWidth < Number(BREAKPOINT_PRESETS[bp].width) + 80}
+                type='button'
+                onClick={() => onBreakpointChange(bp)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${currentBreakpoint === bp ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600 not-disabled:hover:text-zinc-900'} `}
+              >
+                {bp.charAt(0).toUpperCase() + bp.slice(1)}
+              </button>
+            ),
+          )}
+        </div>
       </div>
 
       <div className='flex items-center gap-3'>
@@ -370,7 +378,7 @@ const CanvasTopBar = () => {
             type='button'
             aria-label='Undo'
             title='Undo (Ctrl+Z)'
-            disabled={!canUndo || isPreview}
+            disabled={!canUndo}
             onClick={undo}
             className='inline-flex items-center justify-center rounded border border-zinc-200 p-1.5 text-zinc-700 transition-colors hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-40'
           >
@@ -380,7 +388,7 @@ const CanvasTopBar = () => {
             type='button'
             aria-label='Redo'
             title='Redo (Ctrl+Shift+Z)'
-            disabled={!canRedo || isPreview}
+            disabled={!canRedo}
             onClick={redo}
             className='inline-flex items-center justify-center rounded border border-zinc-200 p-1.5 text-zinc-700 transition-colors hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-40'
           >
@@ -397,34 +405,31 @@ const CanvasTopBar = () => {
         <div className='flex items-center gap-1 text-xs text-zinc-600'>
           <button
             type='button'
-            onClick={() => onZoomChange(Math.max(0.5, zoom - 0.1))}
+            aria-label='Zoom out'
+            onClick={() => onZoomChange(zoom - 0.1)}
             className='rounded border border-zinc-200 px-2 py-0.5 hover:bg-zinc-50'
           >
             -
           </button>
-          <span className='font-mono w-10 text-center'>
-            {Math.round(zoom * 100)}%
-          </span>
           <button
             type='button'
-            onClick={() => onZoomChange(Math.min(1.5, zoom + 0.1))}
+            aria-label='Reset zoom'
+            title='Reset zoom (Ctrl+0)'
+            disabled={zoom === 1}
+            onClick={() => onZoomChange(1)}
+            className='font-mono w-12 rounded px-1 py-0.5 text-center transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-60'
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type='button'
+            aria-label='Zoom in'
+            onClick={() => onZoomChange(zoom + 0.1)}
             className='rounded border border-zinc-200 px-2 py-0.5 hover:bg-zinc-50'
           >
             +
           </button>
         </div>
-
-        <button
-          type='button'
-          onClick={() => onTogglePreview(!isPreview)}
-          className={`rounded-md px-3 py-1 text-xs font-medium border transition-colors ${
-            isPreview
-              ? 'bg-amber-50 border-amber-300 text-amber-900'
-              : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50'
-          }`}
-        >
-          {isPreview ? 'Exit Preview' : 'Preview'}
-        </button>
       </div>
     </div>
   );

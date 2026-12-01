@@ -21,8 +21,8 @@ export async function up(knex: Knex): Promise<void> {
     .createTable('files', (table) => {
       table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
-      table.text('display_name');
-      table.text('original_name');
+      table.text('display_name').notNullable();
+      table.text('original_name').notNullable();
 
       table.string('url', URL_MAX_LENGTH).notNullable();
 

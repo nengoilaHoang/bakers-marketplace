@@ -1,4 +1,6 @@
 // components/storefront/ComponentLibrary.tsx
+import { GrabOffsetModifier } from '@/hooks/storefront/useLayoutComponent';
+import { ComponentType } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
   ProductCardCommerceComponent,
@@ -9,6 +11,8 @@ import {
   FlattenCompositeComponent,
   FlattenRepeaterComponent,
 } from '@/utils/flattenLayout';
+import { useDraggable } from '@dnd-kit/react';
+import { useState } from 'react';
 import Icon from '../ui/Icon';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 
@@ -257,7 +261,7 @@ const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
     category: 'Commerce',
     description:
       'Merchandising card displaying product thumbnail, title, pricing, and customer rating.',
-    previewHeightClass: 'h-44',
+    previewHeightClass: 'h-auto',
   },
   'preview-rich-text': {
     category: 'Content',
@@ -273,7 +277,82 @@ const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
   },
 };
 
+const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
+  const meta = COMPONENT_META[c.id];
+  const { ref } = useDraggable({
+    id: c.id,
+    type: c.type,
+    data: {
+      componentId: c.id,
+      isPreview: true,
+    },
+    modifiers: [GrabOffsetModifier],
+  });
+
+  return (
+    <div
+      ref={ref}
+      data-preview='true'
+      className='group flex flex-col gap-2 rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm cursor-grab active:cursor-grabbing'
+    >
+      {/* Top: Component Name & Category */}
+      <div className='flex items-center justify-between gap-2'>
+        <div className='flex items-center gap-1.5 min-w-0'>
+          <Icon
+            name='grip-vertical'
+            width={14}
+            height={14}
+            className='shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-600'
+          />
+          <span className='truncate text-xs font-semibold text-zinc-900'>
+            {c.name}
+          </span>
+        </div>
+        <span className='shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600'>
+          {meta?.category ?? c.type}
+        </span>
+      </div>
+
+      {/* Middle: Framed Live Preview */}
+      <div
+        className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-2`}
+        style={{
+          backgroundImage:
+            'radial-gradient(#d4d4d8 0.75px, transparent 0.75px)',
+          backgroundSize: '10px 10px',
+        }}
+      >
+        <div className='relative h-full w-full overflow-hidden rounded-md'>
+          <NodeRenderer component={c} mode={NodeRendererMode.Preview} />
+        </div>
+      </div>
+
+      {/* Bottom: Description */}
+      {meta?.description && (
+        <p className='text-[11px] leading-relaxed text-zinc-500'>
+          {meta.description}
+        </p>
+      )}
+    </div>
+  );
+};
+
+const COMPONENT_TABS: Array<{ value: ComponentType | 'ALL'; label: string }> = [
+  { value: 'ALL', label: 'All' },
+  { value: 'LEAF', label: 'Leaf' },
+  { value: 'COMMERCE', label: 'Commerce' },
+  { value: 'COMPOSITE', label: 'Composite' },
+  { value: 'REPEATER', label: 'Repeater' },
+];
+
 const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
+  const [type, setType] = useState<ComponentType | 'ALL'>('ALL');
+  const filteredComponents = COMPONENT_PREVIEWS.filter((c) => {
+    if (type === 'ALL') {
+      return true;
+    }
+    return c.type === type;
+  });
   return (
     <aside
       aria-label='Component Library'
@@ -303,55 +382,40 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
       </div>
       {/* Component Cards */}
       <div className='flex flex-col flex-1 min-h-0 gap-4 p-5 overflow-y-auto scroll-smooth scrollbar-thin scrollbar-gutter-both'>
-        {COMPONENT_PREVIEWS.map((c) => {
-          const meta = COMPONENT_META[c.id];
-          return (
-            <div
-              key={c.id}
-              className='group flex flex-col gap-2 rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm'
-            >
-              {/* Top: Component Name & Category */}
-              <div className='flex items-center justify-between gap-2'>
-                <div className='flex items-center gap-1.5 min-w-0'>
-                  <Icon
-                    name='grip-vertical'
-                    width={14}
-                    height={14}
-                    className='shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-600'
-                  />
-                  <span className='truncate text-xs font-semibold text-zinc-900'>
-                    {c.name}
-                  </span>
-                </div>
-                <span className='shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600'>
-                  {meta?.category ?? c.type}
-                </span>
-              </div>
-
-              {/* Middle: Framed Live Preview */}
-              <div
-                className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-2 cursor-grab active:cursor-grabbing`}
-                style={{
-                  backgroundImage:
-                    'radial-gradient(#d4d4d8 0.75px, transparent 0.75px)',
-                  backgroundSize: '10px 10px',
-                }}
-              >
-                <div className='relative h-full w-full overflow-hidden rounded-md'>
-                  <NodeRenderer component={c} mode={NodeRendererMode.Preview} />
-                </div>
-              </div>
-
-              {/* Bottom: Description */}
-              {meta?.description && (
-                <p className='text-[11px] leading-relaxed text-zinc-500'>
-                  {meta.description}
-                </p>
-              )}
-            </div>
-          );
+        {filteredComponents.map((c) => {
+          return <ComponentLibraryCard key={c.id} c={c} />;
         })}
       </div>
+
+      {/* Tabs */}
+      {isOpen && (
+        <div
+          role='tablist'
+          aria-label='Filter components by category'
+          aria-orientation='vertical'
+          className='absolute right-0 top-18 flex flex-col gap-2 translate-x-full'
+        >
+          {COMPONENT_TABS.map((tab) => {
+            const isActive = type === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type='button'
+                role='tab'
+                aria-selected={isActive}
+                onClick={() => setType(tab.value)}
+                className={`[writing-mode:vertical-rl] rotate-180 rounded-l-lg border border-r-0 px-2 py-2 text-[11px] tracking-wide transition-all cursor-pointer ${
+                  isActive
+                    ? 'border-zinc-200 bg-white font-semibold text-zinc-900 shadow-sm'
+                    : 'border-zinc-200/80 bg-zinc-100/90 font-medium text-zinc-500 hover:bg-white hover:text-zinc-800'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </aside>
   );
 };

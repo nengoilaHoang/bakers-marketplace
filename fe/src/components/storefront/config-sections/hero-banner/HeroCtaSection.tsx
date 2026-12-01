@@ -196,9 +196,9 @@ const AddCtaButton = ({ onClick }: { onClick: () => void }) => {
     <button
       type='button'
       onClick={onClick}
-      className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+      className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-3 py-2 text-xs font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer'
     >
-      Add CTA
+      + Add CTA
     </button>
   );
 };

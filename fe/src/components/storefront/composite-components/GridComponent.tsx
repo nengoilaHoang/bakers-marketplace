@@ -32,13 +32,17 @@ function buildTemplateRows(rowCfg: RowHeightMode, rowCount?: number): string {
   return 'auto';
 }
 
+// Helper function to get the row start and col start of a child
 function getSlotPlacement(
   slots: Record<string, string> | undefined,
-  childId: string,
+  childId: string | undefined,
   colCount: number,
+  fallbackSlot?: number, // this is just a fallback to able to attach row start and col start on empty dropzone
 ): { rowStart: number | 'auto'; colStart: number | 'auto' } {
-  const entry = Object.entries(slots ?? {}).find(([, id]) => id === childId);
-  const slot = Number(entry?.[0]);
+  const entry = childId
+    ? Object.entries(slots ?? {}).find(([, id]) => id === childId)?.[0]
+    : undefined;
+  const slot = Number(entry ?? fallbackSlot);
   if (!slot || Number.isNaN(slot)) {
     return { rowStart: 'auto', colStart: 'auto' };
   }
@@ -52,9 +56,9 @@ function getSlotPlacement(
 
 type GridChildRendererProps = {
   parentComponent: FlattenCompositeComponent;
-  childComponent: FlattenComponent;
+  childComponent?: FlattenComponent;
   slot: number;
-  childId: string;
+  childId?: string;
   mode: NodeRendererMode;
 };
 
@@ -75,38 +79,39 @@ const GridChildRenderer = ({
     parentComponent.slots?.desktop,
     childId,
     desktopCols,
+    slot,
   );
   const tabletPos = parentComponent.slots?.tablet
-    ? getSlotPlacement(parentComponent.slots.tablet, childId, tabletCols)
+    ? getSlotPlacement(parentComponent.slots.tablet, childId, tabletCols, slot)
     : desktopPos;
   const mobilePos = parentComponent.slots?.mobile
-    ? getSlotPlacement(parentComponent.slots.mobile, childId, mobileCols)
+    ? getSlotPlacement(parentComponent.slots.mobile, childId, mobileCols, slot)
     : tabletPos;
 
   const colSpanDesktop = Math.max(
     1,
-    Number(childComponent.config.colSpan?.desktop) || 1,
+    Number(childComponent?.config.colSpan?.desktop) || 1,
   );
   const colSpanTablet = Math.max(
     1,
-    Number(childComponent.config.colSpan?.tablet) || colSpanDesktop,
+    Number(childComponent?.config.colSpan?.tablet) || colSpanDesktop,
   );
   const colSpanMobile = Math.max(
     1,
-    Number(childComponent.config.colSpan?.mobile) || colSpanTablet,
+    Number(childComponent?.config.colSpan?.mobile) || colSpanTablet,
   );
 
   const rowSpanDesktop = Math.max(
     1,
-    Number(childComponent.config.rowSpan?.desktop) || 1,
+    Number(childComponent?.config.rowSpan?.desktop) || 1,
   );
   const rowSpanTablet = Math.max(
     1,
-    Number(childComponent.config.rowSpan?.tablet) || rowSpanDesktop,
+    Number(childComponent?.config.rowSpan?.tablet) || rowSpanDesktop,
   );
   const rowSpanMobile = Math.max(
     1,
-    Number(childComponent.config.rowSpan?.mobile) || rowSpanTablet,
+    Number(childComponent?.config.rowSpan?.mobile) || rowSpanTablet,
   );
 
   const itemStyle: CSSProperties = useMemo(
@@ -153,18 +158,20 @@ const GridChildRenderer = ({
   );
 
   return mode === NodeRendererMode.Active ? (
-    <div
-      key={`${parentComponent.id}-item-${slot}-${childId}`}
-      style={{ ...itemStyle }}
-      className={containerClassName}
-    >
-      <NodeRenderer
-        component={childComponent}
-        sourceParentId={parentComponent.id}
-        sourceSlot={slot}
-        mode={mode}
-      />
-    </div>
+    childComponent ? (
+      <div
+        key={`${parentComponent.id}-item-${slot}-${childId}`}
+        style={{ ...itemStyle }}
+        className={containerClassName}
+      >
+        <NodeRenderer
+          component={childComponent}
+          sourceParentId={parentComponent.id}
+          sourceSlot={slot}
+          mode={mode}
+        />
+      </div>
+    ) : null
   ) : (
     <DropZone
       sourceParentId={parentComponent.id}
@@ -286,17 +293,61 @@ const GridComponent = ({
     ],
   );
 
-  const slotEntries = useMemo(
-    () =>
-      Object.entries(component.slots?.[currentBp] ?? {})
-        .map(([slotKey, childId]) => ({ slot: Number(slotKey), childId }))
-        .filter(
-          ({ slot, childId }) =>
-            !Number.isNaN(slot) && Boolean(components[childId]),
-        )
-        .sort((a, b) => a.slot - b.slot),
-    [component.slots, components, currentBp],
-  );
+  const slotEntries = useMemo(() => {
+    const occupiedEntries = Object.entries(component.slots?.[currentBp] ?? {})
+      .map(([slotKey, childId]) => ({ slot: Number(slotKey), childId }))
+      .filter(
+        ({ slot, childId }) =>
+          !Number.isNaN(slot) && Boolean(components[childId]),
+      );
+
+    if (mode !== NodeRendererMode.Editor) {
+      return occupiedEntries.sort((a, b) => a.slot - b.slot);
+    }
+
+    const currentCols =
+      currentBp === 'mobile'
+        ? mobileCols
+        : currentBp === 'tablet'
+          ? tabletCols
+          : desktopCols;
+    const currentRows =
+      currentBp === 'mobile'
+        ? (rows?.mobile ?? rows?.tablet ?? rows?.desktop)
+        : currentBp === 'tablet'
+          ? (rows?.tablet ?? rows?.desktop)
+          : rows?.desktop;
+
+    const highestOccupiedSlot = occupiedEntries.reduce(
+      (max, entry) => Math.max(max, entry.slot),
+      0,
+    );
+    const minSlots =
+      currentRows && currentRows > 0 ? currentRows * currentCols : currentCols;
+    const totalSlots = Math.max(minSlots, highestOccupiedSlot);
+    const occupiedBySlot = new Map(
+      occupiedEntries.map((entry) => [entry.slot, entry.childId]),
+    );
+
+    return Array.from({ length: totalSlots }, (_, idx) => {
+      const slot = idx + 1;
+      return {
+        slot,
+        childId: occupiedBySlot.get(slot),
+      };
+    });
+  }, [
+    component.slots,
+    components,
+    currentBp,
+    desktopCols,
+    mobileCols,
+    mode,
+    rows?.desktop,
+    rows?.mobile,
+    rows?.tablet,
+    tabletCols,
+  ]);
 
   return (
     <CanvasNodeWrapper
@@ -315,12 +366,12 @@ const GridComponent = ({
       )}
     >
       {slotEntries.map(({ slot, childId }) => {
-        const childComponent = components[childId];
-        if (!childComponent) return null;
+        const childComponent = childId ? components[childId] : undefined;
+        if (mode !== NodeRendererMode.Editor && !childComponent) return null;
 
         return (
           <GridChildRenderer
-            key={`${component.id}-item-${slot}-${childId}`}
+            key={`${component.id}-item-${slot}`}
             parentComponent={component}
             childComponent={childComponent}
             slot={slot}
