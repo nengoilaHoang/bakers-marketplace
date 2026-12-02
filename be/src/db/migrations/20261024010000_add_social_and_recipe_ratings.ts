@@ -29,11 +29,6 @@ export async function up(knex: Knex): Promise<void> {
     table.index(['reported_user_id'], 'idx_user_reports_target');
   });
 
-  await addRatingTables(knex);
-}
-
-// Used by both fresh databases and the explicit upgrade from the legacy rating layout.
-export async function addRatingTables(knex: Knex): Promise<void> {
   await knex.schema.alterTable('images', (table) => {
     table.integer('width').nullable();
     table.integer('height').nullable();

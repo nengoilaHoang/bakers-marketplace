@@ -17,8 +17,7 @@
     "db:migrate:prod": "knex --knexfile ./dist/knexfile.js migrate:latest",
     "db:seed:prod": "knex --knexfile ./dist/knexfile.js seed:run",
     "dev:docker": "tsx src/index.ts",
-    "test:notifications": "jest --runInBand tests/notifications.integration.test.cjs",
-    "db:upgrade-legacy-notifications": "tsx scripts/upgrade-legacy-notifications.ts"
+    "test:notifications": "jest --runInBand tests/notifications.integration.test.cjs"
   },
   "keywords": [],
   "type": "module",

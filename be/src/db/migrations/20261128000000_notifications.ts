@@ -1,55 +1,185 @@
 import type { Knex } from 'knex';
 
 export async function up(db: Knex): Promise<void> {
+  await db.schema.createTable('notification_types', (table) => {
+    table.text('key').primary();
+    table.text('label').notNullable();
+    table.text('group_key').notNullable();
+    table.integer('sort_order').notNullable();
+    table.boolean('default_enabled').notNullable().defaultTo(false);
+    table.boolean('active').notNullable().defaultTo(false);
+    table.timestamp('created_at', { useTz: true }).defaultTo(db.fn.now());
+    table.timestamp('updated_at', { useTz: true }).defaultTo(db.fn.now());
+  });
+
+  await db('notification_types').insert([
+    {
+      key: 'recipe.comment.created',
+      label: 'Có người bình luận công thức của tôi',
+      group_key: 'Nội dung của tôi',
+      sort_order: 10,
+      default_enabled: false,
+      active: false,
+    },
+    {
+      key: 'post.comment.created',
+      label: 'Có người bình luận bài viết của tôi',
+      group_key: 'Nội dung của tôi',
+      sort_order: 20,
+      default_enabled: true,
+      active: true,
+    },
+    {
+      key: 'post.liked',
+      label: 'Có người tim bài viết của tôi',
+      group_key: 'Nội dung của tôi',
+      sort_order: 30,
+      default_enabled: true,
+      active: true,
+    },
+    {
+      key: 'user.followed',
+      label: 'Có người theo dõi tôi',
+      group_key: 'Nội dung của tôi',
+      sort_order: 40,
+      default_enabled: true,
+      active: true,
+    },
+    {
+      key: 'recipe.rated',
+      label: 'Có người đánh giá công thức của tôi',
+      group_key: 'Nội dung của tôi',
+      sort_order: 50,
+      default_enabled: true,
+      active: true,
+    },
+    {
+      key: 'following.post.published',
+      label: 'Người tôi theo dõi đăng bài mới',
+      group_key: 'Người tôi theo dõi',
+      sort_order: 60,
+      default_enabled: true,
+      active: true,
+    },
+    {
+      key: 'following.recipe.published',
+      label: 'Người tôi theo dõi đăng công thức công khai mới',
+      group_key: 'Người tôi theo dõi',
+      sort_order: 70,
+      default_enabled: true,
+      active: true,
+    },
+  ]);
+
+  await db.schema.createTable('notification_preferences', (table) => {
+    table.uuid('user_id').references('id').inTable('users').onDelete('CASCADE')
+      .withKeyName('notification_preferences_user_id_fkey');
+    table.text('type_key').references('key').inTable('notification_types')
+      .withKeyName('notification_preferences_type_key_fkey');
+    table.text('channel').defaultTo('in_app');
+    table.boolean('enabled').notNullable();
+    table.timestamp('updated_at', { useTz: true }).notNullable().defaultTo(db.fn.now());
+    table.primary(['user_id', 'type_key', 'channel']);
+    table.check("channel = 'in_app'", [], 'notification_preferences_channel_check');
+  });
+
+  await db.schema.createTable('notification_events', (table) => {
+    table.uuid('id').primary().defaultTo(db.raw('gen_random_uuid()'));
+    table.text('type_key').notNullable().references('key').inTable('notification_types')
+      .withKeyName('notification_events_type_key_fkey');
+    table.smallint('version').notNullable().defaultTo(1);
+    table.uuid('actor_id').nullable().references('id').inTable('users').onDelete('SET NULL')
+      .withKeyName('notification_events_actor_id_fkey');
+    table.text('target_kind').notNullable();
+    table.uuid('target_id').notNullable();
+    table.text('source_kind').notNullable();
+    table.uuid('source_id').nullable();
+    table.jsonb('payload').notNullable().defaultTo('{}');
+    table.timestamp('occurred_at', { useTz: true, precision: 3 }).notNullable()
+      .defaultTo(db.raw('clock_timestamp()'));
+    table.text('status').notNullable().defaultTo('PENDING');
+    table.uuid('fanout_cursor').nullable();
+    table.integer('attempts').notNullable().defaultTo(0);
+    table.timestamp('next_attempt_at', { useTz: true }).notNullable().defaultTo(db.fn.now());
+    table.uuid('lock_token').nullable();
+    table.timestamp('locked_until', { useTz: true }).nullable();
+    table.text('last_error_code').nullable();
+
+    table.check('version > 0', [], 'notification_events_version_check');
+    table.check("jsonb_typeof(payload) = 'object'", [], 'notification_events_payload_check');
+    table.check(
+      "status IN ('PENDING', 'PROCESSING', 'DONE', 'FAILED')",
+      [],
+      'notification_events_status_check',
+    );
+    table.check('attempts >= 0', [], 'notification_events_attempts_check');
+    table.index(['next_attempt_at', 'occurred_at', 'id'], 'notification_events_pending', {
+      predicate: db.queryBuilder().whereRaw("status = 'PENDING'"),
+    });
+    table.index(['locked_until'], 'notification_events_lease', {
+      predicate: db.queryBuilder().whereRaw("status = 'PROCESSING'"),
+    });
+  });
+
+  await db.schema.alterTable('user_follows', (table) => {
+    table.index(['following_id', 'follower_id'], 'notification_followers_page');
+  });
+
+  await db.schema.createTable('notifications', (table) => {
+    table.uuid('id').primary().defaultTo(db.raw('gen_random_uuid()'));
+    table.uuid('event_id').nullable().references('id').inTable('notification_events')
+      .onDelete('RESTRICT').withKeyName('notifications_event_id_fkey');
+    table.uuid('user_id').notNullable().references('id').inTable('users').onDelete('CASCADE')
+      .withKeyName('notifications_user_id_fkey');
+    table.text('type_key').notNullable().references('key').inTable('notification_types')
+      .withKeyName('notifications_type_key_fkey');
+    table.text('channel').notNullable().defaultTo('in_app');
+    table.uuid('actor_id').nullable().references('id').inTable('users').onDelete('SET NULL')
+      .withKeyName('notifications_actor_id_fkey');
+    table.text('target_kind').notNullable();
+    table.uuid('target_id').notNullable();
+    table.text('title').notNullable();
+    table.text('message').notNullable();
+    table.text('url').notNullable();
+    table.timestamp('created_at', { useTz: true, precision: 3 }).notNullable()
+      .defaultTo(db.raw('clock_timestamp()'));
+    table.timestamp('read_at', { useTz: true, precision: 3 }).nullable();
+    table.timestamp('published_at', { useTz: true }).nullable();
+    table.integer('publish_attempts').notNullable().defaultTo(0);
+    table.timestamp('next_attempt_at', { useTz: true }).notNullable().defaultTo(db.fn.now());
+    table.uuid('lock_token').nullable();
+    table.timestamp('locked_until', { useTz: true }).nullable();
+
+    table.check("channel = 'in_app'", [], 'notifications_channel_check');
+    table.check("target_kind IN ('post', 'recipe', 'user')", [], 'notifications_target_kind_check');
+    table.check(
+      "url ~ '^/(posts|recipes|users)/[a-fA-F0-9-]+(#ratings){0,1}$'",
+      [],
+      'notifications_url_check',
+    );
+    table.unique(['event_id', 'user_id', 'channel'], {
+      indexName: 'notifications_event_id_user_id_channel_key',
+    });
+    table.index(
+      ['user_id', db.raw('?? DESC', ['created_at']), db.raw('?? DESC', ['id'])],
+      'notifications_inbox',
+    );
+    table.index(['user_id'], 'notifications_unread', {
+      predicate: db.queryBuilder().whereNull('read_at'),
+    });
+    table.index(['next_attempt_at', 'id'], 'notifications_publish', {
+      predicate: db.queryBuilder().whereNull('published_at'),
+    });
+  });
+
+  await db.schema.alterTable('recipes', (table) => {
+    table.timestamp('first_published_at', { useTz: true, precision: 3 }).nullable();
+  });
+  await db('recipes')
+    .where({ is_public: true, is_snapshot: false })
+    .update({ first_published_at: db.ref('created_at') });
+
   await db.raw(`
-    CREATE TABLE notification_types (
-      key text PRIMARY KEY, label text NOT NULL, group_key text NOT NULL,
-      sort_order integer NOT NULL, default_enabled boolean NOT NULL DEFAULT false,
-      active boolean NOT NULL DEFAULT false, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
-    );
-    INSERT INTO notification_types(key,label,group_key,sort_order,default_enabled,active) VALUES
-      ('recipe.comment.created','Có người bình luận công thức của tôi','Nội dung của tôi',10,false,false),
-      ('post.comment.created','Có người bình luận bài viết của tôi','Nội dung của tôi',20,true,true),
-      ('post.liked','Có người tim bài viết của tôi','Nội dung của tôi',30,true,true),
-      ('user.followed','Có người theo dõi tôi','Nội dung của tôi',40,true,true),
-      ('recipe.rated','Có người đánh giá công thức của tôi','Nội dung của tôi',50,true,true),
-      ('following.post.published','Người tôi theo dõi đăng bài mới','Người tôi theo dõi',60,true,true),
-      ('following.recipe.published','Người tôi theo dõi đăng công thức công khai mới','Người tôi theo dõi',70,true,true);
-    CREATE TABLE notification_preferences (
-      user_id uuid REFERENCES users ON DELETE CASCADE, type_key text REFERENCES notification_types(key),
-      channel text CHECK(channel='in_app') DEFAULT 'in_app', enabled boolean NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(),
-      PRIMARY KEY(user_id,type_key,channel)
-    );
-    CREATE TABLE notification_events (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), type_key text NOT NULL REFERENCES notification_types(key),
-      version smallint NOT NULL DEFAULT 1 CHECK(version > 0), actor_id uuid REFERENCES users ON DELETE SET NULL,
-      target_kind text NOT NULL, target_id uuid NOT NULL, source_kind text NOT NULL, source_id uuid,
-      payload jsonb NOT NULL DEFAULT '{}' CHECK(jsonb_typeof(payload) = 'object'), occurred_at timestamptz(3) NOT NULL DEFAULT clock_timestamp(),
-      status text NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','PROCESSING','DONE','FAILED')),
-      fanout_cursor uuid, attempts integer NOT NULL DEFAULT 0 CHECK(attempts >= 0), next_attempt_at timestamptz NOT NULL DEFAULT now(),
-      lock_token uuid, locked_until timestamptz, last_error_code text
-    );
-    CREATE INDEX notification_events_pending ON notification_events(next_attempt_at,occurred_at,id) WHERE status='PENDING';
-    CREATE INDEX notification_events_lease ON notification_events(locked_until) WHERE status='PROCESSING';
-    CREATE INDEX notification_followers_page ON user_follows(following_id,follower_id);
-    CREATE TABLE notifications (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid REFERENCES notification_events ON DELETE RESTRICT,
-      user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE, type_key text NOT NULL REFERENCES notification_types(key),
-      channel text NOT NULL DEFAULT 'in_app' CHECK(channel='in_app'), actor_id uuid REFERENCES users ON DELETE SET NULL,
-      target_kind text NOT NULL CHECK(target_kind IN ('post','recipe','user')), target_id uuid NOT NULL,
-      title text NOT NULL, message text NOT NULL, url text NOT NULL CHECK(url ~ '^/(posts|recipes|users)/[a-fA-F0-9-]+(#ratings){0,1}$'),
-      created_at timestamptz(3) NOT NULL DEFAULT clock_timestamp(), read_at timestamptz(3),
-      published_at timestamptz, publish_attempts integer NOT NULL DEFAULT 0,
-      next_attempt_at timestamptz NOT NULL DEFAULT now(), lock_token uuid, locked_until timestamptz,
-      UNIQUE(event_id,user_id,channel)
-    );
-    CREATE INDEX notifications_inbox ON notifications(user_id,created_at DESC,id DESC);
-    CREATE INDEX notifications_unread ON notifications(user_id) WHERE read_at IS NULL;
-    CREATE INDEX notifications_publish ON notifications(next_attempt_at,id) WHERE published_at IS NULL;
-
-    ALTER TABLE recipes ADD COLUMN first_published_at timestamptz(3);
-    UPDATE recipes SET first_published_at=created_at WHERE is_public AND NOT is_snapshot;
-
     CREATE FUNCTION notification_first_publication() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
       IF TG_OP='UPDATE' THEN NEW.first_published_at := OLD.first_published_at; END IF;
@@ -120,8 +250,15 @@ export async function down(db: Knex): Promise<void> {
   await db.raw(`
     DROP FUNCTION record_notification_event() CASCADE;
     DROP FUNCTION notification_first_publication() CASCADE;
-    ALTER TABLE recipes DROP COLUMN first_published_at;
-    DROP INDEX notification_followers_page;
-    DROP TABLE notifications,notification_events,notification_preferences,notification_types;
   `);
+  await db.schema.alterTable('recipes', (table) => {
+    table.dropColumn('first_published_at');
+  });
+  await db.schema.alterTable('user_follows', (table) => {
+    table.dropIndex(['following_id', 'follower_id'], 'notification_followers_page');
+  });
+  await db.schema.dropTable('notifications');
+  await db.schema.dropTable('notification_events');
+  await db.schema.dropTable('notification_preferences');
+  await db.schema.dropTable('notification_types');
 }
