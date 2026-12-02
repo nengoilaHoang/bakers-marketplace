@@ -16,6 +16,7 @@ import usersRouter from '#/routes/users.route.js';
 import vendorOrdersRouter from '#/routes/vendor-orders.route.js';
 import vendorPreOrdersRouter from '#/routes/vendor-pre-orders.route.js';
 import vendorApplicationsRouter from '#/routes/vendor-applications.route.js';
+import { spendingRouter, vendorStatisticsRouter } from '#/routes/statistics.route.js';
 
 const router = Router();
 
@@ -35,6 +36,8 @@ router.use('/vendor/orders', vendorOrdersRouter);
 router.use('/pre-orders', preOrdersRouter);
 router.use('/vendor/pre-orders', vendorPreOrdersRouter);
 router.use('/vendor-applications', vendorApplicationsRouter);
+router.use('/statistics', spendingRouter);
+router.use('/vendor/statistics', vendorStatisticsRouter);
 router.use('/payments', paymentsRouter);
 
 export default router;

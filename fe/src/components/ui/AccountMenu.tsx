@@ -74,6 +74,9 @@ export default function AccountMenu() {
               <Link href='/orders' className={MENU_ITEM_CLASSES} onClick={close}>
                 Đơn hàng của tôi
               </Link>
+              <Link href='/spending' className={MENU_ITEM_CLASSES} onClick={close}>
+                Thống kê chi tiêu
+              </Link>
               {account.role === 'BAKER' && (
                 <Link href='/pre-orders' className={MENU_ITEM_CLASSES} onClick={close}>
                   Đặt định kỳ

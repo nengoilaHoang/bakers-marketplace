@@ -1,5 +1,17 @@
 import type { Knex } from 'knex';
+import { calculateItemAmounts } from '../../utils/order-amounts.js';
 import { appendRecipeToken } from '../../utils/post-content.js';
+
+// Commission columns of an order item, same formula as the app (snake_case for the seed inserts)
+function itemAmounts(unitPrice: number, quantity: number) {
+  const amounts = calculateItemAmounts(unitPrice, quantity);
+  return {
+    gross_amount: amounts.grossAmount,
+    commission_rate: amounts.commissionRate,
+    commission_amount: amounts.commissionAmount,
+    vendor_net_amount: amounts.vendorNetAmount,
+  };
+}
 
 type Ingredient = [name: string, amount: number, unit: string];
 type Tool = [name: string, amount: number];
@@ -888,6 +900,37 @@ const vendorApplications: SeedVendorApplication[] = [
     },
   },
 ];
+
+// ==========================================================
+// SALES HISTORY CONFIG (completed orders spread over the last months, for the statistics)
+// ==========================================================
+const SALES_HISTORY_ORDERS = 40;
+const SALES_HISTORY_DAYS = 120;
+const SALES_HISTORY_BUYERS = [
+  'minhanh@example.com',
+  'baongoc@example.com',
+  'hoangnam@example.com',
+  'quochuy@example.com',
+  'lananh.baker@example.com',
+];
+const SALES_HISTORY_COMMENTS: Record<number, string[]> = {
+  5: ['Bánh ngon, giao nhanh!', 'Rất thơm, sẽ mua lại.', 'Đóng gói cẩn thận, bánh còn nóng.'],
+  4: ['Ngon, hơi ngọt một chút.', 'Ổn, giao hơi trễ.'],
+  3: ['Tạm được, không như mong đợi.'],
+  2: ['Bánh hơi khô.'],
+  1: ['Bánh bị móp khi nhận.'],
+};
+// More good ratings than bad ones
+const SALES_HISTORY_STARS = [5, 5, 5, 4, 4, 4, 3, 5, 2, 4, 5, 1];
+
+/** Small deterministic generator, so every seed gives the same history. */
+function seededRandom(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
+}
 
 // ==========================================================
 // POSTS CONFIG
@@ -2765,6 +2808,7 @@ export async function seed(knex: Knex): Promise<void> {
             product_title: line.product.seed.title,
             unit_price: line.product.seed.unitPrice,
             unit_cost: line.product.seed.unitCost,
+            ...itemAmounts(line.product.seed.unitPrice, line.quantity),
             unit: line.product.seed.unit,
             quantity: line.quantity,
             note: line.note ?? null,
@@ -3034,6 +3078,7 @@ export async function seed(knex: Knex): Promise<void> {
               product_title: line.product.seed.title,
               unit_price: line.product.seed.unitPrice,
               unit_cost: line.product.seed.unitCost,
+              ...itemAmounts(line.product.seed.unitPrice, line.quantity),
               unit: line.product.seed.unit,
               quantity: line.quantity,
               note: line.note ?? null,
@@ -3186,6 +3231,137 @@ export async function seed(knex: Knex): Promise<void> {
           business_description: application.businessDescription,
           business_website_url: application.businessWebsiteUrl ?? null,
         });
+      }
+    }
+
+    // =========================================================================
+    // 13. SEED SALES HISTORY (completed orders over the last months, for statistics)
+    // =========================================================================
+    // Stock is not decremented: like the orders above, the seeded stock is what is left.
+    const random = seededRandom(20261202);
+    const historyProducts = products.filter((product) => product.stock > 0);
+    const fallbackAddress = {
+      recipientName: 'Khách hàng',
+      phone: '0909000111',
+      streetAddress: '10 Nguyễn Huệ',
+      ward: 'Phường Sài Gòn',
+      province: 'Thành phố Hồ Chí Minh',
+    };
+    const historyBuyers = SALES_HISTORY_BUYERS.map((email) => ({
+      id: email === bakerUser.email ? (bakerRow.id as string) : getUserId(email),
+      address: email === bakerUser.email ? bakerAddress : (customerAddresses[email] ?? fallbackAddress),
+    }));
+
+    for (let index = 0; index < SALES_HISTORY_ORDERS; index += 1) {
+      const buyer = historyBuyers[Math.floor(random() * historyBuyers.length)];
+      // Placed between 3 and SALES_HISTORY_DAYS days ago, delivered ~1 day later
+      const placed = (3 + Math.floor(random() * (SALES_HISTORY_DAYS - 3))) * 24 + Math.floor(random() * 12);
+      const lineCount = random() < 0.4 ? 2 : 1;
+      const picked = new Set<string>();
+      const lines: Array<{ product: { id: string; vendorId: string; seed: SeedProduct }; quantity: number }> = [];
+      while (lines.length < lineCount) {
+        const seedProduct = historyProducts[Math.floor(random() * historyProducts.length)];
+        if (picked.has(seedProduct.slug)) continue;
+        picked.add(seedProduct.slug);
+        lines.push({
+          product: productBySlug.get(seedProduct.slug)!,
+          quantity: 1 + Math.floor(random() * (seedProduct.unitPrice < 20000 ? 20 : 5)),
+        });
+      }
+
+      const subtotal = lines.reduce((sum, line) => sum + line.product.seed.unitPrice * line.quantity, 0);
+      const deliveryFee = 30000;
+      const delivered = placed - 26;
+      const [order] = await trx('orders')
+        .insert({
+          ordered_by: buyer.id,
+          shipping_recipient_name: buyer.address.recipientName,
+          shipping_phone: buyer.address.phone,
+          shipping_street_address: buyer.address.streetAddress,
+          shipping_ward: buyer.address.ward,
+          shipping_province: buyer.address.province,
+          subtotal,
+          delivery_fee: deliveryFee,
+          total_amount: subtotal + deliveryFee,
+          currency: 'VND',
+          current_status: 'COMPLETED',
+          approval_deadline: hoursAgo(trx, placed - SEED_APPROVAL_HOURS),
+          placed_at: hoursAgo(trx, placed),
+          updated_at: hoursAgo(trx, delivered),
+        })
+        .returning(['id']);
+
+      const itemRows = await trx('order_items')
+        .insert(
+          lines.map((line) => ({
+            order_id: order.id,
+            product_id: line.product.id,
+            product_title: line.product.seed.title,
+            unit_price: line.product.seed.unitPrice,
+            unit_cost: line.product.seed.unitCost,
+            ...itemAmounts(line.product.seed.unitPrice, line.quantity),
+            unit: line.product.seed.unit,
+            quantity: line.quantity,
+            status: 'APPROVED',
+          })),
+        )
+        .returning(['id']);
+
+      // Each vendor answered within the first hour or two; the last answer approved the order
+      const vendorIds = [...new Set(lines.map((line) => line.product.vendorId))];
+      await trx('order_status_histories').insert([
+        { order_id: order.id, status: 'PENDING', actor_id: buyer.id, timestamp: hoursAgo(trx, placed) },
+        ...vendorIds.map((vendorId, vendorIndex) => ({
+          order_id: order.id,
+          status: vendorIndex === vendorIds.length - 1 ? 'APPROVED' : 'PENDING',
+          actor_id: vendorId,
+          note: `Đã duyệt ${lines.filter((line) => line.product.vendorId === vendorId).length} món`,
+          timestamp: hoursAgo(trx, placed - 0.5 - vendorIndex - random()),
+        })),
+        {
+          order_id: order.id,
+          status: 'COMPLETED',
+          actor_id: null,
+          note: 'Giao hàng thành công',
+          timestamp: hoursAgo(trx, delivered),
+        },
+      ]);
+
+      const [shipment] = await trx('shipments')
+        .insert({
+          order_id: order.id,
+          carrier: 'Giao Hàng Nhanh',
+          tracking_number: `GHNH${String(index + 1).padStart(4, '0')}`,
+          current_status: 'DELIVERED',
+          estimated_delivery: hoursAgo(trx, delivered),
+          created_at: hoursAgo(trx, placed - 2),
+          updated_at: hoursAgo(trx, delivered),
+        })
+        .returning(['id']);
+      await trx('tracking_events').insert(
+        trackingTemplate.map((event, step) => ({
+          shipment_id: shipment.id,
+          status: event.status,
+          location_name: event.locationName,
+          description: event.description,
+          timestamp: hoursAgo(trx, placed - 2 - step * 6),
+        })),
+      );
+
+      // About half of the items are rated a day after delivery
+      for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+        if (random() < 0.5) continue;
+        const stars = SALES_HISTORY_STARS[Math.floor(random() * SALES_HISTORY_STARS.length)];
+        const comments = SALES_HISTORY_COMMENTS[stars];
+        const [ratingRow] = await trx('ratings')
+          .insert({
+            rater_id: buyer.id,
+            rating: stars,
+            comment: random() < 0.7 ? comments[Math.floor(random() * comments.length)] : null,
+            rated_at: hoursAgo(trx, Math.max(delivered - 20, 1)),
+          })
+          .returning(['id']);
+        await trx('order_ratings').insert({ id: ratingRow.id, order_item_id: itemRows[lineIndex].id });
       }
     }
   });
