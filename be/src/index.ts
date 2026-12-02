@@ -14,7 +14,11 @@ const app = express();
 const PORT = 4000;
 
 app.use(helmet());
-app.use(express.json());
+app.use((req, res, next) =>
+  req.originalUrl === '/api/payments/stripe/ipn'
+    ? express.raw({ type: 'application/json' })(req, res, next)
+    : express.json()(req, res, next),
+);
 app.use(cookieParser());
 
 app.use(

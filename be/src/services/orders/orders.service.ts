@@ -20,11 +20,13 @@ import {
 	NotFoundError,
 } from '#/utils/http-errors.js';
 import paymentService from '../payments.service.js';
+import vendorWalletService from '../vendor-wallets.service.js';
 
 class OrderService {
   private readonly PLATFORM_COMMISSION_RATE: number = 1.05;
   private readonly orderDAO = orderDAO;
   private readonly paymentService = paymentService;
+  private readonly vendorWalletService = vendorWalletService;
 
   /**
    * Places one order for the whole cart (products of any vendors) and takes the
@@ -35,7 +37,7 @@ class OrderService {
     payload: OrderCreate,
     ipAddr?: string,
   ): Promise<OrderDetail & { paymentUrl?: string }> {
-    const { orderId, totalAmount, currency } = await db.instance.transaction(
+    const { orderId, paymentUrl } = await db.instance.transaction(
       async (trx) => {
         const productIds = payload.items.map((item) => item.productId);
         const products = await this.orderDAO.lockProducts(productIds, trx);
@@ -103,13 +105,11 @@ class OrderService {
         );
         const deliveryFee = TEMP_DELIVERY_FEE;
 
-        for (const item of items) {
-          await this.orderDAO.decrementStock(
-            item.productId,
-            item.quantity,
-            trx,
-          );
-        }
+        await Promise.allSettled(
+          items.map((item) =>
+            this.orderDAO.decrementStock(item.productId, item.quantity, trx),
+          ),
+        );
 
         const id = await this.orderDAO.create(
           {
@@ -130,30 +130,48 @@ class OrderService {
           trx,
         );
 
+        const totalAmount = subtotal + deliveryFee;
+        const currency = [...currencies][0];
+
+        const payment = await this.paymentService.createPayment(
+          userId,
+          id,
+          { amount: totalAmount, currency },
+          payload.paymentMethod,
+          payload.paymentMethodId,
+          false,
+          ipAddr,
+          trx,
+          true,
+        );
+
+        const pendingBalanceByVendor = items.reduce<Record<string, number>>(
+          (acc, item) => {
+            const vendorId = productById.get(item.productId)?.vendorId;
+            if (vendorId) {
+              acc[vendorId] =
+                (acc[vendorId] ?? 0) + Number(item.vendorNetAmount);
+            }
+            return acc;
+          },
+          {},
+        );
+
+        for (const [vendorId, balance] of Object.entries(
+          pendingBalanceByVendor,
+        )) {
+          await this.vendorWalletService.addPendingBalance(
+            vendorId,
+            balance,
+            trx,
+          );
+        }
         return {
           orderId: id,
-          totalAmount: subtotal + deliveryFee,
-          currency: [...currencies][0],
+          paymentUrl: payment.paymentUrl,
         };
       },
     );
-
-    let paymentUrl: string | undefined;
-    try {
-      const payment = await this.paymentService.createPayment(
-        userId,
-        orderId,
-        { amount: totalAmount, currency },
-        payload.paymentMethod,
-        payload.paymentMethodId,
-        false,
-        ipAddr,
-      );
-      paymentUrl = payment.paymentUrl;
-    } catch (error) {
-      await this.cancel(userId, orderId, 'Thanh toán thất bại');
-      throw error;
-    }
 
     const order = await this.getOwnDetail(userId, orderId);
     return {
@@ -325,7 +343,7 @@ class OrderService {
   private async assertOwner(userId: string, id: string) {
     const order = await this.orderDAO.getOwner(id);
 
-    if (!order || order.orderedBy !== userId) {
+    if (order?.orderedBy !== userId) {
       throw new NotFoundError('Order not found');
     }
 

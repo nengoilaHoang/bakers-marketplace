@@ -2,6 +2,7 @@ import { InternalServerError } from '#/utils/http-errors.js';
 import Stripe from 'stripe';
 
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
 
 export class StripeService {
   private readonly stripe: Stripe;
@@ -94,6 +95,24 @@ export class StripeService {
       amount: amount ? Math.round(amount) : undefined,
       reason,
     });
+  };
+
+  public constructWebhook = (
+    payload: Parameters<Stripe['webhooks']['constructEvent']>[0],
+    signature: string,
+  ) => {
+    const webhookSecret = STRIPE_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      throw new InternalServerError(
+        `${this.stripeTag} Error: Stripe webhook secret does not exist.`,
+      );
+    }
+
+    return this.stripe.webhooks.constructEvent(
+      payload,
+      signature,
+      webhookSecret,
+    );
   };
 }
 
