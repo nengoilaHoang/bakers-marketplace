@@ -4,11 +4,11 @@ import vendorOrderDAO from '#/daos/orders/vendor-orders.dao.js';
 import db from '#/db/index.js';
 import type { Paginated } from '#/models/admin/admin.model.js';
 import {
-	TEMP_DELIVERY_FEE,
-	type OrderStatus,
-	type VendorOrderDetail,
-	type VendorOrderListItem,
-	type VendorOrderQuery,
+    TEMP_DELIVERY_FEE,
+    type OrderStatus,
+    type VendorOrderDetail,
+    type VendorOrderListItem,
+    type VendorOrderQuery,
 } from '#/models/orders/orders.model.js';
 import paymentService from '#/services/payments.service.js';
 import { ConflictError, NotFoundError } from '#/utils/http-errors.js';
@@ -139,7 +139,7 @@ class VendorOrderService {
     });
 
     if (status === 'APPROVED') {
-      await this.paymentService.captureOrderPayment(
+      await this.paymentService.captureStripeOrderPayment(
         orderId,
         subtotal + TEMP_DELIVERY_FEE,
       );

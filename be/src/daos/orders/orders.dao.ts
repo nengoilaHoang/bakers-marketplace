@@ -64,6 +64,7 @@ export type OrderableProduct = {
   unit: string;
   currency: string;
   stock: number | null;
+  vendorId: string;
 };
 
 export type NewOrder = {
@@ -124,7 +125,15 @@ class OrderDAO {
     const stockById = new Map(stocks.map((row) => [row.id, row.stock]));
 
     const products: Omit<OrderableProduct, 'stock'>[] = await trx('products')
-      .select('id', 'title', 'unitPrice', 'unitCost', 'unit', 'currency')
+      .select(
+        'id',
+        'title',
+        'unitPrice',
+        'unitCost',
+        'unit',
+        'currency',
+        'vendorId',
+      )
       .whereIn('id', productIds);
 
     return products.map((product) => ({

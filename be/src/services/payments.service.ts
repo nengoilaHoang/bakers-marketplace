@@ -21,6 +21,8 @@ import {
 	PaymentStatus,
 } from '#/models/payments/payments.model.js';
 import { BadRequestError, NotFoundError } from '#/utils/http-errors.js';
+import type { Knex } from 'knex';
+import type Stripe from 'stripe';
 import stripeService, { StripeService } from './stripe.service.js';
 import vnpService, { type VNPService } from './vnp.service.js';
 
@@ -126,16 +128,6 @@ export class PaymentService {
     }
   }
 
-  /**
-   *
-   * @param customerId
-   * @param orderId
-   * @param payload
-   * @param paymentMethod
-   * @param paymentMethodId
-   * @param offSession
-   * @returns
-   */
   public createPayment = async (
     customerId: string,
     orderId: string,
@@ -144,6 +136,8 @@ export class PaymentService {
     paymentMethodId?: string,
     offSession: boolean = false,
     ipAddr?: string,
+    trx?: Knex.Transaction,
+    manualCapture: boolean = false,
   ): Promise<
     Awaited<ReturnType<PaymentDao['create']>> & { paymentUrl?: string }
   > => {
@@ -228,7 +222,7 @@ export class PaymentService {
           paymentProfile.providerCustomerId,
           savedPaymentMethod.providerMethodId,
           offSession,
-          false,
+          manualCapture,
           isVnd && vndPerUsd
             ? {
                 orderId,
@@ -239,7 +233,14 @@ export class PaymentService {
         );
 
         if (paymentIntent.status === 'requires_capture') {
-          // Do nothing
+          return await this.paymentDao.updateStatus(
+            payment.id,
+            {
+              paymentStatus: 'PROCESSING',
+              transactionRef: paymentIntent.id,
+            },
+            t,
+          );
         }
 
         if (paymentIntent.status === 'succeeded') {
@@ -283,56 +284,45 @@ export class PaymentService {
         );
         throw error;
       }
-    });
+    }, trx);
   };
 
-  public captureOrderPayment = async (orderId: string, finalAmount: number) => {
-    const payments = await this.paymentDao.getByOrderId(orderId, 'PROCESSING');
-    const stripePayments = payments.filter(
-      (p) => p.paymentMethod === 'INTERNATIONAL_CARD' && p.transactionRef,
+  public captureStripeOrderPayment = async (
+    orderId: string,
+    finalAmount: number,
+  ) => {
+    const payment = await this.paymentDao.getByOrderId(orderId, 'PROCESSING');
+
+    if (payment?.paymentMethod !== 'INTERNATIONAL_CARD') return;
+
+    const pi = await this.stripeService.retrievePaymentIntent(
+      payment.transactionRef!,
     );
-    if (stripePayments.length === 0) return;
+    const lockedRate = Number(pi.metadata?.vndPerUsd);
+    const amountToCapture =
+      pi.currency === 'usd' && Number.isFinite(lockedRate) && lockedRate > 0
+        ? Math.min(
+            pi.amount,
+            this.convertVndToUsdCents(finalAmount, lockedRate),
+          )
+        : Math.min(
+            pi.amount,
+            Math.round(pi.amount * (finalAmount / payment.amount)),
+          );
 
-    await Promise.all(
-      stripePayments.map(async (p) => {
-        if (finalAmount >= p.amount) {
-          return this.stripeService.capturePayment(p.transactionRef!);
-        }
-
-        const pi = await this.stripeService.retrievePaymentIntent(
-          p.transactionRef!,
-        );
-        const lockedRate = Number(pi.metadata?.vndPerUsd);
-        const amountToCapture =
-          pi.currency === 'usd' && Number.isFinite(lockedRate) && lockedRate > 0
-            ? Math.min(
-                pi.amount,
-                this.convertVndToUsdCents(finalAmount, lockedRate),
-              )
-            : Math.min(
-                pi.amount,
-                Math.round(pi.amount * (finalAmount / p.amount)),
-              );
-
-        return this.stripeService.capturePayment(
-          p.transactionRef!,
-          amountToCapture,
-        );
-      }),
+    await this.stripeService.capturePayment(
+      payment.transactionRef!,
+      amountToCapture,
     );
 
-    await this.paymentDao.withTransaction(async (t) => {
-      await Promise.all(
-        stripePayments.map((p) =>
-          this.paymentDao.updateStatus(
-            p.id,
-            {
-              paymentStatus: 'SUCCESSFUL',
-              paidAt: new Date(),
-            },
-            t,
-          ),
-        ),
+    return await this.paymentDao.withTransaction(async (t) => {
+      await this.paymentDao.updateStatus(
+        payment.id,
+        {
+          paymentStatus: 'SUCCESSFUL',
+          paidAt: new Date(),
+        },
+        t,
       );
     });
   };
@@ -413,7 +403,7 @@ export class PaymentService {
   };
 
   public refundOrderPayments = async (orderId: string, paymentId?: string) => {
-    const [payment] = await this.paymentDao.getByOrderId(orderId);
+    const payment = await this.paymentDao.getByOrderId(orderId);
     if (!payment) {
       return null;
     }
@@ -445,6 +435,70 @@ export class PaymentService {
 
   public getSavedPaymentMethods = async (customerId: string) => {
     return await this.savedPaymentMethodDao.getByCustomerId(customerId);
+  };
+
+  public handleStripeWebhookEvent = async (
+    event: Stripe.Event,
+  ): Promise<void> => {
+    switch (event.type) {
+      case 'payment_intent.succeeded': {
+        const paymentIntent = event.data.object;
+        const payment = await this.paymentDao.getByTransactionRef(
+          paymentIntent.id,
+        );
+        if (
+          !payment ||
+          payment.paymentStatus === 'SUCCESSFUL' ||
+          payment.paymentStatus === 'REFUNDED'
+        ) {
+          return;
+        }
+        await this.paymentDao.updateStatus(payment.id, {
+          paymentStatus: 'SUCCESSFUL',
+          transactionRef: paymentIntent.id,
+          paidAt: new Date(),
+        });
+        return;
+      }
+
+      case 'payment_intent.payment_failed':
+      case 'payment_intent.canceled': {
+        const paymentIntent = event.data.object;
+        const payment = await this.paymentDao.getByTransactionRef(
+          paymentIntent.id,
+        );
+        if (payment?.paymentStatus !== 'PROCESSING') {
+          return;
+        }
+        await this.paymentDao.updateStatus(payment.id, {
+          paymentStatus: 'FAILED',
+          transactionRef: paymentIntent.id,
+        });
+        return;
+      }
+
+      case 'charge.refunded': {
+        const charge = event.data.object;
+        const paymentIntentId =
+          typeof charge.payment_intent === 'string'
+            ? charge.payment_intent
+            : charge.payment_intent?.id;
+        if (!paymentIntentId) return;
+
+        const payment =
+          await this.paymentDao.getByTransactionRef(paymentIntentId);
+        if (!payment || payment.paymentStatus === 'REFUNDED') {
+          return;
+        }
+        await this.paymentDao.updateStatus(payment.id, {
+          paymentStatus: 'REFUNDED',
+        });
+        return;
+      }
+
+      default:
+        return;
+    }
   };
 }
 
