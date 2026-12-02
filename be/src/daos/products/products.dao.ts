@@ -5,6 +5,7 @@ import type { Image } from '#/models/files/images.model.js';
 import { CollectionRow } from '#/models/products/collections.model.js';
 import type {
 	Product,
+	ProductBrandSummary,
 	ProductCollectionSummary,
 	ProductCursor,
 	ProductFilters,
@@ -641,6 +642,7 @@ class ProductDAO {
 
     return rows.map((row) => ({
       ...row,
+      // The brand (shop) selling the product, shown to buyers
       brand: brands.get(row.brandId) ?? null,
       media: media.get(row.id) ?? [],
       notes: notes.get(row.id) ?? [],
@@ -652,19 +654,17 @@ class ProductDAO {
 
   private async loadBrands(
     brandIds: string[],
-  ): Promise<Map<string, { id: string; name: string }>> {
-    const map = new Map<string, { id: string; name: string }>();
-    if (brandIds.length === 0) return map;
+  ): Promise<Map<string, ProductBrandSummary>> {
+    if (brandIds.length === 0) {
+      return new Map();
+    }
 
-    const rows = await this.db
-      .instance<{ id: string; name: string }>('brands')
+    const rows: ProductBrandSummary[] = await this.db
+      .instance<ProductBrandSummary>('brands')
       .select('id', 'name')
       .whereIn('id', brandIds);
 
-    for (const row of rows) {
-      map.set(row.id, { id: row.id, name: row.name });
-    }
-    return map;
+    return new Map(rows.map((brand) => [brand.id, brand]));
   }
 
   private async loadCollections(
@@ -704,7 +704,8 @@ class ProductDAO {
       .whereIn('product_images.product_id', productIds)
       .orderBy('product_images.sort_order', 'asc');
 
-    return this.groupBy(rows, 'product_id');
+    // Rows come back camelCased, so the column is productId here
+    return this.groupBy(rows, 'productId');
   }
 
   private async loadNotes(

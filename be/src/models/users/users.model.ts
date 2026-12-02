@@ -44,6 +44,11 @@ export const UserPasswordUpdateSchema = z.object({
 	hashedPassword: z.string().min(1).max(255),
 });
 
+/** Register As Baker: the customer only has to accept the baker terms; no admin review. */
+export const BakerRegistrationSchema = z.object({
+	acceptTerms: z.literal(true, { error: 'The baker terms must be accepted' }),
+});
+
 export type UserRole = z.infer<typeof UserRoleSchema>;
 export type UserStatus = z.infer<typeof UserStatusSchema>;
 export type UserData = z.infer<typeof UserSchema>;

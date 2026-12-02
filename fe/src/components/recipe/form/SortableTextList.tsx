@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useId, type CSSProperties } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 
 import Icon from '@/components/ui/Icon';
 import { Textarea } from '@/components/ui/Input';
@@ -54,6 +54,8 @@ export type SortableTextListProps<
   maxItems?: number;
   required?: boolean;
   disabled?: boolean;
+  // Thêm nội dung dưới ô chữ của từng dòng (ví dụ ảnh minh hoạ cho từng bước)
+  renderExtra?: (item: TItem, index: number) => ReactNode;
 };
 
 type SortableTextListRowProps = {
@@ -69,6 +71,7 @@ type SortableTextListRowProps = {
   canRemove: boolean;
   onTextChange: (key: SortableTextItemKey, text: string) => void;
   onRemove: (key: SortableTextItemKey) => void;
+  extra?: ReactNode;
 };
 
 function SortableTextListRow({
@@ -84,6 +87,7 @@ function SortableTextListRow({
   canRemove,
   onTextChange,
   onRemove,
+  extra,
 }: SortableTextListRowProps) {
   const textareaId = useId();
   const {
@@ -140,6 +144,7 @@ function SortableTextListRow({
           disabled={disabled}
           placeholder={placeholder}
         />
+        {extra}
       </div>
 
       <div className='mt-7'>
@@ -172,6 +177,7 @@ export default function SortableTextList<
   maxItems,
   required = false,
   disabled = false,
+  renderExtra,
 }: SortableTextListProps<TItem>) {
   const instructionsId = useId();
   const sensors = useSensors(
@@ -258,6 +264,7 @@ export default function SortableTextList<
                     itemLabel={itemLabel}
                     instructionsId={instructionsId}
                     placeholder={placeholder}
+                    extra={renderExtra?.(item, index)}
                     rows={rows}
                     maxLength={maxLength}
                     required={required}

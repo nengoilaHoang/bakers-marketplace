@@ -1,7 +1,9 @@
 import userSocialController from '#/controllers/user-social.controller.js';
+import userController from '#/controllers/users.controller.js';
 import {
 	authenMiddleware,
 	optionalAuthenMiddleware,
+	validateRole,
 } from '#/middlewares/authen.middleware.js';
 import { sameOriginJsonMiddleware } from '#/middlewares/same-origin-json.middleware.js';
 import { UserProfileUpdateSchema } from '#/models/users/user-profile.model.js';
@@ -43,6 +45,9 @@ router.patch('/me', async (req: OptionalAuthenticatedRequest, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ data: await userProfileService.update(req.user!.id, payload) });
 });
+
+// Register As Baker { acceptTerms: true }: a customer becomes a baker at once, no admin review
+router.post('/me/baker', validateRole(['CUSTOMER']), userController.registerAsBaker);
 
 router.post('/:userId/follow', userSocialController.follow);
 

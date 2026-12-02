@@ -2080,7 +2080,8 @@ export async function up(knex: Knex): Promise<void> {
     table.string('tax_code', 13).notNullable();
 
     table
-      .enum('status', ['PENDING', 'APPROVED', 'DECLINED'], {
+      // CANCELLED: the applicant withdrew it while it was still pending
+      .enum('status', ['PENDING', 'APPROVED', 'DECLINED', 'CANCELLED'], {
         useNative: true,
         enumName: 'vendor_application_status',
       })

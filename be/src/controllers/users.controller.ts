@@ -8,6 +8,7 @@ import userService from '#/services/users/users.service.js';
 import userReportService from '#/services/users/user-reports.service.js';
 
 import { UserReportCreateSchema } from '#/models/users/user-reports.model.js';
+import { BakerRegistrationSchema } from '#/models/users/users.model.js';
 import { AuthenticatedRequest } from '#/types/request.types.js';
 
 const UserIdParamsSchema = z.object({
@@ -27,6 +28,18 @@ class UserController {
 			const profile = await this.userService.getPublicProfile(id);
 
 			res.status(200).json({ data: profile });
+		},
+	);
+
+	// ---------- Register As Baker ----------
+
+	public registerAsBaker = asyncHandler(
+		async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+			BakerRegistrationSchema.parse(req.body ?? {});
+
+			const user = await this.userService.registerAsBaker(req.user.id);
+
+			res.status(200).json({ data: user });
 		},
 	);
 

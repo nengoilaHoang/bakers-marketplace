@@ -307,7 +307,7 @@ export default function PreOrderDetailPage() {
                   </div>
                   <div className='flex justify-between gap-4'>
                     <dt className='text-ink-muted'>Thanh toán</dt>
-                    <dd className='text-ink'>Khi nhận mỗi kỳ</dd>
+                    <dd className='text-ink'>Trừ vào thẻ đã lưu mỗi kỳ</dd>
                   </div>
                 </dl>
                 <div className='flex flex-col gap-1 rounded-panel bg-surface px-6 py-5 text-body-sm'>

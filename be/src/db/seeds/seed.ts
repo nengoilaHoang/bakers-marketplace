@@ -1,5 +1,17 @@
 import type { Knex } from 'knex';
+import { calculateItemAmounts } from '../../utils/order-amounts.js';
 import { appendRecipeToken } from '../../utils/post-content.js';
+
+// Commission columns of an order item, same formula as the app (snake_case for the seed inserts)
+function itemAmounts(unitPrice: number, quantity: number) {
+  const amounts = calculateItemAmounts(unitPrice, quantity);
+  return {
+    gross_amount: amounts.grossAmount,
+    commission_rate: amounts.commissionRate,
+    commission_amount: amounts.commissionAmount,
+    vendor_net_amount: amounts.vendorNetAmount,
+  };
+}
 
 type Ingredient = [name: string, amount: number, unit: string];
 type Tool = [name: string, amount: number];
@@ -97,6 +109,15 @@ const bakerUser = {
   displayname: 'Võ Lan Anh',
   hashed_password: SEED_PASSWORD_HASH,
   role: 'BAKER',
+};
+
+// A customer with no data of its own, kept for sending a vendor application from scratch.
+// Inserted apart from `users` so it does not author seeded recipes or posts.
+const applicantUser = {
+  email: 'thutrang@example.com',
+  displayname: 'Đỗ Thu Trang',
+  hashed_password: SEED_PASSWORD_HASH,
+  role: 'CUSTOMER',
 };
 
 const bakerAddress = {
@@ -787,6 +808,131 @@ const preOrders: SeedPreOrder[] = [
 ];
 
 // ==========================================================
+// VENDOR APPLICATIONS CONFIG
+// ==========================================================
+// Sample papers: picsum images for ID cards, a public sample PDF for business licenses
+const SAMPLE_LICENSE_PDF = 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+
+type SeedVendorApplication = {
+  applicantEmail: string;
+  status: 'PENDING' | 'DECLINED';
+  createdHoursAgo: number;
+  declineReason?: string;
+  brandName: string;
+  taxCode: string;
+  contact: {
+    representativeName: string;
+    representativeRole: string;
+    businessEmail: string;
+    businessPhone: string;
+    businessAddress: string;
+  };
+} & (
+  | { businessType: 'INDIVIDUAL'; citizenId: string }
+  | {
+      businessType: 'HOUSEHOLD' | 'COMPANY';
+      legalBusinessName: string;
+      entityType: string;
+      yearOfEstablishment: number;
+      businessDescription: string;
+      businessWebsiteUrl?: string;
+    }
+);
+
+const vendorApplications: SeedVendorApplication[] = [
+  {
+    // Waiting: an individual seller with ID card photos
+    applicantEmail: 'quochuy@example.com',
+    status: 'PENDING',
+    createdHoursAgo: 5,
+    businessType: 'INDIVIDUAL',
+    brandName: 'Bếp Nhà Huy',
+    taxCode: '8123456789',
+    citizenId: '079201001234',
+    contact: {
+      representativeName: 'Đặng Quốc Huy',
+      representativeRole: 'Chủ tiệm',
+      businessEmail: 'bepnhahuy@example.com',
+      businessPhone: '0938111222',
+      businessAddress: '15 Trần Hưng Đạo, Phường Cầu Ông Lãnh, Thành phố Hồ Chí Minh',
+    },
+  },
+  {
+    // Waiting: a company with a business license (PDF)
+    applicantEmail: 'baongoc@example.com',
+    status: 'PENDING',
+    createdHoursAgo: 26,
+    businessType: 'COMPANY',
+    brandName: 'Ngọc Bakery House',
+    taxCode: '0109876543',
+    legalBusinessName: 'Công ty TNHH Ngọc Bakery House',
+    entityType: 'LIMITED_LIABILITY_COMPANY',
+    yearOfEstablishment: 2019,
+    businessDescription: 'Sản xuất và phân phối bánh ngọt, bánh mì tươi cho quán cà phê tại Hà Nội.',
+    businessWebsiteUrl: 'https://ngocbakery.example.com',
+    contact: {
+      representativeName: 'Trần Bảo Ngọc',
+      representativeRole: 'Giám đốc',
+      businessEmail: 'contact@ngocbakery.example.com',
+      businessPhone: '0243999888',
+      businessAddress: '120 Bà Triệu, Phường Hai Bà Trưng, Thành phố Hà Nội',
+    },
+  },
+  {
+    // Declined: the applicant may send a new one
+    applicantEmail: 'hoangnam@example.com',
+    status: 'DECLINED',
+    createdHoursAgo: 72,
+    declineReason: 'Giấy phép kinh doanh bị mờ, không đọc được mã số thuế. Vui lòng gửi lại bản rõ hơn.',
+    businessType: 'HOUSEHOLD',
+    brandName: 'Bánh Mì Nam Béo',
+    taxCode: '0401234567',
+    legalBusinessName: 'Hộ kinh doanh Lê Hoàng Nam',
+    entityType: 'OTHER',
+    yearOfEstablishment: 2021,
+    businessDescription: 'Bánh mì que và bánh mì thịt bán tại Đà Nẵng.',
+    contact: {
+      representativeName: 'Lê Hoàng Nam',
+      representativeRole: 'Chủ hộ kinh doanh',
+      businessEmail: 'nambeo@example.com',
+      businessPhone: '0905123456',
+      businessAddress: '88 Nguyễn Văn Linh, Phường Hải Châu, Thành phố Đà Nẵng',
+    },
+  },
+];
+
+// ==========================================================
+// SALES HISTORY CONFIG (completed orders spread over the last months, for the statistics)
+// ==========================================================
+const SALES_HISTORY_ORDERS = 40;
+const SALES_HISTORY_DAYS = 120;
+const SALES_HISTORY_BUYERS = [
+  'minhanh@example.com',
+  'baongoc@example.com',
+  'hoangnam@example.com',
+  'quochuy@example.com',
+  'lananh.baker@example.com',
+];
+const SALES_HISTORY_COMMENTS: Record<number, string[]> = {
+  5: ['Bánh ngon, giao nhanh!', 'Rất thơm, sẽ mua lại.', 'Đóng gói cẩn thận, bánh còn nóng.'],
+  4: ['Ngon, hơi ngọt một chút.', 'Ổn, giao hơi trễ.'],
+  3: ['Tạm được, không như mong đợi.'],
+  2: ['Bánh hơi khô.'],
+  1: ['Bánh bị móp khi nhận.'],
+};
+// More good ratings than bad ones
+const SALES_HISTORY_STARS = [5, 5, 5, 4, 4, 4, 3, 5, 2, 4, 5, 1];
+
+/** Small deterministic generator, so every seed gives the same history. */
+function seededRandom(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
+}
+
+// ==========================================================
 // POSTS CONFIG
 // ==========================================================
 type PostSeed = {
@@ -1164,6 +1310,12 @@ export async function seed(knex: Knex): Promise<void> {
     await trx('products').del();
     await trx('collections').del();
 
+    // Vendor applications (their papers reference images / documents)
+    await trx('company_vendor_applications').del();
+    await trx('individual_vendor_applications').del();
+    await trx('vendor_application_contact_infos').del();
+    await trx('vendor_applications').del();
+
     // Vendors & Brands Cleanup (Brands reference Vendors, so delete Brands first)
     await trx('brands').del();
     await trx('vendor_contact_infos').del();
@@ -1216,6 +1368,7 @@ export async function seed(knex: Knex): Promise<void> {
 
     const [adminRow] = await trx('users').insert(adminUser).returning(['id']);
     const [bakerRow] = await trx('users').insert(bakerUser).returning(['id']);
+    await trx('users').insert(applicantUser);
 
     const generatedRecipes: RecipeSeed[] = [...baseRecipes];
     for (const flavor of flavors) {
@@ -2205,11 +2358,13 @@ export async function seed(knex: Knex): Promise<void> {
       .select('id', 'title', 'user_id')
       .where({ is_public: true, is_snapshot: false });
 
+    // Rows come back camelCased (knexfile postProcessResponse): the owner is `userId`, not `user_id`.
+    // Reading `user_id` gave undefined, so posts fell back to another author than the recipe's owner.
     const recipeByTitle = new Map<string, { id: string; userId: string }>(
       publicRecipeRows.map(
-        (row: { id: string; title: string; user_id: string }) => [
+        (row: { id: string; title: string; userId: string }) => [
           row.title,
-          { id: row.id, userId: row.user_id },
+          { id: row.id, userId: row.userId },
         ],
       ),
     );
@@ -2220,6 +2375,7 @@ export async function seed(knex: Knex): Promise<void> {
         ? recipeByTitle.get(post.recipeTitle)
         : undefined;
 
+      // A post sharing a recipe is written by that recipe's owner; its snapshot keeps the same owner
       const authorId = recipe?.userId ?? userRows[index % userRows.length].id;
       const snapshotId = recipe
         ? await createRecipeSnapshot(trx, recipe.id)
@@ -2655,6 +2811,7 @@ export async function seed(knex: Knex): Promise<void> {
             product_title: line.product.seed.title,
             unit_price: line.product.seed.unitPrice,
             unit_cost: line.product.seed.unitCost,
+            ...itemAmounts(line.product.seed.unitPrice, line.quantity),
             unit: line.product.seed.unit,
             quantity: line.quantity,
             note: line.note ?? null,
@@ -2924,6 +3081,7 @@ export async function seed(knex: Knex): Promise<void> {
               product_title: line.product.seed.title,
               unit_price: line.product.seed.unitPrice,
               unit_cost: line.product.seed.unitCost,
+              ...itemAmounts(line.product.seed.unitPrice, line.quantity),
               unit: line.product.seed.unit,
               quantity: line.quantity,
               note: line.note ?? null,
@@ -2999,6 +3157,215 @@ export async function seed(knex: Knex): Promise<void> {
           timestamp: entry.at,
         })),
       );
+    }
+
+    // =========================================================================
+    // 12. SEED VENDOR APPLICATIONS
+    // =========================================================================
+    for (const application of vendorApplications) {
+      const applicantId = getUserId(application.applicantEmail);
+      const created = hoursAgo(trx, application.createdHoursAgo);
+      const slug = application.brandName.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase();
+
+      const [row] = await trx('vendor_applications')
+        .insert({
+          applicant_id: applicantId,
+          business_type: application.businessType,
+          brand_name: application.brandName,
+          tax_code: application.taxCode,
+          status: application.status,
+          decline_reason: application.declineReason ?? null,
+          reviewed_by: application.status === 'DECLINED' ? adminId : null,
+          reviewed_at: application.status === 'DECLINED' ? hoursAgo(trx, application.createdHoursAgo - 20) : null,
+          created_at: created,
+          updated_at: created,
+        })
+        .returning(['id']);
+
+      await trx('vendor_application_contact_infos').insert({
+        id: row.id,
+        representative_name: application.contact.representativeName,
+        representative_role: application.contact.representativeRole,
+        business_email: application.contact.businessEmail,
+        business_phone: application.contact.businessPhone,
+        business_address: application.contact.businessAddress,
+      });
+
+      if (application.businessType === 'INDIVIDUAL') {
+        const cardFiles = await trx('files')
+          .insert(
+            (['front', 'back'] as const).map((side) => ({
+              display_name: `CCCD mặt ${side === 'front' ? 'trước' : 'sau'}`,
+              original_name: `cccd-${side}.jpg`,
+              url: `https://picsum.photos/seed/${slug}-cccd-${side}/856/540`,
+              content_type: 'image/jpeg',
+              ext_name: '.jpg',
+              uploaded_at: created,
+            })),
+          )
+          .returning(['id']);
+        await trx('images').insert(cardFiles.map((file) => ({ id: file.id, width: 856, height: 540 })));
+
+        await trx('individual_vendor_applications').insert({
+          id: row.id,
+          citizen_id: application.citizenId,
+          identity_card_front_doc_id: cardFiles[0].id,
+          identity_card_back_doc_id: cardFiles[1].id,
+        });
+      } else {
+        const [licenseFile] = await trx('files')
+          .insert({
+            display_name: 'Giấy phép kinh doanh',
+            original_name: `giay-phep-${slug}.pdf`,
+            url: SAMPLE_LICENSE_PDF,
+            content_type: 'application/pdf',
+            ext_name: '.pdf',
+            uploaded_at: created,
+          })
+          .returning(['id']);
+        await trx('documents').insert({ id: licenseFile.id, page_count: 1 });
+
+        await trx('company_vendor_applications').insert({
+          id: row.id,
+          legal_business_name: application.legalBusinessName,
+          entity_type: application.entityType,
+          year_of_establishment: application.yearOfEstablishment,
+          business_license_doc_id: licenseFile.id,
+          business_description: application.businessDescription,
+          business_website_url: application.businessWebsiteUrl ?? null,
+        });
+      }
+    }
+
+    // =========================================================================
+    // 13. SEED SALES HISTORY (completed orders over the last months, for statistics)
+    // =========================================================================
+    // Stock is not decremented: like the orders above, the seeded stock is what is left.
+    const random = seededRandom(20261202);
+    const historyProducts = products.filter((product) => product.stock > 0);
+    const fallbackAddress = {
+      recipientName: 'Khách hàng',
+      phone: '0909000111',
+      streetAddress: '10 Nguyễn Huệ',
+      ward: 'Phường Sài Gòn',
+      province: 'Thành phố Hồ Chí Minh',
+    };
+    const historyBuyers = SALES_HISTORY_BUYERS.map((email) => ({
+      id: email === bakerUser.email ? (bakerRow.id as string) : getUserId(email),
+      address: email === bakerUser.email ? bakerAddress : (customerAddresses[email] ?? fallbackAddress),
+    }));
+
+    for (let index = 0; index < SALES_HISTORY_ORDERS; index += 1) {
+      const buyer = historyBuyers[Math.floor(random() * historyBuyers.length)];
+      // Placed between 3 and SALES_HISTORY_DAYS days ago, delivered ~1 day later
+      const placed = (3 + Math.floor(random() * (SALES_HISTORY_DAYS - 3))) * 24 + Math.floor(random() * 12);
+      const lineCount = random() < 0.4 ? 2 : 1;
+      const picked = new Set<string>();
+      const lines: Array<{ product: { id: string; vendorId: string; seed: SeedProduct }; quantity: number }> = [];
+      while (lines.length < lineCount) {
+        const seedProduct = historyProducts[Math.floor(random() * historyProducts.length)];
+        if (picked.has(seedProduct.slug)) continue;
+        picked.add(seedProduct.slug);
+        lines.push({
+          product: productBySlug.get(seedProduct.slug)!,
+          quantity: 1 + Math.floor(random() * (seedProduct.unitPrice < 20000 ? 20 : 5)),
+        });
+      }
+
+      const subtotal = lines.reduce((sum, line) => sum + line.product.seed.unitPrice * line.quantity, 0);
+      const deliveryFee = 30000;
+      const delivered = placed - 26;
+      const [order] = await trx('orders')
+        .insert({
+          ordered_by: buyer.id,
+          shipping_recipient_name: buyer.address.recipientName,
+          shipping_phone: buyer.address.phone,
+          shipping_street_address: buyer.address.streetAddress,
+          shipping_ward: buyer.address.ward,
+          shipping_province: buyer.address.province,
+          subtotal,
+          delivery_fee: deliveryFee,
+          total_amount: subtotal + deliveryFee,
+          currency: 'VND',
+          current_status: 'COMPLETED',
+          approval_deadline: hoursAgo(trx, placed - SEED_APPROVAL_HOURS),
+          placed_at: hoursAgo(trx, placed),
+          updated_at: hoursAgo(trx, delivered),
+        })
+        .returning(['id']);
+
+      const itemRows = await trx('order_items')
+        .insert(
+          lines.map((line) => ({
+            order_id: order.id,
+            product_id: line.product.id,
+            product_title: line.product.seed.title,
+            unit_price: line.product.seed.unitPrice,
+            unit_cost: line.product.seed.unitCost,
+            ...itemAmounts(line.product.seed.unitPrice, line.quantity),
+            unit: line.product.seed.unit,
+            quantity: line.quantity,
+            status: 'APPROVED',
+          })),
+        )
+        .returning(['id']);
+
+      // Each vendor answered within the first hour or two; the last answer approved the order
+      const vendorIds = [...new Set(lines.map((line) => line.product.vendorId))];
+      await trx('order_status_histories').insert([
+        { order_id: order.id, status: 'PENDING', actor_id: buyer.id, timestamp: hoursAgo(trx, placed) },
+        ...vendorIds.map((vendorId, vendorIndex) => ({
+          order_id: order.id,
+          status: vendorIndex === vendorIds.length - 1 ? 'APPROVED' : 'PENDING',
+          actor_id: vendorId,
+          note: `Đã duyệt ${lines.filter((line) => line.product.vendorId === vendorId).length} món`,
+          timestamp: hoursAgo(trx, placed - 0.5 - vendorIndex - random()),
+        })),
+        {
+          order_id: order.id,
+          status: 'COMPLETED',
+          actor_id: null,
+          note: 'Giao hàng thành công',
+          timestamp: hoursAgo(trx, delivered),
+        },
+      ]);
+
+      const [shipment] = await trx('shipments')
+        .insert({
+          order_id: order.id,
+          carrier: 'Giao Hàng Nhanh',
+          tracking_number: `GHNH${String(index + 1).padStart(4, '0')}`,
+          current_status: 'DELIVERED',
+          estimated_delivery: hoursAgo(trx, delivered),
+          created_at: hoursAgo(trx, placed - 2),
+          updated_at: hoursAgo(trx, delivered),
+        })
+        .returning(['id']);
+      await trx('tracking_events').insert(
+        trackingTemplate.map((event, step) => ({
+          shipment_id: shipment.id,
+          status: event.status,
+          location_name: event.locationName,
+          description: event.description,
+          timestamp: hoursAgo(trx, placed - 2 - step * 6),
+        })),
+      );
+
+      // About half of the items are rated a day after delivery
+      for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+        if (random() < 0.5) continue;
+        const stars = SALES_HISTORY_STARS[Math.floor(random() * SALES_HISTORY_STARS.length)];
+        const comments = SALES_HISTORY_COMMENTS[stars];
+        const [ratingRow] = await trx('ratings')
+          .insert({
+            rater_id: buyer.id,
+            rating: stars,
+            comment: random() < 0.7 ? comments[Math.floor(random() * comments.length)] : null,
+            rated_at: hoursAgo(trx, Math.max(delivered - 20, 1)),
+          })
+          .returning(['id']);
+        await trx('order_ratings').insert({ id: ratingRow.id, order_item_id: itemRows[lineIndex].id });
+      }
     }
   });
 }

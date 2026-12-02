@@ -1,4 +1,3 @@
-import type { PaymentMethodType } from '@/services/payments';
 import type { PageQuery, Paginated, PersonRef } from '@/types/admin';
 import type {
     OrderItem,
@@ -60,11 +59,8 @@ type PreOrderBase = {
   endDate: string;
   approvalDeadline: string | null;
   billingPreference: 'PREPAID' | 'PER_DELIVERY';
-  defaultPaymentMethod:
-    | 'CASH'
-    | 'INTERNATIONAL_CARD'
-    | 'DOMESTIC_CARD'
-    | 'VIETQR';
+  // Id thẻ đã lưu, mỗi kỳ hệ thống trừ tiền vào thẻ này (null nếu thẻ đã bị xoá).
+  defaultPaymentMethod: string | null;
   currency: string;
   // Tiền một kỳ (các món còn trong yêu cầu).
   cycleSubtotal: number;
@@ -96,8 +92,8 @@ export type PreOrderCreateInput = {
   frequency: RecurrenceFrequency;
   durationMonths: number;
   startDate: string;
-  paymentMethod: PaymentMethodType;
-  paymentMethodId?: string;
+  // Thẻ đã lưu (saved payment method) để trừ tiền mỗi kỳ; tiền mặt / VNPAY một lần không dùng được.
+  defaultPaymentMethod: string;
 };
 
 // ---------- phía vendor ----------

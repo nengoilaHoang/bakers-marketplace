@@ -1,3 +1,4 @@
+import db from '#/db/index.js';
 import { Image, ImageSchema } from '#/models/files/images.model.js';
 import type {
 	RatingCreate,
@@ -7,6 +8,23 @@ import { BadRequestError } from '#/utils/http-errors.js';
 import type { Knex } from 'knex';
 
 class RatingDAO {
+  /** A buyer's rating of one order item: a ratings row plus its order_ratings link. */
+  public async createOrderRating(rating: {
+    raterId: string;
+    orderItemId: string;
+    rating: number;
+    comment?: string;
+  }): Promise<string> {
+    return db.instance.transaction(async (trx) => {
+      const id = await this.create(trx, rating.raterId, {
+        rating: rating.rating,
+        comment: rating.comment ?? null,
+      });
+      await trx('order_ratings').insert({ id, orderItemId: rating.orderItemId });
+      return id;
+    });
+  }
+
   public async create(
     trx: Knex.Transaction,
     raterId: string,
