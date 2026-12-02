@@ -23,7 +23,7 @@ type AdminPostDbRow = {
 
 const HAS_PENDING_REPORT_SQL = `EXISTS (
 	SELECT 1 FROM post_reports pr JOIN reports r ON r.id = pr.id
-	WHERE pr.post_id = p.id AND r.status = 'PENDING'
+	WHERE pr.target_post_id = p.id AND r.status = 'PENDING'
 )`;
 
 /** Posts as admins see them: every status, with report counts. */
@@ -105,14 +105,14 @@ class AdminPostDAO {
 				'p.createdAt',
 				knex.raw(`(
 					SELECT count(*) FROM post_reports pr JOIN reports r ON r.id = pr.id
-					WHERE pr.post_id = p.id AND r.status = 'PENDING'
+					WHERE pr.target_post_id = p.id AND r.status = 'PENDING'
 				)::int AS pending_report_count`),
 				knex.raw(
-					'(SELECT count(*) FROM post_reports pr WHERE pr.post_id = p.id)::int AS report_count',
+					'(SELECT count(*) FROM post_reports pr WHERE pr.target_post_id = p.id)::int AS report_count',
 				),
 				knex.raw(`(
 					SELECT max(r.created_at) FROM post_reports pr JOIN reports r ON r.id = pr.id
-					WHERE pr.post_id = p.id
+					WHERE pr.target_post_id = p.id
 				) AS last_reported_at`),
 			)
 			.leftJoin('users as author', 'author.id', 'p.authorId');

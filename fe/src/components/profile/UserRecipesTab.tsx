@@ -2,16 +2,24 @@ import { ButtonLink } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import RecipeGrid, { RecipeGridSkeleton } from '@/components/ui/RecipeGrid';
-import { useMyRecipes } from '@/hooks/useMyRecipes';
+import { useUserPublicRecipes } from '@/hooks/useMyRecipes';
 import { toRecipeCardData } from '@/utils/recipeCard';
 
-export default function MyRecipesTab() {
-  const { recipes, isLoading, error, retry } = useMyRecipes();
+export default function UserRecipesTab({
+  userId,
+}: Readonly<{ userId?: string }>) {
+  const { recipes, isLoading, error, retry } = useUserPublicRecipes(userId);
 
   if (isLoading) return <RecipeGridSkeleton columns={3} count={3} />;
 
   if (error) {
-    return <ErrorState title='Không thể tải công thức của bạn' message={error} onRetry={retry} />;
+    return (
+      <ErrorState
+        title='Không thể tải công thức của bạn'
+        message={error}
+        onRetry={retry}
+      />
+    );
   }
 
   if (recipes.length === 0) {
@@ -32,7 +40,11 @@ export default function MyRecipesTab() {
           + Thêm công thức
         </ButtonLink>
       </div>
-      <RecipeGrid recipes={recipes.map(toRecipeCardData)} columns={3} savable={false} />
+      <RecipeGrid
+        recipes={recipes.map(toRecipeCardData)}
+        columns={3}
+        savable={false}
+      />
     </>
   );
 }

@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from 'react';
 
-import { getMyRecipes } from "@/services/recipes";
-import type { Recipe } from "@/types/recipe";
+import { getMyRecipes, getUserPublicRecipes } from '@/services/recipes';
+import type { Recipe } from '@/types/recipe';
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
-    : "Không thể tải công thức. Vui lòng thử lại.";
+    : 'Không thể tải công thức. Vui lòng thử lại.';
 }
 
-export function useMyRecipes() {
+export function useUserPublicRecipes(userId?: string) {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,9 +20,9 @@ export function useMyRecipes() {
 
     async function loadRecipes() {
       try {
-        const data = await getMyRecipes({
-          signal: controller.signal,
-        });
+        const data = userId
+          ? await getUserPublicRecipes(userId, controller.signal)
+          : await getMyRecipes(controller.signal);
 
         if (!controller.signal.aborted) {
           setRecipes(data);
@@ -45,7 +45,7 @@ export function useMyRecipes() {
       window.clearTimeout(requestTimer);
       controller.abort();
     };
-  }, [attempt]);
+  }, [attempt, userId]);
 
   const retry = useCallback(() => {
     setError(null);

@@ -1,256 +1,251 @@
-import { randomUUID } from 'node:crypto';
-import type { Response } from 'express';
-import jwt, {
-	type JwtPayload,
-	type SignOptions,
-} from 'jsonwebtoken';
-import bcryptService from '#/services/authen/bcrypt.service.js';
 import userDAO from '#/daos/users/users.dao.js';
+import { UserInfoSchema, type UserInfo } from '#/models/users/users.model.js';
+import bcryptService from '#/services/authen/bcrypt.service.js';
 import cookieService from '#/services/authen/cookie.service.js';
-import {
-	UserInfoSchema,
-	type UserInfo,
-} from '#/models/users/users.model.js';
 import { UnauthorizedError } from '#/utils/http-errors.js';
+import type { Response } from 'express';
+import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 
 const TOKEN_CONFIG = {
-	access: {
-		secretEnvironmentKey: 'ACCESS_TOKEN_SECRET',
-		expiresIn: '15m',
-	},
-	refresh: {
-		secretEnvironmentKey: 'REFRESH_TOKEN_SECRET',
-		expiresIn: '7d',
-	},
+  access: {
+    secretEnvironmentKey: 'ACCESS_TOKEN_SECRET',
+    expiresIn: '15m',
+  },
+  refresh: {
+    secretEnvironmentKey: 'REFRESH_TOKEN_SECRET',
+    expiresIn: '7d',
+  },
 } as const;
 
 type TokenPayload = Omit<UserInfo, 'createdAt' | 'updatedAt' | 'status'>;
 
 class JwtService {
-	public async generateToken(
-		userInfo: UserInfo,
-		type: 'access' | 'refresh',
-		res: Response,
-	): Promise<string> {
-		const payload = this.toTokenPayload(userInfo);
-		const token = this.signToken(payload, type);
+  public async generateToken(
+    userInfo: UserInfo,
+    type: 'access' | 'refresh',
+    res: Response,
+  ): Promise<string> {
+    const payload = this.toTokenPayload(userInfo);
+    const token = this.signToken(payload, type);
 
-		if (type === 'refresh') {
-			if (!payload.id) {
-				throw new UnauthorizedError('Token user id is missing');
-			}
+    if (type === 'refresh') {
+      if (!payload.id) {
+        throw new UnauthorizedError('Token user id is missing');
+      }
 
-			await bcryptService.saveRefreshToken(payload.id, token);
-		}
+      await bcryptService.saveRefreshToken(payload.id, token);
+    }
 
-		cookieService.setTokenCookie(res, token, type);
+    cookieService.setTokenCookie(res, token, type);
 
-		return token;
-	}
+    return token;
+  }
 
-	public async refreshToken(refreshToken: string, res: Response): Promise<{
-		accessToken: string;
-		refreshToken?: string;
-	}> {
-		if (!refreshToken) {
-			throw new UnauthorizedError('Refresh token is required');
-		}
+  public async refreshToken(
+    refreshToken: string,
+    res: Response,
+  ): Promise<{
+    accessToken: string;
+    refreshToken?: string;
+  }> {
+    if (!refreshToken) {
+      throw new UnauthorizedError('Refresh token is required');
+    }
 
-		let payload: UserInfo;
-		let isExpired = false;
+    let payload: UserInfo;
+    let isExpired = false;
 
-		try {
-			payload = this.parsePayload(
-				jwt.verify(refreshToken, this.getSecret('refresh')),
-			);
-		} catch (error) {
-			if (!(error instanceof jwt.TokenExpiredError)) {
-				if (error instanceof UnauthorizedError) {
-					throw error;
-				}
+    try {
+      payload = this.parsePayload(
+        jwt.verify(refreshToken, this.getSecret('refresh')),
+      );
+    } catch (error) {
+      if (!(error instanceof jwt.TokenExpiredError)) {
+        if (error instanceof UnauthorizedError) {
+          throw error;
+        }
 
-				throw new UnauthorizedError('Refresh token is invalid');
-			}
+        throw new UnauthorizedError('Refresh token is invalid');
+      }
 
-			const decoded = jwt.decode(refreshToken);
+      const decoded = jwt.decode(refreshToken);
 
-			if (!decoded) {
-				throw new UnauthorizedError('Expired refresh token could not be decoded');
-			}
+      if (!decoded) {
+        throw new UnauthorizedError(
+          'Expired refresh token could not be decoded',
+        );
+      }
 
-			payload = this.parsePayload(decoded);
-			isExpired = true;
-		}
+      payload = this.parsePayload(decoded);
+      isExpired = true;
+    }
 
-		const userId = payload.id;
+    const userId = payload.id;
 
-		if (!userId) {
-			throw new UnauthorizedError('Token user id is missing');
-		}
+    if (!userId) {
+      throw new UnauthorizedError('Token user id is missing');
+    }
 
-		const session = await bcryptService.checkRefreshToken(userId, refreshToken);
+    const session = await bcryptService.checkRefreshToken(userId, refreshToken);
 
-		if (!session) {
-			throw new UnauthorizedError('Refresh token is not associated with an active session');
-		}
+    if (!session) {
+      throw new UnauthorizedError(
+        'Refresh token is not associated with an active session',
+      );
+    }
 
-		// Sign from the current account, so a role granted by an admin applies without a new login
-		const user = await userDAO.getById(userId);
+    // Existing sessions remain valid after profile/email changes, but new JWTs
+    // must use the current database values instead of stale refresh claims.
+    const currentUser = await userDAO.getById(userId);
+    if (!currentUser)
+      throw new UnauthorizedError('Account is no longer available');
+    const currentPayload = this.toTokenPayload(currentUser);
+    const accessToken = this.signToken(currentPayload, 'access');
 
-		if (!user) {
-			throw new UnauthorizedError('Account is no longer available', 'SESSION_INVALID');
-		}
+    if (!isExpired) {
+      cookieService.setTokenCookie(res, accessToken, 'access');
+      return { accessToken };
+    }
 
-		if (user.status === 'BANNED') {
-			throw new UnauthorizedError('Account has been banned', 'ACCOUNT_BANNED');
-		}
+    if (!session.id) {
+      throw new UnauthorizedError('Session id is missing');
+    }
 
-		const currentPayload = this.toTokenPayload(user);
-		const accessToken = this.signToken(currentPayload, 'access');
+    const newRefreshToken = this.signToken(currentPayload, 'refresh');
+    const changed = await bcryptService.changeRefreshToken(
+      session.id,
+      newRefreshToken,
+    );
 
-		if (!isExpired) {
-			cookieService.setTokenCookie(res, accessToken, 'access');
-			return { accessToken };
-		}
+    if (!changed) {
+      throw new UnauthorizedError('Refresh token has already been rotated');
+    }
 
-		if (!session.id) {
-			throw new UnauthorizedError('Session id is missing');
-		}
+    cookieService.setTokenCookie(res, accessToken, 'access');
+    cookieService.setTokenCookie(res, newRefreshToken, 'refresh');
 
-		const newRefreshToken = this.signToken(currentPayload, 'refresh');
-		const changed = await bcryptService.changeRefreshToken(
-			session.id,
-			newRefreshToken,
-		);
+    return {
+      accessToken,
+      refreshToken: newRefreshToken,
+    };
+  }
 
-		if (!changed) {
-			throw new UnauthorizedError('Refresh token has already been rotated');
-		}
+  public getUserIdAndRoleFromAccessToken(accessToken: string): {
+    id: string;
+    role: string;
+  } {
+    if (!accessToken) {
+      throw new UnauthorizedError(
+        'Access token is required',
+        'ACCESS_TOKEN_REQUIRED',
+      );
+    }
 
-		cookieService.setTokenCookie(res, accessToken, 'access');
-		cookieService.setTokenCookie(res, newRefreshToken, 'refresh');
+    const secret = this.getSecret('access');
 
-		return {
-			accessToken,
-			refreshToken: newRefreshToken,
-		};
-	}
+    try {
+      const payload = this.parsePayload(jwt.verify(accessToken, secret));
 
-	public getUserIdAndRoleFromAccessToken(accessToken: string): { id: string; role: string } {
-		if (!accessToken) {
-			throw new UnauthorizedError(
-				'Access token is required',
-				'ACCESS_TOKEN_REQUIRED',
-			);
-		}
+      if (!payload.id) {
+        throw new UnauthorizedError(
+          'Token user id is missing',
+          'ACCESS_TOKEN_INVALID',
+        );
+      }
 
-		const secret = this.getSecret('access');
+      return {
+        id: payload.id,
+        role: payload.role,
+      };
+    } catch (error) {
+      if (error instanceof jwt.TokenExpiredError) {
+        throw new UnauthorizedError(
+          'Access token has expired',
+          'ACCESS_TOKEN_EXPIRED',
+        );
+      }
 
-		try {
-			const payload = this.parsePayload(
-				jwt.verify(accessToken, secret),
-			);
+      if (error instanceof UnauthorizedError) {
+        throw error;
+      }
 
-			if (!payload.id) {
-				throw new UnauthorizedError(
-					'Token user id is missing',
-					'ACCESS_TOKEN_INVALID',
-				);
-			}
+      throw new UnauthorizedError(
+        'Access token is invalid',
+        'ACCESS_TOKEN_INVALID',
+      );
+    }
+  }
 
-			return {
-				id: payload.id,
-				role: payload.role,
-			}
-		} catch (error) {
-			if (error instanceof jwt.TokenExpiredError) {
-				throw new UnauthorizedError(
-					'Access token has expired',
-					'ACCESS_TOKEN_EXPIRED',
-				);
-			}
+  public getUserIdFromRefreshToken(refreshToken: string): string | null {
+    if (!refreshToken) {
+      return null;
+    }
 
-			if (error instanceof UnauthorizedError) {
-				throw error;
-			}
+    const secret = this.getSecret('refresh');
 
-			throw new UnauthorizedError(
-				'Access token is invalid',
-				'ACCESS_TOKEN_INVALID',
-			);
-		}
-	}
+    try {
+      const payload = this.parsePayload(
+        jwt.verify(refreshToken, secret, { ignoreExpiration: true }),
+      );
 
-	public getUserIdFromRefreshToken(refreshToken: string): string | null {
-		if (!refreshToken) {
-			return null;
-		}
+      return payload.id ?? null;
+    } catch {
+      return null;
+    }
+  }
 
-		const secret = this.getSecret('refresh');
+  private signToken(
+    userInfo: TokenPayload,
+    type: 'access' | 'refresh',
+  ): string {
+    const config = TOKEN_CONFIG[type];
+    const options: SignOptions = {
+      expiresIn: config.expiresIn,
+      jwtid: randomUUID(),
+    };
 
-		try {
-			const payload = this.parsePayload(
-				jwt.verify(refreshToken, secret, { ignoreExpiration: true }),
-			);
+    return jwt.sign(userInfo, this.getSecret(type), options);
+  }
 
-			return payload.id ?? null;
-		} catch {
-			return null;
-		}
-	}
+  private parsePayload(payload: string | JwtPayload): UserInfo {
+    const parsed = UserInfoSchema.safeParse(payload);
 
-	private signToken(
-		userInfo: TokenPayload,
-		type: 'access' | 'refresh',
-	): string {
-		const config = TOKEN_CONFIG[type];
-		const options: SignOptions = {
-			expiresIn: config.expiresIn,
-			jwtid: randomUUID(),
-		};
+    if (!parsed.success || !parsed.data.id) {
+      throw new UnauthorizedError('Token payload is invalid');
+    }
 
-		return jwt.sign(userInfo, this.getSecret(type), options);
-	}
+    return parsed.data;
+  }
 
-	private parsePayload(payload: string | JwtPayload): UserInfo {
-		const parsed = UserInfoSchema.safeParse(payload);
+  private toTokenPayload(userInfo: UserInfo): TokenPayload {
+    const parsed = UserInfoSchema.safeParse(userInfo);
 
-		if (!parsed.success || !parsed.data.id) {
-			throw new UnauthorizedError('Token payload is invalid');
-		}
+    if (!parsed.success || !parsed.data.id) {
+      throw new Error('A valid user id is required to generate a token');
+    }
 
-		return parsed.data;
-	}
+    // Status can change at any time, so it is read from the database instead
+    const {
+      createdAt: _createdAt,
+      updatedAt: _updatedAt,
+      status: _status,
+      ...payload
+    } = parsed.data;
 
-	private toTokenPayload(userInfo: UserInfo): TokenPayload {
-		const parsed = UserInfoSchema.safeParse(userInfo);
+    return payload;
+  }
 
-		if (!parsed.success || !parsed.data.id) {
-			throw new Error('A valid user id is required to generate a token');
-		}
+  private getSecret(type: 'access' | 'refresh'): string {
+    const environmentKey = TOKEN_CONFIG[type].secretEnvironmentKey;
+    const secret = process.env[environmentKey]?.trim();
 
-		// Status can change at any time, so it is read from the database instead
-		const {
-			createdAt: _createdAt,
-			updatedAt: _updatedAt,
-			status: _status,
-			...payload
-		} = parsed.data;
+    if (!secret) {
+      throw new Error(`${environmentKey} is not configured`);
+    }
 
-		return payload;
-	}
-
-	private getSecret(type: 'access' | 'refresh'): string {
-		const environmentKey = TOKEN_CONFIG[type].secretEnvironmentKey;
-		const secret = process.env[environmentKey]?.trim();
-
-		if (!secret) {
-			throw new Error(`${environmentKey} is not configured`);
-		}
-
-		return secret;
-	}
-
+    return secret;
+  }
 }
 
 export default new JwtService();
