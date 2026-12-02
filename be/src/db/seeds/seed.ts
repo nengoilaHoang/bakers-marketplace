@@ -2358,11 +2358,13 @@ export async function seed(knex: Knex): Promise<void> {
       .select('id', 'title', 'user_id')
       .where({ is_public: true, is_snapshot: false });
 
+    // Rows come back camelCased (knexfile postProcessResponse): the owner is `userId`, not `user_id`.
+    // Reading `user_id` gave undefined, so posts fell back to another author than the recipe's owner.
     const recipeByTitle = new Map<string, { id: string; userId: string }>(
       publicRecipeRows.map(
-        (row: { id: string; title: string; user_id: string }) => [
+        (row: { id: string; title: string; userId: string }) => [
           row.title,
-          { id: row.id, userId: row.user_id },
+          { id: row.id, userId: row.userId },
         ],
       ),
     );
@@ -2373,6 +2375,7 @@ export async function seed(knex: Knex): Promise<void> {
         ? recipeByTitle.get(post.recipeTitle)
         : undefined;
 
+      // A post sharing a recipe is written by that recipe's owner; its snapshot keeps the same owner
       const authorId = recipe?.userId ?? userRows[index % userRows.length].id;
       const snapshotId = recipe
         ? await createRecipeSnapshot(trx, recipe.id)

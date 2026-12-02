@@ -22,7 +22,7 @@ import {
 } from '#/models/vendor-applications/vendor-applications.model.js';
 
 // ID cards and business licenses are kept apart from community uploads
-const UPLOAD_PREFIX = 'vendor-applications';
+const UPLOAD_PREFIX = 'vendors';
 
 /** The file fields each business type needs, and what each field accepts. */
 const REQUIRED_FILES = {

@@ -74,6 +74,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+    // images/: ảnh tĩnh trong public/images, khách chưa đăng nhập cũng phải tải được
+    '/((?!api|_next/static|_next/image|images/|favicon.ico|sitemap.xml|robots.txt).*)',
   ],
 };

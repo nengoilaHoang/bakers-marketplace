@@ -11,6 +11,7 @@ import { formatDate } from '@/utils/format';
 
 import ChecklistCard from './ChecklistCard';
 import RecipeRatings from './RecipeRatings';
+import RecipeSteps from './RecipeSteps';
 
 function formatAmount(amount: number | string | null | undefined) {
   if (amount == null || amount === '') return '';
@@ -122,23 +123,7 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
         <ChecklistCard title='Nguyên liệu' items={ingredients} emptyText='Chưa có nguyên liệu.' />
         <ChecklistCard title='Dụng cụ' items={tools} emptyText='Chưa có dụng cụ.' />
 
-        <div>
-          <h3 className='text-h3 font-medium text-ink'>Cách thực hiện</h3>
-          {recipe.steps.length === 0 ? (
-            <p className='mt-4 text-body-sm font-light text-ink-muted'>Chưa có hướng dẫn thực hiện.</p>
-          ) : (
-            <ol className='mt-4 divide-y divide-line border-b border-line'>
-              {recipe.steps.map((step) => (
-                <li key={step.id} className='flex gap-4 py-3'>
-                  <span className='shrink-0 text-h5 font-medium text-ink'>Bước {step.stepOrder}.</span>
-                  <p className='text-body wrap-break-word whitespace-pre-wrap text-ink-muted'>
-                    {step.description}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
+        <RecipeSteps key={recipe.id} steps={recipe.steps} />
       </section>
 
       {recipe.recipeNotes.length > 0 && (

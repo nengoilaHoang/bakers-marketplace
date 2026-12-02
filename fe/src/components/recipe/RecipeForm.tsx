@@ -56,6 +56,12 @@ type OrderedTextDraft = SortableTextListItem & {
   id?: string;
 };
 
+// Bước có thêm ảnh minh hoạ (không bắt buộc): ảnh đã lưu (coverImgUrl) hoặc tệp vừa chọn (coverFile)
+type StepDraft = OrderedTextDraft & {
+  coverImgUrl?: string | null;
+  coverFile?: File | null;
+};
+
 const EMPTY_FORM_VALUES: RecipeFormValues = {
   title: '',
   description: null,
@@ -158,11 +164,13 @@ export default function RecipeForm({
       key: loadedKey('tag', tag.id, index),
     })),
   );
-  const [steps, setSteps] = useState<OrderedTextDraft[]>(() =>
+  const [steps, setSteps] = useState<StepDraft[]>(() =>
     initialValues.steps.map((step, index) => ({
       id: step.id,
       key: loadedKey('step', step.id, index),
       text: step.description,
+      coverImgUrl: step.coverImgUrl ?? null,
+      coverFile: null,
     })),
   );
   const [notes, setNotes] = useState<OrderedTextDraft[]>(() =>
@@ -291,6 +299,8 @@ export default function RecipeForm({
           ? { coverFile: tool.coverFile }
           : { coverImgUrl: tool.coverImgUrl ?? null }),
       })),
+      // Ảnh minh hoạ của bước chưa gửi lên: BE chưa có cột lưu ảnh bước (sẽ nối với S3 sau).
+      // Khi BE sẵn sàng, gửi kèm coverFile / coverImgUrl giống nguyên liệu và dụng cụ.
       steps: steps.map((step) => ({
         id: step.id,
         description: step.text,
@@ -650,11 +660,38 @@ export default function RecipeForm({
             label='Thứ tự các bước'
             itemLabel='Bước'
             items={steps}
-            createItem={() => ({
+            createItem={(): StepDraft => ({
               key: createClientKey('step'),
               text: '',
+              coverImgUrl: null,
+              coverFile: null,
             })}
             onChange={setSteps}
+            renderExtra={(step, index) => (
+              <div className='mt-2 flex flex-col gap-1.5'>
+                <span className='text-body-sm text-ink-muted'>Ảnh minh hoạ bước {index + 1} (không bắt buộc)</span>
+                {/* Khung chọn ảnh vừa một cột hẹp, không cần to bằng cả dòng */}
+                <div className='max-w-64'>
+                  <FileSelect
+                    value={step.coverFile ?? null}
+                    previewUrl={step.coverImgUrl ?? null}
+                    label='Thêm ảnh cho bước'
+                    hint='JPG, PNG, WEBP'
+                    disabled={isSubmitting}
+                    onChange={(file) =>
+                      setSteps((current) =>
+                        current.map((item) => (item.key === step.key ? { ...item, coverFile: file } : item)),
+                      )
+                    }
+                    onRemoveExisting={() =>
+                      setSteps((current) =>
+                        current.map((item) => (item.key === step.key ? { ...item, coverImgUrl: null } : item)),
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            )}
             addLabel='Thêm bước'
             emptyMessage='Chưa có bước thực hiện nào.'
             placeholder='Hướng dẫn rõ ràng cho người đọc'

@@ -9,7 +9,7 @@ import type { ReportPerson } from '#/models/reports/reports.model.js';
  * How long the vendors of an order have to answer it. Items still pending after that expire.
  * 1 minute for testing; set to 24 * 60 for real use.
  */
-export const ORDER_APPROVAL_WINDOW_MINUTES = 5;
+export const ORDER_APPROVAL_WINDOW_MINUTES = 12 * 60;
 export const TEMP_DELIVERY_FEE = 30_000;
 
 export const OrderStatusSchema = z.enum([

@@ -58,6 +58,8 @@ export type RecipeStep = {
   recipeId: string;
   stepOrder: number;
   description: string;
+  // Ảnh minh hoạ của bước (không bắt buộc). BE chưa trả trường này; sẽ có khi lưu ảnh bước lên S3.
+  coverImgUrl?: string | null;
 };
 
 export type RecipeNote = {
@@ -117,6 +119,9 @@ export type RecipeToolFormValue = Omit<RecipeIngredientFormValue, 'unit'>;
 export type RecipeStepFormValue = {
   id?: string;
   description: string;
+  // Ảnh minh hoạ của bước (không bắt buộc)
+  coverImgUrl?: string | null;
+  coverFile?: File | null;
 };
 
 export type RecipeNoteFormValue = {

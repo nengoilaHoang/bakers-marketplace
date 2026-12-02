@@ -15,7 +15,7 @@ import type { ReportPerson } from '#/models/reports/reports.model.js';
  * How long the vendors have to answer a pre-order request. Items still pending after that expire.
  * One hour while testing; set to 24 * 60 for real use.
  */
-export const PRE_ORDER_APPROVAL_WINDOW_MINUTES = 60;
+export const PRE_ORDER_APPROVAL_WINDOW_MINUTES = 12 * 60;
 
 // How far ahead the first cycle may start
 export const PRE_ORDER_MAX_START_DAYS = 60;
