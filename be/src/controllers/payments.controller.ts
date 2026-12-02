@@ -1,14 +1,16 @@
-import type { Request, Response } from 'express';
-
 import { CreateSavedPaymentMethodSchema } from '#/models/payments/payment-profiles.model.js';
 import paymentService from '#/services/payments.service.js';
+import stripeService from '#/services/stripe.service.js';
 import vnpService from '#/services/vnp.service.js';
 import type { AuthenticatedRequest } from '#/types/request.types.js';
 import asyncHandler from '#/utils/asyncHandler.js';
+import { BadRequestError } from '#/utils/http-errors.js';
+import type { Request, Response } from 'express';
 
 class PaymentController {
   private readonly paymentService = paymentService;
   private readonly vnpService = vnpService;
+  private readonly stripeService = stripeService;
 
   public getSavedPaymentMethods = asyncHandler(
     async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -57,6 +59,25 @@ class PaymentController {
       );
 
       res.status(200).json(result);
+    },
+  );
+
+  public handleStripeIpn = asyncHandler(
+    async (req: Request, res: Response): Promise<void> => {
+      const signature = req.headers['stripe-signature'] as string | undefined;
+      if (!signature) {
+        throw new BadRequestError('Signature missing');
+      }
+      let event: ReturnType<typeof stripeService.constructWebhook>;
+      try {
+        event = this.stripeService.constructWebhook(req.body, signature);
+      } catch {
+        throw new BadRequestError('Invalid signature');
+      }
+
+      await this.paymentService.handleStripeWebhookEvent(event);
+
+      res.status(200).json({ received: true });
     },
   );
 

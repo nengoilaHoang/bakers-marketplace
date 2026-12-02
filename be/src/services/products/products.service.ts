@@ -19,6 +19,7 @@ import {
 	ProductCursorSchema,
 	ProductFilters,
 	ProductFiltersSchema,
+	ProductRow,
 	ProductSortSchema,
 	type Product,
 	type ProductCreateInput,
@@ -28,7 +29,7 @@ import {
 	type ProductStock,
 	type ProductTagRow,
 	type ProductUpdateInput,
-	type StockAlertRow
+	type StockAlertRow,
 } from '#/models/products/products.model.js';
 
 class ProductService {
@@ -63,7 +64,9 @@ class ProductService {
     filters?: ProductFilters,
     sort?: ProductSort,
     pagination?: { cursor?: string; page?: number; limit?: number },
-  ): Promise<Omit<PaginatedProducts, 'nextCursor'> & { nextCursor: string | null }> {
+  ): Promise<
+    Omit<PaginatedProducts, 'nextCursor'> & { nextCursor: string | null }
+  > {
     const parsedFilters = ProductFiltersSchema.safeParse(filters ?? {});
     if (!parsedFilters.success) {
       throw new BadRequestError(
@@ -107,11 +110,17 @@ class ProductService {
       throw new BadRequestError('Search keyword is required');
     }
 
-    return this.productDAO.search(trimmed);
+    return await this.productDAO.search(trimmed);
   }
 
-  public async getById(id: string): Promise<Product | null> {
+  public async getById(id: string): Promise<ProductRow | Product | null> {
     return this.productDAO.getById(id);
+  }
+
+  public async getByIds(
+    ids: string[],
+  ): Promise<ProductRow[] | Product[] | null> {
+    return await this.productDAO.getByIds(ids);
   }
 
   public async getBySlug(slug: string): Promise<Product | null> {
@@ -135,7 +144,7 @@ class ProductService {
   public async update(
     id: string,
     input: ProductUpdateInput,
-  ): Promise<Product | null> {
+  ): Promise<ProductRow | Product | null> {
     const existing = await this.productDAO.getById(id);
 
     if (!existing) {
@@ -154,7 +163,7 @@ class ProductService {
     return this.productDAO.update(id, input);
   }
 
-  public async delete(id: string): Promise<Product | null> {
+  public async delete(id: string): Promise<ProductRow | Product | null> {
     const activeOrders = await this.productDAO.countActiveOrders(id);
 
     if (activeOrders > 0) {
@@ -173,7 +182,7 @@ class ProductService {
     productId: string,
     imageId: string,
     sortOrder?: number,
-  ): Promise<Product> {
+  ): Promise<ProductRow | Product> {
     await this.assertProductExists(productId);
     await this.productDAO.addImage(productId, imageId, sortOrder);
 
@@ -183,7 +192,7 @@ class ProductService {
   public async removeImage(
     productId: string,
     imageId: string,
-  ): Promise<Product> {
+  ): Promise<ProductRow | Product> {
     const removed = await this.productDAO.removeImage(productId, imageId);
 
     if (!removed) {
@@ -196,7 +205,7 @@ class ProductService {
   public async reorderImages(
     productId: string,
     imageIds: string[],
-  ): Promise<Product> {
+  ): Promise<ProductRow | Product> {
     await this.assertProductExists(productId);
 
     const unique = new Set(imageIds);
@@ -413,7 +422,7 @@ class ProductService {
   public async assignToCollection(
     productId: string,
     collectionId: string,
-  ): Promise<Product> {
+  ): Promise<ProductRow | Product> {
     await this.assertProductExists(productId);
 
     if (!(await this.collectionDAO.existsById(collectionId))) {
@@ -428,7 +437,7 @@ class ProductService {
   public async removeFromCollection(
     productId: string,
     collectionId: string,
-  ): Promise<Product> {
+  ): Promise<ProductRow | Product> {
     const removed = await this.productDAO.removeFromCollection(
       productId,
       collectionId,
@@ -455,7 +464,7 @@ class ProductService {
     }
   }
 
-  private async getExistingProduct(id: string): Promise<Product> {
+  private async getExistingProduct(id: string): Promise<ProductRow | Product> {
     const product = await this.productDAO.getById(id);
 
     if (!product) {

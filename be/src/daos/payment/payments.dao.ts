@@ -115,15 +115,31 @@ export class PaymentDao {
     orderId: string,
     status?: PaymentStatus,
     trx?: Knex.Transaction,
-  ): Promise<Payment[]> => {
+  ): Promise<Payment | null> => {
     return await this.withTransaction(async (t) => {
-      const paymentRows = await t(this.tableName)
+      const paymentRow = await t(this.tableName)
         .select('*')
         .where({ orderId, paymentStatus: status })
         .orderBy('createdAt', 'desc');
-      if (!paymentRows) return [];
-      const payments = z.array(PaymentTableSchema).parse(paymentRows);
-      return z.array(PaymentSchema).parse(payments);
+      if (!paymentRow) return null;
+      const payment = PaymentTableSchema.parse(paymentRow);
+      return PaymentSchema.parse(payment);
+    }, trx);
+  };
+
+  public getByTransactionRef = async (
+    transactionRef: string,
+    trx?: Knex.Transaction,
+  ): Promise<Payment | null> => {
+    return await this.withTransaction(async (t) => {
+      const paymentRow = await t(this.tableName)
+        .select('*')
+        .where({ transactionRef })
+        .orderBy('createdAt', 'desc')
+        .first();
+      if (!paymentRow) return null;
+      const payment = PaymentTableSchema.parse(paymentRow);
+      return PaymentSchema.parse(payment);
     }, trx);
   };
 

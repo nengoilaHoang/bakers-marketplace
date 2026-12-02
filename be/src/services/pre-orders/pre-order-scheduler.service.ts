@@ -333,6 +333,10 @@ class PreOrderSchedulerService {
           { amount: data.totalAmount, currency: data.currency },
           data.paymentMethod,
           data.paymentMethodId,
+          false,
+          undefined,
+          undefined,
+          false,
         );
       } catch (error) {
         console.error(`Cycle payment failed for order ${data.orderId}:`, error);
