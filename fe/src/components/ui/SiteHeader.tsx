@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
+import NotificationBell from './NotificationBell';
 
 import { cn } from '@/lib/cn';
 
@@ -69,6 +70,7 @@ export default function SiteHeader({ activeHref }: SiteHeaderProps) {
             <Icon name='bookmark' className='size-6.5' />
           </IconLink>
           <CartLink />
+          <NotificationBell />
           <AccountMenu />
           <button
             type='button'
