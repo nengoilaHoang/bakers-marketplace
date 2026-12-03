@@ -164,6 +164,8 @@ export type RecipeToolMutationFields = Omit<
 export type RecipeStepMutationFields = {
   stepOrder: number;
   description: string;
+  coverImgUrl: string | null;
+  coverFile?: File | null;
 };
 
 export type RecipeNoteMutationFields = {

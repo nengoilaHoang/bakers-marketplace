@@ -1,9 +1,9 @@
 import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
 } from 'react';
 
 import { getCurrentUser, getPostFeedPage } from '@/services/posts';
@@ -101,11 +101,10 @@ export function useBidirectionalPosts({
     topCanTriggerRef.current = false;
     postsRef.current = [];
 
-    const controller = new AbortController();
     let isActive = true;
-    activeControllerRef.current = controller;
+    let controller: AbortController | null = null;
 
-    async function loadInitialPosts() {
+    async function loadInitialPosts(requestController: AbortController) {
       if (isRequestingRef.current) {
         return;
       }
@@ -118,10 +117,10 @@ export function useBidirectionalPosts({
         const page = await getPostFeedPage({
           direction: 'initial',
           search: { q, tag },
-          signal: controller.signal,
+          signal: requestController.signal,
         });
 
-        if (!isActive || controller.signal.aborted) {
+        if (!isActive || requestController.signal.aborted) {
           return;
         }
 
@@ -136,7 +135,11 @@ export function useBidirectionalPosts({
         setHasMoreOlder(page.hasMoreOlder);
         setInitialError(null);
       } catch (error) {
-        if (isActive && !controller.signal.aborted && !isAbortError(error)) {
+        if (
+          isActive &&
+          !requestController.signal.aborted &&
+          !isAbortError(error)
+        ) {
           setInitialError(getErrorMessage(error));
         }
       } finally {
@@ -165,16 +168,18 @@ export function useBidirectionalPosts({
       setIsInitialLoading(true);
 
       if (enabled) {
-        void loadInitialPosts();
+        controller = new AbortController();
+        activeControllerRef.current = controller;
+        void loadInitialPosts(controller);
       }
     }, 0);
 
     return () => {
       isActive = false;
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller?.abort('useBidirectionalPosts cleanup');
 
-      if (activeControllerRef.current === controller) {
+      if (controller && activeControllerRef.current === controller) {
         activeControllerRef.current = null;
         isRequestingRef.current = false;
       }
@@ -409,9 +414,7 @@ export function useBidirectionalPosts({
   const updatePost = useCallback(
     (postId: string, update: (post: Post) => Post) => {
       commitPosts((currentPosts) =>
-        currentPosts.map((post) =>
-          post.id === postId ? update(post) : post,
-        ),
+        currentPosts.map((post) => (post.id === postId ? update(post) : post)),
       );
     },
     [commitPosts],

@@ -1,6 +1,10 @@
 import stepsDAO from '#/daos/recipes/recipe-steps.dao.js';
+import {
+	Step,
+	type StepCreate,
+	type StepUpdate,
+} from '#/models/recipes/recipe-steps.model.js';
 import type { Knex } from 'knex';
-import { Step, type StepCreate, type StepUpdate } from '#/models/recipes/recipe-steps.model.js';
 
 export type StepSet = {
   create: StepCreate[];
@@ -9,7 +13,7 @@ export type StepSet = {
 };
 
 class StepService {
-  private stepDAO = stepsDAO;
+  private readonly stepDAO = stepsDAO;
 
   public async getAllByRecipeId(recipeId: string): Promise<Step[]> {
     return this.stepDAO.getAllByRecipeId(recipeId);
@@ -30,9 +34,7 @@ class StepService {
     const updated = data.update.length
       ? await this.stepDAO.update(data.update, trx)
       : [];
-    const created = steps.length
-      ? await this.stepDAO.create(steps, trx)
-      : [];
+    const created = steps.length ? await this.stepDAO.create(steps, trx) : [];
 
     return [...created, ...updated, ...deleted];
   }

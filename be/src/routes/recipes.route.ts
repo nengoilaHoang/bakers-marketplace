@@ -6,7 +6,20 @@ import {
 	authenMiddleware,
 	optionalAuthenMiddleware,
 } from '#/middlewares/authen.middleware.js';
+import {
+	availableFilters,
+	handleAnyUpload,
+} from '#/middlewares/multer.middleware.js';
+import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 import recipeRatingsRouter from '#/routes/recipe-ratings.route.js';
+
+const JSON_FIELDS = [
+  'recipeIngredients',
+  'recipeTools',
+  'steps',
+  'recipeNotes',
+  'recipeTags',
+] as const;
 
 const router = Router();
 
@@ -28,7 +41,15 @@ router.get('/:id', optionalAuthenMiddleware, recipeController.getById);
 
 router.post('/', authenMiddleware, recipeController.create);
 
-router.patch('/', authenMiddleware, recipeController.update);
+router.patch(
+  ['/', '/:id'],
+  authenMiddleware,
+  handleAnyUpload({
+    filter: availableFilters.IMAGE_ONLY,
+  }),
+  processMultiform,
+  recipeController.update,
+);
 
 router.delete('/:id', authenMiddleware, recipeController.delete);
 
