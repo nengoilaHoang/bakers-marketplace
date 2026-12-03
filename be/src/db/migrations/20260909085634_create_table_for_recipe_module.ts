@@ -254,7 +254,7 @@ export async function up(knex: Knex): Promise<void> {
       table.boolean('is_snapshot').notNullable().defaultTo(false);
 
       table
-        .timestamp('created_at', { useTz: true })
+        .timestamp('created_at', { useTz: true, precision: 3 })
         .notNullable()
         .defaultTo(knex.fn.now());
 
@@ -463,7 +463,7 @@ export async function up(knex: Knex): Promise<void> {
         .defaultTo('VISIBLE');
 
       table
-        .timestamp('created_at', { useTz: true })
+        .timestamp('created_at', { useTz: true, precision: 3 })
         .notNullable()
         .defaultTo(knex.fn.now());
 
@@ -857,7 +857,7 @@ export async function up(knex: Knex): Promise<void> {
       table.date('expiration_date').nullable().defaultTo(null);
 
       table
-        .timestamp('created_at', { useTz: true })
+        .timestamp('created_at', { useTz: true, precision: 3 })
         .notNullable()
         .defaultTo(knex.fn.now());
 
