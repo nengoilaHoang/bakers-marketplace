@@ -9,6 +9,8 @@ export type User = {
 	id: string;
 	email: string;
 	displayName: string;
+	avatarImgId?: string | null;
+	avatarImgUrl?: string | null;
 	role: UserRole;
 	status?: UserStatus;
 	role: UserRole;
@@ -56,6 +58,7 @@ export type Vendor = IndividualVendor | CompanyVendor;
 export type PublicProfile = {
 	id: string;
 	displayName: string;
+	avatarImgUrl?: string | null;
 	role: UserRole;
 	postCount: number;
 	recipeCount: number;

@@ -4,61 +4,74 @@ import { z } from 'zod';
 
 import asyncHandler from '#/utils/asyncHandler.js';
 
-import userService from '#/services/users/users.service.js';
+import userProfileService from '#/services/users/user-profile.service.js';
 import userReportService from '#/services/users/user-reports.service.js';
+import userService from '#/services/users/users.service.js';
 
+import { UserProfileUpdateSchema } from '#/models/users/user-profile.model.js';
 import { UserReportCreateSchema } from '#/models/users/user-reports.model.js';
 import { BakerRegistrationSchema } from '#/models/users/users.model.js';
 import { AuthenticatedRequest } from '#/types/request.types.js';
 
 const UserIdParamsSchema = z.object({
-	id: z.uuidv4(),
+  id: z.uuidv4(),
 });
 
 class UserController {
-	private userService = userService;
-	private userReportService = userReportService;
+  private readonly userService = userService;
+  private readonly userProfileService = userProfileService;
+  private readonly userReportService = userReportService;
 
-	// ---------- profiles ----------
+  // ---------- profiles ----------
 
-	public getProfile = asyncHandler(
-		async (req: Request, res: Response): Promise<void> => {
-			const { id } = UserIdParamsSchema.parse(req.params);
+  public updateMe = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const payload = UserProfileUpdateSchema.parse(req.body);
+      const user = await this.userProfileService.update(req.user.id, payload);
 
-			const profile = await this.userService.getPublicProfile(id);
+      res.set('Cache-Control', 'no-store');
+      res.status(200).json({ data: user });
+    },
+  );
 
-			res.status(200).json({ data: profile });
-		},
-	);
+  public getProfile = asyncHandler(
+    async (req: Request, res: Response): Promise<void> => {
+      const { id } = UserIdParamsSchema.parse(req.params);
 
-	// ---------- Register As Baker ----------
+      const profile = await this.userService.getPublicProfile(id);
 
-	public registerAsBaker = asyncHandler(
-		async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-			BakerRegistrationSchema.parse(req.body ?? {});
+      res.status(200).json({ data: profile });
+    },
+  );
 
-			const user = await this.userService.registerAsBaker(req.user.id);
+  // ---------- Register As Baker ----------
 
-			res.status(200).json({ data: user });
-		},
-	);
+  public registerAsBaker = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      BakerRegistrationSchema.parse(req.body ?? {});
 
-	// ---------- reports ----------
+      const user = await this.userService.registerAsBaker(req.user.id);
 
-	public report = asyncHandler(
-		async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-			const { id } = UserIdParamsSchema.parse(req.params);
-			const input = UserReportCreateSchema.parse(req.body);
+      res.status(200).json({ data: user });
+    },
+  );
 
-			const report = await this.userReportService.report(
-				req.user.id,
-				id,
-				input,
-			);
+  // ---------- reports ----------
 
-			res.status(201).json({ data: report });
-		},
-	);
+  public report = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const { id } = UserIdParamsSchema.parse(req.params);
+      const input = UserReportCreateSchema.parse(req.body);
+
+      const report = await this.userReportService.report(
+        req.user.id,
+        id,
+        input,
+      );
+
+      res.status(201).json({ data: report });
+    },
+  );
 }
 
 export default new UserController();

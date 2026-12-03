@@ -81,6 +81,12 @@ export async function up(knex: Knex): Promise<void> {
       table.text('hashed_password').nullable();
 
       table
+        .uuid('avatar_img_id')
+        .references('id')
+        .inTable('files')
+        .onDelete('SET NULL');
+
+      table
         .specificType('role', 'user_role')
         .notNullable()
         .defaultTo('CUSTOMER');

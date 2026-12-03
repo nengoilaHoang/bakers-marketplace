@@ -9,6 +9,8 @@ export const UserSchema = z.object({
 	email: z.email().max(255),
 	hashedPassword: z.string().max(255).nullable(),
 	displayName: z.string().trim().min(1).max(255),
+	avatarImgId: z.uuidv4().nullable().optional(),
+	avatarImgUrl: z.url().nullable().optional(),
 	role: UserRoleSchema.default('CUSTOMER'),
 	status: UserStatusSchema.default('ACTIVE'),
 	createdAt: z.date().optional(),
@@ -58,6 +60,7 @@ export type UserInfo = z.infer<typeof UserInfoSchema>;
 export type PublicProfile = {
 	id: string;
 	displayName: string;
+	avatarImgUrl?: string | null;
 	role: UserRole;
 	postCount: number;
 	recipeCount: number;
@@ -73,6 +76,8 @@ export class User implements UserData {
 	email!: string;
 	hashedPassword!: string | null;
 	displayName!: string;
+	avatarImgId?: string | null;
+	avatarImgUrl?: string | null;
 	role: UserRole = 'CUSTOMER';
 	status: UserStatus = 'ACTIVE';
 	createdAt?: Date;

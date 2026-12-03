@@ -15,6 +15,7 @@ export type UserReportCreate = z.infer<typeof UserReportCreateSchema>;
 export type PublicUserProfile = {
   id: string;
   displayName: string;
+  avatarImgUrl?: string | null;
   createdAt: Date;
   followerCount: number;
   followingCount: number;

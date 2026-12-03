@@ -20,28 +20,43 @@ import type { Knex } from 'knex';
 export class UserDAO {
   private readonly tableName = 'users';
   private readonly infoColumns = {
-    id: 'id',
-    email: 'email',
-    displayName: 'displayname',
-    role: 'role',
-    status: 'status',
-    createdAt: 'created_at',
-    updatedAt: 'updated_at',
+    id: `${this.tableName}.id`,
+    email: `${this.tableName}.email`,
+    displayName: `${this.tableName}.displayname`,
+    avatarImgId: `${this.tableName}.avatar_img_id`,
+    avatarImgUrl: 'avatar_file.url',
+    role: `${this.tableName}.role`,
+    status: `${this.tableName}.status`,
+    createdAt: `${this.tableName}.created_at`,
+    updatedAt: `${this.tableName}.updated_at`,
   };
   private db = db;
 
   public async getAll(): Promise<UserInfo[]> {
     return this.db
       .instance<UserInfo>(this.tableName)
+      .leftJoin(
+        'files as avatar_file',
+        'avatar_file.id',
+        `${this.tableName}.avatarImgId`,
+      )
       .select(this.infoColumns)
-      .orderBy('createdAt', 'desc');
+      .orderBy(`${this.tableName}.createdAt`, 'desc');
   }
 
-  public async getById(id: string): Promise<UserInfo | null> {
-    const user = await this.db
-      .instance<UserInfo>(this.tableName)
+  public async getById(
+    id: string,
+    trx?: Knex.Transaction,
+  ): Promise<UserInfo | null> {
+    const knex = trx ?? this.db.instance;
+    const user = await knex<UserInfo>(this.tableName)
+      .leftJoin(
+        'files as avatar_file',
+        'avatar_file.id',
+        `${this.tableName}.avatarImgId`,
+      )
       .select(this.infoColumns)
-      .where('id', id)
+      .where(`${this.tableName}.id`, id)
       .first();
 
     return user ?? null;
@@ -53,9 +68,11 @@ export class UserDAO {
     const profile: PublicProfile | undefined = await knex(
       `${this.tableName} as u`,
     )
+      .leftJoin('files as avatar_file', 'avatar_file.id', 'u.avatarImgId')
       .select(
         'u.id',
         'u.displayname as displayName',
+        'avatar_file.url as avatarImgUrl',
         'u.role',
         'u.createdAt',
         knex.raw(
@@ -74,8 +91,13 @@ export class UserDAO {
   public async getByEmail(email: string): Promise<UserInfo | null> {
     const user = await this.db
       .instance<UserInfo>(this.tableName)
+      .leftJoin(
+        'files as avatar_file',
+        'avatar_file.id',
+        `${this.tableName}.avatarImgId`,
+      )
       .select(this.infoColumns)
-      .where('email', email)
+      .where(`${this.tableName}.email`, email)
       .first();
 
     return user ?? null;
@@ -182,26 +204,31 @@ export class UserDAO {
     return createdUser;
   }
 
-  public async update(id: string, user: UserUpdate): Promise<UserInfo | null> {
+  public async update(
+    id: string,
+    user: UserUpdate,
+    trx?: Knex.Transaction,
+  ): Promise<UserInfo | null> {
+    const knex = trx ?? this.db.instance;
     const data: Record<string, unknown> = {};
 
     if (user.email !== undefined) data.email = user.email;
     if (user.displayName !== undefined) data.displayname = user.displayName;
+    if (user.avatarImgId !== undefined) data.avatarImgId = user.avatarImgId;
     if (user.role !== undefined) data.role = user.role;
 
     if (Object.keys(data).length === 0) {
-      return this.getById(id);
+      return this.getById(id, trx);
     }
 
-    const updated = await this.db
-      .instance(this.tableName)
+    const updated = await knex(this.tableName)
       .where('id', id)
       .update({
         ...data,
-        updatedAt: this.db.instance.fn.now(),
+        updatedAt: knex.fn.now(),
       });
 
-    return updated > 0 ? this.getById(id) : null;
+    return updated > 0 ? this.getById(id, trx) : null;
   }
 
   /** Update only hashedPassword, never other user fields. */
