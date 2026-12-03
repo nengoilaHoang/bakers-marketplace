@@ -102,8 +102,8 @@ const VendorStorefrontContextProvider = ({
     }, 0);
 
     return () => {
+      controller.abort('cleanup');
       window.clearTimeout(requestTimer);
-      controller.abort();
     };
   }, [router.isReady, router.pathname, account]);
 

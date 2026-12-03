@@ -7,6 +7,7 @@ import pageLayoutDao, {
 import { PutCompositeComponentSchema } from '#/models/layout-components/composite/composite-components.model.js';
 import { PutLayoutComponent } from '#/models/layout-components/layout-components.model.js';
 import { UnprocessableEntityError } from '#/utils/http-errors.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 
 export class PageLayoutService {
   constructor(
@@ -30,7 +31,7 @@ export class PageLayoutService {
       );
     }
 
-    return await this.pageLayoutDao.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       const [rootId] = await this.layoutComponentDao.upsertBatch(
         [result.data],
         t,

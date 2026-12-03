@@ -10,6 +10,7 @@ import type {
 	ProductTag,
 	StockAlert,
 } from '@/types/product';
+import { extractBlobs } from '@/utils/extractBlobs';
 
 export type * from '@/types/product';
 
@@ -59,12 +60,26 @@ export async function getProductBySlug(
   return request<{ data: Product }>(`/products/slug/${slug}`);
 }
 
+function buildProductBody(input: Partial<ProductInput>): BodyInit {
+  if (!input.imageFiles?.length && input.retainImageIds === undefined) {
+    return JSON.stringify(input);
+  }
+  const formData = new FormData();
+  const serialized = extractBlobs(input, formData) as Record<string, unknown>;
+  delete serialized.imageFiles;
+  for (const [key, value] of Object.entries(serialized)) {
+    if (value === undefined) continue;
+    formData.append(key, JSON.stringify(value));
+  }
+  return formData;
+}
+
 export async function createProduct(
   input: ProductInput,
 ): Promise<{ data: Product }> {
   return request<{ data: Product }>('/products', {
     method: 'POST',
-    body: JSON.stringify(input),
+    body: buildProductBody(input),
   });
 }
 
@@ -72,9 +87,10 @@ export async function updateProduct(
   id: string,
   input: Partial<ProductInput>,
 ): Promise<{ data: Product }> {
+  console.log(input);
   return request<{ data: Product }>(`/products/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify(input),
+    body: buildProductBody(input),
   });
 }
 

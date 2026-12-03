@@ -11,6 +11,7 @@ import {
 	UpdateThemeSettings,
 } from '#/models/storefronts/theme-settings.js';
 import { Knex } from 'knex';
+import { withTransaction } from '#/utils/with-transaction.js';
 import z from 'zod';
 import filesDao from '#/daos/files/files.dao.js';
 import { hydrateLayoutMediaUrls } from '#/utils/layoutMedia.js';
@@ -69,22 +70,26 @@ export class StorefrontDao {
     releaseId: string,
     payload: UpdateThemeSettings,
   ): Promise<ThemeSettings> => {
-    await this.knex.transaction(async (trx) => {
-      if (
-        payload.colorPalette &&
-        Object.keys(payload.colorPalette).length > 0
-      ) {
-        await trx('color_palettes')
-          .where({ id: releaseId })
-          .update(payload.colorPalette);
-      }
+    await withTransaction(
+      async (trx) => {
+        if (
+          payload.colorPalette &&
+          Object.keys(payload.colorPalette).length > 0
+        ) {
+          await trx('color_palettes')
+            .where({ id: releaseId })
+            .update(payload.colorPalette);
+        }
 
-      if (payload.typography && Object.keys(payload.typography).length > 0) {
-        await trx('typography')
-          .where({ id: releaseId })
-          .update(payload.typography);
-      }
-    });
+        if (payload.typography && Object.keys(payload.typography).length > 0) {
+          await trx('typography')
+            .where({ id: releaseId })
+            .update(payload.typography);
+        }
+      },
+      undefined,
+      this.knex,
+    );
 
     const release = await getReleasesQueryBuilder(this.knex, {
       withThemeSettings: true,

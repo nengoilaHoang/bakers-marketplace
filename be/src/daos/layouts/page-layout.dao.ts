@@ -1,6 +1,7 @@
 import filesDao from '#/daos/files/files.dao.js';
 import database from '#/db/index.js';
 import { hydrateLayoutMediaUrls } from '#/utils/layoutMedia.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import {
 	InsertPageLayoutRecord,
 	PageLayout,
@@ -14,18 +15,6 @@ import z from 'zod';
 
 export class PageLayoutDao {
   constructor(private readonly knex: Knex) {}
-
-  public withTransaction = async <T>(
-    action: (trx: Knex.Transaction) => Promise<T>,
-    trx?: Knex.Transaction,
-  ): Promise<T> => {
-    // If an external transaction exists, participate in it without closing it
-    if (trx) {
-      return action(trx);
-    }
-    // Otherwise, create a managed transaction that auto-commits and auto-rollbacks
-    return this.knex.transaction(action);
-  };
 
   public getReleasePages = async (releaseId: string): Promise<PageLayout[]> => {
     const rawData = await this.knex('page_layouts')
@@ -66,11 +55,15 @@ export class PageLayoutDao {
     payload: InsertPageLayoutRecord,
     trx?: Knex.Transaction,
   ) => {
-    return await this.withTransaction(async (t) => {
-      return await t('page_layouts')
-        .insert({ ...payload })
-        .returning('*');
-    }, trx);
+    return await withTransaction(
+      async (t) => {
+        return await t('page_layouts')
+          .insert({ ...payload })
+          .returning('*');
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public updatePage = async (
@@ -78,9 +71,13 @@ export class PageLayoutDao {
     payload: UpdatePageLayoutRecord,
     trx?: Knex.Transaction,
   ) => {
-    return await this.withTransaction(async (t) => {
-      return await t('page_layouts').where({ id: pageId }).update(payload);
-    }, trx);
+    return await withTransaction(
+      async (t) => {
+        return await t('page_layouts').where({ id: pageId }).update(payload);
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public getNavPages = async (domain: string) => {

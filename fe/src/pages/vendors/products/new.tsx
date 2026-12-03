@@ -54,6 +54,7 @@ const NewProductPage: NextPageWithLayout = () => {
         unitCost: Number(values.unitCost),
         unit: values.unit,
         expirationDate: values.expirationDate || null,
+        ...(values.imageFiles.length > 0 ? { imageFiles: values.imageFiles } : {}),
       });
 
       await router.push(`/vendors/products/${response.data.id}`);

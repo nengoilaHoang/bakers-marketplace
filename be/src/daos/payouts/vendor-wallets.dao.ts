@@ -4,22 +4,13 @@ import {
 	VendorWalletTableSchema,
 } from '#/models/payouts/payouts.model.js';
 import { ConflictError } from '#/utils/http-errors.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import type { Knex } from 'knex';
 
 export class VendorWalletDao {
   private readonly tableName = 'vendor_wallets';
 
   constructor(private readonly knex: Knex) {}
-
-  public withTransaction = async <T>(
-    action: (trx: Knex.Transaction) => Promise<T>,
-    trx?: Knex.Transaction,
-  ): Promise<T> => {
-    if (trx) {
-      return action(trx);
-    }
-    return this.knex.transaction(action);
-  };
 
   public getByVendorId = async (
     vendorId: string,
@@ -34,18 +25,22 @@ export class VendorWalletDao {
     vendorId: string,
     trx?: Knex.Transaction,
   ): Promise<VendorWallet> => {
-    return this.withTransaction(async (t) => {
-      await t(this.tableName)
-        .insert({ vendorId })
-        .onConflict('vendor_id')
-        .ignore();
+    return withTransaction(
+      async (t) => {
+        await t(this.tableName)
+          .insert({ vendorId })
+          .onConflict('vendor_id')
+          .ignore();
 
-      const wallet = await this.getByVendorId(vendorId, t);
-      if (!wallet) {
-        throw new Error(`Failed to initialize wallet for vendor ${vendorId}`);
-      }
-      return wallet;
-    }, trx);
+        const wallet = await this.getByVendorId(vendorId, t);
+        if (!wallet) {
+          throw new Error(`Failed to initialize wallet for vendor ${vendorId}`);
+        }
+        return wallet;
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public addPendingBalance = async (
@@ -53,15 +48,19 @@ export class VendorWalletDao {
     amount: number,
     trx?: Knex.Transaction,
   ): Promise<VendorWallet> => {
-    return this.withTransaction(async (t) => {
-      const [updated] = await t(this.tableName)
-        .where({ vendorId })
-        .increment('pendingBalance', amount)
-        .update({ updatedAt: t.fn.now() })
-        .returning('*');
+    return withTransaction(
+      async (t) => {
+        const [updated] = await t(this.tableName)
+          .where({ vendorId })
+          .increment('pendingBalance', amount)
+          .update({ updatedAt: t.fn.now() })
+          .returning('*');
 
-      return VendorWalletTableSchema.parse(updated);
-    }, trx);
+        return VendorWalletTableSchema.parse(updated);
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public confirmPendingBalance = async (
@@ -69,29 +68,33 @@ export class VendorWalletDao {
     amount: number,
     trx?: Knex.Transaction,
   ): Promise<VendorWallet> => {
-    return this.withTransaction(async (t) => {
-      const row = await t(this.tableName)
-        .where({ vendorId })
-        .forUpdate()
-        .first();
-      if (!row) {
-        throw new Error(`Wallet not found for vendor ${vendorId}`);
-      }
+    return withTransaction(
+      async (t) => {
+        const row = await t(this.tableName)
+          .where({ vendorId })
+          .forUpdate()
+          .first();
+        if (!row) {
+          throw new Error(`Wallet not found for vendor ${vendorId}`);
+        }
 
-      const wallet = VendorWalletTableSchema.parse(row);
-      if (wallet.pendingBalance < amount) {
-        throw new ConflictError('Insufficient pending balance.');
-      }
+        const wallet = VendorWalletTableSchema.parse(row);
+        if (wallet.pendingBalance < amount) {
+          throw new ConflictError('Insufficient pending balance.');
+        }
 
-      const [updated] = await t(this.tableName)
-        .where({ vendorId })
-        .decrement('pendingBalance', amount)
-        .increment('balance', amount)
-        .update({ updatedAt: t.fn.now() })
-        .returning('*');
+        const [updated] = await t(this.tableName)
+          .where({ vendorId })
+          .decrement('pendingBalance', amount)
+          .increment('balance', amount)
+          .update({ updatedAt: t.fn.now() })
+          .returning('*');
 
-      return VendorWalletTableSchema.parse(updated);
-    }, trx);
+        return VendorWalletTableSchema.parse(updated);
+      },
+      trx,
+      this.knex,
+    );
   };
 }
 

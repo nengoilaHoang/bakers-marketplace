@@ -7,6 +7,7 @@ import {
 	BatchLayoutComponentPayloadSchema,
 } from '#/models/layout-components/layout-components.model.js';
 import { UnprocessableEntityError } from '#/utils/http-errors.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import { z } from 'zod';
 import fileService, { FileService } from './files.service.js';
 
@@ -30,7 +31,7 @@ export class LayoutComponentService {
       );
     }
 
-    await this.layoutComponentDao.withTransaction(async (trx) => {
+    await withTransaction(async (trx) => {
       if (components?.length) {
         await this.layoutComponentDao.upsertBatch(
           await this.fileService.resolveComponentFiles(components, trx),
