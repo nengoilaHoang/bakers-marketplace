@@ -299,11 +299,12 @@ export default function RecipeForm({
           ? { coverFile: tool.coverFile }
           : { coverImgUrl: tool.coverImgUrl ?? null }),
       })),
-      // Ảnh minh hoạ của bước chưa gửi lên: BE chưa có cột lưu ảnh bước (sẽ nối với S3 sau).
-      // Khi BE sẵn sàng, gửi kèm coverFile / coverImgUrl giống nguyên liệu và dụng cụ.
       steps: steps.map((step) => ({
         id: step.id,
         description: step.text,
+        ...(step.coverFile
+          ? { coverFile: step.coverFile }
+          : { coverImgUrl: step.coverImgUrl ?? null }),
       })),
       recipeNotes: notes.map((note) => ({
         id: note.id,
@@ -483,7 +484,9 @@ export default function RecipeForm({
                           updateIngredient(ingredient.key, { coverFile: file })
                         }
                         onRemoveExisting={() =>
-                          updateIngredient(ingredient.key, { coverImgUrl: null })
+                          updateIngredient(ingredient.key, {
+                            coverImgUrl: null,
+                          })
                         }
                         disabled={isSubmitting}
                       />
@@ -669,9 +672,11 @@ export default function RecipeForm({
             onChange={setSteps}
             renderExtra={(step, index) => (
               <div className='mt-2 flex flex-col gap-1.5'>
-                <span className='text-body-sm text-ink-muted'>Ảnh minh hoạ bước {index + 1} (không bắt buộc)</span>
+                <span className='text-body-sm text-ink-muted'>
+                  Ảnh minh hoạ bước {index + 1} (không bắt buộc)
+                </span>
                 {/* Khung chọn ảnh vừa một cột hẹp, không cần to bằng cả dòng */}
-                <div className='max-w-64'>
+                <div className='max-w-64 mx-auto'>
                   <FileSelect
                     value={step.coverFile ?? null}
                     previewUrl={step.coverImgUrl ?? null}
@@ -680,12 +685,20 @@ export default function RecipeForm({
                     disabled={isSubmitting}
                     onChange={(file) =>
                       setSteps((current) =>
-                        current.map((item) => (item.key === step.key ? { ...item, coverFile: file } : item)),
+                        current.map((item) =>
+                          item.key === step.key
+                            ? { ...item, coverFile: file }
+                            : item,
+                        ),
                       )
                     }
                     onRemoveExisting={() =>
                       setSteps((current) =>
-                        current.map((item) => (item.key === step.key ? { ...item, coverImgUrl: null } : item)),
+                        current.map((item) =>
+                          item.key === step.key
+                            ? { ...item, coverImgUrl: null }
+                            : item,
+                        ),
                       )
                     }
                   />

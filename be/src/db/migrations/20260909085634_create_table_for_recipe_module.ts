@@ -284,6 +284,12 @@ export async function up(knex: Knex): Promise<void> {
         .inTable('recipes')
         .onDelete('CASCADE');
 
+      table
+        .uuid('cover_img_id')
+        .references('id')
+        .inTable('images')
+        .onDelete('SET NULL');
+
       table.integer('step_order').notNullable();
 
       table.text('description').notNullable();
@@ -299,6 +305,8 @@ export async function up(knex: Knex): Promise<void> {
         indexName: 'uq_steps_recipe_order',
         deferrable: 'deferred',
       });
+
+      table.index(['cover_img_id'], 'idx_recipe_steps_cover_img_id');
     })
 
     .createTable('recipe_ingredients', (table) => {

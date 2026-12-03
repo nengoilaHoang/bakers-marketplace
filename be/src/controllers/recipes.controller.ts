@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 
 import asyncHandler from '#/utils/asyncHandler.js';
-import { BadRequestError } from '#/utils/http-errors.js';
+import { BadRequestError, ForbiddenError } from '#/utils/http-errors.js';
 
 import stepsService from '#/services/recipes/recipe-steps.service.js';
 import type {
@@ -136,25 +136,25 @@ class RecipeController {
       const recipe = RecipeUpdatePayloadSchema.parse(
         req.body,
       ) as RecipeUpdatePayload & { id: string };
-      if (!recipe.id) {
-        throw new Error('recipe id is required');
+      const recipeId = req.params.id || recipe.id;
+      if (!recipeId) {
+        throw new BadRequestError('recipe id is required');
       }
       const isOwner = await this.recipeService.checkRecipeOwner(
         req.user.id,
-        recipe.id,
+        recipeId,
       );
       if (!isOwner) {
-        throw new Error('you dont have permission');
+        throw new ForbiddenError('you dont have permission');
       }
-      const id: string = recipe.id;
-      if (await this.recipeService.isSnapshot(id)) {
+      if (await this.recipeService.isSnapshot(recipeId)) {
         throw new BadRequestError(
           'A recipe attached to a post cannot be edited',
         );
       }
       // Only the post flow creates snapshots
       delete recipe.isSnapshot;
-      const updatedRecipe = await recipeService.update(id, recipe);
+      const updatedRecipe = await recipeService.update(recipeId, recipe);
       if (!updatedRecipe) {
         res.status(404).json({
           message: 'Recipe not found',

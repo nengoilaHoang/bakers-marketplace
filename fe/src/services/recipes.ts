@@ -299,11 +299,7 @@ function buildRecipeFormData(payload: Record<string, unknown>): FormData {
   const serialized = extractBlobs(payload, formData) as Record<string, unknown>;
   for (const [key, value] of Object.entries(serialized)) {
     if (value === undefined) continue;
-    if (typeof value === 'object') {
-      formData.append(key, JSON.stringify(value));
-    } else {
-      formData.append(key, String(value));
-    }
+    formData.append(key, JSON.stringify(value));
   }
 
   return formData;
@@ -314,10 +310,13 @@ export async function updateRecipe(
   payload: RecipeMutationPayload,
 ): Promise<RecipeDetail> {
   const formData = buildRecipeFormData({ id, ...payload });
-  const response = await request<{ data: RecipeDetail | null }>('/recipes', {
-    method: 'PATCH',
-    body: formData,
-  });
+  const response = await request<{ data: RecipeDetail | null }>(
+    `/recipes/${id}`,
+    {
+      method: 'PATCH',
+      body: formData,
+    },
+  );
 
   return parseRecipeDetail(
     response.data,

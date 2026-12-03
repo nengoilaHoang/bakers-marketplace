@@ -1,7 +1,7 @@
-import NotificationPreferences from '@/components/me/NotificationPreferences';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import NotificationPreferences from '@/components/profile/NotificationPreferences';
 import UserHeader from '@/components/profile/UserHeader';
 import Alert, { type AlertTone } from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
@@ -57,27 +57,37 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!account?.id) return;
     const userId = account.id;
-    const controller = new AbortController();
-    void request<{ data: AccountSettings }>('/users/me/settings', {
-      signal: controller.signal,
-    })
-      .then(({ data }) => {
-        if (!controller.signal.aborted)
-          setSettings({ userId, attempt: settingsAttempt, data, error: '' });
+    let controller: AbortController | null = null;
+
+    const timer = window.setTimeout(() => {
+      const requestController = new AbortController();
+      controller = requestController;
+      void request<{ data: AccountSettings }>('/users/me/settings', {
+        signal: requestController.signal,
       })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setSettings({
-            userId,
-            attempt: settingsAttempt,
-            data: null,
-            error:
-              error instanceof ApiError
-                ? error.message
-                : 'Không thể tải tùy chọn tài khoản. Vui lòng thử lại.',
-          });
-      });
-    return () => controller.abort();
+        .then(({ data }) => {
+          if (!requestController.signal.aborted)
+            setSettings({ userId, attempt: settingsAttempt, data, error: '' });
+        })
+        .catch((error: unknown) => {
+          if (!requestController.signal.aborted)
+            setSettings({
+              userId,
+              attempt: settingsAttempt,
+              data: null,
+              error:
+                error instanceof ApiError
+                  ? error.message
+                  : 'Không thể tải tùy chọn tài khoản. Vui lòng thử lại.',
+            });
+        });
+    }, 0);
+    return () => {
+      if (controller) {
+        controller = null;
+      }
+      window.clearTimeout(timer);
+    };
   }, [account?.id, settingsAttempt]);
 
   useEffect(
@@ -401,7 +411,9 @@ export default function SettingsPage() {
             </>
           )}
         </section>
-        {!isAuthenticating && account && <NotificationPreferences key={account.id} />}
+        {!isAuthenticating && account && (
+          <NotificationPreferences key={account.id} />
+        )}
       </Container>
     </>
   );

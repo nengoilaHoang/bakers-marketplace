@@ -70,7 +70,11 @@ const AuthenticationProvider = ({
     if (!router.isReady || isAuthenticating || account) return;
 
     const pathname = router.asPath.split('?')[0];
-    if (AUTH_ROUTES.has(pathname) || isPublicRoute(pathname)) return;
+    if (
+      [...AUTH_ROUTES.values()].some((route) => pathname.startsWith(route)) ||
+      isPublicRoute(pathname)
+    )
+      return;
 
     void router.replace({
       pathname: '/authen/login',

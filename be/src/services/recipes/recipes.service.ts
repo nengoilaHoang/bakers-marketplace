@@ -240,6 +240,13 @@ class RecipeService {
             update: recipeIngredients.update.map(normalizeCoverImage),
           }
         : undefined;
+      const normalizedSteps = steps
+        ? {
+            ...steps,
+            create: steps.create.map(normalizeCoverImage),
+            update: steps.update.map(normalizeCoverImage),
+          }
+        : undefined;
 
       const updatedRecipe = await this.recipeDAO.update(id, recipe, trx);
 
@@ -247,8 +254,8 @@ class RecipeService {
         return null;
       }
 
-      if (steps !== undefined) {
-        await stepsService.setSteps(id, steps, trx);
+      if (normalizedSteps !== undefined) {
+        await stepsService.setSteps(id, normalizedSteps, trx);
       }
       if (recipeNotes !== undefined) {
         await recipeNotesService.setRecipeNotes(id, recipeNotes, trx);

@@ -1,14 +1,15 @@
+import useAuth from '@/hooks/user/useAuthContext';
+import request, { ApiError } from '@/lib/api';
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
-import request, { ApiError } from '@/lib/api';
-import useAuth from '@/hooks/user/useAuthContext';
 
 type Item = {
   id: string;
@@ -35,15 +36,12 @@ const empty: Page = { items: [], nextCursor: null };
 
 export default function NotificationsProvider({
   children,
-}: {
+}: Readonly<{
   children: ReactNode;
-}) {
-  const { account, isAuthenticating } = useAuth();
+}>) {
+  const { account } = useAuth();
   return (
-    <SessionInbox
-      key={account?.id ?? 'guest'}
-      userId={isAuthenticating ? undefined : account?.id}
-    >
+    <SessionInbox key={account?.id ?? 'guest'} userId={account?.id}>
       {children}
     </SessionInbox>
   );
@@ -52,12 +50,12 @@ export default function NotificationsProvider({
 function SessionInbox({
   userId,
   children,
-}: {
+}: Readonly<{
   userId?: string;
   children: ReactNode;
-}) {
+}>) {
   const [page, setPage] = useState<Page>(empty);
-  const [unreadCount, setCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -65,7 +63,9 @@ function SessionInbox({
   const generation = useRef(0);
   const loadingMore = useRef(false);
   const pageRef = useRef(page);
-  useEffect(() => { pageRef.current = page; }, [page]);
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
 
   const refresh = useCallback(async () => {
     const signal = lifetime.current?.signal;
@@ -100,7 +100,7 @@ function SessionInbox({
         nextCursor = data.nextCursor;
       }
       setPage({ items, nextCursor });
-      setCount(total.data.count);
+      setUnreadCount(total.data.count);
       setError('');
     } catch {
       if (!signal.aborted && version === generation.current)
@@ -152,7 +152,7 @@ function SessionInbox({
           setLoading(false);
           if (pageRef.current.items.length > 10) syncSoon();
           else setPage({ items: frame.items, nextCursor: frame.nextCursor });
-          setCount(frame.unreadCount);
+          setUnreadCount(frame.unreadCount);
         } else if (frame.event === 'notifications.created') {
           const item: Item = frame.item;
           ++generation.current;
@@ -165,10 +165,12 @@ function SessionInbox({
                 b.id.localeCompare(a.id),
             ),
           }));
-          setCount(frame.unreadCount);
+          setUnreadCount(frame.unreadCount);
           // Reconcile delayed or repeated frames with the authoritative count.
           clearTimeout(countTimer);
-          countTimer = setTimeout(() => { void pollCount(); }, 200);
+          countTimer = setTimeout(() => {
+            void pollCount();
+          }, 200);
         } else if (frame.event === 'notifications.changed') syncSoon();
       };
       ws.onclose = () => {
@@ -204,7 +206,7 @@ function SessionInbox({
           version === countVersion &&
           snapshotVersion === generation.current
         )
-          setCount(data.count);
+          setUnreadCount(data.count);
       } catch {
         /* Keep last known count until the next successful sync. */
       }
@@ -218,7 +220,10 @@ function SessionInbox({
     document.addEventListener('visibilitychange', onFocus);
     const poll = setInterval(pollCount, 60000);
     return () => {
-      controller.abort();
+      controller.abort('Session cleanup');
+      if (lifetime.current === controller) {
+        lifetime.current = null;
+      }
       clearInterval(poll);
       clearTimeout(reconnect);
       clearTimeout(countTimer);
@@ -229,7 +234,7 @@ function SessionInbox({
     };
   }, [userId, refresh]);
 
-  async function more() {
+  const more = useCallback(async () => {
     const cursor = pageRef.current.nextCursor;
     const signal = lifetime.current?.signal;
     if (!cursor || !signal || signal.aborted || loadingMore.current) return;
@@ -254,50 +259,53 @@ function SessionInbox({
       }));
       setError('');
     } catch {
-      if (!signal.aborted) setError('Không tải được trang tiếp theo.');
+      if (!signal.aborted && version === generation.current)
+        setError('Không tải được trang tiếp theo.');
     } finally {
       loadingMore.current = false;
       if (!signal.aborted && version === generation.current) setLoading(false);
     }
-  }
+  }, []);
 
-  async function read(id?: string) {
-    const signal = lifetime.current?.signal;
-    if (!signal || signal.aborted) return false;
-    try {
-      await request('/notifications/' + (id ? id + '/read' : 'read-all'), {
-        method: 'PATCH',
-        body: '{}',
-        signal,
-      });
-      await refresh();
-      return !signal.aborted;
-    } catch {
-      if (!signal.aborted) {
-        await refresh();
-        setError('Không thể mở hoặc cập nhật thông báo này.');
+  const read = useCallback(
+    async (id?: string) => {
+      const signal = lifetime.current?.signal;
+      if (!signal || signal.aborted) return false;
+      try {
+        await request('/notifications/' + (id ? id + '/read' : 'read-all'), {
+          method: 'PATCH',
+          body: '{}',
+        });
+        if (!signal.aborted) {
+          await refresh();
+        }
+        return !signal.aborted;
+      } catch {
+        if (!signal.aborted) {
+          await refresh();
+          setError('Không thể mở hoặc cập nhật thông báo này.');
+        }
+        return false;
       }
-      return false;
-    }
-  }
-  return (
-    <Context.Provider
-      value={
-        userId
-          ? {
-              ...page,
-              unreadCount,
-              connected,
-              loading,
-              error,
-              refresh,
-              more,
-              read,
-            }
-          : null
-      }
-    >
-      {children}
-    </Context.Provider>
+    },
+    [refresh],
   );
+
+  const value = useMemo(
+    () =>
+      userId
+        ? {
+            ...page,
+            unreadCount,
+            connected,
+            loading,
+            error,
+            refresh,
+            more,
+            read,
+          }
+        : null,
+    [connected, error, loading, more, page, read, refresh, unreadCount, userId],
+  );
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }

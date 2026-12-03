@@ -60,7 +60,7 @@ export default function NotificationPreferences() {
     void reload();
     window.addEventListener('focus', reload);
     return () => {
-      controller.abort();
+      controller.abort('hook cleanup');
       window.removeEventListener('focus', reload);
     };
   }, [attempt]);

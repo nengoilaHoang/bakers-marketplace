@@ -22,6 +22,9 @@ type UserHeaderProfile = Readonly<{
 
 type UserHeaderProps = Readonly<{
   title: string;
+  tabsFilter?: (
+    tabs: Array<{ id: UserSection; label: string; href: string }>,
+  ) => Array<{ id: UserSection; label: string; href: string }>;
   active?: UserSection;
   account?: User | null;
   profile?: UserHeaderProfile | null;
@@ -32,12 +35,14 @@ type UserHeaderProps = Readonly<{
 // Đầu trang hồ sơ / tài khoản: tiêu đề, ảnh đại diện + thông tin, nút thao tác và tab chuyển mục.
 export default function UserHeader({
   title,
+  tabsFilter = () => SECTIONS,
   active,
   account,
   profile,
   loading,
   actions,
 }: UserHeaderProps) {
+  const userTabs = tabsFilter(SECTIONS);
   const displayName = account?.displayName ?? profile?.displayName;
   const isLoading = loading ?? (!account && !profile);
 
@@ -98,7 +103,7 @@ export default function UserHeader({
         <PillTabs
           label='Mục tài khoản'
           className='mt-8'
-          items={SECTIONS.map((section) => ({
+          items={userTabs.map((section) => ({
             label: section.label,
             href: section.href,
             active: section.id === active,
