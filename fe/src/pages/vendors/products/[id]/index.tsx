@@ -247,20 +247,22 @@ const ProductDetailPage: NextPageWithLayout = () => {
 
           <Panel title={`Ảnh (${product.media.length})`}>
             {product.media.length === 0 ? (
-              <p className='text-body-sm text-ink-muted'>
-                Chưa có ảnh. Tính năng tải ảnh sẽ có khi backend hỗ trợ.
-              </p>
+              <p className='text-body-sm text-ink-muted'>Chưa có ảnh.</p>
             ) : (
-              <ul className='flex flex-col gap-1'>
+              <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
                 {product.media.map((media) => (
-                  <li
+                  <div
                     key={media.id}
-                    className='truncate text-caption text-ink-muted'
+                    className='aspect-square overflow-hidden rounded-lg border border-line bg-surface'
                   >
-                    {media.url}
-                  </li>
+                    <img
+                      src={media.url}
+                      alt={media.displayName || product.title}
+                      className='size-full object-cover'
+                    />
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </Panel>
         </div>

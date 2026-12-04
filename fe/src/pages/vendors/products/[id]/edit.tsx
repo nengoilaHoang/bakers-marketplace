@@ -12,6 +12,7 @@ import { PanelSkeleton } from '@/components/dashboard/Panel';
 import DashboardPage from '@/components/dashboard/DashboardPage';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { productApi } from '@/services/products';
+import type { Image } from '@/types/files';
 
 const EditProductPage: NextPageWithLayout = () => {
   const router = useRouter();
@@ -20,6 +21,7 @@ const EditProductPage: NextPageWithLayout = () => {
   const [initialValues, setInitialValues] = useState<ProductFormValues | null>(
     null,
   );
+  const [existingImages, setExistingImages] = useState<Image[]>([]);
   const [title, setTitle] = useState('');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -35,6 +37,7 @@ const EditProductPage: NextPageWithLayout = () => {
       .then(({ data: product }) => {
         if (ignore) return;
         setTitle(product.title);
+        setExistingImages(product.media ?? []);
         setInitialValues({
           ...EMPTY_PRODUCT_FORM,
           title: product.title,
@@ -44,6 +47,7 @@ const EditProductPage: NextPageWithLayout = () => {
           unitCost: String(product.unitCost),
           unit: product.unit,
           expirationDate: product.expirationDate?.slice(0, 10) ?? '',
+          retainImageIds: (product.media ?? []).map((item) => item.id),
         });
         setLoadError(null);
       })
@@ -71,6 +75,8 @@ const EditProductPage: NextPageWithLayout = () => {
         unitCost: Number(values.unitCost),
         unit: values.unit,
         expirationDate: values.expirationDate || null,
+        retainImageIds: values.retainImageIds,
+        ...(values.imageFiles.length > 0 ? { imageFiles: values.imageFiles } : {}),
       });
 
       await router.push(`/vendors/products/${id}`);
@@ -104,6 +110,7 @@ const EditProductPage: NextPageWithLayout = () => {
       ) : (
         <ProductForm
           initialValues={initialValues}
+          existingImages={existingImages}
           brands={null}
           submitLabel='Lưu thay đổi'
           cancelHref={`/vendors/products/${id}`}

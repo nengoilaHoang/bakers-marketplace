@@ -88,17 +88,14 @@ export class FileService {
   };
 
   /**
-   * Extract the File values, create records and insert them into db.
-   * After that, replace those values with their respective db-created ids
+   * Upload `files` to S3, create their DB records, and return the created file IDs in order.
    */
-  public resolveComponentFiles = async <T>(
-    object: T,
+  public uploadFiles = async (
+    files: File[],
     trx?: Knex.Transaction,
-    mapKey?: (key: string) => string,
-  ): Promise<T> => {
-    const files = this.extractFiles(object);
+  ): Promise<string[]> => {
     if (files.length === 0) {
-      return object;
+      return [];
     }
 
     const uploadResults = await this.s3Service.uploadFiles(
@@ -154,14 +151,33 @@ export class FileService {
     );
 
     const insertedFiles = await this.filesDao.insertMany(fileInputs, trx);
-    const fileIdMap = new Map<File, string>();
-    uploadedEntries.forEach(({ file }, index) => {
+    return files.map((file, index) => {
       const inserted = insertedFiles[index];
       if (!inserted?.id) {
         throw new Error(`Missing inserted file ID for: ${file.name}`);
       }
-      fileIdMap.set(file, inserted.id);
+      return inserted.id;
     });
+  };
+
+  /**
+   * Extract the File values, create records and insert them into db.
+   * After that, replace those values with their respective db-created ids
+   */
+  public resolveComponentFiles = async <T>(
+    object: T,
+    trx?: Knex.Transaction,
+    mapKey?: (key: string) => string,
+  ): Promise<T> => {
+    const files = this.extractFiles(object);
+    if (files.length === 0) {
+      return object;
+    }
+
+    const insertedIds = await this.uploadFiles(files, trx);
+    const fileIdMap = new Map<File, string>(
+      files.map((file, index) => [file, insertedIds[index]]),
+    );
 
     return this.replaceFiles(object, fileIdMap, mapKey);
   };

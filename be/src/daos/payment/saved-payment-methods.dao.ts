@@ -9,6 +9,7 @@ import {
 	SavedPaymentMethodSchema,
 	SavedPaymentMethodTableSchema,
 } from '#/models/payments/payment-profiles.model.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import type { Knex } from 'knex';
 import z from 'zod';
 
@@ -19,42 +20,40 @@ export class SavedPaymentMethodDao {
 
   constructor(private readonly knex: Knex) {}
 
-  public withTransaction = async <T>(
-    action: (trx: Knex.Transaction) => Promise<T>,
-    trx?: Knex.Transaction,
-  ): Promise<T> => {
-    if (trx) {
-      return action(trx);
-    }
-    return this.knex.transaction(action);
-  };
-
   public getById = async (id: string): Promise<SavedPaymentMethod | null> => {
-    return await this.withTransaction(async (t) => {
-      const rawData = await t(`${this.tableName} as pm`)
-        .leftJoin(`${this.domesticCardsTable} as dc`, 'pm.id', 'dc.id')
-        .leftJoin(`${this.internationalCardsTable} as ic`, 'pm.id', 'ic.id')
-        .where('pm.id', id)
-        .select('ic.*', 'dc.*', 'pm.*')
-        .first();
-      return rawData ? SavedPaymentMethodSchema.parse(rawData) : null;
-    });
+    return await withTransaction(
+      async (t) => {
+        const rawData = await t(`${this.tableName} as pm`)
+          .leftJoin(`${this.domesticCardsTable} as dc`, 'pm.id', 'dc.id')
+          .leftJoin(`${this.internationalCardsTable} as ic`, 'pm.id', 'ic.id')
+          .where('pm.id', id)
+          .select('ic.*', 'dc.*', 'pm.*')
+          .first();
+        return rawData ? SavedPaymentMethodSchema.parse(rawData) : null;
+      },
+      undefined,
+      this.knex,
+    );
   };
 
   public getByCustomerId = async (
     customerId: string,
   ): Promise<SavedPaymentMethod[]> => {
-    return await this.withTransaction(async (t) => {
-      const rawData = await t(`${this.tableName} as pm`)
-        .leftJoin(`${this.domesticCardsTable} as dc`, 'pm.id', 'dc.id')
-        .leftJoin(`${this.internationalCardsTable} as ic`, 'pm.id', 'ic.id')
-        .join('payment_profiles as pp', 'pp.id', 'pm.paymentProfileId')
-        .where('pp.customerId', customerId)
-        .select('ic.*', 'dc.*', 'pm.*');
-      return rawData.length
-        ? z.array(SavedPaymentMethodSchema).parse(rawData)
-        : [];
-    });
+    return await withTransaction(
+      async (t) => {
+        const rawData = await t(`${this.tableName} as pm`)
+          .leftJoin(`${this.domesticCardsTable} as dc`, 'pm.id', 'dc.id')
+          .leftJoin(`${this.internationalCardsTable} as ic`, 'pm.id', 'ic.id')
+          .join('payment_profiles as pp', 'pp.id', 'pm.paymentProfileId')
+          .where('pp.customerId', customerId)
+          .select('ic.*', 'dc.*', 'pm.*');
+        return rawData.length
+          ? z.array(SavedPaymentMethodSchema).parse(rawData)
+          : [];
+      },
+      undefined,
+      this.knex,
+    );
   };
 
   public createSavedPaymentMethod = async (
@@ -62,7 +61,7 @@ export class SavedPaymentMethodDao {
     payload: PersistSavedPaymentMethodInput,
     trx?: Knex.Transaction,
   ): Promise<SavedPaymentMethod> => {
-    return await this.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       if (payload.isDefault) {
         await t(this.tableName)
           .where({ paymentProfileId, isDefault: true })
@@ -117,7 +116,7 @@ export class SavedPaymentMethodDao {
         bankCode: card.bankCode,
         bankBin: card.bankBin,
       });
-    }, trx);
+    }, trx, this.knex);
   };
 }
 

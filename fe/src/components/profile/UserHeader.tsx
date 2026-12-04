@@ -16,6 +16,7 @@ const SECTIONS: Array<{ id: UserSection; label: string; href: string }> = [
 
 type UserHeaderProfile = Readonly<{
   displayName: string;
+  avatarImgUrl?: string | null;
   followerCount: number;
   followingCount: number;
 }>;
@@ -54,6 +55,7 @@ export default function UserHeader({
           <div className='flex min-w-0 items-center gap-6'>
             <Avatar
               size='md'
+              src={account?.avatarImgUrl ?? profile?.avatarImgUrl ?? null}
               label={
                 displayName ? `Ảnh đại diện ${displayName}` : 'Ảnh đại diện'
               }

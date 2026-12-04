@@ -1,7 +1,16 @@
 import { z } from 'zod';
 import { UserSchema } from '#/models/users/users.model.js';
 
-export const UserProfileUpdateSchema = UserSchema.pick({ displayName: true }).strict();
+export const UserProfileUpdateSchema = UserSchema.pick({
+  displayName: true,
+  avatarImgId: true,
+  avatarImgUrl: true,
+})
+  .extend({
+    avatarFile: z.file().nullable().optional(),
+  })
+  .partial()
+  .strict();
 export type UserProfileUpdate = z.infer<typeof UserProfileUpdateSchema>;
 
 const NormalizedEmailSchema = z.string().trim().toLowerCase().pipe(z.email().max(255));
