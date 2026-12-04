@@ -5,10 +5,8 @@ services:
     container_name: bakers_postgres
     restart: always
     env_file:
-      - path: ./be/.env.development
+      - path: ./be/.env.${ENV:-development}
         required: true
-      - path: ./be/.env
-        required: false
     environment:
       POSTGRES_USER: ${DB_USER:-bakers_admin}
       POSTGRES_PASSWORD: ${DB_PASS:-secretpassword}
@@ -60,13 +58,14 @@ services:
     ports:
       - "4000:4000"
     env_file:
-      - path: ./be/.env.development
+      - path: ./be/.env.${ENV:-development}
         required: true
-      - path: ./be/.env
-        required: false
     environment:
-      DB_HOST: postgres
-      REDIS_HOST: redis
+      VENDORS_CF_SIGNING_PRIVATE_KEY: /run/secrets/vendors_cf_signing_private_key
+      VENDORS_CF_SIGNING_PUBLIC_KEY: /run/secrets/vendors_cf_signing_public_key
+    volumes:
+      - ./private_key.pem:/run/secrets/vendors_cf_signing_private_key:ro,Z
+      - ./public_key.pem:/run/secrets/vendors_cf_signing_public_key:ro,Z
     depends_on:
       postgres:
         condition: service_started
@@ -93,10 +92,8 @@ services:
       target: base
     restart: always
     env_file:
-      - path: ./fe/.env.development
+      - path: ./fe/.env.${ENV:-development}
         required: true
-      - path: ./fe/.env
-        required: false
     networks:
       - bakers_network
     ports:

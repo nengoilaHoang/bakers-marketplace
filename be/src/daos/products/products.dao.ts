@@ -309,7 +309,9 @@ class ProductDAO {
       return created.id;
     };
 
-    const createdId = trx ? await run(trx) : await this.db.instance.transaction(run);
+    const createdId = trx
+      ? await run(trx)
+      : await this.db.instance.transaction(run);
     const product_ = await this.getById(createdId);
 
     return product_ as Product;
@@ -384,6 +386,14 @@ class ProductDAO {
   }
 
   // ---------- media ----------
+
+  public async getImageIds(productId: string): Promise<string[]> {
+    const rows = await this.db
+      .instance('product_images')
+      .select('imageId')
+      .where('productId', productId);
+    return rows.map((row) => row.imageId as string);
+  }
 
   public async addImage(
     productId: string,

@@ -58,6 +58,7 @@ export const DEFAULT_MEMORY_STORAGE = memoryStorage;
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024 * 5;
 const MAX_VIDEO_SIZE = 10 * 1024 * 1024 * 50;
+export const MAX_DOC_SIZE = 10 * 1024 * 1024;
 
 export const DEFAULT_IMAGE_LIMITS: Options['limits'] = {
   fileSize: MAX_IMAGE_SIZE, // 5MB
@@ -68,8 +69,19 @@ export const DEFAULT_VIDEO_LIMITS: Options['limits'] = {
 
 const DEFAULT_LIMITS = DEFAULT_IMAGE_LIMITS;
 
-const ALLOWED_IMAGE_TYPES = /^image\/(jpeg|jpg|png|webp)$/;
-const ALLOWED_VIDEO_TYPES = /^video\/(mp4)$/;
+export const ALLOWED_IMAGE_TYPES = /^image\/(jpeg|jpg|png|webp)$/;
+export const ALLOWED_VIDEO_TYPES = /^video\/(mp4)$/;
+export const ALLOWED_DOC_TYPES = /^application\/(pdf)$/;
+
+export const ALLOWED_IMAGE_EXTENSIONS = new Set([
+  '.jpeg',
+  '.jpg',
+  '.png',
+  '.gif',
+  '.webp',
+]);
+export const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4']);
+export const ALLOWED_DOC_EXTENSIONS = new Set(['.pdf']);
 
 export const availableFilters = {
   IMAGE_ONLY: (
@@ -77,9 +89,8 @@ export const availableFilters = {
     file: Express.Multer.File,
     cb: FileFilterCallback,
   ) => {
-    const allowedTypes = /jpeg|jpg|png|webp/;
-    const mimetype = allowedTypes.test(file.mimetype.toLowerCase());
-    const extname = allowedTypes.test(
+    const mimetype = ALLOWED_IMAGE_TYPES.test(file.mimetype.toLowerCase());
+    const extname = ALLOWED_IMAGE_EXTENSIONS.has(
       path.extname(file.originalname).toLowerCase(),
     );
 
@@ -104,12 +115,8 @@ export const availableFilters = {
 
     const allowedMimeTypes = [ALLOWED_IMAGE_TYPES, ALLOWED_VIDEO_TYPES];
     const allowedExtensions = [
-      '.jpeg',
-      '.jpg',
-      '.png',
-      '.gif',
-      '.webp',
-      '.mp4',
+      ...ALLOWED_IMAGE_EXTENSIONS,
+      ...ALLOWED_VIDEO_EXTENSIONS,
     ];
 
     const isAllowedType = allowedMimeTypes.some((pattern) =>
@@ -148,6 +155,41 @@ export const availableFilters = {
     );
 
     cb(err);
+  },
+  DOC_ONLY: (
+    _req: Request,
+    file: Express.Multer.File,
+    cb: FileFilterCallback,
+  ) => {
+    const mimetype = ALLOWED_DOC_TYPES.test(file.mimetype.toLowerCase());
+    const extname = ALLOWED_DOC_EXTENSIONS.has(
+      path.extname(file.originalname).toLowerCase(),
+    );
+
+    if (mimetype && extname) return cb(null, true);
+    console.error(`${tag} Invalid file type for field '${file.fieldname}'.`, {
+      mimetype: file.mimetype,
+      originalname: file.originalname,
+    });
+    const err = new BadRequestError(
+      `Invalid file type for field '${file.fieldname}'. 
+        Only PDF files are allowed.`,
+    );
+    cb(err);
+  },
+  BY_MIMETYPE: (
+    req: Request,
+    file: Express.Multer.File,
+    cb: FileFilterCallback,
+  ) => {
+    const mime = file.mimetype.toLowerCase();
+    if (ALLOWED_IMAGE_TYPES.test(mime))
+      return availableFilters.IMAGE_ONLY(req, file, cb);
+    if (ALLOWED_DOC_TYPES.test(mime))
+      return availableFilters.DOC_ONLY(req, file, cb);
+    if (ALLOWED_VIDEO_TYPES.test(mime))
+      return availableFilters.MEDIA_ONLY(req, file, cb);
+    return cb(new BadRequestError(`Unsupported file type '${file.mimetype}'.`));
   },
   ANY_FILE: (
     _req: Request,
@@ -231,3 +273,13 @@ export const handleAnyUpload = (options?: MulterMiddlewareOptions) => {
   const rawMulterMdw = instance.any();
   return wrapMulterMiddleware(rawMulterMdw);
 };
+
+export const filterByField =
+  (
+    rules: Record<string, NonNullable<Options['fileFilter']>>,
+  ): Options['fileFilter'] =>
+  (req, file, cb) => {
+    const rule = rules[file.fieldname];
+    if (!rule) return cb(null, true);
+    rule(req, file, cb);
+  };
