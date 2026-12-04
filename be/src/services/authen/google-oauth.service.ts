@@ -41,7 +41,7 @@ class GoogleOAuthService {
 		const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
 		if (!clientId || !clientSecret) {
-			throw new InternalServerError('Google OAuth is not configured');
+			throw new InternalServerError('Đăng nhập bằng Google hiện chưa sẵn sàng.');
 		}
 
 		this.assertAllowedRedirectUri(redirectUri);
@@ -74,13 +74,13 @@ class GoogleOAuthService {
 
 			if (googleError.error === 'invalid_client') {
 				throw new UnauthorizedError(
-					'Google OAuth client secret does not match the configured client ID',
+					'Đăng nhập bằng Google hiện chưa sẵn sàng.',
 					'GOOGLE_CLIENT_INVALID',
 				);
 			}
 
 			throw new UnauthorizedError(
-				'Google authorization code is invalid or expired',
+				'Phiên đăng nhập Google đã hết hạn. Vui lòng thử lại.',
 				'GOOGLE_AUTHORIZATION_CODE_REJECTED',
 			);
 		}
@@ -90,7 +90,7 @@ class GoogleOAuthService {
 		);
 
 		if (!tokenResponse.success) {
-			throw new UnauthorizedError('Google did not return a valid identity token');
+			throw new UnauthorizedError('Không xác minh được tài khoản Google. Vui lòng thử lại.');
 		}
 
 		const decodedToken = jwt.decode(tokenResponse.data.id_token);
@@ -101,7 +101,7 @@ class GoogleOAuthService {
 		);
 
 		if (!claims.success) {
-			throw new UnauthorizedError('Google identity token is invalid');
+			throw new UnauthorizedError('Không xác minh được tài khoản Google. Vui lòng thử lại.');
 		}
 
 		const audiences = Array.isArray(claims.data.aud)
@@ -116,7 +116,7 @@ class GoogleOAuthService {
 			claims.data.exp * 1000 <= Date.now() ||
 			!emailVerified
 		) {
-			throw new UnauthorizedError('Google identity could not be verified');
+			throw new UnauthorizedError('Không xác minh được tài khoản Google. Vui lòng thử lại.');
 		}
 
 		return {
@@ -136,11 +136,11 @@ class GoogleOAuthService {
 			.filter((value): value is string => Boolean(value));
 
 		if (allowedRedirectUris.length === 0) {
-			throw new InternalServerError('Google redirect URI is not configured');
+			throw new InternalServerError('Đăng nhập bằng Google hiện chưa sẵn sàng.');
 		}
 
 		if (!allowedRedirectUris.includes(redirectUri)) {
-			throw new UnauthorizedError('Google redirect URI is not allowed');
+			throw new UnauthorizedError('Đăng nhập bằng Google hiện chưa sẵn sàng.');
 		}
 	}
 }

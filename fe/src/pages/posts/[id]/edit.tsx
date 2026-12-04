@@ -10,23 +10,21 @@ import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
 import Icon from '@/components/ui/Icon';
 import PageTitle from '@/components/ui/PageTitle';
-import { ApiError } from '@/lib/api';
+import { ApiError, errorMessage } from '@/lib/api';
 import { getCurrentUser, getPostById, updatePost } from '@/services/posts';
 import type { PostRecipeSummary } from '@/types/post';
 import { stripRecipeToken } from '@/utils/postContent';
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError && Array.isArray(error.details)) {
-    const details = (error.details as { path: string; message: string }[])
-      .map((detail) => `${detail.path}: ${detail.message}`)
-      .join(', ');
+    const details = (error.details as { message: string }[])
+      .map((detail) => detail.message)
+      .join('; ');
 
-    return `${error.message} (${details})`;
+    return details ? `${error.message} ${details}` : error.message;
   }
 
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
 
 export default function EditPostPage() {

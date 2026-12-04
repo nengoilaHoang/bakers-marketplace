@@ -1284,6 +1284,10 @@ export async function seed(knex: Knex): Promise<void> {
     await trx('storefronts').del();
     await trx('social_links').del();
 
+    // Notifications: inbox rows and their outbox events from the previous seed
+    await trx('notifications').del();
+    await trx('notification_events').del();
+
     // Pre-orders Module (cycles point at generated orders)
     await trx('pre_order_status_histories').del();
     await trx('pre_order_cycles').del();
@@ -3241,6 +3245,8 @@ export async function seed(knex: Knex): Promise<void> {
     // 13. SEED SALES HISTORY (completed orders over the last months, for statistics)
     // =========================================================================
     // Stock is not decremented: like the orders above, the seeded stock is what is left.
+    // Months-old orders must not flood today's inboxes: their notification triggers stay off.
+    await trx.raw("SELECT set_config('notifications.muted', 'on', true)");
     const random = seededRandom(20261202);
     const historyProducts = products.filter((product) => product.stock > 0);
     const fallbackAddress = {
@@ -3367,5 +3373,6 @@ export async function seed(knex: Knex): Promise<void> {
         await trx('order_ratings').insert({ id: ratingRow.id, order_item_id: itemRows[lineIndex].id });
       }
     }
+    await trx.raw("SELECT set_config('notifications.muted', 'off', true)");
   });
 }

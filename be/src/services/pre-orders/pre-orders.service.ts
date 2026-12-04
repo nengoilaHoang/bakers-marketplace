@@ -53,7 +53,7 @@ class PreOrderService {
       payload.startDate > localDate(PRE_ORDER_MAX_START_DAYS)
     ) {
       throw new BadRequestError(
-        `The start date must be between today and ${PRE_ORDER_MAX_START_DAYS} days from now`,
+        `Ngày bắt đầu phải trong vòng ${PRE_ORDER_MAX_START_DAYS} ngày tính từ hôm nay.`,
         'INVALID_START_DATE',
       );
     }
@@ -66,7 +66,7 @@ class PreOrderService {
 
     if (!card) {
       throw new BadRequestError(
-        'Choose one of your saved cards to pay each cycle',
+        'Hãy chọn một thẻ đã lưu để thanh toán cho từng kỳ.',
         'INVALID_PAYMENT_METHOD',
       );
     }
@@ -86,7 +86,7 @@ class PreOrderService {
         // A product without a stock row has never been stocked, so it cannot be sold
         if (!product || product.stock === null) {
           throw new NotFoundError(
-            `Product ${item.productId} not found`,
+            `Có sản phẩm không còn tồn tại. Vui lòng kiểm tra lại giỏ hàng.`,
             'PRODUCT_NOT_FOUND',
           );
         }
@@ -106,7 +106,7 @@ class PreOrderService {
 
       if (currencies.size > 1) {
         throw new BadRequestError(
-          'All products of a request must share one currency',
+          'Các sản phẩm trong yêu cầu phải cùng một loại tiền.',
           'MIXED_CURRENCY',
         );
       }
@@ -154,7 +154,7 @@ class PreOrderService {
     const request = await this.preOrderDAO.getDetail(id);
 
     if (!request) {
-      throw new NotFoundError('Pre-order not found');
+      throw new NotFoundError('Không tìm thấy yêu cầu đặt định kỳ.');
     }
 
     return request;
@@ -173,7 +173,7 @@ class PreOrderService {
 
       if (!request || !OPEN_STATUSES.includes(request.currentStatus)) {
         throw new ConflictError(
-          'This pre-order can no longer be cancelled',
+          'Yêu cầu đặt định kỳ này không còn huỷ được.',
           'PRE_ORDER_CLOSED',
         );
       }
@@ -211,26 +211,26 @@ class PreOrderService {
       const request = await this.preOrderDAO.lockRequest(id, trx);
 
       if (!request || !OPEN_STATUSES.includes(request.currentStatus)) {
-        throw new ConflictError('This pre-order is closed', 'PRE_ORDER_CLOSED');
+        throw new ConflictError('Yêu cầu đặt định kỳ này đã kết thúc.', 'PRE_ORDER_CLOSED');
       }
 
       const cycle = await this.preOrderDAO.lockCycle(id, cycleId, trx);
 
       if (!cycle) {
-        throw new NotFoundError('Cycle not found');
+        throw new NotFoundError('Không tìm thấy kỳ giao.');
       }
 
       // Its time has come: the scheduler creates (or created) its order
       if (cycle.currentStatus !== 'SCHEDULED' || cycle.started) {
         throw new ConflictError(
-          'Only a cycle that has not started can be skipped',
+          'Chỉ bỏ qua được kỳ chưa bắt đầu.',
           'CYCLE_NOT_SCHEDULED',
         );
       }
 
       if ((await this.preOrderDAO.countScheduledCycles(id, trx)) <= 1) {
         throw new ConflictError(
-          'The last cycle left cannot be skipped',
+          'Không thể bỏ qua kỳ cuối cùng còn lại.',
           'LAST_CYCLE',
         );
       }
@@ -254,7 +254,7 @@ class PreOrderService {
     const request = await this.preOrderDAO.getOwner(id);
 
     if (!request || request.issuerId !== userId) {
-      throw new NotFoundError('Pre-order not found');
+      throw new NotFoundError('Không tìm thấy yêu cầu đặt định kỳ.');
     }
 
     return request;

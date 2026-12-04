@@ -26,13 +26,13 @@ function readApplicationData(body: unknown): unknown {
 	const raw = (body as { data?: unknown } | undefined)?.data;
 
 	if (typeof raw !== 'string') {
-		throw new BadRequestError('Missing application data', 'INVALID_APPLICATION_DATA');
+		throw new BadRequestError('Thiếu thông tin đơn đăng ký.', 'INVALID_APPLICATION_DATA');
 	}
 
 	try {
 		return JSON.parse(raw);
 	} catch {
-		throw new BadRequestError('Application data is not valid JSON', 'INVALID_APPLICATION_DATA');
+		throw new BadRequestError('Thông tin đơn đăng ký không hợp lệ.', 'INVALID_APPLICATION_DATA');
 	}
 }
 

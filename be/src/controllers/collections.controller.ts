@@ -34,7 +34,7 @@ class CollectionController {
 
 			if (!collection) {
 				res.status(404).json({
-					message: 'Collection not found',
+					message: 'Không tìm thấy bộ sưu tập.',
 				});
 
 				return;
@@ -52,7 +52,7 @@ class CollectionController {
 
 			if (!collection) {
 				res.status(404).json({
-					message: 'Collection not found',
+					message: 'Không tìm thấy bộ sưu tập.',
 				});
 
 				return;
@@ -93,7 +93,7 @@ class CollectionController {
 
 			if (!collection) {
 				res.status(404).json({
-					message: 'Collection not found',
+					message: 'Không tìm thấy bộ sưu tập.',
 				});
 
 				return;
@@ -111,7 +111,7 @@ class CollectionController {
 
 			if (!collection) {
 				res.status(404).json({
-					message: 'Collection not found',
+					message: 'Không tìm thấy bộ sưu tập.',
 				});
 
 				return;

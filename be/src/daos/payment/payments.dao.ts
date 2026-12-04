@@ -108,10 +108,10 @@ export class PaymentDao {
     trx?: Knex.Transaction,
   ): Promise<Payment | null> => {
     return await withTransaction(async (t) => {
-      const paymentRow = await t(this.tableName)
-        .select('*')
-        .where({ orderId, paymentStatus: status })
-        .orderBy('createdAt', 'desc');
+      // Without a status: the order's latest payment, whatever its state
+      const query = t(this.tableName).select('*').where({ orderId });
+      if (status) query.where({ paymentStatus: status });
+      const paymentRow = await query.orderBy('createdAt', 'desc').first();
       if (!paymentRow) return null;
       const payment = PaymentTableSchema.parse(paymentRow);
       return PaymentSchema.parse(payment);

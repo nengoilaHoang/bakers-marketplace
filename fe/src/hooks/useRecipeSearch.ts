@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from 'react';
 
-import { searchRecipes } from "@/services/recipes";
+import { searchRecipes } from '@/services/recipes';
 import type {
   RecipeSearchMatchMode,
   RecipeSearchResult,
-} from "@/types/recipe";
+} from '@/types/recipe';
+import { errorMessage } from '@/lib/api';
 
 type UseRecipeSearchOptions = {
   query: string;
@@ -21,16 +22,14 @@ type RecipeSearchState = {
   error: string | null;
 };
 
-const LIST_SEPARATOR = "\u001f";
+const LIST_SEPARATOR = '\u001f';
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : "Không thể tìm kiếm công thức. Vui lòng thử lại.";
+  return errorMessage(error, 'Không thể tìm kiếm công thức. Vui lòng thử lại.');
 }
 
 function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
+  return error instanceof Error && error.name === 'AbortError';
 }
 
 function readListKey(value: string): string[] {
@@ -51,7 +50,7 @@ export function useRecipeSearch({
     ? JSON.stringify([query, toolsKey, ingredientsKey, matchMode, attempt])
     : null;
   const [state, setState] = useState<RecipeSearchState>({
-    requestKey: "",
+    requestKey: '',
     results: [],
     isLoading: true,
     error: null,

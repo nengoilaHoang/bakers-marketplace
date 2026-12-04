@@ -73,7 +73,7 @@ class RecipeController {
 
       if (!recipe) {
         res.status(404).json({
-          message: 'Recipe not found',
+          message: 'Không tìm thấy công thức.',
         });
 
         return;
@@ -138,18 +138,18 @@ class RecipeController {
       ) as RecipeUpdatePayload & { id: string };
       const recipeId = req.params.id || recipe.id;
       if (!recipeId) {
-        throw new BadRequestError('recipe id is required');
+        throw new BadRequestError('Thiếu mã công thức.');
       }
       const isOwner = await this.recipeService.checkRecipeOwner(
         req.user.id,
         recipeId,
       );
       if (!isOwner) {
-        throw new ForbiddenError('you dont have permission');
+        throw new ForbiddenError('Bạn không có quyền sửa công thức này.');
       }
       if (await this.recipeService.isSnapshot(recipeId)) {
         throw new BadRequestError(
-          'A recipe attached to a post cannot be edited',
+          'Công thức đã gắn vào bài viết thì không sửa riêng được.',
         );
       }
       // Only the post flow creates snapshots
@@ -157,7 +157,7 @@ class RecipeController {
       const updatedRecipe = await recipeService.update(recipeId, recipe);
       if (!updatedRecipe) {
         res.status(404).json({
-          message: 'Recipe not found',
+          message: 'Không tìm thấy công thức.',
         });
 
         return;
@@ -183,13 +183,13 @@ class RecipeController {
       }
       if (await this.recipeService.isSnapshot(id)) {
         throw new BadRequestError(
-          'A recipe attached to a post is deleted together with the post',
+          'Công thức đã gắn vào bài viết sẽ được xoá cùng bài viết.',
         );
       }
       const deletedRecipe = await recipeService.delete(id);
       if (!deletedRecipe) {
         res.status(404).json({
-          message: 'Recipe not found',
+          message: 'Không tìm thấy công thức.',
         });
         return;
       }

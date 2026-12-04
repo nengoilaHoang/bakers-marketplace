@@ -2,11 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getMyRecipes, getUserPublicRecipes } from '@/services/recipes';
 import type { Recipe } from '@/types/recipe';
+import { errorMessage } from '@/lib/api';
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Không thể tải công thức. Vui lòng thử lại.';
+  return errorMessage(error, 'Không thể tải công thức. Vui lòng thử lại.');
 }
 
 export function useUserPublicRecipes(userId?: string) {

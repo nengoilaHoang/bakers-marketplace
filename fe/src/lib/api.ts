@@ -27,6 +27,46 @@ export class ApiError extends Error {
   }
 }
 
+// Câu báo lỗi khi BE không gửi kèm message (proxy, gateway, máy chủ sập…).
+function fallbackMessage(status: number): string {
+  if (status === 401) return 'Bạn cần đăng nhập để tiếp tục.';
+  if (status === 403) return 'Bạn không có quyền thực hiện thao tác này.';
+  if (status === 404) return 'Không tìm thấy dữ liệu.';
+  if (status === 413) return 'Tệp hoặc dữ liệu gửi lên quá lớn.';
+  if (status === 429) return 'Bạn thao tác nhanh quá, vui lòng chờ một chút rồi thử lại.';
+  if (status >= 500) return 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.';
+  return 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+}
+
+export const NETWORK_ERROR_MESSAGE = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+
+// fetch chỉ ném TypeError khi mất mạng/không tới được máy chủ; huỷ request (AbortError) thì giữ nguyên.
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (error instanceof TypeError && !init.signal?.aborted) {
+      throw new ApiError(0, NETWORK_ERROR_MESSAGE, undefined, 'NETWORK_ERROR');
+    }
+    throw error;
+  }
+}
+
+const VIETNAMESE = /[À-ỹđĐ]/;
+
+/**
+ * Câu báo lỗi để hiện cho người dùng. Lỗi API mang câu tiếng Việt từ BE; lỗi do FE tự ném
+ * (câu tiếng Việt) giữ nguyên; lỗi kỹ thuật của trình duyệt/JS (tiếng Anh) đổi thành `fallback`.
+ */
+export function errorMessage(
+  error: unknown,
+  fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+): string {
+  if (error instanceof ApiError) return error.message || fallback;
+  if (error instanceof Error && VIETNAMESE.test(error.message)) return error.message;
+  return fallback;
+}
+
 export default async function request<T>(
   path: string,
   init?: RequestInit,
@@ -56,7 +96,7 @@ export default async function request<T>(
     ...init,
   };
 
-  let res = await fetch(targetUrl, requestInit);
+  let res = await send(targetUrl, requestInit);
   let body = res.status === 204 ? null : await res.json().catch(() => null);
 
   if (
@@ -65,7 +105,7 @@ export default async function request<T>(
     path !== '/authen/refresh'
   ) {
     await refreshAccessToken();
-    res = await fetch(targetUrl, requestInit);
+    res = await send(targetUrl, requestInit);
     body = res.status === 204 ? null : await res.json().catch(() => null);
   }
 
@@ -76,7 +116,7 @@ export default async function request<T>(
   if (!res.ok) {
     throw new ApiError(
       res.status,
-      body?.message ?? `Request failed (${res.status})`,
+      body?.message ?? fallbackMessage(res.status),
       body?.errors,
       body?.code,
     );
@@ -96,7 +136,7 @@ async function refreshAccessToken(): Promise<void> {
         ? refreshUrl.toString()
         : refreshUrl.pathname + refreshUrl.search;
 
-    refreshAccessTokenPromise = fetch(targetRefreshUrl, {
+    refreshAccessTokenPromise = send(targetRefreshUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -109,7 +149,7 @@ async function refreshAccessToken(): Promise<void> {
         const body = await res.json().catch(() => null);
         throw new ApiError(
           res.status,
-          body?.message ?? `Request failed (${res.status})`,
+          body?.message ?? fallbackMessage(res.status),
           body?.errors,
         );
       })

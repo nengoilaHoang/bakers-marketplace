@@ -38,11 +38,11 @@ export function resolveRange(input: StatisticsRangeInput): StatisticsRange {
 	const days = dayNumber(to) - dayNumber(from) + 1;
 
 	if (days < 1) {
-		throw new BadRequestError('from must not be after to', 'INVALID_RANGE');
+		throw new BadRequestError('Ngày bắt đầu không được sau ngày kết thúc.', 'INVALID_RANGE');
 	}
 
 	if (days > MAX_RANGE_DAYS) {
-		throw new BadRequestError('The range is too long', 'INVALID_RANGE');
+		throw new BadRequestError('Khoảng thời gian quá dài.', 'INVALID_RANGE');
 	}
 
 	return { from, to, bucket: days <= DAILY_BUCKET_MAX_DAYS ? 'day' : 'month' };

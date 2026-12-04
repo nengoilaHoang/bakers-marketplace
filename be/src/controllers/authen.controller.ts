@@ -53,7 +53,7 @@ const ChangePasswordSchema = z.object({
 	password: z.string().min(8).max(72),
 	confirmPassword: z.string().min(8).max(72),
 }).refine(({ password, confirmPassword }) => password === confirmPassword, {
-	message: 'Passwords do not match',
+	message: 'Mật khẩu nhập lại không khớp.',
 	path: ['confirmPassword'],
 });
 
@@ -73,7 +73,7 @@ class AuthenController {
 			);
 
 			res.status(202).json({
-				message: 'Verification email sent',
+				message: 'Đã gửi email xác minh.',
 			});
 		},
 	);
@@ -89,7 +89,7 @@ class AuthenController {
 				: null;
 
 			if (!pendingUser) {
-				throw new NotFoundError('Verification code is invalid or expired');
+				throw new NotFoundError('Mã xác minh không đúng hoặc đã hết hạn.');
 			}
 
 			const createdUser = await userDAO.create({
@@ -98,7 +98,7 @@ class AuthenController {
 			});
 
 			if (!createdUser.id) {
-				throw new InternalServerError('Created user id is missing');
+				throw new InternalServerError('Không tạo được tài khoản. Vui lòng thử lại.');
 			}
 
 			try {
@@ -108,7 +108,7 @@ class AuthenController {
 				);
 
 				if (!passwordSaved) {
-					throw new InternalServerError('Password could not be saved');
+					throw new InternalServerError('Không lưu được mật khẩu. Vui lòng thử lại.');
 				}
 
 				await jwtService.generateToken(createdUser, 'access', res);
@@ -136,13 +136,13 @@ class AuthenController {
 			);
 
 			if (!passwordMatched) {
-				throw new UnauthorizedError('Email or password is incorrect');
+				throw new UnauthorizedError('Email hoặc mật khẩu không đúng.');
 			}
 
 			const user = await userDAO.getByEmail(input.email);
 
 			if (!user) {
-				throw new UnauthorizedError('Email or password is incorrect');
+				throw new UnauthorizedError('Email hoặc mật khẩu không đúng.');
 			}
 
 			await this.assertNotBanned(user);
@@ -174,7 +174,7 @@ class AuthenController {
 
 			if (!authAccount) {
 				throw new UnauthorizedError(
-					'Google account is not registered',
+					'Tài khoản Google này chưa được đăng ký.',
 					'GOOGLE_ACCOUNT_NOT_REGISTERED',
 				);
 			}
@@ -183,7 +183,7 @@ class AuthenController {
 
 			if (!user) {
 				throw new UnauthorizedError(
-					'Google account is no longer available',
+					'Tài khoản Google này không còn sử dụng được.',
 					'GOOGLE_ACCOUNT_NOT_AVAILABLE',
 				);
 			}
@@ -216,13 +216,13 @@ class AuthenController {
 			);
 
 			if (existingAuthAccount) {
-				throw new ConflictError('Google account is already registered');
+				throw new ConflictError('Tài khoản Google này đã được đăng ký.');
 			}
 
 			const existingUser = await userDAO.getByEmail(googleProfile.email);
 
 			if (existingUser) {
-				throw new ConflictError('An account with this email already exists');
+				throw new ConflictError('Email này đã có tài khoản.');
 			}
 
 			const createdUser = await userDAO.create({
@@ -233,7 +233,7 @@ class AuthenController {
 			});
 
 			if (!createdUser.id) {
-				throw new InternalServerError('Created user id is missing');
+				throw new InternalServerError('Không tạo được tài khoản. Vui lòng thử lại.');
 			}
 
 			try {
@@ -262,14 +262,14 @@ class AuthenController {
 
 			if (user?.hashedPassword == null) {
 				throw new NotFoundError(
-					'Account was not found or cannot reset its password',
+					'Không tìm thấy tài khoản hoặc tài khoản này không thể đặt lại mật khẩu.',
 				);
 			}
 
 			await this.sendPasswordResetEmail(user.email);
 
 			res.status(202).json({
-				message: 'Reset password email sent',
+				message: 'Đã gửi email đặt lại mật khẩu.',
 			});
 		},
 	);
@@ -279,21 +279,21 @@ class AuthenController {
 			const user = await userDAO.getById(req.user.id);
 
 			if (!user) {
-				throw new NotFoundError('Account is no longer available');
+				throw new NotFoundError('Tài khoản không còn sử dụng được.');
 			}
 
 			const credentials = await userDAO.getCredentialsByEmail(user.email);
 
 			if (credentials?.hashedPassword == null) {
 				throw new NotFoundError(
-					'Account was not found or cannot reset its password',
+					'Không tìm thấy tài khoản hoặc tài khoản này không thể đặt lại mật khẩu.',
 				);
 			}
 
 			await this.sendPasswordResetEmail(user.email, user.displayName);
 
 			res.status(202).json({
-				message: 'Reset password email sent',
+				message: 'Đã gửi email đặt lại mật khẩu.',
 			});
 		},
 	);
@@ -310,7 +310,7 @@ class AuthenController {
 				: null;
 
 			if (!pendingReset) {
-				throw new NotFoundError('Reset password code is invalid or expired');
+				throw new NotFoundError('Mã đặt lại mật khẩu không đúng hoặc đã hết hạn.');
 			}
 
 			const credentials = await userDAO.getCredentialsByEmail(pendingReset.email);
@@ -318,7 +318,7 @@ class AuthenController {
 			if (!credentials?.id || credentials.id !== pendingReset.userId || credentials.hashedPassword == null) {
 				await authenRedisService.deletePasswordReset(code);
 				throw new NotFoundError(
-					'Account was not found or cannot reset its password',
+					'Không tìm thấy tài khoản hoặc tài khoản này không thể đặt lại mật khẩu.',
 				);
 			}
 
@@ -328,13 +328,13 @@ class AuthenController {
 			);
 
 			if (!passwordSaved) {
-				throw new InternalServerError('Password could not be changed');
+				throw new InternalServerError('Không đổi được mật khẩu. Vui lòng thử lại.');
 			}
 
 			await authenRedisService.deletePasswordReset(code);
 
 			res.status(200).json({
-				message: 'Password changed successfully',
+				message: 'Đổi mật khẩu thành công.',
 			});
 		},
 	);
@@ -371,7 +371,7 @@ class AuthenController {
 				cookieService.clearTokenCookie(res, 'access');
 				cookieService.clearTokenCookie(res, 'refresh');
 				throw new UnauthorizedError(
-					'An active access and refresh token pair is required',
+					'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
 					'SESSION_REQUIRED',
 				);
 			}
@@ -385,7 +385,7 @@ class AuthenController {
 				cookieService.clearTokenCookie(res, 'access');
 				cookieService.clearTokenCookie(res, 'refresh');
 				throw new UnauthorizedError(
-					'Session is no longer active',
+					'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.',
 					'SESSION_INVALID',
 				);
 			}
@@ -396,7 +396,7 @@ class AuthenController {
 				cookieService.clearTokenCookie(res, 'access');
 				cookieService.clearTokenCookie(res, 'refresh');
 				throw new UnauthorizedError(
-					'Account is no longer available',
+					'Tài khoản không còn sử dụng được.',
 					'SESSION_INVALID',
 				);
 			}
@@ -411,7 +411,7 @@ class AuthenController {
 			cookieService.getTokenFromRequest(req, 'refresh');
 			if (!refreshToken) {
 				throw new UnauthorizedError(
-					'Refresh token is required',
+					'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.',
 					'REFRESH_TOKEN_REQUIRED',
 				);
 			}
@@ -425,7 +425,7 @@ class AuthenController {
 			}
 
 			res.status(200).json({
-				message: 'Token refreshed successfully',
+				message: 'Đã làm mới phiên đăng nhập.',
 			});
 		},
 	);
@@ -439,7 +439,7 @@ class AuthenController {
 		const ban = await takedownDAO.getActiveBanByUserId(user.id);
 
 		throw new ForbiddenError(
-			ban ? `Account has been banned: ${ban.reason}` : 'Account has been banned',
+			ban ? `Tài khoản đã bị khoá. Lý do: ${ban.reason}` : 'Tài khoản đã bị khoá.',
 			'ACCOUNT_BANNED',
 		);
 	}
@@ -468,7 +468,7 @@ class AuthenController {
 
 			if (!emailSent) {
 				throw new InternalServerError(
-					'Reset password email could not be sent',
+					'Không gửi được email đặt lại mật khẩu. Vui lòng thử lại.',
 				);
 			}
 		} catch (error) {

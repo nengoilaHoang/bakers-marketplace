@@ -14,21 +14,21 @@ export const ApplicationContactInfoSchema = z.object({
 	representativeName: z.string().trim().min(1).max(255),
 	representativeRole: z.string().trim().min(1).max(100),
 	businessEmail: z.email().trim().max(255),
-	businessPhone: z.string().trim().regex(PHONE_PATTERN, 'Invalid Vietnamese phone number'),
+	businessPhone: z.string().trim().regex(PHONE_PATTERN, 'Số điện thoại không hợp lệ.'),
 	businessAddress: z.string().trim().min(1).max(500),
 });
 
 const ApplicationBaseSchema = z.object({
 	brandName: z.string().trim().min(1).max(100),
 	// 10 digits for an enterprise, 13 for a branch / sub-unit
-	taxCode: z.string().trim().regex(/^\d{10}(\d{3})?$/, 'Tax code must have 10 or 13 digits'),
+	taxCode: z.string().trim().regex(/^\d{10}(\d{3})?$/, 'Mã số thuế phải có 10 hoặc 13 chữ số.'),
 	contactInfo: ApplicationContactInfoSchema,
 });
 
 /** IndividualVendorApplication: an ID card (citizenId + both sides, uploaded as images). */
 export const IndividualApplicationSchema = ApplicationBaseSchema.extend({
 	businessType: z.literal('INDIVIDUAL'),
-	citizenId: z.string().trim().regex(/^\d{12}$/, 'Citizen ID must have 12 digits'),
+	citizenId: z.string().trim().regex(/^\d{12}$/, 'Số CCCD phải có 12 chữ số.'),
 });
 
 /** CompanyVendorApplication (HOUSEHOLD or COMPANY): business details + a business license (PDF document). */

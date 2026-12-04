@@ -1,5 +1,6 @@
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
+import Switch from '@/components/ui/Switch';
 import request from '@/lib/api';
 import { useEffect, useRef, useState } from 'react';
 
@@ -88,83 +89,83 @@ export default function NotificationPreferences() {
         setSaved(true);
       }
     } catch {
-      if (!signal.aborted)
-        setError('Chưa lưu được tùy chọn. Bạn có thể thử lại.');
+      if (!signal.aborted) setError('Chưa lưu được tùy chọn. Bạn có thể thử lại.');
     } finally {
       if (!signal.aborted) setBusy(false);
     }
   }
+  const groups = [...new Set(items.map((item) => item.group))];
   return (
     <section
       id='notifications'
-      className='scroll-mt-4 space-y-4 rounded-box border border-line bg-page p-5'
+      aria-labelledby='notifications-title'
+      className='flex scroll-mt-4 flex-col gap-5 rounded-panel border border-line bg-page px-5 py-6 sm:px-8'
     >
-      <h2 className='text-h3 text-ink'>Thông báo</h2>
+      <div className='flex flex-col gap-1'>
+        <h2 id='notifications-title' className='text-h3 text-ink'>
+          Thông báo
+        </h2>
+        <p className='text-body-sm text-ink-muted'>
+          Chọn những loại thông báo bạn muốn nhận ở chuông trên đầu trang. Bấm “Lưu tùy chọn” để áp dụng.
+        </p>
+      </div>
       {error && (
         <Alert
           tone='danger'
-          action={
-            loadFailed && (
-              <button onClick={() => setAttempt((i) => i + 1)}>Thử lại</button>
-            )
-          }
+          action={loadFailed && <button onClick={() => setAttempt((i) => i + 1)}>Thử lại</button>}
         >
           {error}
         </Alert>
       )}
       {saved && <Alert tone='success'>Đã lưu tùy chọn nhận thông báo.</Alert>}
-      {busy && <p role='status'>Đang xử lý…</p>}
-      {!busy && !error && !items.length && (
-        <p>Chưa có tùy chọn nhận thông báo.</p>
+      {busy && (
+        <p role='status' className='text-body-sm text-ink-muted'>
+          Đang xử lý…
+        </p>
       )}
-      {[...new Set(items.map((item) => item.group))].map((group) => (
-        <fieldset
-          key={group}
-          disabled={busy || loadFailed}
-          className='space-y-2'
-        >
-          <legend className='mb-2 font-semibold'>{group}</legend>
-          {items
-            .filter((row) => row.group === group)
-            .map((item) => (
-              <label
-                key={item.type}
-                className='flex items-start gap-3 text-body-sm'
-              >
-                <input
-                  type='checkbox'
-                  className='mt-1'
-                  disabled={!item.available}
-                  checked={changes[item.type] ?? item.enabled}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setSaved(false);
-                    setChanges((old) => {
-                      const draft = { ...old };
-                      if (checked === item.enabled) delete draft[item.type];
-                      else draft[item.type] = checked;
-                      return draft;
-                    });
-                  }}
-                />
-                <span>
-                  {item.label}
-                  {!item.available && (
-                    <small className='block text-ink-muted'>
-                      Chưa hỗ trợ bình luận công thức độc lập.
-                    </small>
-                  )}
-                </span>
-              </label>
-            ))}
+      {!busy && !error && !items.length && (
+        <p className='text-body-sm text-ink-muted'>Chưa có tùy chọn nhận thông báo.</p>
+      )}
+      {groups.map((group) => (
+        <fieldset key={group} disabled={busy || loadFailed} className='flex flex-col'>
+          <legend className='mb-1 text-lead font-medium text-ink'>{group}</legend>
+          <ul className='divide-y divide-line'>
+            {items
+              .filter((row) => row.group === group)
+              .map((item) => {
+                const checked = changes[item.type] ?? item.enabled;
+                return (
+                  <li key={item.type} className='flex items-center justify-between gap-4 py-3'>
+                    <span className='text-body-sm text-ink'>
+                      {item.label}
+                      {!item.available && (
+                        <small className='block text-meta text-ink-muted'>
+                          Chưa hỗ trợ bình luận công thức độc lập.
+                        </small>
+                      )}
+                    </span>
+                    <Switch
+                      label={item.label}
+                      checked={item.available && checked}
+                      disabled={!item.available || busy || loadFailed}
+                      onChange={(next) => {
+                        setSaved(false);
+                        setChanges((old) => {
+                          const draft = { ...old };
+                          if (next === item.enabled) delete draft[item.type];
+                          else draft[item.type] = next;
+                          return draft;
+                        });
+                      }}
+                    />
+                  </li>
+                );
+              })}
+          </ul>
         </fieldset>
       ))}
-      <div className='flex gap-3'>
-        <Button
-          variant='outline'
-          disabled={!dirty || busy || loadFailed}
-          onClick={() => void save()}
-        >
+      <div className='flex flex-wrap gap-3'>
+        <Button disabled={!dirty || busy || loadFailed} onClick={() => void save()}>
           Lưu tùy chọn
         </Button>
         <Button

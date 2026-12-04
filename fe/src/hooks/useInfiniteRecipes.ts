@@ -1,18 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { getRecipes } from "@/services/recipes";
-import type { Recipe, RecipeCursor } from "@/types/recipe";
+import { getRecipes } from '@/services/recipes';
+import type { Recipe, RecipeCursor } from '@/types/recipe';
+import { errorMessage } from '@/lib/api';
 
 function getErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-
-  return "Đã có lỗi xảy ra. Vui lòng thử lại.";
+  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
 
 function isAbortError(error: unknown): boolean {
-  return error instanceof DOMException && error.name === "AbortError";
+  return error instanceof DOMException && error.name === 'AbortError';
 }
 
 function appendUniqueRecipes(
@@ -167,7 +164,7 @@ export function useInfiniteRecipes() {
       isInitialLoading ||
       isLoadingMore ||
       error ||
-      typeof IntersectionObserver === "undefined"
+      typeof IntersectionObserver === 'undefined'
     ) {
       return;
     }
@@ -178,7 +175,7 @@ export function useInfiniteRecipes() {
           void loadMore();
         }
       },
-      { rootMargin: "400px 0px" },
+      { rootMargin: '400px 0px' },
     );
 
     observer.observe(sentinel);

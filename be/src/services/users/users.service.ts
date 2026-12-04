@@ -10,7 +10,7 @@ class UserService {
 		const profile = await this.userDAO.getPublicProfile(id);
 
 		if (!profile) {
-			throw new NotFoundError('User not found');
+			throw new NotFoundError('Không tìm thấy người dùng.');
 		}
 
 		return profile;
@@ -26,18 +26,18 @@ class UserService {
 			const user = await trx('users').select('role').where('id', userId).forUpdate().first();
 
 			if (!user) {
-				throw new NotFoundError('User not found');
+				throw new NotFoundError('Không tìm thấy người dùng.');
 			}
 
 			if (user.role !== 'CUSTOMER') {
-				throw new ConflictError('Only a customer account can become a baker', 'NOT_CUSTOMER');
+				throw new ConflictError('Chỉ tài khoản khách hàng mới đăng ký làm thợ làm bánh được.', 'NOT_CUSTOMER');
 			}
 
 			const pending = await trx('vendor_applications').select('id').where({ applicantId: userId, status: 'PENDING' }).first();
 
 			if (pending) {
 				throw new ConflictError(
-					'A vendor application of this account is waiting for review',
+					'Tài khoản này đang có đơn đăng ký bán hàng chờ duyệt.',
 					'VENDOR_APPLICATION_PENDING',
 				);
 			}

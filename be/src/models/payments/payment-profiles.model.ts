@@ -62,7 +62,7 @@ export const CreateSavedPaymentMethodSchema = z.discriminatedUnion(
       providerMethodId: z
         .string()
         .trim()
-        .startsWith('pm_', 'Invalid Stripe payment method ID')
+        .startsWith('pm_', 'Thẻ thanh toán không hợp lệ.')
         .max(255),
       cardHolderName: z.string().trim().min(1).max(255),
       isDefault: z.boolean().optional().default(false),

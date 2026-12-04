@@ -30,12 +30,19 @@ const REQUIRED_FILES = {
 	COMPANY: { businessLicenseDoc: APPLICATION_DOCUMENT_TYPES },
 } as const;
 
+// Tên tệp hiển thị trong câu báo lỗi
+const FILE_LABELS: Record<string, string> = {
+	identityCardFrontDoc: 'CCCD mặt trước',
+	identityCardBackDoc: 'CCCD mặt sau',
+	businessLicenseDoc: 'Giấy phép kinh doanh',
+};
+
 // First conflict found decides the error code the FE shows
 const CONFLICT_CODES: [keyof VendorConflicts, string, string][] = [
-	['taxCode', 'TAX_CODE_TAKEN', 'This tax code already belongs to a vendor'],
-	['brandName', 'BRAND_NAME_TAKEN', 'This brand name is already used'],
-	['businessEmail', 'BUSINESS_EMAIL_TAKEN', 'This business email already belongs to a vendor'],
-	['businessPhone', 'BUSINESS_PHONE_TAKEN', 'This business phone already belongs to a vendor'],
+	['taxCode', 'TAX_CODE_TAKEN', 'Mã số thuế này đã thuộc về một cửa hàng khác.'],
+	['brandName', 'BRAND_NAME_TAKEN', 'Tên thương hiệu này đã được dùng.'],
+	['businessEmail', 'BUSINESS_EMAIL_TAKEN', 'Email kinh doanh này đã thuộc về một cửa hàng khác.'],
+	['businessPhone', 'BUSINESS_PHONE_TAKEN', 'Số điện thoại kinh doanh này đã thuộc về một cửa hàng khác.'],
 ];
 
 export type UploadedFile = Pick<Express.Multer.File, 'fieldname' | 'originalname' | 'mimetype' | 'size' | 'buffer'>;
@@ -63,7 +70,7 @@ class VendorApplicationService {
 		const files = this.pickFiles(input, uploads, true);
 
 		if (await this.vendorApplicationDAO.hasPending(applicantId)) {
-			throw new ConflictError('You already have an application waiting for review', 'APPLICATION_PENDING');
+			throw new ConflictError('Bạn đang có một đơn đăng ký chờ duyệt.', 'APPLICATION_PENDING');
 		}
 
 		throwIfConflict(await this.vendorApplicationDAO.findConflicts({ ...input, ...input.contactInfo }));
@@ -84,7 +91,7 @@ class VendorApplicationService {
 
 			// Two submissions at once: the single-pending unique index keeps the second out
 			if ((error as { code?: string }).code === '23505') {
-				throw new ConflictError('You already have an application waiting for review', 'APPLICATION_PENDING');
+				throw new ConflictError('Bạn đang có một đơn đăng ký chờ duyệt.', 'APPLICATION_PENDING');
 			}
 
 			throw error;
@@ -105,11 +112,11 @@ class VendorApplicationService {
 		const current = await this.vendorApplicationDAO.getDetail(id);
 
 		if (!current || current.applicant?.id !== applicantId) {
-			throw new NotFoundError('Vendor application not found');
+			throw new NotFoundError('Không tìm thấy đơn đăng ký bán hàng.');
 		}
 
 		if (current.status !== 'PENDING') {
-			throw new ConflictError('Only a pending application can be changed', 'APPLICATION_NOT_PENDING');
+			throw new ConflictError('Chỉ sửa được đơn đang chờ duyệt.', 'APPLICATION_NOT_PENDING');
 		}
 
 		// Fails before uploading when a needed file is neither sent nor already there
@@ -124,7 +131,7 @@ class VendorApplicationService {
 				const locked = await this.vendorApplicationDAO.lock(id, trx);
 
 				if (locked?.status !== 'PENDING') {
-					throw new ConflictError('Only a pending application can be changed', 'APPLICATION_NOT_PENDING');
+					throw new ConflictError('Chỉ sửa được đơn đang chờ duyệt.', 'APPLICATION_NOT_PENDING');
 				}
 
 				const idByField = await this.saveFileRows(stored, trx);
@@ -144,11 +151,11 @@ class VendorApplicationService {
 			const locked = await this.vendorApplicationDAO.lock(id, trx);
 
 			if (!locked || locked.applicantId !== applicantId) {
-				throw new NotFoundError('Vendor application not found');
+				throw new NotFoundError('Không tìm thấy đơn đăng ký bán hàng.');
 			}
 
 			if (locked.status !== 'PENDING') {
-				throw new ConflictError('Only a pending application can be cancelled', 'APPLICATION_NOT_PENDING');
+				throw new ConflictError('Chỉ huỷ được đơn đang chờ duyệt.', 'APPLICATION_NOT_PENDING');
 			}
 
 			await this.vendorApplicationDAO.cancel(id, trx);
@@ -172,7 +179,7 @@ class VendorApplicationService {
 		const application = await this.vendorApplicationDAO.getDetail(id);
 
 		if (!application) {
-			throw new NotFoundError('Vendor application not found');
+			throw new NotFoundError('Không tìm thấy đơn đăng ký bán hàng.');
 		}
 
 		return application;
@@ -184,18 +191,18 @@ class VendorApplicationService {
 			const locked = await this.vendorApplicationDAO.lock(id, trx);
 
 			if (!locked) {
-				throw new NotFoundError('Vendor application not found');
+				throw new NotFoundError('Không tìm thấy đơn đăng ký bán hàng.');
 			}
 
 			if (locked.status !== 'PENDING') {
-				throw new ConflictError('This application has already been reviewed', 'APPLICATION_NOT_PENDING');
+				throw new ConflictError('Đơn đăng ký này đã được xét duyệt.', 'APPLICATION_NOT_PENDING');
 			}
 
 			const applicant = await trx('users').select('role', 'status').where('id', locked.applicantId).forUpdate().first();
 
 			// Only a customer becomes a vendor (a role changed since the application was sent)
 			if (!applicant || applicant.role !== 'CUSTOMER') {
-				throw new ConflictError('The applicant is no longer a customer account', 'APPLICANT_NOT_CUSTOMER');
+				throw new ConflictError('Người đăng ký không còn là tài khoản khách hàng.', 'APPLICANT_NOT_CUSTOMER');
 			}
 
 			const application = (await this.vendorApplicationDAO.getDetail(id, trx))!;
@@ -218,11 +225,11 @@ class VendorApplicationService {
 			const locked = await this.vendorApplicationDAO.lock(id, trx);
 
 			if (!locked) {
-				throw new NotFoundError('Vendor application not found');
+				throw new NotFoundError('Không tìm thấy đơn đăng ký bán hàng.');
 			}
 
 			if (locked.status !== 'PENDING') {
-				throw new ConflictError('This application has already been reviewed', 'APPLICATION_NOT_PENDING');
+				throw new ConflictError('Đơn đăng ký này đã được xét duyệt.', 'APPLICATION_NOT_PENDING');
 			}
 
 			await this.vendorApplicationDAO.settle(id, { status: 'DECLINED', reviewedBy: adminId, declineReason: reason }, trx);
@@ -239,15 +246,15 @@ class VendorApplicationService {
 
 		for (const file of uploads) {
 			if (!(file.fieldname in required) || byField.has(file.fieldname)) {
-				throw new BadRequestError(`Unexpected file field "${file.fieldname}"`, 'INVALID_APPLICATION_FILE');
+				throw new BadRequestError(`Có tệp gửi lên không đúng mục.`, 'INVALID_APPLICATION_FILE');
 			}
 
 			if (!required[file.fieldname].includes(file.mimetype)) {
-				throw new BadRequestError(`Wrong file type for "${file.fieldname}"`, 'INVALID_APPLICATION_FILE');
+				throw new BadRequestError(`Tệp “${FILE_LABELS[file.fieldname] ?? file.fieldname}” sai định dạng.`, 'INVALID_APPLICATION_FILE');
 			}
 
 			if (file.size > APPLICATION_MAX_FILE_BYTES) {
-				throw new BadRequestError(`"${file.fieldname}" is larger than 10MB`, 'INVALID_APPLICATION_FILE');
+				throw new BadRequestError(`Tệp “${FILE_LABELS[file.fieldname] ?? file.fieldname}” lớn hơn 10MB.`, 'INVALID_APPLICATION_FILE');
 			}
 
 			byField.set(file.fieldname, file);
@@ -256,7 +263,7 @@ class VendorApplicationService {
 		const missing = Object.keys(required).filter((field) => !byField.has(field));
 
 		if (requireAll && missing.length > 0) {
-			throw new BadRequestError(`Missing file: ${missing.join(', ')}`, 'MISSING_APPLICATION_FILE');
+			throw new BadRequestError(`Còn thiếu tệp: ${missing.map((field) => FILE_LABELS[field] ?? field).join(', ')}.`, 'MISSING_APPLICATION_FILE');
 		}
 
 		return [...byField.values()];
@@ -305,7 +312,7 @@ class VendorApplicationService {
 		const pick = (field: string, existing: string | undefined): string => {
 			const id = uploaded.get(field) ?? existing;
 			if (!id) {
-				throw new BadRequestError(`Missing file: ${field}`, 'MISSING_APPLICATION_FILE');
+				throw new BadRequestError(`Còn thiếu tệp: ${FILE_LABELS[field] ?? field}.`, 'MISSING_APPLICATION_FILE');
 			}
 			return id;
 		};

@@ -33,7 +33,7 @@ class CollectionService {
 
 	public async create(input: CollectionCreateInput): Promise<CollectionRow> {
 		if (await this.collectionDAO.isSlugTaken(input.slug)) {
-			throw new ConflictError(`Slug "${input.slug}" is already in use`);
+			throw new ConflictError(`Đường dẫn “${input.slug}” đã được dùng.`);
 		}
 
 		return this.collectionDAO.create(input);
@@ -48,7 +48,7 @@ class CollectionService {
 		}
 
 		if (input.slug && (await this.collectionDAO.isSlugTaken(input.slug, id))) {
-			throw new ConflictError(`Slug "${input.slug}" is already in use`);
+			throw new ConflictError(`Đường dẫn “${input.slug}” đã được dùng.`);
 		}
 
 		return this.collectionDAO.update(id, input);

@@ -6,13 +6,27 @@ import { BadRequestError, NotFoundError } from '#/utils/http-errors.js';
 const sql = db.instance;
 type Connection = Knex | Knex.Transaction;
 
+// Types that point at a post on purpose even when it is no longer shown (removed by an admin)
+const MODERATION_POST_TYPES = ['moderation.post', 'moderation.warning', 'report.handled', 'admin.report.created'];
+
+/** Inbox rows whose target still exists; a row about something deleted disappears. */
 function visible(userId: string, conn: Connection = sql) {
-  return conn('notifications as n').where('n.userId', userId).whereRaw(`(
-    (n.target_kind='post' AND EXISTS (SELECT 1 FROM posts p WHERE p.id=n.target_id)) OR
+  return conn('notifications as n')
+    .where('n.userId', userId)
+    .whereRaw(
+      `(
+    (n.target_kind='post' AND EXISTS (SELECT 1 FROM posts p WHERE p.id=n.target_id
+      AND (p.status='VISIBLE' OR n.type_key = ANY(?)))) OR
     (n.target_kind='recipe' AND EXISTS (SELECT 1 FROM recipes r WHERE r.id=n.target_id AND r.is_public)) OR
     (n.target_kind='user' AND EXISTS (SELECT 1 FROM users u WHERE u.id=n.target_id)
-      AND (n.type_key <> 'user.followed' OR n.actor_id IS NOT NULL))
-  )`);
+      AND (n.type_key <> 'user.followed' OR n.actor_id IS NOT NULL)) OR
+    (n.target_kind='order' AND EXISTS (SELECT 1 FROM orders o WHERE o.id=n.target_id)) OR
+    (n.target_kind='pre_order' AND EXISTS (SELECT 1 FROM pre_order_requests q WHERE q.id=n.target_id)) OR
+    (n.target_kind='vendor_application' AND EXISTS (SELECT 1 FROM vendor_applications a WHERE a.id=n.target_id)) OR
+    (n.target_kind='product' AND EXISTS (SELECT 1 FROM products pr WHERE pr.id=n.target_id))
+  )`,
+      [MODERATION_POST_TYPES],
+    );
 }
 
 function items(userId: string, conn: Connection) {
@@ -119,7 +133,12 @@ export function lockPreferences(trx: Knex.Transaction, userId: string) {
   );
 }
 
-export function preferences(userId: string, conn: Connection = sql) {
+/** Roles that see a type in their settings, as an SQL condition on `t` (notification_types). */
+function forRoleOf(userId: string, conn: Connection) {
+  return conn.raw('t.roles @> ARRAY[(SELECT u.role::text FROM users u WHERE u.id = ?)]', [userId]);
+}
+
+function preferenceRows(userId: string, conn: Connection) {
   return conn('notification_types as t')
     .leftJoin('notification_preferences as p', function () {
       this.on('p.typeKey', '=', 't.key')
@@ -136,8 +155,22 @@ export function preferences(userId: string, conn: Connection = sql) {
       conn.raw(
         "'in_app' AS channel, COALESCE(p.enabled,t.default_enabled) AS enabled, (t.active AND COALESCE(p.enabled,t.default_enabled)) AS effective_enabled",
       ),
-    )
+    );
+}
+
+/** The types a user can turn on or off: only those meant for their role. */
+export function preferences(userId: string, conn: Connection = sql) {
+  return preferenceRows(userId, conn)
+    .whereRaw(forRoleOf(userId, conn))
     .orderBy('t.sortOrder');
+}
+
+/**
+ * One type's setting, whatever the user's role is now (a customer approved as a vendor still
+ * gets the review result).
+ */
+export function preferenceFor(conn: Connection, userId: string, type: string) {
+  return preferenceRows(userId, conn).where('t.key', type).first();
 }
 
 export const changeSchema = z
@@ -164,10 +197,11 @@ export function setPreferences(
   return sql.transaction(async (trx) => {
     await lockPreferences(trx, userId);
     const keys = changes.map((item) => item.type);
-    const active = await trx('notification_types')
-      .whereIn('key', keys)
-      .where({ active: true })
-      .select('key');
+    const active = await trx('notification_types as t')
+      .whereIn('t.key', keys)
+      .where('t.active', true)
+      .whereRaw(forRoleOf(userId, trx))
+      .select('t.key');
     if (active.length !== keys.length)
       throw new BadRequestError(
         'Loại thông báo bị lặp, chưa khả dụng hoặc không tồn tại.',

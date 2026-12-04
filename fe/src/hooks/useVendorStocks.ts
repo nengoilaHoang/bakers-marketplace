@@ -2,11 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getMyProducts } from '@/services/products';
 import type { Product } from '@/types/product';
+import { errorMessage } from '@/lib/api';
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Không thể tải tồn kho. Vui lòng thử lại.';
+  return errorMessage(error, 'Không thể tải tồn kho. Vui lòng thử lại.');
 }
 
 // Sản phẩm (kèm tồn kho + mốc cảnh báo) của vendor đang đăng nhập.

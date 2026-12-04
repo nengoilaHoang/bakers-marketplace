@@ -48,7 +48,7 @@ class AdminPostService {
 		await db.instance.transaction(async (trx) => {
 			// The status switch is the guard: two admins cannot remove the same post twice
 			if (!(await this.adminPostDAO.updateStatus(id, 'REMOVED', trx))) {
-				throw new ConflictError('Post has already been removed');
+				throw new ConflictError('Bài viết này đã bị gỡ trước đó.');
 			}
 
 			await takedownDAO.createPostRemoval(id, adminId, reason, trx);
@@ -70,7 +70,7 @@ class AdminPostService {
 
 		await db.instance.transaction(async (trx) => {
 			if (!(await this.adminPostDAO.updateStatus(id, 'VISIBLE', trx))) {
-				throw new ConflictError('Post is not removed');
+				throw new ConflictError('Bài viết này đang không bị gỡ.');
 			}
 
 			await takedownDAO.revokePostRemoval(id, adminId, trx);
@@ -100,7 +100,7 @@ class AdminPostService {
 		const post = await this.adminPostDAO.getById(id);
 
 		if (!post) {
-			throw new NotFoundError('Post not found');
+			throw new NotFoundError('Không tìm thấy bài viết.');
 		}
 
 		return post;

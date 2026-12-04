@@ -36,7 +36,7 @@ class PostCommentService {
 
 			if (!parentComment || parentComment.postId !== postId) {
 				throw new BadRequestError(
-					'Parent comment does not belong to this post',
+					'Bình luận bạn trả lời không thuộc bài viết này.',
 				);
 			}
 		}
@@ -49,7 +49,7 @@ class PostCommentService {
 		const comment = await this.postCommentDAO.getById(createdComment.id);
 
 		if (!comment) {
-			throw new NotFoundError('Comment not found');
+			throw new NotFoundError('Không tìm thấy bình luận.');
 		}
 
 		return comment;
@@ -64,7 +64,7 @@ class PostCommentService {
 		const comment = await this.postCommentDAO.getById(commentId);
 
 		if (!comment || comment.postId !== postId) {
-			throw new NotFoundError('Comment not found');
+			throw new NotFoundError('Không tìm thấy bình luận.');
 		}
 
 		const canDelete = comment.userId === userId
@@ -72,14 +72,14 @@ class PostCommentService {
 
 		if (!canDelete) {
 			throw new ForbiddenError(
-				'You do not have permission to delete this comment',
+				'Bạn không có quyền xoá bình luận này.',
 			);
 		}
 
 		const deletedComment = await this.postCommentDAO.delete(commentId);
 
 		if (!deletedComment) {
-			throw new NotFoundError('Comment not found');
+			throw new NotFoundError('Không tìm thấy bình luận.');
 		}
 
 		return deletedComment;

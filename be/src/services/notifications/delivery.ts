@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type { Knex } from 'knex';
 import db from '#/db/index.js';
 import redis from '#/redis.js';
-import { lockPreferences, preferences } from './inbox.js';
+import { lockPreferences, preferenceFor } from './inbox.js';
+import { templates } from './templates.js';
 
 const sql = db.instance;
 export const channel = `datn:${process.env.NODE_ENV || 'development'}:notifications:v1`;
 const batchSize = 100;
+// Social types (Hoàng's triggers): "<actor> <phrase>". Every other type has a template.
 const phrases: Record<string, string> = {
   'user.followed': 'đã theo dõi bạn.',
   'post.liked': 'đã thích bài viết của bạn.',
@@ -27,6 +29,10 @@ type OutboxEvent = {
   fanoutCursor: string | null;
   lockToken: string;
   attempts: number;
+  payload: Record<string, unknown>;
+  /** Set by the feature triggers: who gets it, or every user with this role. */
+  recipientIds: string[] | null;
+  recipientRole: string | null;
 };
 const release = { lockedUntil: null, lockToken: null };
 
@@ -63,41 +69,82 @@ async function distributeBatch(event: OutboxEvent): Promise<boolean> {
       .forUpdate()
       .first();
     if (!active) return true;
-    const owner = await targetOwner(trx, event);
+    const template = templates[event.typeKey];
     const actor =
       event.actorId &&
       (await trx('users').where({ id: event.actorId }).first('displayname'));
     let recipients: string[] = [];
-    if (owner && actor && event.typeKey.startsWith('following.')) {
-      const followers = trx('user_follows')
-        .where({ followingId: event.actorId })
-        .where('createdAt', '<=', event.occurredAt);
-      if (active.fanoutCursor)
-        followers.where('followerId', '>', active.fanoutCursor);
-      const rows = await followers
-        .orderBy('followerId')
-        .limit(batchSize)
-        .forShare()
-        .select('followerId');
-      recipients = rows.map((row) => row.followerId);
-    } else if (owner && actor) {
-      recipients = [owner];
+    // Large audiences go out in batches; the cursor remembers the last recipient
+    let batched = false;
+    if (template) {
+      if (event.recipientRole) {
+        batched = true;
+        const admins = trx('users')
+          .where({ role: event.recipientRole })
+          .whereNot({ status: 'BANNED' });
+        if (active.fanoutCursor) admins.where('id', '>', active.fanoutCursor);
+        const rows = await admins
+          .orderBy('id')
+          .limit(batchSize)
+          .forShare()
+          .select('id');
+        recipients = rows.map((row) => row.id);
+      } else {
+        recipients = event.recipientIds ?? [];
+      }
+    } else {
+      const owner = await targetOwner(trx, event);
+      if (owner && actor && event.typeKey.startsWith('following.')) {
+        batched = true;
+        const followers = trx('user_follows')
+          .where({ followingId: event.actorId })
+          .where('createdAt', '<=', event.occurredAt);
+        if (active.fanoutCursor)
+          followers.where('followerId', '>', active.fanoutCursor);
+        const rows = await followers
+          .orderBy('followerId')
+          .limit(batchSize)
+          .forShare()
+          .select('followerId');
+        recipients = rows.map((row) => row.followerId);
+      } else if (owner && actor) {
+        recipients = [owner];
+      }
     }
+    const targetVisible =
+      !!template &&
+      event.targetKind === 'post' &&
+      !!(await trx('posts')
+        .where({ id: event.targetId, status: 'VISIBLE' })
+        .first('id'));
     for (const userId of recipients) {
       if (userId === event.actorId) continue;
       await lockPreferences(trx, userId);
-      const pref = (await preferences(userId, trx)).find(
-        (row) => row.type === event.typeKey,
-      );
+      const pref = await preferenceFor(trx, userId, event.typeKey);
       if (!pref?.effectiveEnabled) continue;
-      const url =
-        event.targetKind === 'user'
-          ? '/users/' + event.actorId
-          : event.targetKind === 'post'
-            ? '/posts/' + event.targetId
-            : '/recipes/' +
-              event.targetId +
-              (event.typeKey === 'recipe.rated' ? '#ratings' : '');
+      let message: string;
+      let url: string;
+      if (template) {
+        const context = {
+          userId,
+          actorName: actor ? actor.displayname : null,
+          targetId: event.targetId,
+          payload: event.payload ?? {},
+          targetVisible,
+        };
+        message = template.text(context);
+        url = template.url(context);
+      } else {
+        message = actor.displayname + ' ' + phrases[event.typeKey];
+        url =
+          event.targetKind === 'user'
+            ? '/users/' + event.actorId
+            : event.targetKind === 'post'
+              ? '/posts/' + event.targetId
+              : '/recipes/' +
+                event.targetId +
+                (event.typeKey === 'recipe.rated' ? '#ratings' : '');
+      }
       await trx('notifications')
         .insert({
           userId,
@@ -107,17 +154,19 @@ async function distributeBatch(event: OutboxEvent): Promise<boolean> {
           targetId: event.targetId,
           targetKind: event.targetKind,
           title: pref.label,
-          message: actor.displayname + ' ' + phrases[event.typeKey],
+          message,
           url,
         })
         .onConflict(['eventId', 'userId', 'channel'])
         .ignore();
     }
-    const done = recipients.length < batchSize;
+    const done = !batched || recipients.length < batchSize;
     await trx('notification_events')
       .where({ id: event.id, lockToken: event.lockToken })
       .update({
-        fanoutCursor: recipients.at(-1) ?? active.fanoutCursor,
+        fanoutCursor: batched
+          ? (recipients.at(-1) ?? active.fanoutCursor)
+          : active.fanoutCursor,
         lastErrorCode: null,
         ...(done
           ? { status: 'DONE', ...release }
@@ -163,7 +212,9 @@ async function workEvent() {
   const event = await claimEvent();
   if (!event) return false;
   const supported =
-    event.version === 1 && Object.hasOwn(phrases, event.typeKey);
+    event.version === 1 &&
+    (Object.hasOwn(phrases, event.typeKey) ||
+      Object.hasOwn(templates, event.typeKey));
   try {
     if (!supported) throw new Error('Unsupported notification event');
     while (!(await distributeBatch(event))) {

@@ -1,50 +1,35 @@
 import vendorWalletDao, {
 	VendorWalletDao,
 } from '#/daos/payouts/vendor-wallets.dao.js';
-import type { VendorWallet } from '#/models/payouts/payouts.model.js';
-import { BadRequestError } from '#/utils/http-errors.js';
-import { withTransaction } from '#/utils/with-transaction.js';
-import type { Knex } from 'knex';
+import type { Paginated } from '#/models/admin/admin.model.js';
+import type {
+	VendorWalletView,
+	WalletEntry,
+	WalletEntryQuery,
+} from '#/models/payouts/payouts.model.js';
 
+/**
+ * View Wallet (vendor). The balances follow the orders through the `vendor_wallet_sync` trigger:
+ * an approved order adds the vendor's net amount to the pending balance, completing it moves that
+ * amount to the balance, and leaving those statuses takes it back out.
+ */
 export class VendorWalletService {
-  constructor(private readonly vendorWalletDao: VendorWalletDao) {}
+	constructor(private readonly vendorWalletDao: VendorWalletDao) {}
 
-  public getByVendorId = async (
-    vendorId: string,
-    trx?: Knex.Transaction,
-  ): Promise<VendorWallet | null> => {
-    return this.vendorWalletDao.getByVendorId(vendorId, trx);
-  };
+	public getWallet = async (vendorId: string): Promise<VendorWalletView> => {
+		const wallet = await this.vendorWalletDao.getByVendorId(vendorId);
 
-  public addPendingBalance = async (
-    vendorId: string,
-    amount: number,
-    trx?: Knex.Transaction,
-  ): Promise<VendorWallet> => {
-    if (!Number.isFinite(amount) || amount <= 0) {
-      throw new BadRequestError('Amount must be a positive number.');
-    }
+		return {
+			balance: wallet?.balance ?? 0,
+			pendingBalance: wallet?.pendingBalance ?? 0,
+			totalWithdrawn: wallet?.totalWithdrawn ?? 0,
+			currency: 'VND',
+			updatedAt: wallet?.updatedAt ?? null,
+		};
+	};
 
-    return withTransaction(async (t) => {
-      await this.vendorWalletDao.ensureWallet(vendorId, t);
-      return this.vendorWalletDao.addPendingBalance(vendorId, amount, t);
-    }, trx);
-  };
-
-  public confirmPendingBalance = async (
-    vendorId: string,
-    amount: number,
-    trx?: Knex.Transaction,
-  ): Promise<VendorWallet> => {
-    if (!Number.isFinite(amount) || amount <= 0) {
-      throw new BadRequestError('Amount must be a positive number.');
-    }
-
-    return withTransaction(async (t) => {
-      await this.vendorWalletDao.ensureWallet(vendorId, t);
-      return this.vendorWalletDao.confirmPendingBalance(vendorId, amount, t);
-    }, trx);
-  };
+	public getEntries = (vendorId: string, query: WalletEntryQuery): Promise<Paginated<WalletEntry>> =>
+		this.vendorWalletDao.getEntries(vendorId, query);
 }
 
 const vendorWalletService = new VendorWalletService(vendorWalletDao);

@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api';
+import { errorMessage } from '@/lib/api';
 import { getCollections } from '@/services/collections';
 import type { Collection } from '@/types/collection';
 import { useCallback, useEffect, useState } from 'react';
@@ -25,9 +25,7 @@ const useVendorCollections = (onlyActive = false) => {
           err instanceof DOMException && err.name === 'AbortError';
         if (isAbortError || controller.signal.aborted) return;
 
-        if (err instanceof ApiError || err instanceof Error) {
-          setError(err.message);
-        }
+        setError(errorMessage(err, 'Không thể tải bộ sưu tập. Vui lòng thử lại.'));
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);

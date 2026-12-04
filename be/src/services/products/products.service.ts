@@ -52,12 +52,12 @@ class ProductService {
       const decoded = Buffer.from(rawCursor, 'base64url').toString('utf8');
       const parsed = ProductCursorSchema.safeParse(JSON.parse(decoded));
       if (!parsed.success) {
-        throw new BadRequestError('Invalid product cursor');
+        throw new BadRequestError('Không tải được trang sản phẩm tiếp theo. Vui lòng tải lại trang.');
       }
       return parsed.data;
     } catch (error) {
       if (error instanceof BadRequestError) throw error;
-      throw new BadRequestError('Invalid product cursor');
+      throw new BadRequestError('Không tải được trang sản phẩm tiếp theo. Vui lòng tải lại trang.');
     }
   }
 
@@ -71,14 +71,14 @@ class ProductService {
     const parsedFilters = ProductFiltersSchema.safeParse(filters ?? {});
     if (!parsedFilters.success) {
       throw new BadRequestError(
-        `Invalid product filters: ${parsedFilters.error.message}`,
+        `Bộ lọc sản phẩm không hợp lệ.`,
       );
     }
 
     const parsedSort = ProductSortSchema.optional().safeParse(sort);
     if (!parsedSort.success) {
       throw new BadRequestError(
-        `Invalid product sort: ${parsedSort.error.message}`,
+        `Cách sắp xếp sản phẩm không hợp lệ.`,
       );
     }
 
@@ -108,7 +108,7 @@ class ProductService {
     const trimmed = keyword.trim();
 
     if (!trimmed) {
-      throw new BadRequestError('Search keyword is required');
+      throw new BadRequestError('Hãy nhập từ khoá để tìm.');
     }
 
     return await this.productDAO.search(trimmed);
@@ -163,7 +163,7 @@ class ProductService {
     this.assertPriceIsSane(input.unitPrice, input.unitCost);
 
     if (await this.productDAO.isSlugTaken(input.slug)) {
-      throw new ConflictError(`Slug "${input.slug}" is already in use`);
+      throw new ConflictError(`Đường dẫn “${input.slug}” đã được dùng.`);
     }
 
     const { imageFiles, ...productData } = input;
@@ -196,7 +196,7 @@ class ProductService {
     );
 
     if (input.slug && (await this.productDAO.isSlugTaken(input.slug, id))) {
-      throw new ConflictError(`Slug "${input.slug}" is already in use`);
+      throw new ConflictError(`Đường dẫn “${input.slug}” đã được dùng.`);
     }
 
     const { imageFiles, retainImageIds, ...productData } = input;
@@ -217,7 +217,7 @@ class ProductService {
 
     if (activeOrders > 0) {
       throw new ConflictError(
-        `Product is in ${activeOrders} unfinished order(s)`,
+        `Sản phẩm đang nằm trong ${activeOrders} đơn chưa hoàn tất.`,
         'PRODUCT_IN_ACTIVE_ORDERS',
       );
     }
@@ -245,7 +245,7 @@ class ProductService {
     const removed = await this.productDAO.removeImage(productId, imageId);
 
     if (!removed) {
-      throw new NotFoundError('Image is not attached to this product');
+      throw new NotFoundError('Ảnh này không thuộc sản phẩm.');
     }
 
     return this.getExistingProduct(productId);
@@ -260,7 +260,7 @@ class ProductService {
     const unique = new Set(imageIds);
 
     if (unique.size !== imageIds.length) {
-      throw new BadRequestError('Image list contains duplicated ids');
+      throw new BadRequestError('Danh sách ảnh bị trùng.');
     }
 
     await this.productDAO.reorderImages(productId, imageIds);
@@ -279,7 +279,7 @@ class ProductService {
     const trimmed = content.trim();
 
     if (!trimmed) {
-      throw new BadRequestError('Note content is required');
+      throw new BadRequestError('Hãy nhập nội dung ghi chú.');
     }
 
     return this.productDAO.addNote(productId, trimmed);
@@ -292,7 +292,7 @@ class ProductService {
     const trimmed = content.trim();
 
     if (!trimmed) {
-      throw new BadRequestError('Note content is required');
+      throw new BadRequestError('Hãy nhập nội dung ghi chú.');
     }
 
     return this.productDAO.updateNote(noteId, trimmed);
@@ -310,14 +310,14 @@ class ProductService {
     const trimmed = name.trim();
 
     if (!trimmed) {
-      throw new BadRequestError('Tag name is required');
+      throw new BadRequestError('Hãy nhập tên thẻ.');
     }
 
     try {
       return await this.productDAO.addTag(productId, trimmed);
     } catch {
       throw new ConflictError(
-        `Tag "${trimmed}" already exists on this product`,
+        `Sản phẩm đã có thẻ “${trimmed}”.`,
       );
     }
   }
@@ -329,14 +329,14 @@ class ProductService {
     const trimmed = name.trim();
 
     if (!trimmed) {
-      throw new BadRequestError('Tag name is required');
+      throw new BadRequestError('Hãy nhập tên thẻ.');
     }
 
     try {
       return await this.productDAO.updateTag(tagId, trimmed);
     } catch {
       throw new ConflictError(
-        `Tag "${trimmed}" already exists on this product`,
+        `Sản phẩm đã có thẻ “${trimmed}”.`,
       );
     }
   }
@@ -375,7 +375,7 @@ class ProductService {
     threshold: number,
   ): Promise<StockAlertRow> {
     if (!Number.isInteger(threshold) || threshold < 0) {
-      throw new BadRequestError('Threshold must be a non-negative integer');
+      throw new BadRequestError('Ngưỡng tồn kho phải là số nguyên không âm.');
     }
 
     return db.instance.transaction(async (trx) => {
@@ -414,7 +414,7 @@ class ProductService {
       const nextStock = getNextStock(current.stock);
 
       if (!Number.isInteger(nextStock) || nextStock < 0) {
-        throw new BadRequestError('Stock must be a non-negative integer');
+        throw new BadRequestError('Tồn kho phải là số nguyên không âm.');
       }
 
       await this.productDAO.updateStock(productId, nextStock, trx);
@@ -423,7 +423,7 @@ class ProductService {
     const stock = await this.productDAO.getStock(productId);
 
     if (!stock) {
-      throw new NotFoundError('Product stock not found');
+      throw new NotFoundError('Không tìm thấy tồn kho của sản phẩm.');
     }
 
     return stock;
@@ -437,12 +437,12 @@ class ProductService {
     const current = await this.productDAO.lockStock(productId, trx);
 
     if (!current) {
-      throw new NotFoundError('Product stock not found');
+      throw new NotFoundError('Không tìm thấy tồn kho của sản phẩm.');
     }
 
     if (current.vendorId !== vendorId) {
       throw new ForbiddenError(
-        'You do not have permission to manage this product',
+        'Bạn không có quyền quản lý sản phẩm này.',
       );
     }
 
@@ -456,12 +456,12 @@ class ProductService {
     const ownerId = await this.productDAO.getVendorId(productId);
 
     if (ownerId === undefined) {
-      throw new NotFoundError('Product not found');
+      throw new NotFoundError('Không tìm thấy sản phẩm.');
     }
 
     if (ownerId !== vendorId) {
       throw new ForbiddenError(
-        'You do not have permission to manage this product',
+        'Bạn không có quyền quản lý sản phẩm này.',
       );
     }
   }
@@ -475,7 +475,7 @@ class ProductService {
     await this.assertProductExists(productId);
 
     if (!(await this.collectionDAO.existsById(collectionId))) {
-      throw new NotFoundError('Collection not found');
+      throw new NotFoundError('Không tìm thấy bộ sưu tập.');
     }
 
     await this.productDAO.assignToCollection(productId, collectionId);
@@ -493,7 +493,7 @@ class ProductService {
     );
 
     if (!removed) {
-      throw new NotFoundError('Product is not in this collection');
+      throw new NotFoundError('Sản phẩm không nằm trong bộ sưu tập này.');
     }
 
     return this.getExistingProduct(productId);
@@ -503,13 +503,13 @@ class ProductService {
 
   private assertPriceIsSane(unitPrice: number, unitCost: number): void {
     if (unitPrice < unitCost) {
-      throw new BadRequestError('Unit price must not be lower than unit cost');
+      throw new BadRequestError('Giá bán không được thấp hơn giá vốn.');
     }
   }
 
   private async assertProductExists(id: string): Promise<void> {
     if (!(await this.productDAO.existsById(id))) {
-      throw new NotFoundError('Product not found');
+      throw new NotFoundError('Không tìm thấy sản phẩm.');
     }
   }
 
@@ -517,7 +517,7 @@ class ProductService {
     const product = await this.productDAO.getById(id);
 
     if (!product) {
-      throw new NotFoundError('Product not found');
+      throw new NotFoundError('Không tìm thấy sản phẩm.');
     }
 
     return product;

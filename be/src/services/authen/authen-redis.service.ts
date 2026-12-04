@@ -26,7 +26,7 @@ class AuthenRedisService {
 		const existingUser = await userDAO.getCredentialsByEmail(parsedUser.email);
 
 		if (existingUser) {
-			throw new ConflictError('Email is already registered');
+			throw new ConflictError('Email này đã được đăng ký.');
 		}
 
 		const code = randomBytes(32).toString('hex');
@@ -57,7 +57,7 @@ class AuthenRedisService {
 			);
 
 			if (!emailSent) {
-				throw new InternalServerError('Verification email could not be sent');
+				throw new InternalServerError('Không gửi được email xác minh. Vui lòng thử lại.');
 			}
 		} catch (error) {
 			await redisService.delete(key);
@@ -97,7 +97,7 @@ class AuthenRedisService {
 
 	public async savePasswordReset(email: string): Promise<string> {
 		const user = await userDAO.getByEmail(email);
-		if (!user?.id) throw new NotFoundError('Account is no longer available');
+		if (!user?.id) throw new NotFoundError('Tài khoản không còn sử dụng được.');
 		const code = randomBytes(32).toString('hex');
 		const key = `${RESET_PASSWORD_PREFIX}${code}`;
 

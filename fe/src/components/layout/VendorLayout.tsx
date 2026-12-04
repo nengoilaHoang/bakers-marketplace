@@ -7,6 +7,7 @@ const VENDOR_NAV: DashboardNavItem[] = [
   { label: 'Đơn hàng', href: '/vendors/orders', icon: 'notebook' },
   { label: 'Đặt định kỳ', href: '/vendors/pre-orders', icon: 'repeat' },
   { label: 'Thống kê', href: '/vendors/statistics', icon: 'chart' },
+  { label: 'Ví', href: '/vendors/wallet', icon: 'wallet' },
   { label: 'Sản phẩm', href: '/vendors/products', icon: 'cart' },
   { label: 'Tồn kho', href: '/vendors/stocks', icon: 'summary' },
   { label: 'Bộ sưu tập', href: '/vendors/collections', icon: 'hand-platter' },

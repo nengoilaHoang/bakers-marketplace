@@ -26,7 +26,7 @@ const checkTempDir = async () => {
       );
     } catch (e) {
       console.error(`${tag} Error creating temp dir:`, e);
-      throw new InternalServerError('Failed to initialize file upload system.');
+      throw new InternalServerError('Hệ thống tải tệp đang gặp sự cố. Vui lòng thử lại sau.');
     }
   }
 };
@@ -89,8 +89,7 @@ export const availableFilters = {
       originalname: file.originalname,
     });
     const err = new BadRequestError(
-      `Invalid file type for field '${file.fieldname}'. 
-        Only JPEG, JPG, PNG, GIF, or WEBP images are allowed.`,
+      `Định dạng ảnh không hỗ trợ. Chỉ nhận ảnh JPEG, JPG, PNG, GIF hoặc WEBP.`,
     );
     cb(err);
   },
@@ -123,14 +122,14 @@ export const availableFilters = {
       if (ALLOWED_IMAGE_TYPES.test(mimeType)) {
         if (MAX_IMAGE_SIZE < file.size) {
           const err = new BadRequestError(
-            `Image file size must be less than ${MAX_IMAGE_SIZE / 1024 / 1024}MB.`,
+            `Ảnh phải nhỏ hơn ${MAX_IMAGE_SIZE / 1024 / 1024}MB.`,
           );
           return cb(err);
         }
       } else if (ALLOWED_VIDEO_TYPES.test(mimeType)) {
         if (MAX_VIDEO_SIZE < file.size) {
           const err = new BadRequestError(
-            `Video file size must be less than ${MAX_VIDEO_SIZE / 1024 / 1024}MB.`,
+            `Video phải nhỏ hơn ${MAX_VIDEO_SIZE / 1024 / 1024}MB.`,
           );
           return cb(err);
         }
@@ -143,8 +142,7 @@ export const availableFilters = {
     });
 
     const err = new BadRequestError(
-      `Invalid file type for field '${file.fieldname}'. 
-        Only JPEG, JPG, PNG, GIF, WEBP images, MP4/AVI/MOV videos, or MP3/WAV audio files are allowed.`,
+      `Định dạng tệp không hỗ trợ. Chỉ nhận ảnh JPEG, JPG, PNG, GIF, WEBP, video MP4/AVI/MOV hoặc âm thanh MP3/WAV.`,
     );
 
     cb(err);
@@ -160,37 +158,36 @@ export const availableFilters = {
 
 const mapMulterErrorToAppError = (err: Error) => {
   if (err instanceof MulterError) {
-    const fieldInfo = err.field ? `(Field: ${err.field})` : '';
     console.error(`${tag} Multer error:`, err);
     switch (err.code) {
       case 'LIMIT_FILE_SIZE':
-        return new BadRequestError(`File too large.${fieldInfo}.`);
+        return new BadRequestError(`Tệp quá lớn.`);
       case 'LIMIT_FILE_COUNT':
-        return new BadRequestError(`Too many files.${fieldInfo}.`);
+        return new BadRequestError(`Quá nhiều tệp.`);
       case 'LIMIT_FIELD_KEY':
-        return new BadRequestError(`Field name is too long.${fieldInfo}.`);
+        return new BadRequestError(`Tên trường quá dài.`);
       case 'LIMIT_FIELD_VALUE':
-        return new BadRequestError(`Field value is too long.${fieldInfo}.`);
+        return new BadRequestError(`Nội dung quá dài.`);
       case 'LIMIT_FIELD_COUNT':
-        return new BadRequestError(`Too many fields in the form.`);
+        return new BadRequestError(`Biểu mẫu có quá nhiều trường.`);
       case 'LIMIT_UNEXPECTED_FILE':
         return new BadRequestError(
-          `Unexpected file or file type not allowed.${fieldInfo}`,
+          `Tệp không đúng chỗ hoặc định dạng không được phép.`,
         );
       case 'LIMIT_PART_COUNT':
         return new BadRequestError(
-          `Form data has too many parts (fields + files).`,
+          `Biểu mẫu có quá nhiều trường và tệp.`,
         );
       default:
         return new BadRequestError(
-          `File upload error: ${err.message}.${fieldInfo}`,
+          `Tải tệp lên không thành công.`,
         );
     }
   }
 
   console.error(`${tag} Unknown upload error:`, err);
   return new InternalServerError(
-    `An unknown error occurred during file upload. Please try again later.`,
+    `Tải tệp lên không thành công. Vui lòng thử lại sau.`,
   );
 };
 

@@ -13,11 +13,11 @@ class AdminReportService {
 		const report = await this.reportDAO.getTargetById(id);
 
 		if (!report) {
-			throw new NotFoundError('Report not found');
+			throw new NotFoundError('Không tìm thấy báo cáo.');
 		}
 
 		if (!(await this.reportDAO.handle(id, 'DISMISSED', adminId, note))) {
-			throw new ConflictError('Report has already been handled');
+			throw new ConflictError('Báo cáo này đã được xử lý.');
 		}
 	}
 }

@@ -15,7 +15,7 @@ export function authenMiddleware(
 
     if (!accessToken) {
       throw new UnauthorizedError(
-        'Access token is required',
+        'Bạn cần đăng nhập để tiếp tục.',
         'ACCESS_TOKEN_REQUIRED',
       );
     }
@@ -69,14 +69,14 @@ export function validateRole(allowedRoles: UserRole[]) {
   ) => {
     if (!req.user) {
       throw new UnauthorizedError(
-        'User is not authenticated',
+        'Bạn cần đăng nhập để tiếp tục.',
         'USER_NOT_AUTHENTICATED',
       );
     }
 
     if (!allowedRoles.includes(req.user.role)) {
       throw new ForbiddenError(
-        'User does not have sufficient privileges to access this.',
+        'Bạn không có quyền thực hiện thao tác này.',
         'USER_FORBIDDEN',
       );
     }

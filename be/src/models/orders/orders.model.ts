@@ -45,7 +45,7 @@ export const ShippingAddressSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^(0|\+84)\d{9,10}$/, 'Invalid Vietnamese phone number'),
+    .regex(/^(0|\+84)\d{9,10}$/, 'Số điện thoại không hợp lệ.'),
   streetAddress: z.string().trim().min(1).max(500),
   ward: z.string().trim().min(1).max(255),
   province: z.string().trim().min(1).max(255),
@@ -68,7 +68,7 @@ export const OrderCreateSchema = z.object({
     .refine(
       (items) =>
         new Set(items.map((item) => item.productId)).size === items.length,
-      'Each product can appear only once',
+      'Mỗi sản phẩm chỉ được xuất hiện một lần trong đơn.',
     ),
   paymentMethod: PaymentMethodSchema.default('CASH'),
   paymentMethodId: z.uuidv4().optional(),

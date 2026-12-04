@@ -21,12 +21,10 @@ import {
 } from '#/utils/http-errors.js';
 import { calculateItemAmounts } from '#/utils/order-amounts.js';
 import paymentService from '../payments.service.js';
-import vendorWalletService from '../vendor-wallets.service.js';
 
 class OrderService {
   private readonly orderDAO = orderDAO;
   private readonly paymentService = paymentService;
-  private readonly vendorWalletService = vendorWalletService;
 
   /**
    * Places one order for the whole cart (products of any vendors) and takes the
@@ -51,7 +49,7 @@ class OrderService {
 
             if (!product) {
               throw new NotFoundError(
-                `Product ${item.productId} not found`,
+                `Có sản phẩm không còn tồn tại. Vui lòng kiểm tra lại giỏ hàng.`,
                 'PRODUCT_NOT_FOUND',
               );
             }
@@ -59,7 +57,7 @@ class OrderService {
             // A product without a stock row has never been stocked, so it cannot be sold
             if (product.stock === null || product.stock < item.quantity) {
               throw new ConflictError(
-                `Not enough stock for "${product.title}" (${product.stock ?? 0} left)`,
+                `“${product.title}” chỉ còn ${product.stock ?? 0} sản phẩm.`,
                 'INSUFFICIENT_STOCK',
               );
             }
@@ -80,7 +78,7 @@ class OrderService {
 
         if (currencies.size > 1) {
           throw new BadRequestError(
-            'All products of an order must share one currency',
+            'Các sản phẩm trong đơn phải cùng một loại tiền.',
             'MIXED_CURRENCY',
           );
         }
@@ -131,27 +129,6 @@ class OrderService {
           true,
         );
 
-        const pendingBalanceByVendor = items.reduce<Record<string, number>>(
-          (acc, item) => {
-            const vendorId = productById.get(item.productId)?.vendorId;
-            if (vendorId) {
-              acc[vendorId] =
-                (acc[vendorId] ?? 0) + Number(item.vendorNetAmount);
-            }
-            return acc;
-          },
-          {},
-        );
-
-        for (const [vendorId, balance] of Object.entries(
-          pendingBalanceByVendor,
-        )) {
-          await this.vendorWalletService.addPendingBalance(
-            vendorId,
-            balance,
-            trx,
-          );
-        }
         return {
           orderId: id,
           paymentUrl: payment.paymentUrl,
@@ -180,7 +157,7 @@ class OrderService {
     const order = await this.orderDAO.getDetail(id);
 
     if (!order) {
-      throw new NotFoundError('Order not found');
+      throw new NotFoundError('Không tìm thấy đơn hàng.');
     }
 
     return order;
@@ -200,7 +177,7 @@ class OrderService {
         !(await this.orderDAO.updateStatus(id, 'PENDING', 'CANCELLED', trx))
       ) {
         throw new ConflictError(
-          'Only a pending order can be cancelled',
+          'Chỉ huỷ được đơn đang chờ duyệt.',
           'ORDER_NOT_PENDING',
         );
       }
@@ -280,7 +257,7 @@ class OrderService {
 
     if (order.currentStatus !== 'COMPLETED') {
       throw new ConflictError(
-        'Only items of a completed order can be rated',
+        'Chỉ đánh giá được món trong đơn đã hoàn tất.',
         'ORDER_NOT_COMPLETED',
       );
     }
@@ -288,19 +265,19 @@ class OrderService {
     const item = await this.orderDAO.getItem(orderId, itemId);
 
     if (!item) {
-      throw new NotFoundError('Order item not found');
+      throw new NotFoundError('Không tìm thấy món trong đơn.');
     }
 
     if (item.status !== 'APPROVED') {
       throw new ConflictError(
-        'Only delivered (approved) items can be rated',
+        'Chỉ đánh giá được món đã được giao.',
         'ITEM_NOT_APPROVED',
       );
     }
 
     if (item.ratingId) {
       throw new ConflictError(
-        'This item has already been rated',
+        'Bạn đã đánh giá món này rồi.',
         'ALREADY_RATED',
       );
     }
@@ -315,7 +292,7 @@ class OrderService {
       // Two ratings sent at once: the unique order_item_id keeps the second one out
       if ((error as { code?: string }).code === '23505') {
         throw new ConflictError(
-          'This item has already been rated',
+          'Bạn đã đánh giá món này rồi.',
           'ALREADY_RATED',
         );
       }
@@ -330,7 +307,7 @@ class OrderService {
     const order = await this.orderDAO.getOwner(id);
 
     if (order?.orderedBy !== userId) {
-      throw new NotFoundError('Order not found');
+      throw new NotFoundError('Không tìm thấy đơn hàng.');
     }
 
     return order;

@@ -89,12 +89,12 @@ class WarningDAO {
 				'wr.warningId',
 				'r.id',
 				'r.reason',
-				'pr.postId',
+				'pr.targetPostId as postId',
 				'p.title as postTitle',
 			)
 			.join('reports as r', 'r.id', 'wr.reportId')
 			.leftJoin('post_reports as pr', 'pr.id', 'r.id')
-			.leftJoin('posts as p', 'p.id', 'pr.postId')
+			.leftJoin('posts as p', 'p.id', 'pr.targetPostId')
 			.whereIn('wr.warningId', warningIds)
 			.orderBy('r.createdAt', 'asc');
 

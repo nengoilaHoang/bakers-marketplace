@@ -95,7 +95,7 @@ export class PaymentService {
     const usdCents = Math.round((amountVnd / vndPerUsd) * 100);
     if (usdCents < STRIPE_USD_MIN_CENTS) {
       throw new BadRequestError(
-        'Order amount is below Stripe minimum ($0.50 USD)',
+        'Giá trị đơn quá nhỏ để thanh toán bằng thẻ.',
       );
     }
     return usdCents;
@@ -111,7 +111,7 @@ export class PaymentService {
         return 'VNPAY';
       default:
         throw new BadRequestError(
-          `Payment method type "${methodType}" cannot be saved as a payment method`,
+          `Phương thức thanh toán này không lưu được.`,
         );
     }
   }
@@ -124,7 +124,7 @@ export class PaymentService {
         return 'MASTERCARD';
       default:
         throw new BadRequestError(
-          `Unsupported card network: ${brand ?? 'unknown'}. Only VISA and MASTERCARD are supported.`,
+          `Loại thẻ này chưa được hỗ trợ. Chỉ nhận thẻ VISA và MASTERCARD.`,
         );
     }
   }
@@ -168,7 +168,7 @@ export class PaymentService {
       const savedPaymentMethod =
         await this.savedPaymentMethodDao.getById(paymentMethodId);
       if (!savedPaymentMethod) {
-        throw new NotFoundError('Saved payment method not found');
+        throw new NotFoundError('Không tìm thấy thẻ đã lưu.');
       }
 
       const paymentProvider = this.resolveProvider(
@@ -181,7 +181,7 @@ export class PaymentService {
 
       if (savedPaymentMethod.paymentProfileId !== paymentProfile?.id) {
         throw new BadRequestError(
-          'Payment profile not found for this customer',
+          'Bạn chưa có thẻ thanh toán nào.',
         );
       }
 
@@ -344,7 +344,7 @@ export class PaymentService {
       if (!profile) {
         const user = await this.userDao.getById(customerId);
         if (!user) {
-          throw new NotFoundError('Customer not found');
+          throw new NotFoundError('Không tìm thấy khách hàng.');
         }
 
         const providerCustomerId =
@@ -376,7 +376,7 @@ export class PaymentService {
         );
 
         if (!stripeMethod.card) {
-          throw new BadRequestError('Attached payment method is not a card');
+          throw new BadRequestError('Phương thức thanh toán này không phải là thẻ.');
         }
 
         persistPayload = {

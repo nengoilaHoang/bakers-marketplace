@@ -1,4 +1,5 @@
 import SocialButton from '@/components/ui/SocialButton';
+import { errorMessage } from '@/lib/api';
 import {
 	startGoogleOAuth,
 	type GoogleOAuthFlow,
@@ -20,11 +21,7 @@ export default function GoogleOAuthButton({
 		try {
 			startGoogleOAuth(flow);
 		} catch (error) {
-			onError(
-				error instanceof Error
-					? error.message
-					: 'Không thể kết nối với Google. Vui lòng thử lại.',
-			);
+			onError(errorMessage(error, 'Không thể kết nối với Google. Vui lòng thử lại.'));
 		}
 	};
 

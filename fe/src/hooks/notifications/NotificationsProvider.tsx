@@ -20,10 +20,13 @@ type Item = {
   createdAt: string;
   readAt: string | null;
 };
+export type InboxItem = Item;
 type Page = { items: Item[]; nextCursor: string | null };
 type Inbox = Page & {
   unreadCount: number;
   connected: boolean;
+  // Đã có dữ liệu lần đầu (qua API hoặc WebSocket) — trước đó danh sách rỗng chưa có nghĩa.
+  ready: boolean;
   loading: boolean;
   error: string;
   refresh: () => Promise<void>;
@@ -59,6 +62,7 @@ function SessionInbox({
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [ready, setReady] = useState(false);
   const lifetime = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const loadingMore = useRef(false);
@@ -100,11 +104,14 @@ function SessionInbox({
         nextCursor = data.nextCursor;
       }
       setPage({ items, nextCursor });
+      setReady(true);
       setUnreadCount(total.data.count);
       setError('');
     } catch {
-      if (!signal.aborted && version === generation.current)
+      if (!signal.aborted && version === generation.current) {
         setError('Không tải được thông báo.');
+        setReady(true);
+      }
     } finally {
       if (!signal.aborted && version === generation.current) setLoading(false);
     }
@@ -153,6 +160,7 @@ function SessionInbox({
           if (pageRef.current.items.length > 10) syncSoon();
           else setPage({ items: frame.items, nextCursor: frame.nextCursor });
           setUnreadCount(frame.unreadCount);
+          setReady(true);
         } else if (frame.event === 'notifications.created') {
           const item: Item = frame.item;
           ++generation.current;
@@ -298,6 +306,7 @@ function SessionInbox({
             ...page,
             unreadCount,
             connected,
+            ready,
             loading,
             error,
             refresh,
@@ -305,7 +314,7 @@ function SessionInbox({
             read,
           }
         : null,
-    [connected, error, loading, more, page, read, refresh, unreadCount, userId],
+    [connected, error, loading, more, page, read, ready, refresh, unreadCount, userId],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

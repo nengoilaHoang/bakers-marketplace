@@ -18,11 +18,10 @@ import {
   unsavePost,
 } from '@/services/posts';
 import type { Post, PostSearchParams } from '@/types/post';
+import { errorMessage } from '@/lib/api';
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
 
 function readQueryValue(value: string | string[] | undefined): string {
