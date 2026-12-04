@@ -22,7 +22,7 @@ export class S3Service {
   }
 
   public uploadFiles = async (files: File[], prefix?: string) => {
-    const normalizedPrefix = prefix?.replace(/^\/+|\/+$/g, '');
+    const normalizedPrefix = prefix?.replace(/\/+$/, '');
     const keyPrefix = normalizedPrefix ? `${normalizedPrefix}/` : '';
 
     const commands = files.map(async (file) => {
@@ -42,6 +42,14 @@ export class S3Service {
 
     const results = await Promise.allSettled(commands);
     return results;
+  };
+
+  public extractKeyFromUrl = (url: string): string | null => {
+    const base = this.cloudfrontPrefix.replace(/\/+$/, '');
+    if (!base || !url.startsWith(`${base}/`)) {
+      return null;
+    }
+    return url.slice(base.length + 1);
   };
 
   public deleteFile = async (key: string) => {

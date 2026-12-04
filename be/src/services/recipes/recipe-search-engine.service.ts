@@ -1,5 +1,5 @@
 import recipeSearchEngineDAO, {
-  type RecipeSearchCandidate,
+	type RecipeSearchCandidate,
 } from '#/daos/recipes/recipe-search-engine.dao.js';
 import recipeIngredientsService from '#/services/recipes/recipe-ingredients.service.js';
 import recipeToolsService from '#/services/recipes/recipe-tools.service.js';
@@ -61,7 +61,7 @@ const INGREDIENT_FILTERS: readonly FilterDefinition[] = [
 ];
 
 class RecipeSearchEngineService {
-  private recipeSearchEngineDAO = recipeSearchEngineDAO;
+  private readonly recipeSearchEngineDAO = recipeSearchEngineDAO;
 
   public async search(query: string): Promise<RecipeSearchCandidate[]> {
     return this.recipeSearchEngineDAO.search(query);
@@ -97,9 +97,7 @@ class RecipeSearchEngineService {
       );
   }
 
-  public async filterByIngredients<
-    T extends RecipeSearchCandidate,
-  >(
+  public async filterByIngredients<T extends RecipeSearchCandidate>(
     recipes: T[],
     selectedIngredients: string[],
     mode: RecipeSearchMatchMode,
@@ -125,11 +123,7 @@ class RecipeSearchEngineService {
         return { ...recipe, ingredientMatch };
       })
       .filter(({ ingredientMatch }) =>
-        this.matchesMode(
-          ingredientMatch,
-          selectedIngredients,
-          mode,
-        ),
+        this.matchesMode(ingredientMatch, selectedIngredients, mode),
       );
   }
 
@@ -144,8 +138,8 @@ class RecipeSearchEngineService {
     return recipes.map((recipe) => ({
       ...recipe,
       matchMode:
-        recipe.ingredientMatch.missing.length === 0
-        && recipe.toolMatch.missing.length === 0
+        recipe.ingredientMatch.missing.length === 0 &&
+        recipe.toolMatch.missing.length === 0
           ? 'complete'
           : 'flexible',
     }));
@@ -157,8 +151,8 @@ class RecipeSearchEngineService {
     definitions: readonly FilterDefinition[],
   ): RecipeRequirementMatch {
     if (
-      selectedFilters.length === 0
-      || selectedFilters.some((filter) => filter.toLowerCase() === 'all')
+      selectedFilters.length === 0 ||
+      selectedFilters.some((filter) => filter.toLowerCase() === 'all')
     ) {
       return {
         matched: requirements.length,
@@ -168,11 +162,8 @@ class RecipeSearchEngineService {
     }
 
     const missing = requirements.filter(
-      (requirement) => !this.hasRequirement(
-        requirement,
-        selectedFilters,
-        definitions,
-      ),
+      (requirement) =>
+        !this.hasRequirement(requirement, selectedFilters, definitions),
     );
 
     return {
@@ -208,8 +199,10 @@ class RecipeSearchEngineService {
         return requirementCategories.length === 0;
       }
 
-      return this.includesPhrase(normalizedRequirement, normalizedFilter)
-        || this.includesPhrase(normalizedFilter, normalizedRequirement);
+      return (
+        this.includesPhrase(normalizedRequirement, normalizedFilter) ||
+        this.includesPhrase(normalizedFilter, normalizedRequirement)
+      );
     });
   }
 
@@ -219,8 +212,8 @@ class RecipeSearchEngineService {
     mode: RecipeSearchMatchMode,
   ): boolean {
     if (
-      selectedFilters.length === 0
-      || selectedFilters.some((filter) => filter.toLowerCase() === 'all')
+      selectedFilters.length === 0 ||
+      selectedFilters.some((filter) => filter.toLowerCase() === 'all')
     ) {
       return true;
     }

@@ -181,6 +181,25 @@ export class FileService {
 
     return this.replaceFiles(object, fileIdMap, mapKey);
   };
+
+  public getFiles = async (ids: string[]) => {
+    return await this.filesDao.getByIds(ids);
+  };
+
+  /**
+   * Delete S3 objects for the given file IDs (ignoring external/non-CloudFront URLs).
+   */
+  public deleteS3FilesByIds = async (fileIds: string[]): Promise<void> => {
+    if (fileIds.length === 0) return;
+
+    const files = await this.filesDao.getByIds(fileIds);
+    const keys = files
+      .map((file) => this.s3Service.extractKeyFromUrl(file.url))
+      .filter((key): key is string => Boolean(key));
+
+    if (keys.length === 0) return;
+    await Promise.allSettled(keys.map((key) => this.s3Service.deleteFile(key)));
+  };
 }
 
 const fileService = new FileService(s3Service, filesDao);
