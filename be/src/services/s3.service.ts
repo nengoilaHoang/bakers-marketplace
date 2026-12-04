@@ -1,24 +1,42 @@
+import { InternalServerError } from '#/utils/http-errors.js';
 import {
 	DeleteObjectCommand,
 	PutObjectCommand,
 	S3Client,
 } from '@aws-sdk/client-s3';
 
-const BUCKET_NAME = process.env.S3_BUCKET_NAME!;
-const REGION = process.env.AWS_REGION!;
-const CLOUDFRONT_PREFIX = process.env.CLOUDFRONT_PREFIX!;
+const BUCKET_NAME = process.env.S3_BUCKET_NAME;
+const REGION = process.env.AWS_REGION;
+const CLOUDFRONT_DOMAIN = process.env.CLOUDFRONT_DOMAIN;
 
 export class S3Service {
   private readonly s3: S3Client;
+  private readonly bucketName: string;
+  private readonly cloudfrontDomain: string;
   public readonly communityPrefix: string = 'community';
-  constructor(
-    private readonly bucketName: string,
-    private readonly region: string,
-    private readonly cloudfrontPrefix: string,
-  ) {
+  constructor() {
+    if (!BUCKET_NAME) {
+      throw new InternalServerError(
+        'S3_BUCKET_NAME environment variable is not defined',
+      );
+    }
+
+    if (!REGION) {
+      throw new InternalServerError(
+        'AWS_REGION environment variable is not defined',
+      );
+    }
+
+    if (!CLOUDFRONT_DOMAIN) {
+      throw new InternalServerError(
+        'CLOUDFRONT_DOMAIN environment variable is not defined',
+      );
+    }
     this.s3 = new S3Client({
-      region,
+      region: REGION,
     });
+    this.bucketName = BUCKET_NAME;
+    this.cloudfrontDomain = CLOUDFRONT_DOMAIN;
   }
 
   public uploadFiles = async (files: File[], prefix?: string) => {
@@ -36,7 +54,7 @@ export class S3Service {
       const result = await this.s3.send(command);
       return {
         ...result,
-        cloudfrontUrl: `${this.cloudfrontPrefix}/${key}`,
+        cloudfrontUrl: `${this.cloudfrontDomain}/${key}`,
       };
     });
 
@@ -45,7 +63,7 @@ export class S3Service {
   };
 
   public extractKeyFromUrl = (url: string): string | null => {
-    const base = this.cloudfrontPrefix.replace(/\/+$/, '');
+    const base = this.cloudfrontDomain.replace(/\/+$/, '');
     if (!base || !url.startsWith(`${base}/`)) {
       return null;
     }
@@ -61,5 +79,5 @@ export class S3Service {
   };
 }
 
-const s3Service = new S3Service(BUCKET_NAME, REGION, CLOUDFRONT_PREFIX);
+const s3Service = new S3Service();
 export default s3Service;

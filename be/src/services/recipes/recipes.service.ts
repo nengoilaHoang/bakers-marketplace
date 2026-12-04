@@ -1,11 +1,11 @@
 import recipeDAO from '#/daos/recipes/recipes.dao.js';
 import db from '#/db/index.js';
 import {
-	Recipe,
-	type GetRecipesResult,
-	type RecipeCreate,
-	type RecipeCursor,
-	type RecipeUpdate,
+    Recipe,
+    type GetRecipesResult,
+    type RecipeCreate,
+    type RecipeCursor,
+    type RecipeUpdate,
 } from '#/models/recipes/recipes.model.js';
 import type { RecipeIngredientSet } from '#/services/recipes/recipe-ingredients.service.js';
 import recipeIngredientsService from '#/services/recipes/recipe-ingredients.service.js';
@@ -104,7 +104,7 @@ class RecipeService {
     payload: RecipeCreatePayload,
   ): Promise<RecipeWithDetails | null> {
     const recipeId = await db.instance.transaction(async (trx) => {
-      const resolvedPayload = await this.fileService.resolveComponentFiles(
+      const resolvedPayload = await this.fileService.resolveObjectFiles(
         payload,
         trx,
       );
@@ -199,7 +199,7 @@ class RecipeService {
     }
 
     const updatedRecipe = await db.instance.transaction(async (trx) => {
-      const resolvedPayload = await this.fileService.resolveComponentFiles(
+      const resolvedPayload = await this.fileService.resolveObjectFiles(
         payload,
         trx,
         (key) => (key === 'coverFile' ? 'coverImgId' : key),

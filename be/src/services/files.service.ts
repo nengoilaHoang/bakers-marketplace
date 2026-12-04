@@ -93,15 +93,16 @@ export class FileService {
   public uploadFiles = async (
     files: File[],
     trx?: Knex.Transaction,
+    prefix: string = this.s3Service.communityPrefix,
   ): Promise<string[]> => {
     if (files.length === 0) {
       return [];
     }
 
-    const uploadResults = await this.s3Service.uploadFiles(
-      files,
-      this.s3Service.communityPrefix,
-    );
+    const normalizedPrefix = prefix.replace(/^\/+|\/+$/g, '');
+    const keyPrefix = normalizedPrefix ? `${normalizedPrefix}/` : '';
+
+    const uploadResults = await this.s3Service.uploadFiles(files, prefix);
     const uploadedEntries: Array<{ file: File; url: string }> = [];
     const failures: string[] = [];
 
@@ -115,11 +116,9 @@ export class FileService {
     });
 
     if (failures.length > 0) {
-      await Promise.all(
+      await Promise.allSettled(
         uploadedEntries.map(({ file }) =>
-          this.s3Service.deleteFile(
-            `${this.s3Service.communityPrefix}/${file.name}`,
-          ),
+          this.s3Service.deleteFile(`${keyPrefix}${file.name}`),
         ),
       );
 
@@ -164,17 +163,18 @@ export class FileService {
    * Extract the File values, create records and insert them into db.
    * After that, replace those values with their respective db-created ids
    */
-  public resolveComponentFiles = async <T>(
+  public resolveObjectFiles = async <T>(
     object: T,
     trx?: Knex.Transaction,
     mapKey?: (key: string) => string,
+    prefix?: string,
   ): Promise<T> => {
     const files = this.extractFiles(object);
     if (files.length === 0) {
       return object;
     }
 
-    const insertedIds = await this.uploadFiles(files, trx);
+    const insertedIds = await this.uploadFiles(files, trx, prefix);
     const fileIdMap = new Map<File, string>(
       files.map((file, index) => [file, insertedIds[index]]),
     );

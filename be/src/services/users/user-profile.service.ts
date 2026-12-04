@@ -29,7 +29,7 @@ class UserProfileService {
         const existing = await userDAO.getById(userId, trx);
         if (!existing) throw new NotFoundError('Tài khoản không còn tồn tại.');
 
-        const resolved = await this.fileService.resolveComponentFiles(
+        const resolved = await this.fileService.resolveObjectFiles(
           payload,
           trx,
           (key) => (key === 'avatarFile' ? 'avatarImgId' : key),

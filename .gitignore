@@ -5,3 +5,5 @@ eslint.config.ts
 terraform
 workspace
 .codex-orchestrator
+private_key.pem
+public_key.pem
