@@ -42,7 +42,7 @@ class PaymentController {
 
       if (!result.isValidSignature) {
         res.status(400).json({
-          message: 'Invalid VNPay signature',
+          message: 'Chữ ký VNPay không hợp lệ.',
           data: result,
         });
         return;
@@ -66,13 +66,13 @@ class PaymentController {
     async (req: Request, res: Response): Promise<void> => {
       const signature = req.headers['stripe-signature'] as string | undefined;
       if (!signature) {
-        throw new BadRequestError('Signature missing');
+        throw new BadRequestError('Thiếu chữ ký xác thực thanh toán.');
       }
       let event: ReturnType<typeof stripeService.constructWebhook>;
       try {
         event = this.stripeService.constructWebhook(req.body, signature);
       } catch {
-        throw new BadRequestError('Invalid signature');
+        throw new BadRequestError('Chữ ký xác thực thanh toán không hợp lệ.');
       }
 
       await this.paymentService.handleStripeWebhookEvent(event);

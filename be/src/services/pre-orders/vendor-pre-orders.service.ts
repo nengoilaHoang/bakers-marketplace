@@ -25,7 +25,7 @@ class VendorPreOrderService {
 		const request = await this.preOrderDAO.getVendorDetail(vendorId, id);
 
 		if (!request) {
-			throw new NotFoundError('Pre-order not found');
+			throw new NotFoundError('Không tìm thấy yêu cầu đặt định kỳ.');
 		}
 
 		return request;
@@ -51,11 +51,11 @@ class VendorPreOrderService {
 			const request = await this.preOrderDAO.lockRequest(id, trx);
 
 			if (request?.currentStatus !== 'PENDING') {
-				throw new ConflictError('Only a pending pre-order can be answered', 'PRE_ORDER_NOT_PENDING');
+				throw new ConflictError('Yêu cầu này không còn chờ duyệt.', 'PRE_ORDER_NOT_PENDING');
 			}
 
 			if (request.overdue) {
-				throw new ConflictError('The approval deadline of this pre-order has passed', 'APPROVAL_EXPIRED');
+				throw new ConflictError('Yêu cầu này đã quá hạn duyệt.', 'APPROVAL_EXPIRED');
 			}
 
 			const decided = await this.preOrderDAO.decidePendingItems(
@@ -67,7 +67,7 @@ class VendorPreOrderService {
 			);
 
 			if (decided.length === 0) {
-				throw new ConflictError('Your items in this pre-order were already answered', 'ALREADY_ANSWERED');
+				throw new ConflictError('Bạn đã duyệt hoặc từ chối các món trong yêu cầu này rồi.', 'ALREADY_ANSWERED');
 			}
 
 			const { pending, approved } = await this.preOrderDAO.getItemSummary(id, trx);

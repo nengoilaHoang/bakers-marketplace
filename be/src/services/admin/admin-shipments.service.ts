@@ -34,7 +34,7 @@ class AdminShipmentService {
 		const order = ref ? await orderDAO.getDetail(ref.orderId) : null;
 
 		if (!ref || !order?.shipment) {
-			throw new NotFoundError('Shipment not found');
+			throw new NotFoundError('Không tìm thấy vận đơn.');
 		}
 
 		const next = nextStepOf(order.shipment.currentStatus);
@@ -64,24 +64,24 @@ class AdminShipmentService {
 			const shipment = await this.shipmentDAO.lock(shipmentId, trx);
 
 			if (!shipment) {
-				throw new NotFoundError('Shipment not found');
+				throw new NotFoundError('Không tìm thấy vận đơn.');
 			}
 
 			const next = nextStepOf(shipment.currentStatus);
 
 			if (!next) {
-				throw new ConflictError('Shipment has already been delivered', 'ALREADY_DELIVERED');
+				throw new ConflictError('Đơn này đã được giao xong.', 'ALREADY_DELIVERED');
 			}
 
 			if (next.status !== input.status) {
-				throw new ConflictError('The shipment has moved to another step since', 'STEP_CHANGED');
+				throw new ConflictError('Vận đơn vừa chuyển sang bước khác. Hãy tải lại trang để xem trạng thái mới.', 'STEP_CHANGED');
 			}
 
 			await this.shipmentDAO.moveTo(shipmentId, input, trx);
 
 			if (next.status === 'DELIVERED') {
 				if (!(await orderDAO.updateStatus(shipment.orderId, 'APPROVED', 'COMPLETED', trx))) {
-					throw new ConflictError('Only an approved order can be delivered', 'ORDER_NOT_APPROVED');
+					throw new ConflictError('Chỉ giao được đơn đã được tiệm duyệt.', 'ORDER_NOT_APPROVED');
 				}
 
 				await orderDAO.addHistory(

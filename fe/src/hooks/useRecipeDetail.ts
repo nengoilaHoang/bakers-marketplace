@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { getRecipeById } from '@/services/recipes';
 import type { RecipeDetail } from '@/types/recipe';
-import { ApiError } from '@/lib/api';
+import { ApiError, errorMessage } from '@/lib/api';
 
 type DetailResult = {
 	id: string;
@@ -47,9 +47,7 @@ export function useRecipeDetail(id: string | undefined, enabled: boolean, viewer
 					attempt,
 					recipe: null,
 					error:
-						error instanceof Error
-							? error.message
-							: 'Không thể tải công thức. Vui lòng thử lại.',
+						errorMessage(error, 'Không thể tải công thức. Vui lòng thử lại.'),
 					isNotFound: error instanceof ApiError && error.status === 404,
 				});
 			}

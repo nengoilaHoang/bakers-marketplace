@@ -30,7 +30,7 @@ class AdminRecipeService {
 		]);
 
 		if (!recipe || !details) {
-			throw new NotFoundError('Recipe not found');
+			throw new NotFoundError('Không tìm thấy công thức.');
 		}
 
 		return {

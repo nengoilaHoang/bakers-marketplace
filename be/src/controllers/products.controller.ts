@@ -54,7 +54,7 @@ const StockAdjustBodySchema = z.object({
   delta: z
     .number()
     .int()
-    .refine((delta) => delta !== 0, 'Delta must not be 0'),
+    .refine((delta) => delta !== 0, 'Số lượng thay đổi phải khác 0.'),
 });
 
 const AlertBodySchema = z.object({
@@ -109,7 +109,7 @@ class ProductController {
       const product = await this.productService.getById(req.params.id);
 
       if (!product) {
-        res.status(404).json({ message: 'Product not found' });
+        res.status(404).json({ message: 'Không tìm thấy sản phẩm.' });
 
         return;
       }
@@ -123,7 +123,7 @@ class ProductController {
       const product = await this.productService.getBySlug(req.params.slug);
 
       if (!product) {
-        res.status(404).json({ message: 'Product not found' });
+        res.status(404).json({ message: 'Không tìm thấy sản phẩm.' });
 
         return;
       }
@@ -159,7 +159,7 @@ class ProductController {
       const product = await this.productService.update(req.params.id, input);
 
       if (!product) {
-        res.status(404).json({ message: 'Product not found' });
+        res.status(404).json({ message: 'Không tìm thấy sản phẩm.' });
 
         return;
       }
@@ -173,7 +173,7 @@ class ProductController {
       const product = await this.productService.delete(req.params.id);
 
       if (!product) {
-        res.status(404).json({ message: 'Product not found' });
+        res.status(404).json({ message: 'Không tìm thấy sản phẩm.' });
 
         return;
       }
@@ -244,7 +244,7 @@ class ProductController {
       );
 
       if (!note) {
-        res.status(404).json({ message: 'Note not found' });
+        res.status(404).json({ message: 'Không tìm thấy ghi chú.' });
 
         return;
       }
@@ -258,7 +258,7 @@ class ProductController {
       const removed = await this.productService.removeNote(req.params.noteId);
 
       if (!removed) {
-        res.status(404).json({ message: 'Note not found' });
+        res.status(404).json({ message: 'Không tìm thấy ghi chú.' });
 
         return;
       }
@@ -286,7 +286,7 @@ class ProductController {
       const tag = await this.productService.updateTag(req.params.tagId, name);
 
       if (!tag) {
-        res.status(404).json({ message: 'Tag not found' });
+        res.status(404).json({ message: 'Không tìm thấy thẻ.' });
 
         return;
       }
@@ -303,7 +303,7 @@ class ProductController {
       );
 
       if (!removed) {
-        res.status(404).json({ message: 'Tag not found' });
+        res.status(404).json({ message: 'Không tìm thấy thẻ.' });
 
         return;
       }
@@ -388,7 +388,7 @@ class ProductController {
       );
 
       if (!removed) {
-        res.status(404).json({ message: 'Alert not found' });
+        res.status(404).json({ message: 'Không tìm thấy cảnh báo tồn kho.' });
 
         return;
       }

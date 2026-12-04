@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Bell,
   Bookmark,
   CalendarDays,
   ChartColumn,
@@ -52,6 +53,7 @@ import {
   RotateCw,
   Search,
   Share2,
+  ShieldAlert,
   ShoppingCart,
   Smartphone,
   SquarePen,
@@ -67,6 +69,7 @@ import {
   UserRound,
   Users,
   Utensils,
+  Wallet,
   Wheat,
   X,
 } from 'lucide-react';
@@ -94,6 +97,7 @@ TriangleLeft.displayName = 'TriangleLeft';
 // Cần icon mới → import từ 'lucide-react' và thêm một dòng vào đây.
 const ICONS = {
   'arrow-right': ArrowRight,
+  bell: Bell,
   bookmark: Bookmark,
   calendar: CalendarDays,
   chart: ChartColumn,
@@ -147,6 +151,7 @@ const ICONS = {
   reply: Reply,
   search: Search,
   share: Share2,
+  shield: ShieldAlert,
   smartphone: Smartphone,
   star: Star,
   store: Store,
@@ -160,6 +165,7 @@ const ICONS = {
   user: UserRound,
   users: Users,
   utensils: Utensils,
+  wallet: Wallet,
   wheat: Wheat,
   'rotate-ccw': RotateCcw,
   'rotate-cw': RotateCw,

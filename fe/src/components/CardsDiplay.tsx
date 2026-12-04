@@ -492,7 +492,7 @@ const CardsDisplay = ({
               )}
 
               {isAddInternationalPaymentOpen && (
-                <Elements stripe={stripePromise}>
+                <Elements stripe={stripePromise} options={{ locale: 'vi' }}>
                   <AddInternationalCardForm
                     onCancel={() => setIsAddInternationalPaymentOpen(false)}
                     onSuccess={(createdCard) => {

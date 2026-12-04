@@ -80,7 +80,8 @@ const AuthenticationProvider = ({
       pathname: '/authen/login',
       query: {
         ...router.query,
-        next: encodeURIComponent(router.asPath),
+        // router tự mã hoá query; mã hoá thêm lần nữa thì trang đăng nhập đọc ra "%2F…" và bỏ mất trang cần quay lại
+        next: router.asPath,
       },
     });
   }, [account, isAuthenticating, router]);

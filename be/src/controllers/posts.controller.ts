@@ -163,7 +163,7 @@ class PostController {
 			const post = await this.postService.getById(id, req.user?.id);
 
 			if (!post) {
-				res.status(404).json({ message: 'Post not found' });
+				res.status(404).json({ message: 'Không tìm thấy bài viết.' });
 
 				return;
 			}

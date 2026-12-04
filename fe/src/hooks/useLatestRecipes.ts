@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from 'react';
 
-import { getRecipes } from "@/services/recipes";
-import type { Recipe } from "@/types/recipe";
+import { getRecipes } from '@/services/recipes';
+import type { Recipe } from '@/types/recipe';
+import { errorMessage } from '@/lib/api';
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : "Không thể tải công thức. Vui lòng thử lại.";
+  return errorMessage(error, 'Không thể tải công thức. Vui lòng thử lại.');
 }
 
 export function useLatestRecipes(limit = 12) {

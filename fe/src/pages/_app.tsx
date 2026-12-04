@@ -30,18 +30,12 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
           --font-play: ${play.style.fontFamily};
         }
       `}</style>
-      {
-        <>
-          <ErrorBoundary>
-            <AuthenticationProvider>
-              <NotificationsProvider>
-                {getLayout(<Component {...pageProps} />)}
-              </NotificationsProvider>
-            </AuthenticationProvider>
-          </ErrorBoundary>
-          <ToastContainer />
-        </>
-      }
+      {/* Chỉ một AuthenticationProvider: lồng 2 cái thì cái ngoài không biết khi trang đăng nhập gọi
+          setAccount, vẫn tưởng chưa đăng nhập và đẩy sang /authen/login (proxy lại đẩy về /) */}
+      <ErrorBoundary>
+        <NotificationsProvider>{getLayout(<Component {...pageProps} />)}</NotificationsProvider>
+      </ErrorBoundary>
+      <ToastContainer />
     </AuthenticationProvider>
   );
 }

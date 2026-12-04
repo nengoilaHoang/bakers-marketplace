@@ -34,7 +34,7 @@ app.use(
 const limit = ratelimit({
   windowMs: 60 * 1000,
   max: 200,
-  message: 'You are performing actions too quickly; please slow down.',
+  message: { message: 'Bạn thao tác nhanh quá, vui lòng chờ một chút rồi thử lại.' },
 });
 app.use('/', limit);
 

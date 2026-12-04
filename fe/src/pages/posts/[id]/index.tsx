@@ -15,7 +15,7 @@ import Field from '@/components/ui/Field';
 import Icon from '@/components/ui/Icon';
 import Input, { Textarea } from '@/components/ui/Input';
 import PageTitle from '@/components/ui/PageTitle';
-import { ApiError } from '@/lib/api';
+import { ApiError, errorMessage } from '@/lib/api';
 import {
   createPostComment,
   deletePost,
@@ -34,9 +34,7 @@ import { formatDateTime } from '@/utils/format';
 import { stripRecipeToken } from '@/utils/postContent';
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
 
 export default function PostDetailPage() {
@@ -53,7 +51,10 @@ export default function PostDetailPage() {
   const [replyToId, setReplyToId] = useState<string | null>(null);
   const [replyInput, setReplyInput] = useState('');
   const [reportReason, setReportReason] = useState('');
-  const [reportMessage, setReportMessage] = useState<string | null>(null);
+  const [reportMessage, setReportMessage] = useState<{
+    tone: 'success' | 'danger';
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!router.isReady || !id) return;
@@ -170,9 +171,9 @@ export default function PostDetailPage() {
     try {
       await reportPost(post.id, reportReason.trim());
       setReportReason('');
-      setReportMessage('Đã gửi báo cáo. Cảm ơn bạn!');
+      setReportMessage({ tone: 'success', text: 'Đã gửi báo cáo. Cảm ơn bạn!' });
     } catch (requestError) {
-      setReportMessage(`Lỗi: ${getErrorMessage(requestError)}`);
+      setReportMessage({ tone: 'danger', text: getErrorMessage(requestError) });
     }
   }
 
@@ -581,13 +582,8 @@ export default function PostDetailPage() {
                   </Button>
                 </form>
                 {reportMessage && (
-                  <Alert
-                    tone={
-                      reportMessage.startsWith('Lỗi') ? 'danger' : 'success'
-                    }
-                    className='mt-3'
-                  >
-                    {reportMessage}
+                  <Alert tone={reportMessage.tone} className='mt-3'>
+                    {reportMessage.text}
                   </Alert>
                 )}
               </details>

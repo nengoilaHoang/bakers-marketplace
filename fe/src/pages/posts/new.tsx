@@ -10,23 +10,21 @@ import Container from '@/components/ui/Container';
 import Field from '@/components/ui/Field';
 import PageTitle from '@/components/ui/PageTitle';
 import Select from '@/components/ui/Select';
-import { ApiError } from '@/lib/api';
+import { ApiError, errorMessage } from '@/lib/api';
 import { createPost } from '@/services/posts';
 import { getMyRecipes } from '@/services/recipes';
 import type { Recipe } from '@/types/recipe';
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError && Array.isArray(error.details)) {
-    const details = (error.details as { path: string; message: string }[])
-      .map((detail) => `${detail.path}: ${detail.message}`)
-      .join(', ');
+    const details = (error.details as { message: string }[])
+      .map((detail) => detail.message)
+      .join('; ');
 
-    return `${error.message} (${details})`;
+    return details ? `${error.message} ${details}` : error.message;
   }
 
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
 
 export default function NewPostPage() {

@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { errorMessage } from '@/lib/api';
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Không thể tải dữ liệu. Vui lòng thử lại.';
+  return errorMessage(error, 'Không thể tải dữ liệu. Vui lòng thử lại.');
 }
 
 // Tải dữ liệu cho một trang (admin, cửa hàng, đơn hàng…). `key` đổi (bộ lọc, trang, id) thì tải lại.

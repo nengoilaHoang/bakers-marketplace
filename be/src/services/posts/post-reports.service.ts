@@ -17,11 +17,11 @@ class PostReportService {
 		await postService.assertPostExists(postId);
 
 		if (await postService.checkPostOwner(userId, postId)) {
-			throw new BadRequestError('You cannot report your own post');
+			throw new BadRequestError('Bạn không thể báo cáo bài viết của chính mình.');
 		}
 
 		if (await this.postReportDAO.hasReported(postId, userId)) {
-			throw new ConflictError('You have already reported this post');
+			throw new ConflictError('Bạn đã báo cáo bài viết này rồi. Quản trị viên sẽ sớm xem xét.');
 		}
 
 		return this.postReportDAO.create(postId, userId, payload.reason);

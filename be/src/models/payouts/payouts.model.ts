@@ -71,3 +71,37 @@ export type PayoutRequest = z.infer<typeof PayoutRequestTableSchema>;
 export type CreatePayoutRequestInput = z.infer<
   typeof CreatePayoutRequestSchema
 >;
+
+/** What the vendor sees on the wallet page (zeros until the first approved order). */
+export type VendorWalletView = {
+  balance: number;
+  pendingBalance: number;
+  totalWithdrawn: number;
+  currency: 'VND';
+  updatedAt: Date | null;
+};
+
+// PENDING: the order is being delivered; CREDITED: completed, the money is in the balance
+export const WalletEntryStatusSchema = z.enum(['PENDING', 'CREDITED']);
+
+export const WalletEntryQuerySchema = z.object({
+  status: WalletEntryStatusSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
+});
+
+export type WalletEntryStatus = z.infer<typeof WalletEntryStatusSchema>;
+export type WalletEntryQuery = z.infer<typeof WalletEntryQuerySchema>;
+
+/** One order's share of the wallet: the vendor's approved items of that order. */
+export type WalletEntry = {
+  orderId: string;
+  orderNumber: string;
+  status: WalletEntryStatus;
+  itemCount: number;
+  grossAmount: number;
+  commissionAmount: number;
+  netAmount: number;
+  fromPreOrder: boolean;
+  movedAt: Date | null;
+};

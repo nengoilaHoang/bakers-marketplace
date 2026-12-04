@@ -8,11 +8,10 @@ import Icon from '@/components/ui/Icon';
 import { deletePost, getMyPosts, getUserPosts } from '@/services/posts';
 import type { Post, PostCursor } from '@/types/post';
 import { formatDate } from '@/utils/format';
+import { errorMessage } from '@/lib/api';
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
 
 export default function UserPostsTab({

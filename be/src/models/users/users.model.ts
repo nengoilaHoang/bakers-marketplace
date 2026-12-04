@@ -48,7 +48,7 @@ export const UserPasswordUpdateSchema = z.object({
 
 /** Register As Baker: the customer only has to accept the baker terms; no admin review. */
 export const BakerRegistrationSchema = z.object({
-	acceptTerms: z.literal(true, { error: 'The baker terms must be accepted' }),
+	acceptTerms: z.literal(true, { error: 'Bạn cần đồng ý với điều khoản dành cho thợ làm bánh.' }),
 });
 
 export type UserRole = z.infer<typeof UserRoleSchema>;

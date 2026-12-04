@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import Container from '../ui/Container';
 import Icon from '../ui/Icon';
 import ErrorShell from './ErrorShell';
+import { errorMessage } from '@/lib/api';
 
 type ErrorBoundaryProps = {
   children: React.ReactNode;
@@ -46,8 +47,10 @@ class ErrorBoundary extends React.Component<
             </h1>
 
             <p className='mt-2 max-w-md text-body text-ink-muted'>
-              {this.state.error?.message ||
-                'Một lỗi không mong muốn đã xảy ra trên trình duyệt của bạn.'}
+              {errorMessage(
+                this.state.error,
+                'Một lỗi không mong muốn đã xảy ra trên trình duyệt của bạn. Hãy thử tải lại trang.',
+              )}
             </p>
 
             <div className='mt-6 flex flex-wrap gap-3 justify-center'>

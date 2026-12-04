@@ -163,7 +163,7 @@ class PostService {
 
 		// The only recipe a post can link to is the snapshot created below
 		if (extractRecipeIds(post.content).length > 0) {
-			throw new BadRequestError('Post content must not contain recipe tokens');
+			throw new BadRequestError('Nội dung bài viết có ký hiệu công thức không hợp lệ.');
 		}
 
 		if (recipeId) {
@@ -231,7 +231,7 @@ class PostService {
 		const deletedPost = await this.postDAO.delete(id);
 
 		if (!deletedPost) {
-			throw new NotFoundError('Post not found');
+			throw new NotFoundError('Không tìm thấy bài viết.');
 		}
 
 		const [recipeId] = extractRecipeIds(deletedPost.content);
@@ -252,7 +252,7 @@ class PostService {
 
 	public async assertPostExists(id: string): Promise<void> {
 		if (!(await this.postDAO.existsById(id))) {
-			throw new NotFoundError('Post not found');
+			throw new NotFoundError('Không tìm thấy bài viết.');
 		}
 	}
 
@@ -262,7 +262,7 @@ class PostService {
 		await this.assertPostExists(id);
 
 		if (!(await this.postDAO.checkPostOwner(userId, id))) {
-			throw new ForbiddenError('You do not have permission to modify this post');
+			throw new ForbiddenError('Bạn không có quyền sửa bài viết này.');
 		}
 	}
 
@@ -274,15 +274,15 @@ class PostService {
 		const recipe = await recipeService.getById(recipeId);
 
 		if (!recipe) {
-			throw new NotFoundError('Recipe not found');
+			throw new NotFoundError('Không tìm thấy công thức.');
 		}
 
 		if (recipe.userId !== authorId) {
-			throw new ForbiddenError('You can only attach your own recipes');
+			throw new ForbiddenError('Bạn chỉ gắn được công thức của chính mình.');
 		}
 
 		if (recipe.isSnapshot) {
-			throw new BadRequestError('Choose a recipe from your recipes, not one attached to a post');
+			throw new BadRequestError('Hãy chọn công thức trong danh sách của bạn, không chọn công thức đã gắn với bài viết khác.');
 		}
 	}
 
@@ -300,7 +300,7 @@ class PostService {
 			newRecipeIds.length > 1 ||
 			newRecipeIds.some((newRecipeId) => newRecipeId !== recipeId)
 		) {
-			throw new BadRequestError('The recipe attached to a post cannot be changed');
+			throw new BadRequestError('Không đổi được công thức đã gắn với bài viết.');
 		}
 
 		if (!recipeId || newRecipeIds.length === 1) {
@@ -362,7 +362,7 @@ class PostService {
 		const normalizedTag = tag?.trim().toLowerCase() ?? '';
 
 		if (requireFilter && !trimmedKeyword && !normalizedTag) {
-			throw new BadRequestError('Search keyword or tag is required');
+			throw new BadRequestError('Hãy nhập từ khoá hoặc thẻ để tìm.');
 		}
 
 		return {
@@ -378,7 +378,7 @@ class PostService {
 		const post = await this.getById(id, viewerId);
 
 		if (!post) {
-			throw new NotFoundError('Post not found');
+			throw new NotFoundError('Không tìm thấy bài viết.');
 		}
 
 		return post;

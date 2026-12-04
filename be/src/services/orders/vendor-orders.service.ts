@@ -36,7 +36,7 @@ class VendorOrderService {
     const order = await this.vendorOrderDAO.getDetail(vendorId, orderId);
 
     if (!order) {
-      throw new NotFoundError('Order not found');
+      throw new NotFoundError('Không tìm thấy đơn hàng.');
     }
 
     return order;
@@ -75,7 +75,7 @@ class VendorOrderService {
 
       if (order?.currentStatus !== 'PENDING') {
         throw new ConflictError(
-          'Only a pending order can be answered',
+          'Đơn này không còn chờ duyệt.',
           'ORDER_NOT_PENDING',
         );
       }
@@ -83,7 +83,7 @@ class VendorOrderService {
       // Past the deadline the expiry job settles the order within seconds
       if (order.overdue) {
         throw new ConflictError(
-          'The approval deadline of this order has passed',
+          'Đơn này đã quá hạn duyệt.',
           'APPROVAL_EXPIRED',
         );
       }
@@ -98,7 +98,7 @@ class VendorOrderService {
 
       if (decided.length === 0) {
         throw new ConflictError(
-          'Your items in this order were already answered',
+          'Bạn đã duyệt hoặc từ chối các món trong đơn này rồi.',
           'ALREADY_ANSWERED',
         );
       }

@@ -106,7 +106,7 @@ class AdminUserService {
     await db.instance.transaction(async (trx) => {
       // The status switch is the guard: two admins cannot ban the same account twice
       if (!(await userDAO.updateStatus(id, 'BANNED', trx))) {
-        throw new ConflictError('User is already banned');
+        throw new ConflictError('Tài khoản này đã bị khoá.');
       }
 
       await takedownDAO.createUserBan(id, adminId, reason, trx);
@@ -128,12 +128,12 @@ class AdminUserService {
 
     // Checked up front so an unverified account is never switched to ACTIVE here
     if (user.status !== 'BANNED') {
-      throw new ConflictError('User is not banned');
+      throw new ConflictError('Tài khoản này đang không bị khoá.');
     }
 
     await db.instance.transaction(async (trx) => {
       if (!(await userDAO.updateStatus(id, 'ACTIVE', trx))) {
-        throw new ConflictError('User is not banned');
+        throw new ConflictError('Tài khoản này đang không bị khoá.');
       }
 
       await takedownDAO.revokeUserBan(id, adminId, trx);
@@ -167,11 +167,11 @@ class AdminUserService {
     const post = await adminPostDAO.getById(postId);
 
     if (!post) {
-      throw new NotFoundError('Post not found');
+      throw new NotFoundError('Không tìm thấy bài viết.');
     }
 
     if (post.author?.id !== userId) {
-      throw new BadRequestError('Post is not by this user');
+      throw new BadRequestError('Bài viết này không thuộc người dùng này.');
     }
   }
 
@@ -180,7 +180,7 @@ class AdminUserService {
     const user = await this.getExistingUser(id);
 
     if (user.role === 'ADMIN') {
-      throw new ForbiddenError('Admin accounts cannot be moderated');
+      throw new ForbiddenError('Không thể xử lý tài khoản quản trị viên.');
     }
 
     return user;
@@ -190,7 +190,7 @@ class AdminUserService {
     const user = await userDAO.getById(id);
 
     if (!user) {
-      throw new NotFoundError('User not found');
+      throw new NotFoundError('Không tìm thấy người dùng.');
     }
 
     return user;

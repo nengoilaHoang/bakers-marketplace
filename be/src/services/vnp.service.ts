@@ -154,7 +154,7 @@ export class VNPService {
       };
     }
 
-    const [payment] = await this.paymentDao.getByOrderId(orderId);
+    const payment = await this.paymentDao.getByOrderId(orderId);
     if (!payment) {
       return {
         RspCode: '01',

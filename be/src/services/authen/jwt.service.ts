@@ -31,7 +31,7 @@ class JwtService {
 
     if (type === 'refresh') {
       if (!payload.id) {
-        throw new UnauthorizedError('Token user id is missing');
+        throw new UnauthorizedError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
       }
 
       await bcryptService.saveRefreshToken(payload.id, token);
@@ -50,7 +50,7 @@ class JwtService {
     refreshToken?: string;
   }> {
     if (!refreshToken) {
-      throw new UnauthorizedError('Refresh token is required');
+      throw new UnauthorizedError('Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.');
     }
 
     let payload: UserInfo;
@@ -66,14 +66,14 @@ class JwtService {
           throw error;
         }
 
-        throw new UnauthorizedError('Refresh token is invalid');
+        throw new UnauthorizedError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
       }
 
       const decoded = jwt.decode(refreshToken);
 
       if (!decoded) {
         throw new UnauthorizedError(
-          'Expired refresh token could not be decoded',
+          'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
         );
       }
 
@@ -84,14 +84,14 @@ class JwtService {
     const userId = payload.id;
 
     if (!userId) {
-      throw new UnauthorizedError('Token user id is missing');
+      throw new UnauthorizedError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
     }
 
     const session = await bcryptService.checkRefreshToken(userId, refreshToken);
 
     if (!session) {
       throw new UnauthorizedError(
-        'Refresh token is not associated with an active session',
+        'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.',
       );
     }
 
@@ -99,7 +99,7 @@ class JwtService {
     // must use the current database values instead of stale refresh claims.
     const currentUser = await userDAO.getById(userId);
     if (!currentUser)
-      throw new UnauthorizedError('Account is no longer available');
+      throw new UnauthorizedError('Tài khoản không còn sử dụng được.');
     const currentPayload = this.toTokenPayload(currentUser);
     const accessToken = this.signToken(currentPayload, 'access');
 
@@ -109,7 +109,7 @@ class JwtService {
     }
 
     if (!session.id) {
-      throw new UnauthorizedError('Session id is missing');
+      throw new UnauthorizedError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
     }
 
     const newRefreshToken = this.signToken(currentPayload, 'refresh');
@@ -119,7 +119,7 @@ class JwtService {
     );
 
     if (!changed) {
-      throw new UnauthorizedError('Refresh token has already been rotated');
+      throw new UnauthorizedError('Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.');
     }
 
     cookieService.setTokenCookie(res, accessToken, 'access');
@@ -137,7 +137,7 @@ class JwtService {
   } {
     if (!accessToken) {
       throw new UnauthorizedError(
-        'Access token is required',
+        'Bạn cần đăng nhập để tiếp tục.',
         'ACCESS_TOKEN_REQUIRED',
       );
     }
@@ -149,7 +149,7 @@ class JwtService {
 
       if (!payload.id) {
         throw new UnauthorizedError(
-          'Token user id is missing',
+          'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
           'ACCESS_TOKEN_INVALID',
         );
       }
@@ -161,7 +161,7 @@ class JwtService {
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
         throw new UnauthorizedError(
-          'Access token has expired',
+          'Phiên đăng nhập đã hết hạn.',
           'ACCESS_TOKEN_EXPIRED',
         );
       }
@@ -171,7 +171,7 @@ class JwtService {
       }
 
       throw new UnauthorizedError(
-        'Access token is invalid',
+        'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
         'ACCESS_TOKEN_INVALID',
       );
     }
@@ -212,7 +212,7 @@ class JwtService {
     const parsed = UserInfoSchema.safeParse(payload);
 
     if (!parsed.success || !parsed.data.id) {
-      throw new UnauthorizedError('Token payload is invalid');
+      throw new UnauthorizedError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
     }
 
     return parsed.data;

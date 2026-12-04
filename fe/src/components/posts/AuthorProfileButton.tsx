@@ -12,6 +12,7 @@ import Modal from '@/components/ui/Modal';
 import { getUserProfile, reportUser } from '@/services/users';
 import type { PublicProfile, UserRole } from '@/types/user';
 import { formatDate } from '@/utils/format';
+import { errorMessage } from '@/lib/api';
 
 // Vai trò đáng nêu trên hồ sơ; khách hàng thường không cần nhãn.
 const ROLE_LABELS: Partial<Record<UserRole, string>> = {
@@ -23,9 +24,7 @@ const ROLE_LABELS: Partial<Record<UserRole, string>> = {
 type Notice = { tone: 'success' | 'danger'; text: string };
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
 
 function ReportUserForm({ profile }: { profile: PublicProfile }) {

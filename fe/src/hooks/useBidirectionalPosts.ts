@@ -8,6 +8,7 @@ import {
 
 import { getCurrentUser, getPostFeedPage } from '@/services/posts';
 import type { Post, PostCursor } from '@/types/post';
+import { errorMessage } from '@/lib/api';
 
 type UseBidirectionalPostsOptions = {
   q: string;
@@ -21,9 +22,7 @@ type ScrollAnchor = {
 };
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
 
 function isAbortError(error: unknown): boolean {

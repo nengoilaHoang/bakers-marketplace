@@ -19,15 +19,15 @@ class UserReportService {
     payload: UserReportCreate,
   ): Promise<UserReport> {
     if (reporterId === targetUserId) {
-      throw new BadRequestError('You cannot report yourself');
+      throw new BadRequestError('Bạn không thể báo cáo chính mình.');
     }
 
     if (!(await userDAO.getById(targetUserId))) {
-      throw new NotFoundError('User not found');
+      throw new NotFoundError('Không tìm thấy người dùng.');
     }
 
     if (await this.userReportDAO.hasPendingReport(targetUserId, reporterId)) {
-      throw new ConflictError('You have already reported this user');
+      throw new ConflictError('Bạn đã báo cáo người dùng này rồi. Quản trị viên sẽ sớm xem xét.');
     }
 
     return this.userReportDAO.create(targetUserId, reporterId, payload.reason);

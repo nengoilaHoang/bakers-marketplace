@@ -134,7 +134,15 @@ test('authenticated follow, preferences, WebSocket delivery, read state and idem
   expect((await api(null, '/notifications')).status).toBe(401);
   const prefs = '/users/me/notification-preferences';
   const config = (await api('Binh', prefs)).data.items;
-  expect(config).toHaveLength(7);
+  // The social types, plus the buyer / moderation ones of a customer (never vendor or admin types)
+  expect(
+    config.filter((x) =>
+      ['Nội dung của tôi', 'Người tôi theo dõi'].includes(x.group),
+    ),
+  ).toHaveLength(7);
+  expect(
+    config.some((x) => x.type.startsWith('vendor.') || x.type.startsWith('admin.')),
+  ).toBe(false);
   expect(
     config.find((x) => x.type === 'recipe.comment.created').available,
   ).toBe(false);
