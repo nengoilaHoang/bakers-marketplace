@@ -21,6 +21,7 @@ import {
 	PaymentStatus,
 } from '#/models/payments/payments.model.js';
 import { BadRequestError, NotFoundError } from '#/utils/http-errors.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import type { Knex } from 'knex';
 import type Stripe from 'stripe';
 import stripeService, { StripeService } from './stripe.service.js';
@@ -141,7 +142,7 @@ export class PaymentService {
   ): Promise<
     Awaited<ReturnType<PaymentDao['create']>> & { paymentUrl?: string }
   > => {
-    return await this.paymentDao.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       // 1. CASH, VIETQR, or one-time VNPAY (DOMESTIC_CARD)
       let paymentCreatePayload: CreatePaymentRecordInput = {
         orderId,
@@ -315,7 +316,7 @@ export class PaymentService {
       amountToCapture,
     );
 
-    return await this.paymentDao.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       await this.paymentDao.updateStatus(
         payment.id,
         {
@@ -333,7 +334,7 @@ export class PaymentService {
   ): Promise<SavedPaymentMethod> => {
     const paymentProvider = this.resolveProvider(payload.methodType);
 
-    return await this.paymentProfileDao.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       let [profile] = await this.paymentProfileDao.getByCustomerId(
         customerId,
         paymentProvider,

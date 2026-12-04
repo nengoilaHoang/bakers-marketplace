@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 type PublicProfile = {
   id: string;
   displayName: string;
+  avatarImgUrl?: string | null;
   createdAt: string;
   followerCount: number;
   followingCount: number;

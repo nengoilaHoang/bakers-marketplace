@@ -1,6 +1,7 @@
 import database from '#/db/index.js';
 import { PutLayoutComponent } from '#/models/layout-components/layout-components.model.js';
 import { NotFoundError } from '#/utils/http-errors.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import { Knex } from 'knex';
 
 type ComponentBatches = {
@@ -40,18 +41,6 @@ const emptyBuiltUpsertBatches = (): BuiltUpsertBatches => ({
 
 export class LayoutComponentDao {
   constructor(private readonly knex: Knex) {}
-
-  public withTransaction = async <T>(
-    action: (trx: Knex.Transaction) => Promise<T>,
-    trx?: Knex.Transaction,
-  ): Promise<T> => {
-    // If an external transaction exists, participate in it without closing it
-    if (trx) {
-      return action(trx);
-    }
-    // Otherwise, create a managed transaction that auto-commits and auto-rollbacks
-    return this.knex.transaction(action);
-  };
 
   private readonly mergeBatches = (
     components: PutLayoutComponent[],
@@ -176,9 +165,10 @@ export class LayoutComponentDao {
     }
 
     const batches = this.mergeBatches(components);
-    return this.withTransaction(
+    return withTransaction(
       (t) => this.executeUpsertBatches(t, batches),
       trx,
+      this.knex,
     );
   };
 
@@ -359,9 +349,10 @@ export class LayoutComponentDao {
       (batches.insertables.base[0]?.id as string | undefined) ??
       (batches.updatables.base[0]?.id as string);
 
-    await this.withTransaction(
+    await withTransaction(
       (t) => this.executeUpsertBatches(t, batches),
       trx,
+      this.knex,
     );
 
     return rootId;
@@ -381,7 +372,7 @@ export class LayoutComponentDao {
       }
     };
 
-    return await this.withTransaction(execute, trx);
+    return await withTransaction(execute, trx, this.knex);
   };
 }
 

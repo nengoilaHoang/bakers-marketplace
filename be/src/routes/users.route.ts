@@ -5,8 +5,12 @@ import {
 	optionalAuthenMiddleware,
 	validateRole,
 } from '#/middlewares/authen.middleware.js';
+import {
+	availableFilters,
+	handleAnyUpload,
+} from '#/middlewares/multer.middleware.js';
+import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 import { sameOriginJsonMiddleware } from '#/middlewares/same-origin-json.middleware.js';
-import { UserProfileUpdateSchema } from '#/models/users/user-profile.model.js';
 import userProfileService from '#/services/users/user-profile.service.js';
 import type { OptionalAuthenticatedRequest } from '#/types/request.types.js';
 import { Router } from 'express';
@@ -38,13 +42,17 @@ router.get(
 );
 
 router.use(authenMiddleware);
-router.use(sameOriginJsonMiddleware);
 
-router.patch('/me', async (req: OptionalAuthenticatedRequest, res) => {
-  const payload = UserProfileUpdateSchema.parse(req.body);
-  res.set('Cache-Control', 'no-store');
-  res.json({ data: await userProfileService.update(req.user!.id, payload) });
-});
+router.patch(
+  '/me',
+  handleAnyUpload({
+    filter: availableFilters.IMAGE_ONLY,
+  }),
+  processMultiform,
+  userController.updateMe,
+);
+
+router.use(sameOriginJsonMiddleware);
 
 // Register As Baker { acceptTerms: true }: a customer becomes a baker at once, no admin review
 router.post('/me/baker', validateRole(['CUSTOMER']), userController.registerAsBaker);

@@ -81,6 +81,12 @@ export async function up(knex: Knex): Promise<void> {
       table.text('hashed_password').nullable();
 
       table
+        .uuid('avatar_img_id')
+        .references('id')
+        .inTable('files')
+        .onDelete('SET NULL');
+
+      table
         .specificType('role', 'user_role')
         .notNullable()
         .defaultTo('CUSTOMER');
@@ -248,7 +254,7 @@ export async function up(knex: Knex): Promise<void> {
       table.boolean('is_snapshot').notNullable().defaultTo(false);
 
       table
-        .timestamp('created_at', { useTz: true })
+        .timestamp('created_at', { useTz: true, precision: 3 })
         .notNullable()
         .defaultTo(knex.fn.now());
 
@@ -457,7 +463,7 @@ export async function up(knex: Knex): Promise<void> {
         .defaultTo('VISIBLE');
 
       table
-        .timestamp('created_at', { useTz: true })
+        .timestamp('created_at', { useTz: true, precision: 3 })
         .notNullable()
         .defaultTo(knex.fn.now());
 
@@ -851,7 +857,7 @@ export async function up(knex: Knex): Promise<void> {
       table.date('expiration_date').nullable().defaultTo(null);
 
       table
-        .timestamp('created_at', { useTz: true })
+        .timestamp('created_at', { useTz: true, precision: 3 })
         .notNullable()
         .defaultTo(knex.fn.now());
 

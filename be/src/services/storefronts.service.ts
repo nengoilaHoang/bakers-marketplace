@@ -21,6 +21,7 @@ import {
 	NotFoundError,
 	UnprocessableEntityError,
 } from '#/utils/http-errors.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 
 export class StorefrontService {
   constructor(
@@ -145,7 +146,7 @@ export class StorefrontService {
     }
 
     const data = parsedPayload.data;
-    return this.pageLayoutDao.withTransaction(async (t) => {
+    return withTransaction(async (t) => {
       const [rootId] = await this.layoutComponentDao.upsertBatch([data.root]);
       return await this.pageLayoutDao.createPage(
         {

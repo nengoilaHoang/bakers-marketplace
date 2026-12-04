@@ -12,6 +12,7 @@ import {
 	type PaymentStatus,
 	PaymentTableSchema,
 } from '#/models/payments/payments.model.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import type { Knex } from 'knex';
 import z from 'zod';
 
@@ -29,21 +30,11 @@ export class PaymentDao {
 
   constructor(private readonly knex: Knex) {}
 
-  public withTransaction = async <T>(
-    action: (trx: Knex.Transaction) => Promise<T>,
-    trx?: Knex.Transaction,
-  ): Promise<T> => {
-    if (trx) {
-      return action(trx);
-    }
-    return this.knex.transaction(action);
-  };
-
   public create = async (
     payload: CreatePaymentRecordInput,
     trx?: Knex.Transaction,
   ): Promise<Payment> => {
-    return await this.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       let paymentSource: PaymentSource | null = null;
 
       if (payload.paymentSource) {
@@ -108,7 +99,7 @@ export class PaymentDao {
         ...payment,
         paymentSource,
       });
-    }, trx);
+    }, trx, this.knex);
   };
 
   public getByOrderId = async (
@@ -116,7 +107,7 @@ export class PaymentDao {
     status?: PaymentStatus,
     trx?: Knex.Transaction,
   ): Promise<Payment | null> => {
-    return await this.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       const paymentRow = await t(this.tableName)
         .select('*')
         .where({ orderId, paymentStatus: status })
@@ -124,14 +115,14 @@ export class PaymentDao {
       if (!paymentRow) return null;
       const payment = PaymentTableSchema.parse(paymentRow);
       return PaymentSchema.parse(payment);
-    }, trx);
+    }, trx, this.knex);
   };
 
   public getByTransactionRef = async (
     transactionRef: string,
     trx?: Knex.Transaction,
   ): Promise<Payment | null> => {
-    return await this.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       const paymentRow = await t(this.tableName)
         .select('*')
         .where({ transactionRef })
@@ -140,7 +131,7 @@ export class PaymentDao {
       if (!paymentRow) return null;
       const payment = PaymentTableSchema.parse(paymentRow);
       return PaymentSchema.parse(payment);
-    }, trx);
+    }, trx, this.knex);
   };
 
   public updateStatus = async (
@@ -152,7 +143,7 @@ export class PaymentDao {
     },
     trx?: Knex.Transaction,
   ): Promise<Payment> => {
-    return await this.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       const [paymentRow] = await t(this.tableName)
         .where({ id })
         .update({
@@ -167,7 +158,7 @@ export class PaymentDao {
 
       const payment = PaymentTableSchema.parse(paymentRow);
       return PaymentSchema.parse(payment);
-    }, trx);
+    }, trx, this.knex);
   };
 
   public updateStatusByOrderId = async (
@@ -179,7 +170,7 @@ export class PaymentDao {
     },
     trx?: Knex.Transaction,
   ): Promise<Payment[]> => {
-    return await this.withTransaction(async (t) => {
+    return await withTransaction(async (t) => {
       const paymentRows = await t(this.tableName)
         .where({ orderId })
         .update({
@@ -195,7 +186,7 @@ export class PaymentDao {
       if (!paymentRows.length) return [];
       const payments = z.array(PaymentTableSchema).parse(paymentRows);
       return z.array(PaymentSchema).parse(payments);
-    }, trx);
+    }, trx, this.knex);
   };
 }
 

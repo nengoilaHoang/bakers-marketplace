@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import AvatarUpdater from '@/components/profile/AvatarUpdater';
 import NotificationPreferences from '@/components/profile/NotificationPreferences';
 import UserHeader from '@/components/profile/UserHeader';
 import Alert, { type AlertTone } from '@/components/ui/Alert';
@@ -266,6 +267,13 @@ export default function SettingsPage() {
           <h2 id='account-title' className='text-h3 text-ink'>
             Tài khoản
           </h2>
+          <AvatarUpdater
+            account={account}
+            currentAvatarUrl={account?.avatarImgUrl ?? null}
+            disabled={disabled}
+            onUpdated={setAccount}
+            onNotice={setNotice}
+          />
           <form
             onSubmit={saveProfile}
             className='flex flex-col items-start gap-4'

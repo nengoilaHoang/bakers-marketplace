@@ -290,22 +290,26 @@ class ProductDAO {
     return product;
   }
 
-  public async create(product: Partial<ProductRow>): Promise<Product> {
+  public async create(
+    product: Partial<ProductRow>,
+    trx?: Knex.Transaction,
+  ): Promise<Product> {
     const data = this.removeUndefined(product);
 
-    const createdId = await this.db.instance.transaction(async (trx) => {
-      const [created] = await trx<ProductRow>(this.tableName)
+    const run = async (t: Knex.Transaction) => {
+      const [created] = await t<ProductRow>(this.tableName)
         .insert(data)
         .returning('id');
 
-      await trx('product_stocks').insert({
+      await t('product_stocks').insert({
         id: created.id,
         stock: 0,
       });
 
       return created.id;
-    });
+    };
 
+    const createdId = trx ? await run(trx) : await this.db.instance.transaction(run);
     const product_ = await this.getById(createdId);
 
     return product_ as Product;
@@ -314,14 +318,15 @@ class ProductDAO {
   public async update(
     id: string,
     product: Partial<ProductRow>,
+    trx?: Knex.Transaction,
   ): Promise<ProductRow | Product | null> {
+    const knex = trx ?? this.db.instance;
     const data = this.removeUndefined(product);
     delete data.id;
     delete data.createdAt;
 
     if (Object.keys(data).length > 0) {
-      const updated = await this.db
-        .instance<ProductRow>(this.tableName)
+      const updated = await knex<ProductRow>(this.tableName)
         .where('id', id)
         .update(data);
 
@@ -406,30 +411,70 @@ class ProductDAO {
     return deleted > 0;
   }
 
+  public async ensureImagesExist(
+    imageIds: string[],
+    trx: Knex.Transaction,
+  ): Promise<void> {
+    if (imageIds.length === 0) return;
+
+    await trx('images')
+      .insert(imageIds.map((id) => ({ id })))
+      .onConflict('id')
+      .ignore();
+  }
+
+  public async addImages(
+    productId: string,
+    imageIds: string[],
+    trx?: Knex.Transaction,
+  ): Promise<void> {
+    if (imageIds.length === 0) return;
+    const knex = trx ?? this.db.instance;
+    const startOrder = await this.nextImageOrder(productId, trx);
+
+    await knex('product_images').insert(
+      imageIds.map((imageId, index) => ({
+        productId,
+        imageId,
+        sortOrder: startOrder + index,
+      })),
+    );
+  }
+
   public async reorderImages(
     productId: string,
     imageIds: string[],
+    trx?: Knex.Transaction,
   ): Promise<void> {
-    await this.db.instance.transaction(async (trx) => {
-      await trx('product_images').where('productId', productId).del();
+    const run = async (t: Knex.Transaction) => {
+      await t('product_images').where('productId', productId).del();
 
       if (imageIds.length === 0) {
         return;
       }
 
-      await trx('product_images').insert(
+      await t('product_images').insert(
         imageIds.map((imageId, index) => ({
           productId,
           imageId,
           sortOrder: index + 1,
         })),
       );
-    });
+    };
+
+    if (trx) {
+      await run(trx);
+    } else {
+      await this.db.instance.transaction(run);
+    }
   }
 
-  private async nextImageOrder(productId: string): Promise<number> {
-    const row = await this.db
-      .instance('product_images')
+  private async nextImageOrder(
+    productId: string,
+    trx?: Knex.Transaction,
+  ): Promise<number> {
+    const knex = trx ?? this.db.instance;
+    const row = await knex('product_images')
       .max('sortOrder as maxOrder')
       .where('productId', productId)
       .first<{ maxOrder: number | null }>();

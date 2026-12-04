@@ -21,7 +21,13 @@ class UserSocialDAO {
   ): Promise<PublicUserProfile | null> {
     const query = db
       .instance('users as u')
-      .select('u.id', { displayName: 'u.displayname' }, 'u.createdAt')
+      .leftJoin('files as avatar_file', 'avatar_file.id', 'u.avatarImgId')
+      .select(
+        'u.id',
+        { displayName: 'u.displayname' },
+        { avatarImgUrl: 'avatar_file.url' },
+        'u.createdAt',
+      )
       .select(
         db.instance.raw(
           '(SELECT COUNT(*)::int FROM user_follows WHERE following_id = u.id) AS follower_count',

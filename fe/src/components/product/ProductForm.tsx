@@ -1,11 +1,19 @@
-import { useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 
 import ApiErrorAlert from '@/components/dashboard/ApiErrorAlert';
 import Panel from '@/components/dashboard/Panel';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
+import Icon from '@/components/ui/Icon';
 import Input, { Textarea } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
+import type { Image } from '@/types/files';
 
 export type ProductFormValues = {
   brandId: string;
@@ -16,6 +24,8 @@ export type ProductFormValues = {
   unitCost: string;
   unit: string;
   expirationDate: string;
+  retainImageIds: string[];
+  imageFiles: File[];
 };
 
 export const EMPTY_PRODUCT_FORM: ProductFormValues = {
@@ -27,10 +37,13 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
   unitCost: '',
   unit: '',
   expirationDate: '',
+  retainImageIds: [],
+  imageFiles: [],
 };
 
 type ProductFormProps = Readonly<{
   initialValues: ProductFormValues;
+  existingImages?: Image[];
   // Danh sách thương hiệu để chọn khi tạo mới; bỏ trống (null) thì ẩn ô thương hiệu (trang sửa).
   brands: { id: string; name: string }[] | null;
   submitLabel: string;
@@ -56,6 +69,7 @@ function toSlug(text: string) {
 // Form tạo / sửa sản phẩm của vendor.
 export default function ProductForm({
   initialValues,
+  existingImages = [],
   brands,
   submitLabel,
   cancelHref,
@@ -66,14 +80,59 @@ export default function ProductForm({
 }: ProductFormProps) {
   const [values, setValues] = useState(initialValues);
   const [slugEdited, setSlugEdited] = useState(!autoSlug);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [newPreviews, setNewPreviews] = useState<string[]>([]);
 
-  function update(key: keyof ProductFormValues, value: string) {
+  useEffect(() => {
+    const urls = values.imageFiles.map((file) => URL.createObjectURL(file));
+    setNewPreviews(urls);
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [values.imageFiles]);
+
+  type StringFieldKey = Exclude<
+    keyof ProductFormValues,
+    'retainImageIds' | 'imageFiles'
+  >;
+
+  function update(key: StringFieldKey, value: string) {
     setValues((current) => {
       const next = { ...current, [key]: value };
       if (key === 'title' && !slugEdited) next.slug = toSlug(value);
       return next;
     });
   }
+
+  function handleAddImages(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []).filter((file) =>
+      file.type.startsWith('image/'),
+    );
+    event.target.value = '';
+    if (files.length === 0) return;
+    setValues((current) => ({
+      ...current,
+      imageFiles: [...current.imageFiles, ...files],
+    }));
+  }
+
+  function removeExistingImage(imageId: string) {
+    setValues((current) => ({
+      ...current,
+      retainImageIds: current.retainImageIds.filter((id) => id !== imageId),
+    }));
+  }
+
+  function removeNewImage(index: number) {
+    setValues((current) => ({
+      ...current,
+      imageFiles: current.imageFiles.filter((_, idx) => idx !== index),
+    }));
+  }
+
+  const keptExistingImages = existingImages.filter((img) =>
+    values.retainImageIds.includes(img.id),
+  );
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -201,6 +260,77 @@ export default function ProductForm({
               onChange={(event) => update('expirationDate', event.target.value)}
             />
           </Field>
+        </div>
+      </Panel>
+
+      <Panel title='Ảnh sản phẩm'>
+        <div className='flex flex-col gap-4'>
+          <input
+            ref={fileInputRef}
+            type='file'
+            accept='image/*'
+            multiple
+            disabled={saving}
+            onChange={handleAddImages}
+            className='sr-only'
+          />
+          {(keptExistingImages.length > 0 || newPreviews.length > 0) && (
+            <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
+              {keptExistingImages.map((image) => (
+                <div
+                  key={image.id}
+                  className='group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface'
+                >
+                  <img
+                    src={image.url}
+                    alt={image.displayName || values.title || 'Ảnh sản phẩm'}
+                    className='size-full object-cover'
+                  />
+                  <button
+                    type='button'
+                    aria-label='Xóa ảnh'
+                    disabled={saving}
+                    onClick={() => removeExistingImage(image.id)}
+                    className='absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-ink/75 text-page transition hover:bg-ink'
+                  >
+                    <Icon name='close' className='size-4' />
+                  </button>
+                </div>
+              ))}
+              {newPreviews.map((url, index) => (
+                <div
+                  key={url}
+                  className='group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface'
+                >
+                  <img
+                    src={url}
+                    alt={values.imageFiles[index]?.name || 'Ảnh mới'}
+                    className='size-full object-cover'
+                  />
+                  <button
+                    type='button'
+                    aria-label='Xóa ảnh'
+                    disabled={saving}
+                    onClick={() => removeNewImage(index)}
+                    className='absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-ink/75 text-page transition hover:bg-ink'
+                  >
+                    <Icon name='close' className='size-4' />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={saving}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Thêm ảnh sản phẩm
+            </Button>
+          </div>
         </div>
       </Panel>
 

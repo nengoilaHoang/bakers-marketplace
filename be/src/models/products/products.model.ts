@@ -15,7 +15,7 @@ export const ProductTableSchema = z.object({
   unitCost: z.coerce.number().nonnegative(),
   currency: z.string().length(3).default('VND'),
   unit: z.string().max(255),
-  expirationDate: z.date().nullable(),
+  expirationDate: z.coerce.date().nullable(),
   createdAt: z.date().default(() => new Date()),
 });
 
@@ -83,10 +83,14 @@ export const ProductSchema = ProductTableSchema.extend({
 export const ProductCreateSchema = ProductTableSchema.omit({
   id: true,
   createdAt: true,
+}).extend({
+  imageFiles: z.array(z.file()).optional(),
 });
 
 /** Khi cập nhật, mọi trường đều không bắt buộc. */
-export const ProductUpdateSchema = ProductCreateSchema.partial();
+export const ProductUpdateSchema = ProductCreateSchema.partial().extend({
+  retainImageIds: z.array(z.uuidv4()).optional(),
+});
 
 export type ProductCreateInput = z.infer<typeof ProductCreateSchema>;
 export type ProductUpdateInput = z.infer<typeof ProductUpdateSchema>;

@@ -69,6 +69,8 @@ export type ProductInput = {
 	currency?: string;
 	unit: string;
 	expirationDate: string | null;
+	imageFiles?: File[];
+	retainImageIds?: string[];
 };
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'popular';

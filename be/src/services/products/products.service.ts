@@ -6,6 +6,7 @@ import productDAO, {
 	type LockedStock,
 } from '#/daos/products/products.dao.js';
 import db from '#/db/index.js';
+import fileService from '#/services/files.service.js';
 
 import {
 	BadRequestError,
@@ -131,6 +132,33 @@ class ProductService {
     return this.productDAO.getByBrandId(brandId);
   }
 
+  private async syncProductImages(
+    productId: string,
+    options: { imageFiles?: File[]; retainImageIds?: string[] },
+    trx: Knex.Transaction,
+  ): Promise<void> {
+    const { imageFiles, retainImageIds } = options;
+    if (!imageFiles?.length && retainImageIds === undefined) {
+      return;
+    }
+
+    let uploadedIds: string[] = [];
+    if (imageFiles?.length) {
+      uploadedIds = await fileService.uploadFiles(imageFiles, trx);
+      await this.productDAO.ensureImagesExist(uploadedIds, trx);
+    }
+
+    if (retainImageIds !== undefined) {
+      await this.productDAO.reorderImages(
+        productId,
+        [...retainImageIds, ...uploadedIds],
+        trx,
+      );
+    } else if (uploadedIds.length > 0) {
+      await this.productDAO.addImages(productId, uploadedIds, trx);
+    }
+  }
+
   public async create(input: ProductCreateInput): Promise<Product> {
     this.assertPriceIsSane(input.unitPrice, input.unitCost);
 
@@ -138,7 +166,18 @@ class ProductService {
       throw new ConflictError(`Slug "${input.slug}" is already in use`);
     }
 
-    return this.productDAO.create(input);
+    const { imageFiles, ...productData } = input;
+    if (!imageFiles?.length) {
+      return this.productDAO.create(productData);
+    }
+
+    const createdId = await db.instance.transaction(async (trx) => {
+      const created = await this.productDAO.create(productData, trx);
+      await this.syncProductImages(created.id, { imageFiles }, trx);
+      return created.id;
+    });
+
+    return (await this.productDAO.getById(createdId)) as Product;
   }
 
   public async update(
@@ -160,7 +199,17 @@ class ProductService {
       throw new ConflictError(`Slug "${input.slug}" is already in use`);
     }
 
-    return this.productDAO.update(id, input);
+    const { imageFiles, retainImageIds, ...productData } = input;
+    if (!imageFiles?.length && retainImageIds === undefined) {
+      return this.productDAO.update(id, productData);
+    }
+
+    await db.instance.transaction(async (trx) => {
+      await this.productDAO.update(id, productData, trx);
+      await this.syncProductImages(id, { imageFiles, retainImageIds }, trx);
+    });
+
+    return this.productDAO.getById(id);
   }
 
   public async delete(id: string): Promise<ProductRow | Product | null> {

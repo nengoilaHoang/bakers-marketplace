@@ -5,6 +5,11 @@ import {
 	authenMiddleware,
 	validateRole,
 } from '#/middlewares/authen.middleware.js';
+import {
+	availableFilters,
+	handleAnyUpload,
+} from '#/middlewares/multer.middleware.js';
+import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 
 const router = Router();
 
@@ -18,10 +23,20 @@ router.get('/slug/:slug', productController.getBySlug);
 router.get('/brand/:brandId', productController.getByBrandId);
 
 router.get('/', productController.getAll);
-router.post('/', productController.create);
+router.post(
+  '/',
+  handleAnyUpload({ filter: availableFilters.IMAGE_ONLY }),
+  processMultiform,
+  productController.create,
+);
 
 router.get('/:id', productController.getById);
-router.patch('/:id', productController.update);
+router.patch(
+  '/:id',
+  handleAnyUpload({ filter: availableFilters.IMAGE_ONLY }),
+  processMultiform,
+  productController.update,
+);
 router.delete('/:id', productController.delete);
 
 // media

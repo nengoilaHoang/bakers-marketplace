@@ -3,6 +3,7 @@ import vendorWalletDao, {
 } from '#/daos/payouts/vendor-wallets.dao.js';
 import type { VendorWallet } from '#/models/payouts/payouts.model.js';
 import { BadRequestError } from '#/utils/http-errors.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import type { Knex } from 'knex';
 
 export class VendorWalletService {
@@ -24,7 +25,7 @@ export class VendorWalletService {
       throw new BadRequestError('Amount must be a positive number.');
     }
 
-    return this.vendorWalletDao.withTransaction(async (t) => {
+    return withTransaction(async (t) => {
       await this.vendorWalletDao.ensureWallet(vendorId, t);
       return this.vendorWalletDao.addPendingBalance(vendorId, amount, t);
     }, trx);
@@ -39,7 +40,7 @@ export class VendorWalletService {
       throw new BadRequestError('Amount must be a positive number.');
     }
 
-    return this.vendorWalletDao.withTransaction(async (t) => {
+    return withTransaction(async (t) => {
       await this.vendorWalletDao.ensureWallet(vendorId, t);
       return this.vendorWalletDao.confirmPendingBalance(vendorId, amount, t);
     }, trx);
