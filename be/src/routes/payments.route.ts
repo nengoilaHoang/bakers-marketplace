@@ -9,6 +9,7 @@ const router = e.Router();
 
 router.get('/vnpay/return', paymentController.handleVnpayReturn);
 router.get('/vnpay/ipn', paymentController.handleVnpIpn);
+router.post('/stripe/ipn', paymentController.handleStripeIpn);
 
 router.use(authenMiddleware, validateRole(['ADMIN', 'BAKER', 'CUSTOMER']));
 

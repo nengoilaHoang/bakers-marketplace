@@ -241,7 +241,10 @@ class ProductDAO {
     return this.attachRelations(rows);
   }
 
-  public async getById(id: string): Promise<Product | null> {
+  public async getById(
+    id: string,
+    attachRelations: boolean = true,
+  ): Promise<Product | ProductRow | null> {
     const row = await this.db
       .instance<ProductRow>(this.tableName)
       .select('*')
@@ -252,9 +255,23 @@ class ProductDAO {
       return null;
     }
 
-    const [product] = await this.attachRelations([row]);
+    const [product] = attachRelations
+      ? await this.attachRelations([row])
+      : [row];
 
     return product;
+  }
+
+  public async getByIds(
+    ids: string[],
+    attachRelations: boolean = true,
+  ): Promise<ProductRow[] | Product[]> {
+    const rows = await this.db
+      .instance<ProductRow>(this.tableName)
+      .select('*')
+      .whereIn('id', ids);
+
+    return attachRelations ? await this.attachRelations(rows) : rows;
   }
 
   public async getBySlug(slug: string): Promise<Product | null> {
@@ -297,7 +314,7 @@ class ProductDAO {
   public async update(
     id: string,
     product: Partial<ProductRow>,
-  ): Promise<Product | null> {
+  ): Promise<ProductRow | Product | null> {
     const data = this.removeUndefined(product);
     delete data.id;
     delete data.createdAt;
@@ -316,7 +333,7 @@ class ProductDAO {
     return this.getById(id);
   }
 
-  public async delete(id: string): Promise<Product | null> {
+  public async delete(id: string): Promise<ProductRow | Product | null> {
     const product = await this.getById(id);
 
     if (!product) {
@@ -610,15 +627,18 @@ class ProductDAO {
     }
 
     const ids = rows.map((row) => row.id);
+    const brandIds = [...new Set(rows.map((row) => row.brandId))];
 
-    const [media, notes, tags, stocks, collections, brands] = await Promise.all([
-      this.loadMedia(ids),
-      this.loadNotes(ids),
-      this.loadTags(ids),
-      this.loadStocks(ids),
-      this.loadCollections(ids),
-      this.loadBrands(rows.map((row) => row.brandId)),
-    ]);
+    const [brands, media, notes, tags, stocks, collections] = await Promise.all(
+      [
+        this.loadBrands(brandIds),
+        this.loadMedia(ids),
+        this.loadNotes(ids),
+        this.loadTags(ids),
+        this.loadStocks(ids),
+        this.loadCollections(ids),
+      ],
+    );
 
     return rows.map((row) => ({
       ...row,
@@ -632,11 +652,17 @@ class ProductDAO {
     }));
   }
 
-  private async loadBrands(brandIds: string[]): Promise<Map<string, ProductBrandSummary>> {
+  private async loadBrands(
+    brandIds: string[],
+  ): Promise<Map<string, ProductBrandSummary>> {
+    if (brandIds.length === 0) {
+      return new Map();
+    }
+
     const rows: ProductBrandSummary[] = await this.db
-      .instance('brands')
+      .instance<ProductBrandSummary>('brands')
       .select('id', 'name')
-      .whereIn('id', [...new Set(brandIds)]);
+      .whereIn('id', brandIds);
 
     return new Map(rows.map((brand) => [brand.id, brand]));
   }

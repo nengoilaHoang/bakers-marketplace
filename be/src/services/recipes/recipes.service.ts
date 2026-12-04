@@ -109,53 +109,61 @@ class RecipeService {
         trx,
       );
 
-      const {
-        steps,
-        recipeNotes,
-        recipeTags,
-        recipeTools,
-        recipeIngredients,
-        ...recipe
-      } = resolvedPayload;
-      const createdRecipe = await this.recipeDAO.create(userId, recipe, trx);
-      const recipeId = createdRecipe.id;
-
-      if (!recipeId) {
-        return null;
-      }
-
-      await Promise.all([
-        stepsService.setSteps(
-          recipeId,
-          steps ?? { create: [], update: [], delete: [] },
-          trx,
-        ),
-        recipeNotesService.setRecipeNotes(
-          recipeId,
-          recipeNotes ?? { create: [], update: [], delete: [] },
-          trx,
-        ),
-        recipeTagsService.setRecipeTags(
-          recipeId,
-          recipeTags ?? { create: [], update: [], delete: [] },
-          trx,
-        ),
-        recipeToolsService.setRecipeTools(
-          recipeId,
-          recipeTools ?? { create: [], update: [], delete: [] },
-          trx,
-        ),
-        recipeIngredientsService.setRecipeIngredients(
-          recipeId,
-          recipeIngredients ?? { create: [], update: [], delete: [] },
-          trx,
-        ),
-      ]);
-
-      return recipeId;
+      return await this.createInTransaction(userId, payload, trx);
     });
 
     return recipeId ? this.getById(recipeId) : null;
+  }
+
+  public async createInTransaction(
+    userId: string,
+    payload: RecipeCreatePayload,
+    trx: Knex.Transaction,
+  ) {
+    const {
+      steps,
+      recipeNotes,
+      recipeTags,
+      recipeTools,
+      recipeIngredients,
+      ...recipe
+    } = payload;
+    const createdRecipe = await this.recipeDAO.create(userId, recipe, trx);
+    const recipeId = createdRecipe.id;
+
+    if (!recipeId) {
+      return null;
+    }
+
+    await Promise.all([
+      stepsService.setSteps(
+        recipeId,
+        steps ?? { create: [], update: [], delete: [] },
+        trx,
+      ),
+      recipeNotesService.setRecipeNotes(
+        recipeId,
+        recipeNotes ?? { create: [], update: [], delete: [] },
+        trx,
+      ),
+      recipeTagsService.setRecipeTags(
+        recipeId,
+        recipeTags ?? { create: [], update: [], delete: [] },
+        trx,
+      ),
+      recipeToolsService.setRecipeTools(
+        recipeId,
+        recipeTools ?? { create: [], update: [], delete: [] },
+        trx,
+      ),
+      recipeIngredientsService.setRecipeIngredients(
+        recipeId,
+        recipeIngredients ?? { create: [], update: [], delete: [] },
+        trx,
+      ),
+    ]);
+
+    return recipeId;
   }
 
   /** A snapshot belongs to a post: it is created and deleted with the post only. */
@@ -232,6 +240,13 @@ class RecipeService {
             update: recipeIngredients.update.map(normalizeCoverImage),
           }
         : undefined;
+      const normalizedSteps = steps
+        ? {
+            ...steps,
+            create: steps.create.map(normalizeCoverImage),
+            update: steps.update.map(normalizeCoverImage),
+          }
+        : undefined;
 
       const updatedRecipe = await this.recipeDAO.update(id, recipe, trx);
 
@@ -239,8 +254,8 @@ class RecipeService {
         return null;
       }
 
-      if (steps !== undefined) {
-        await stepsService.setSteps(id, steps, trx);
+      if (normalizedSteps !== undefined) {
+        await stepsService.setSteps(id, normalizedSteps, trx);
       }
       if (recipeNotes !== undefined) {
         await recipeNotesService.setRecipeNotes(id, recipeNotes, trx);

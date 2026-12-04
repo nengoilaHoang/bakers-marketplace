@@ -18,7 +18,11 @@ import vendorPreOrdersRouter from '#/routes/vendor-pre-orders.route.js';
 import vendorApplicationsRouter from '#/routes/vendor-applications.route.js';
 import { spendingRouter, vendorStatisticsRouter } from '#/routes/statistics.route.js';
 
+import { inboxRouter, preferenceRouter } from './notifications.route.js';
+
 const router = Router();
+router.use('/notifications', inboxRouter);
+router.use('/users/me/notification-preferences', preferenceRouter);
 
 router.use('/authen', authenRouter);
 router.use('/recipes', recipesRouter);

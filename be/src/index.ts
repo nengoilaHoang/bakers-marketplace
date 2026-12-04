@@ -10,11 +10,18 @@ import morgan from 'morgan';
 import { connectRedis, disconnectRedis } from './redis.js';
 import router from './routes/index.route.js';
 
+import { startDelivery } from '#/services/notifications/delivery.js';
+import { startGateway } from '#/services/notifications/gateway.js';
+
 const app = express();
-const PORT = 4000;
+const PORT = Number(process.env.PORT || 4000);
 
 app.use(helmet());
-app.use(express.json());
+app.use((req, res, next) =>
+  req.originalUrl === '/api/payments/stripe/ipn'
+    ? express.raw({ type: 'application/json' })(req, res, next)
+    : express.json()(req, res, next),
+);
 app.use(cookieParser());
 
 app.use(
@@ -77,9 +84,12 @@ async function bootstrap(): Promise<void> {
     // Expires, starts and completes pre-orders; creates each cycle's order when its day comes
     preOrderSchedulerService.start();
 
+    const stopGateway = startGateway(server);
+    const stopDelivery = startDelivery();
+
     const shutdown = async () => {
-      orderExpiryService.stop();
-      preOrderSchedulerService.stop();
+      stopDelivery();
+      await stopGateway();
       server.close(async () => {
         await disconnectRedis();
         process.exit(0);

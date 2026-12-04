@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import db from '#/db/index.js';
 import postDAO from '#/daos/posts/posts.dao.js';
 import postTagDAO from '#/daos/posts/post-tags.dao.js';

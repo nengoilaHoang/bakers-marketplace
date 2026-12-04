@@ -252,6 +252,9 @@ export default function UserProfilePage() {
         title='Hồ sơ người dùng'
         profile={profile}
         loading={!profile && !loadError}
+        tabsFilter={(tabs) =>
+          tabs.filter((t) => t.id === 'posts' || t.id === 'recipes')
+        }
         active={activeTab.id}
         actions={
           profile
@@ -298,7 +301,7 @@ export default function UserProfilePage() {
                         type='button'
                         disabled={busy}
                         onClick={openReport}
-                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-control border border-line bg-page px-4 py-3 text-left text-body-sm text-ink shadow-raised hover:bg-surface disabled:opacity-50'
+                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-control border border-line bg-page px-4 py-3 text-left text-body-sm text-ink shadow-md hover:bg-surface disabled:opacity-50'
                       >
                         Báo cáo người dùng
                       </button>

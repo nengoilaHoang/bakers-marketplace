@@ -5,6 +5,9 @@ export const AUTH_ROUTES = new Set([
   '/authen/login',
   '/authen/register',
   '/authen/forgot-password',
+  '/authen/change-email/',
+  '/authen/reset-password/',
+  '/authen/verify/',
 ]);
 
 const PUBLIC_ROUTES = new Set([
@@ -19,12 +22,7 @@ const PUBLIC_ROUTES = new Set([
   '/payments/vnpay/return',
 ]);
 
-const PUBLIC_ROUTE_PREFIXES = [
-  '/authen/verify/',
-  '/authen/reset-password/',
-  '/authen/change-email/',
-  '/store/',
-];
+const PUBLIC_ROUTE_PREFIXES = ['/store/', '/users/'];
 
 // Chỉ khớp trang chi tiết /posts/<uuid> và /recipes/<uuid>,
 // không khớp /posts/new, /recipes/new, /<...>/<uuid>/edit
@@ -49,7 +47,9 @@ export function proxy(request: NextRequest) {
   // Access token chỉ sống 15 phút; còn refresh token là còn phiên đăng nhập,
   // lần gọi API đầu tiên trên trang sẽ tự lấy access token mới (lib/api.ts).
   const canAccessProtectedRoutes = hasRefreshToken;
-  const isAuthRoute = AUTH_ROUTES.has(pathname);
+  const isAuthRoute = [...AUTH_ROUTES.values()].some((route) =>
+    pathname.startsWith(route),
+  );
 
   // Chỉ đẩy khỏi trang đăng nhập khi chắc chắn đang đăng nhập (đủ 2 token).
   if (isAuthRoute && hasAccessToken && hasRefreshToken) {

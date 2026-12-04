@@ -203,8 +203,8 @@ class RecipeDAO {
       [snapshotId, recipeId],
     );
     await trx.raw(
-      `INSERT INTO recipe_steps (recipe_id, step_order, description)
-       SELECT ?, step_order, description FROM recipe_steps WHERE recipe_id = ?`,
+      `INSERT INTO recipe_steps (recipe_id, cover_img_id, step_order, description)
+       SELECT ?, cover_img_id, step_order, description FROM recipe_steps WHERE recipe_id = ?`,
       [snapshotId, recipeId],
     );
     await trx.raw(

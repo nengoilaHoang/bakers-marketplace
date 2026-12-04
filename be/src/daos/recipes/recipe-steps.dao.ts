@@ -73,8 +73,10 @@ class StepDAO {
 
   public async getAllByRecipeId(recipeId: string): Promise<Step[]> {
     const data = await this.db.instance<Step>(this.tableName)
-      .where('recipeId', recipeId)
-      .orderBy('stepOrder', 'asc');
+      .leftJoin('files as cover_file', 'cover_file.id', `${this.tableName}.coverImgId`)
+      .select(`${this.tableName}.*`, 'cover_file.url as coverImgUrl')
+      .where(`${this.tableName}.recipeId`, recipeId)
+      .orderBy(`${this.tableName}.stepOrder`, 'asc');
     return data.map((step) => new Step(step));
   }
 

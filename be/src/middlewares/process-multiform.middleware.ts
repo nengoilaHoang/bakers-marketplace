@@ -2,7 +2,6 @@ import { NextFunction, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import qs from 'qs';
-import qt from 'query-types';
 
 /**
  * Convert a Multer file to a Web File object. This is used so that zod can recognize the file type.
@@ -62,9 +61,18 @@ export const processMultiform = async (
           }
         }
       } else if (files) {
+        const tokenPromises: Promise<string>[] = [];
+        for (const [, value] of Object.entries(files)) {
+          tokenPromises.push(...value.map(registerFile));
+        }
+        const tokens = await Promise.all(tokenPromises);
+        let tokenIndex = 0;
         for (const [key, value] of Object.entries(files)) {
-          const tokens = await Promise.all(value.map(registerFile));
-          groupedFiles[key] = tokens.length === 1 ? tokens[0] : tokens;
+          const tokenCount = value.length;
+          const tokenSlice = tokens.slice(tokenIndex, tokenIndex + tokenCount);
+          groupedFiles[key] =
+            tokenSlice.length === 1 ? tokenSlice[0] : tokenSlice;
+          tokenIndex += tokenCount;
         }
       }
 
@@ -78,14 +86,7 @@ export const processMultiform = async (
               if (fileMap.has(decoded)) {
                 return fileMap.get(decoded)!;
               }
-              if (decoded.startsWith('[') || decoded.startsWith('{')) {
-                try {
-                  return JSON.parse(decoded);
-                } catch {
-                  return decoded;
-                }
-              }
-              return qt.parseValue(decoded);
+              return JSON.parse(decoded);
             }
             return decoded;
           },

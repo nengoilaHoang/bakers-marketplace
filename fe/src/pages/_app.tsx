@@ -1,3 +1,4 @@
+import NotificationsProvider from '@/hooks/notifications/NotificationsProvider';
 import AuthenticationProvider from '@/hooks/user/AuthenticationProvider';
 import '@/styles/globals.css';
 import { NextPage } from 'next';
@@ -32,7 +33,11 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
       {
         <>
           <ErrorBoundary>
-            {getLayout(<Component {...pageProps} />)}
+            <AuthenticationProvider>
+              <NotificationsProvider>
+                {getLayout(<Component {...pageProps} />)}
+              </NotificationsProvider>
+            </AuthenticationProvider>
           </ErrorBoundary>
           <ToastContainer />
         </>

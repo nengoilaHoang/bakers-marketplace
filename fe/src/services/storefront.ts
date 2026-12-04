@@ -1,7 +1,6 @@
 import { StorefrontNavPage } from '@/hooks/storefront/StorefrontRenderContext';
 import request from '@/lib/api';
 import { BrandPublicView } from '@/types/brand';
-import { extractBlobs } from '@/utils/extractBlobs';
 import { LayoutComponent } from '@/types/layout-component';
 import { CreateCompositeComponent } from '@/types/layout-component/composite-component';
 import {
@@ -15,6 +14,7 @@ import {
 	ThemeSettings,
 	Typography,
 } from '@/types/theme-settings';
+import { extractBlobs } from '@/utils/extractBlobs';
 import { BatchLayoutComponentPayload } from '@/utils/pageLayoutMutation';
 
 const normalizeComponent = (value: unknown): value is LayoutComponent => {
@@ -151,14 +151,10 @@ function buildLayoutBatchFormData(
 ): FormData {
   const formData = new FormData();
 
-  const serializedComponents = extractBlobs(
-    payload.components,
-    formData,
-    'components',
-  );
-  formData.append('components', JSON.stringify(serializedComponents));
-  if (payload.deleteIds.length > 0) {
-    formData.append('deleteIds', JSON.stringify(payload.deleteIds));
+  const serialized = extractBlobs(payload, formData) as Record<string, unknown>;
+  for (const [key, value] of Object.entries(serialized)) {
+    if (value === undefined) continue;
+    formData.append(key, JSON.stringify(value));
   }
 
   return formData;

@@ -147,6 +147,10 @@ function stepFormFields(
   return {
     stepOrder: index + 1,
     description: normalizeRequiredText(step.description),
+    coverImgUrl: normalizeNullableText(step.coverImgUrl),
+    ...('coverFile' in step && step.coverFile
+      ? { coverFile: step.coverFile }
+      : {}),
   };
 }
 
@@ -154,6 +158,7 @@ function stepOriginalFields(step: RecipeStep): RecipeStepMutationFields {
   return {
     stepOrder: step.stepOrder,
     description: normalizeRequiredText(step.description),
+    coverImgUrl: normalizeNullableText(step.coverImgUrl),
   };
 }
 
@@ -200,7 +205,11 @@ export function recipeDetailToFormValues(recipe: RecipeDetail): RecipeFormValues
     })),
     steps: [...recipe.steps]
       .sort((left, right) => left.stepOrder - right.stepOrder)
-      .map((step) => ({ id: step.id, description: step.description })),
+      .map((step) => ({
+        id: step.id,
+        description: step.description,
+        coverImgUrl: step.coverImgUrl ?? null,
+      })),
     recipeNotes: [...recipe.recipeNotes]
       .sort((left, right) => left.noteOrder - right.noteOrder)
       .map((note) => ({ id: note.id, content: note.content })),
