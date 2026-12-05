@@ -1,4 +1,8 @@
-import { BadRequestError, InternalServerError } from '#/utils/http-errors.js';
+import {
+	BadRequestError,
+	HttpError,
+	InternalServerError,
+} from '#/utils/http-errors.js';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import multer, { FileFilterCallback, MulterError, Options } from 'multer';
 import crypto from 'node:crypto';
@@ -26,7 +30,9 @@ const checkTempDir = async () => {
       );
     } catch (e) {
       console.error(`${tag} Error creating temp dir:`, e);
-      throw new InternalServerError('Hệ thống tải tệp đang gặp sự cố. Vui lòng thử lại sau.');
+      throw new InternalServerError(
+        'Hệ thống tải tệp đang gặp sự cố. Vui lòng thử lại sau.',
+      );
     }
   }
 };
@@ -199,6 +205,9 @@ export const availableFilters = {
 } as const;
 
 const mapMulterErrorToAppError = (err: Error) => {
+  if (err instanceof HttpError) {
+    return err;
+  }
   if (err instanceof MulterError) {
     console.error(`${tag} Multer error:`, err);
     switch (err.code) {
@@ -217,13 +226,9 @@ const mapMulterErrorToAppError = (err: Error) => {
           `Tệp không đúng chỗ hoặc định dạng không được phép.`,
         );
       case 'LIMIT_PART_COUNT':
-        return new BadRequestError(
-          `Biểu mẫu có quá nhiều trường và tệp.`,
-        );
+        return new BadRequestError(`Biểu mẫu có quá nhiều trường và tệp.`);
       default:
-        return new BadRequestError(
-          `Tải tệp lên không thành công.`,
-        );
+        return new BadRequestError(`Tải tệp lên không thành công.`);
     }
   }
 
@@ -265,18 +270,93 @@ export const handleSingleUpload = (
   return wrapMulterMiddleware(rawMulterMdw);
 };
 
-export const handleAnyUpload = (options?: MulterMiddlewareOptions) => {
-  const instance = createMulterInstance(options);
+export type FieldRules = Record<
+  string,
+  { maxCount?: number; filter?: Options['fileFilter'] }
+>;
+
+export const handleUploadsByFields = (
+  rules: FieldRules,
+  options?: MulterMiddlewareOptions,
+) => {
+  const fields = Object.entries(rules).map(([name, opts]) => ({
+    name,
+    maxCount: opts.maxCount,
+  }));
+
+  const instance = createMulterInstance({
+    ...options,
+    filter: (req, file, cb) => {
+      const rule = rules[file.fieldname];
+      if (!rule) {
+        return cb(
+          new BadRequestError(`Unexpected file field '${file.fieldname}'.`),
+        );
+      }
+      if (rule.filter) {
+        return rule.filter(req, file, cb);
+      }
+      options?.filter?.(req, file, cb) ?? cb(null, true);
+    },
+  });
+
+  const rawMulterMdw = instance.fields(fields);
+  return wrapMulterMiddleware(rawMulterMdw);
+};
+
+export type FieldPatternRule = {
+  pattern: RegExp;
+  options: { maxCount?: number; filter?: Options['fileFilter'] };
+};
+
+export const handleUploadsByPatterns = (
+  rules: FieldPatternRule[],
+  options?: MulterMiddlewareOptions,
+) => {
+  // Track file count per fieldname per request safely
+  const fieldCountsByReq = new WeakMap<Request, Map<string, number>>();
+
+  const instance = createMulterInstance({
+    ...options,
+    filter: (req, file, cb) => {
+      const match = rules.find((rule) => rule.pattern.test(file.fieldname));
+      if (!match) {
+        return cb(
+          new BadRequestError(`Unexpected file field '${file.fieldname}'.`),
+        );
+      }
+
+      // Enforce maxCount per fieldname
+      if (match.options.maxCount !== undefined) {
+        let counts = fieldCountsByReq.get(req);
+        if (!counts) {
+          counts = new Map<string, number>();
+          fieldCountsByReq.set(req, counts);
+        }
+
+        const currentCount = counts.get(file.fieldname) ?? 0;
+        if (currentCount >= match.options.maxCount) {
+          return cb(new MulterError('LIMIT_UNEXPECTED_FILE', file.fieldname));
+        }
+        counts.set(file.fieldname, currentCount + 1);
+      }
+
+      if (match.options.filter) {
+        return match.options.filter(req, file, cb);
+      }
+      if (options?.filter) {
+        return options.filter(req, file, cb);
+      }
+      cb(null, true);
+    },
+  });
+
   const rawMulterMdw = instance.any();
   return wrapMulterMiddleware(rawMulterMdw);
 };
 
-export const filterByField =
-  (
-    rules: Record<string, NonNullable<Options['fileFilter']>>,
-  ): Options['fileFilter'] =>
-  (req, file, cb) => {
-    const rule = rules[file.fieldname];
-    if (!rule) return cb(null, true);
-    rule(req, file, cb);
-  };
+export const handleAnyUploads = (options?: MulterMiddlewareOptions) => {
+  const instance = createMulterInstance(options);
+  const rawMulterMdw = instance.any();
+  return wrapMulterMiddleware(rawMulterMdw);
+};

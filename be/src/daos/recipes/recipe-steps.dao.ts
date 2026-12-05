@@ -46,13 +46,18 @@ class StepDAO {
     trx?: Knex.Transaction,
   ): Promise<Step[]> {
     if (trx) {
-      const updated = await trx<Step>(this.tableName)
-        .update(data)
-        .onConflict()
-        .merge()
-        .returning('*');
+      const updated = await Promise.all(
+        data.map(async ({ id, ...changes }) => {
+          const [step] = await trx<Step>(this.tableName)
+            .where('id', id)
+            .update(changes)
+            .returning('*');
 
-      return updated.map((step) => new Step(step));
+          return step ? new Step(step) : undefined;
+        }),
+      );
+
+      return updated.filter((step): step is Step => step !== undefined);
     }
 
     return this.db.instance.transaction((transaction) =>
