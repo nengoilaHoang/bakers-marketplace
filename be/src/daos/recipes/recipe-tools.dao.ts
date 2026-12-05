@@ -42,6 +42,19 @@ class RecipeToolDAO {
     return this.db.instance.transaction((transaction) => this.update(data, transaction));
   }
 
+  public async getImageIds(
+    ids: string[],
+    trx?: Knex.Transaction,
+  ): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const knex = trx ?? this.db.instance;
+    const rows = await knex(this.tableName)
+      .select('coverImgId')
+      .whereIn('id', ids)
+      .whereNotNull('coverImgId');
+    return rows.map((row) => row.coverImgId as string);
+  }
+
   public async delete(ids: string[], trx?: Knex.Transaction): Promise<RecipeTool[]> {
     if (trx) {
       const deleted = await trx<RecipeTool>(this.tableName)

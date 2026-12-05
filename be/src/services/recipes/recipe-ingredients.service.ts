@@ -1,10 +1,11 @@
 import recipeIngredientsDAO from '#/daos/recipes/recipe-ingredients.dao.js';
-import type { Knex } from 'knex';
 import {
-  RecipeIngredient,
-  type RecipeIngredientCreate,
-  type RecipeIngredientUpdate,
+	RecipeIngredient,
+	type RecipeIngredientCreate,
+	type RecipeIngredientUpdate,
 } from '#/models/recipes/recipe-ingredients.model.js';
+import fileService from '#/services/files.service.js';
+import type { Knex } from 'knex';
 
 export type RecipeIngredientSet = {
   create: Omit<RecipeIngredientCreate, 'recipeId'>[];
@@ -13,13 +14,16 @@ export type RecipeIngredientSet = {
 };
 
 class RecipeIngredientService {
-  private recipeIngredientDAO = recipeIngredientsDAO;
+  private readonly recipeIngredientDAO = recipeIngredientsDAO;
+  private readonly fileService = fileService;
 
   public async getAllByRecipeId(recipeId: string): Promise<RecipeIngredient[]> {
     return this.recipeIngredientDAO.getAllByRecipeId(recipeId);
   }
 
-  public async getAllByRecipeIds(recipeIds: string[]): Promise<RecipeIngredient[]> {
+  public async getAllByRecipeIds(
+    recipeIds: string[],
+  ): Promise<RecipeIngredient[]> {
     return this.recipeIngredientDAO.getAllByRecipeIds(recipeIds);
   }
 
@@ -35,12 +39,23 @@ class RecipeIngredientService {
     const deleted = data.delete.length
       ? await this.recipeIngredientDAO.delete(data.delete, trx)
       : [];
+    const imgsToDelete = [
+      ...deleted.map((d) => d.coverImgId),
+      ...(await this.recipeIngredientDAO.getImageIds(
+        data.update
+          .filter((update) => update.coverImgId !== undefined)
+          .map((update) => update.id),
+        trx,
+      )),
+    ].filter((id): id is string => Boolean(id));
     const updated = data.update.length
       ? await this.recipeIngredientDAO.update(data.update, trx)
       : [];
     const created = ingredients.length
       ? await this.recipeIngredientDAO.create(ingredients, trx)
       : [];
+
+    await this.fileService.deleteS3FilesByIds(imgsToDelete);
 
     return [...created, ...updated, ...deleted];
   }

@@ -34,6 +34,7 @@ import {
 } from '#/models/products/products.model.js';
 
 class ProductService {
+  private readonly fileService = fileService;
   private readonly productDAO = productDAO;
   private readonly collectionDAO = collectionDAO;
 
@@ -144,16 +145,22 @@ class ProductService {
 
     let uploadedIds: string[] = [];
     if (imageFiles?.length) {
-      uploadedIds = await fileService.uploadFiles(imageFiles, trx);
+      uploadedIds = await this.fileService.uploadFiles(imageFiles, trx);
       await this.productDAO.ensureImagesExist(uploadedIds, trx);
     }
 
     if (retainImageIds !== undefined) {
+      const existingIds = await this.productDAO.getImageIds(productId);
+      const retainSet = new Set(retainImageIds);
+      const removedIds = existingIds.filter((imgId) => !retainSet.has(imgId));
+
       await this.productDAO.reorderImages(
         productId,
         [...retainImageIds, ...uploadedIds],
         trx,
       );
+
+      await this.fileService.deleteS3FilesByIds(removedIds);
     } else if (uploadedIds.length > 0) {
       await this.productDAO.addImages(productId, uploadedIds, trx);
     }
