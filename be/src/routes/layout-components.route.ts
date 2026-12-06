@@ -6,7 +6,7 @@ import {
 import {
 	availableFilters,
 	DEFAULT_VIDEO_LIMITS,
-	handleAnyUpload,
+	handleAnyUploads
 } from '#/middlewares/multer.middleware.js';
 import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 import {
@@ -32,7 +32,7 @@ router.put(
 
     next();
   },
-  handleAnyUpload({
+  handleAnyUploads({
     limits: DEFAULT_VIDEO_LIMITS,
     filter: availableFilters.MEDIA_ONLY,
   }),

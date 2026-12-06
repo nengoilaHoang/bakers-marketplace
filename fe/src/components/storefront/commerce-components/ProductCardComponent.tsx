@@ -1,4 +1,3 @@
-import Icon from '@/components/ui/Icon';
 import { useOptionalRepeaterItem } from '@/hooks/storefront/RepeaterItemContextProvider';
 import { cn } from '@/lib/cn';
 import {
@@ -15,9 +14,10 @@ import {
   getTextStyle,
 } from '@/utils/layoutClasses';
 import Image from 'next/image';
-import { CSSProperties, useCallback, useId } from 'react';
+import { CSSProperties, useCallback } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../NodeRenderer';
+import StarRating from './StarRating';
 
 type ProductCardComponentProps = {
   component: ProductCardCommerceComponent;
@@ -191,9 +191,7 @@ const ProductCardSimpleLayout = ({
   return (
     <>
       <div className='flex flex-col w-full'>
-        <h2 style={getTextStyle(title)}>
-          {String(resolver(title.value))}
-        </h2>
+        <h2 style={getTextStyle(title)}>{String(resolver(title.value))}</h2>
         {subtitle && (
           <h3 style={getTextStyle(subtitle)}>
             {String(resolver(subtitle.value))}
@@ -204,38 +202,6 @@ const ProductCardSimpleLayout = ({
         {body.map((item, index) => renderBodyItem(item, index))}
       </div>
     </>
-  );
-};
-
-const StarRating = ({ rating, color }: { rating: number; color: string }) => {
-  const uid = useId();
-  const clamped = Math.max(
-    0,
-    Math.min(5, Number.isFinite(rating) ? rating : 0),
-  );
-
-  return (
-    <span
-      className='inline-flex items-center gap-0.5'
-      aria-label={`${clamped} out of 5 stars`}
-    >
-      {Array.from({ length: 5 }, (_, idx) => {
-        const fillPercent = Math.max(0, Math.min(100, (clamped - idx) * 100));
-        const gradientId = `${uid}-star-${idx}`;
-
-        const style = {
-          '--star-color': color,
-          '--pct': fillPercent,
-          background: `linear-gradient(
-						to right,
-						var(--start-color, yellow) var(--pct, 0),
-						var(--start-color, yellow) var(--pct, 0)
-					)`,
-        } as CSSProperties;
-
-        return <Icon style={style} key={gradientId} name='star' />;
-      })}
-    </span>
   );
 };
 

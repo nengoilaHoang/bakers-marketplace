@@ -1,6 +1,7 @@
 import { FlattenComponent } from '@/utils/flattenLayout';
 import HeroBannerComponent from './commerce-components/HeroBannerComponent';
 import ProductCardComponent from './commerce-components/ProductCardComponent';
+import ProductDetailsComponent from './commerce-components/ProductDetailsComponent';
 import GridComponent from './composite-components/GridComponent';
 import RichTextComponent from './leaf-components/rich-text/RichTextComponent';
 import CollectionGridComponent from './repeater-components/CollectionGridComponent';
@@ -60,6 +61,20 @@ const NodeRenderer = ({
   ) {
     return (
       <ProductCardComponent
+        component={component}
+        sourceParentId={resolvedSourceParentId}
+        sourceSlot={resolvedSourceSlot}
+        mode={mode}
+      />
+    );
+  }
+
+  if (
+    component.type === 'COMMERCE' &&
+    component.componentType === 'PRODUCT_DETAILS'
+  ) {
+    return (
+      <ProductDetailsComponent
         component={component}
         sourceParentId={resolvedSourceParentId}
         sourceSlot={resolvedSourceSlot}

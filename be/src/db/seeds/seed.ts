@@ -2140,6 +2140,181 @@ export async function seed(knex: Knex): Promise<void> {
     });
 
     // =========================================================================
+    // 6b. SEED PRODUCT PAGE LAYOUT FOR Hoa Sen Bakery
+    // =========================================================================
+    const [productRootGrid] = await trx('layout_components')
+      .insert({
+        name: 'Product Page Root Grid Layout',
+        description: 'Root container for the storefront product details page',
+        config: JSON.stringify({
+          h: 'auto',
+          w: 'full',
+          alignSelfX: 'center',
+          alignSelfY: 'top',
+          padding: { top: 'lg', bottom: 'lg', left: 'md', right: 'md' },
+          surfaceTheme: 'default',
+          cols: { desktop: 1, tablet: 1, mobile: 1 },
+          rows: { desktop: 1, tablet: 1, mobile: 1 },
+          rowHeight: {
+            desktop: { mode: 'auto' },
+            tablet: { mode: 'auto' },
+            mobile: { mode: 'auto' },
+          },
+          gap: { desktop: 24, tablet: 20, mobile: 16 },
+        }),
+      })
+      .returning(['id']);
+
+    await trx('composite_components').insert({
+      id: productRootGrid.id,
+      component_type: 'GRID',
+    });
+
+    const [productDetailsBase] = await trx('layout_components')
+      .insert({
+        name: 'Product Details Section',
+        description: 'Default product details gallery, info, and actions',
+        config: JSON.stringify({
+          h: 'auto',
+          w: 'full',
+          alignSelfX: 'stretch',
+          alignSelfY: 'top',
+          padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
+          surfaceTheme: 'surface',
+          colSpan: { desktop: 1, tablet: 1, mobile: 1 },
+          rowSpan: { desktop: 1, tablet: 1, mobile: 1 },
+          layout: { desktop: 'split', tablet: 'split', mobile: 'stacked' },
+          mediaPosition: 'left',
+          splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
+          gap: { desktop: 32, tablet: 24, mobile: 16 },
+          stickyDetails: true,
+          gallery: {
+            aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
+            fit: 'cover',
+            thumbnailPosition: {
+              desktop: 'bottom',
+              tablet: 'bottom',
+              mobile: 'bottom',
+            },
+            enableZoom: true,
+            borderRadius: 8,
+          },
+          content: {
+            title: {
+              textColor: '#18181b',
+              textAlign: 'left',
+              fontWeight: 700,
+              fontStyle: 'normal',
+              decoration: 'none',
+            },
+            brand: {
+              show: true,
+              style: {
+                textColor: '#71717a',
+                textAlign: 'left',
+                fontWeight: 500,
+                fontStyle: 'normal',
+                decoration: 'none',
+              },
+            },
+            price: {
+              format: {
+                showUnit: true,
+                showCurrency: true,
+                unitSeparator: '/',
+              },
+            },
+            ratings: {
+              show: true,
+              ratingType: 'stars',
+              color: 'colorAccent',
+            },
+            stock: {
+              show: true,
+              showExactCount: false,
+            },
+            expirationDate: {
+              show: true,
+              style: {
+                textColor: '#71717a',
+                textAlign: 'left',
+                fontWeight: 400,
+                fontStyle: 'normal',
+                decoration: 'none',
+              },
+            },
+            description: {
+              show: true,
+              style: {
+                textColor: '#3f3f46',
+                textAlign: 'left',
+                fontWeight: 400,
+                fontStyle: 'normal',
+                decoration: 'none',
+              },
+            },
+            notes: {
+              show: true,
+              layout: 'accordion',
+              heading: 'Notes',
+              style: {
+                textColor: '#18181b',
+                textAlign: 'left',
+                fontWeight: 500,
+                fontStyle: 'normal',
+                decoration: 'none',
+              },
+            },
+            showTags: true,
+            showCollections: false,
+          },
+          actions: {
+            showQuantitySelector: true,
+            itemNote: {
+              show: true,
+              placeholder: 'Ghi chú cho món hàng…',
+            },
+            addToCartCta: {
+              label: 'Thêm vào giỏ hàng',
+              style: 'solid',
+              colorScheme: 'primary',
+              size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+            },
+            preOrderCta: {
+              show: false,
+              label: 'Đặt trước',
+              style: 'outline',
+              colorScheme: 'secondary',
+              size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+            },
+          },
+        }),
+      })
+      .returning(['id']);
+
+    await trx('commerce_components').insert({
+      id: productDetailsBase.id,
+      component_type: 'PRODUCT_DETAILS',
+    });
+
+    await trx('composite_component_children').insert(
+      BREAKPOINTS.map((breakpoint) => ({
+        composite_id: productRootGrid.id,
+        child_id: productDetailsBase.id,
+        breakpoint,
+        sort_order: 1,
+      })),
+    );
+
+    await trx('page_layouts').insert({
+      storefront_release_id: release.id,
+      type: 'PRODUCT',
+      name: 'Product Page',
+      slug: 'products',
+      root_component_id: productRootGrid.id,
+    });
+
+    // =========================================================================
     // 7. SEED STOREFRONT & BENTO GRID HOME LAYOUT (vendor.mattroi@example.com)
     // =========================================================================
     const mattroiBrand = brandRows[1]; // Sunrise Patisserie

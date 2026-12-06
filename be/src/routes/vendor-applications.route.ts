@@ -7,8 +7,8 @@ import {
 } from '#/middlewares/authen.middleware.js';
 import {
 	availableFilters,
-	filterByField,
-	handleAnyUpload,
+	handleAnyUploads,
+	handleUploadsByFields,
 } from '#/middlewares/multer.middleware.js';
 import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 
@@ -21,13 +21,20 @@ router.use(authenMiddleware);
 router.post(
   '/',
   validateRole(['CUSTOMER']),
-  handleAnyUpload({
-    limits: { files: 2 },
-    filter: filterByField({
-      identityCardFrontDoc: availableFilters.IMAGE_ONLY,
-      identityCardBackDoc: availableFilters.IMAGE_ONLY,
-      businessLicenseDoc: availableFilters.DOC_ONLY,
-    }),
+  handleAnyUploads({ limits: { files: 2 } }),
+  handleUploadsByFields({
+    identityCardFrontDoc: {
+      maxCount: 1,
+      filter: availableFilters.IMAGE_ONLY,
+    },
+    identityCardBackDoc: {
+      maxCount: 1,
+      filter: availableFilters.IMAGE_ONLY,
+    },
+    businessLicenseDoc: {
+      maxCount: 1,
+      filter: availableFilters.DOC_ONLY,
+    },
   }),
   processMultiform,
   vendorApplicationController.submit,
@@ -38,13 +45,20 @@ router.post(
 router.patch(
   '/:id',
   validateRole(['CUSTOMER']),
-  handleAnyUpload({
-    limits: { files: 2 },
-    filter: filterByField({
-      identityCardFrontDoc: availableFilters.IMAGE_ONLY,
-      identityCardBackDoc: availableFilters.IMAGE_ONLY,
-      businessLicenseDoc: availableFilters.DOC_ONLY,
-    }),
+  handleAnyUploads({ limits: { files: 2 } }),
+  handleUploadsByFields({
+    identityCardFrontDoc: {
+      maxCount: 1,
+      filter: availableFilters.IMAGE_ONLY,
+    },
+    identityCardBackDoc: {
+      maxCount: 1,
+      filter: availableFilters.IMAGE_ONLY,
+    },
+    businessLicenseDoc: {
+      maxCount: 1,
+      filter: availableFilters.DOC_ONLY,
+    },
   }),
   processMultiform,
   vendorApplicationController.update,

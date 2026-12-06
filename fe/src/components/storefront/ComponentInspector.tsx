@@ -9,6 +9,7 @@ import { CollectionGridSectionId } from './inspectors/CollectionGridInspector';
 import { GridSectionId } from './inspectors/GridInspector';
 import { HeroBannerSectionId } from './inspectors/HeroBannerInspector';
 import { ProductCardSectionId } from './inspectors/ProductCardInspector';
+import { ProductDetailsSectionId } from './inspectors/ProductDetailsInspector';
 import { COMPONENT_INSPECTORS } from './inspectors/registry';
 
 export type SectionId =
@@ -20,7 +21,8 @@ export type SectionId =
   | HeroBannerSectionId
   | GridSectionId
   | CollectionGridSectionId
-  | ProductCardSectionId;
+  | ProductCardSectionId
+  | ProductDetailsSectionId;
 
 type ComponentInspectorProps = {
   isOpen: boolean;
@@ -64,6 +66,12 @@ const ComponentInspector = ({
       'product-card-header': true,
       'product-card-body': true,
     }),
+    ...(component.componentType === 'PRODUCT_DETAILS' && {
+      'product-details-layout': true,
+      'product-details-gallery': true,
+      'product-details-content': true,
+      'product-details-actions': true,
+    }),
     ...(isBentoItem && { bento: true }),
   } as Record<SectionId, boolean>);
 
@@ -96,6 +104,10 @@ const ComponentInspector = ({
         'product-card-thumbnail',
         'product-card-header',
         'product-card-body',
+        'product-details-layout',
+        'product-details-gallery',
+        'product-details-content',
+        'product-details-actions',
         'bento',
       ].filter((id) => id in sections) as SectionId[],
     [sections],

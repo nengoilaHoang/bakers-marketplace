@@ -15,6 +15,11 @@ import {
 	ProductCardCommerceComponent,
 	UpdateProductCardCommerceComponent,
 } from './product-card';
+import {
+	CreateProductDetailsCommerceComponent,
+	ProductDetailsCommerceComponent,
+	UpdateProductDetailsCommerceComponent,
+} from './product-details';
 
 export type CommerceComponentType =
   | 'HERO_BANNER'
@@ -48,12 +53,15 @@ export interface CreateBaseCommerceComponent<
 
 export type CommerceComponent =
   | ProductCardCommerceComponent
+  | ProductDetailsCommerceComponent
   | HeroBannerCommerceComponent;
 
 export type UpdateCommerceComponent =
   | UpdateProductCardCommerceComponent
+  | UpdateProductDetailsCommerceComponent
   | UpdateHeroBannerCommerceComponent;
 
 export type CreateCommerceComponent =
   | CreateProductCardCommerceComponent
+  | CreateProductDetailsCommerceComponent
   | CreateHeroBannerCommerceComponent;
