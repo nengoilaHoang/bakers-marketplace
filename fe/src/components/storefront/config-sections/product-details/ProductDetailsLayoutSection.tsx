@@ -57,14 +57,15 @@ const ProductDetailsLayoutSection = ({
   return (
     <ConfigSectionWrapper
       id={'product-details-layout' as SectionId}
-      title='Layout'
+      title='Layout Settings'
+      description='Configure layout mode, media placement, split ratio, and spacing.'
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
-      <div className='flex flex-col gap-4'>
-        <BreakpointContainer currentBp={currentBp}>
-          <div className='flex flex-col gap-3'>
+      <div className='flex flex-col gap-3'>
+        <BreakpointContainer breakpoint={currentBp} label='Layout'>
+          <div className='flex flex-col gap-2'>
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel label='Layout Mode' forId='pd-layout' />
               <ConfigInput
@@ -103,8 +104,10 @@ const ProductDetailsLayoutSection = ({
                 inputType='number'
                 min={0}
                 max={128}
+                step={1}
                 currentValue={currentGap}
                 onValueChange={(val) => onUpdate('gap', val, currentBp)}
+                onOpenStateChange={onActiveSectionChange}
               />
             </div>
           </div>
@@ -123,16 +126,18 @@ const ProductDetailsLayoutSection = ({
           />
         </div>
 
-        <label className='flex items-center justify-between gap-2 text-xs font-medium text-zinc-700'>
-          <span>Sticky Details (Split)</span>
+        <div className='flex items-center justify-between'>
+          <ConfigLabel label='Sticky Details (Split)' forId='pd-sticky' />
           <ConfigInput
             id='pd-sticky'
             name='stickyDetails'
             inputType='checkbox'
+            value={true}
             currentValue={stickyDetails}
             onValueChange={(val) => onUpdate('stickyDetails', val)}
+            onOpenStateChange={onActiveSectionChange}
           />
-        </label>
+        </div>
       </div>
     </ConfigSectionWrapper>
   );

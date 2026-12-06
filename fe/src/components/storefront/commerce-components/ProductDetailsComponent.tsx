@@ -18,7 +18,7 @@ import {
   getTextStyle,
 } from '@/utils/layoutClasses';
 import Image from 'next/image';
-import { CSSProperties, useState } from 'react';
+import React, { CSSProperties, useCallback, useState } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { SAMPLE_PRODUCT_SOURCE } from '../config-sections/product-card/sampleProductSource';
 import { NodeRendererMode } from '../NodeRenderer';
@@ -207,6 +207,9 @@ const THUMB_CLASSES: Record<
   },
 };
 
+const LENS_SIZE = 140;
+const ZOOM_LEVEL = 2.5;
+
 const ProductDetailsGallery = ({
   gallery,
   config,
@@ -218,6 +221,12 @@ const ProductDetailsGallery = ({
     config;
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [zoomState, setZoomState] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   const aspectRatioDesktop = getAspectRatio(aspectRatio.desktop);
   const aspectRatioTablet = getAspectRatio(
@@ -240,6 +249,31 @@ const ProductDetailsGallery = ({
   const posTablet = thumbnailPosition.tablet ?? posDesktop;
   const posMobile = thumbnailPosition.mobile ?? posTablet;
 
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!enableZoom) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+      const y = Math.max(0, Math.min(e.clientY - rect.top, rect.height));
+
+      setZoomState({
+        x,
+        y,
+        width: rect.width,
+        height: rect.height,
+      });
+    },
+    [enableZoom],
+  );
+
+  const handlePointerLeave = useCallback(() => {
+    setZoomState(null);
+  }, []);
+
+  const activeImage = gallery[activeIndex];
+
   return (
     <div
       className={cn(
@@ -257,19 +291,46 @@ const ProductDetailsGallery = ({
         )}
         style={borderRadiusStyle}
       >
-        {gallery[activeIndex] ? (
-          <Image
-            unoptimized
-            fill
-            src={gallery[activeIndex]}
-            alt={gallery[activeIndex]}
-            sizes='(max-width: 768px) 100vw, 50vw'
-            className={cn(
-              'size-full transition-transform duration-300',
-              enableZoom && 'hover:scale-105',
-              imageScaleClassName,
+        {activeImage ? (
+          <>
+            <Image
+              unoptimized
+              fill
+              src={gallery[activeIndex]}
+              alt={gallery[activeIndex]}
+              sizes='(max-width: 768px) 100vw, 50vw'
+              className={cn(
+                'size-full transition-transform duration-300',
+                imageScaleClassName,
+              )}
+              onPointerEnter={handlePointerMove}
+              onPointerMove={handlePointerMove}
+              onPointerLeave={handlePointerLeave}
+            />
+            {zoomState && (
+              <div
+                aria-hidden='true'
+                className='pointer-events-none absolute top-0 left-0 z-10 overflow-hidden rounded-full border-2 border-ink bg-page shadow-lg'
+                style={{
+                  width: `${LENS_SIZE}px`,
+                  height: `${LENS_SIZE}px`,
+                  transform: `translate3d(${zoomState.x - LENS_SIZE / 2}px, ${zoomState.y - LENS_SIZE / 2}px, 0)`,
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={activeImage}
+                  alt=''
+                  className={cn('max-w-none', imageScaleClassName)}
+                  style={{
+                    width: `${zoomState.width * ZOOM_LEVEL}px`,
+                    height: `${zoomState.height * ZOOM_LEVEL}px`,
+                    transform: `translate3d(${-(zoomState.x * ZOOM_LEVEL - LENS_SIZE / 2)}px, ${-(zoomState.y * ZOOM_LEVEL - LENS_SIZE / 2)}px, 0)`,
+                  }}
+                />
+              </div>
             )}
-          />
+          </>
         ) : (
           <div className='grid size-full place-items-center bg-surface-soft text-ink-subtle'>
             <Icon name='image' className='size-10' />

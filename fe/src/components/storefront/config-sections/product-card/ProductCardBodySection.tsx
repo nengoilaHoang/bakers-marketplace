@@ -1,4 +1,5 @@
 import { ProductCardBodyItem } from '@/types/layout-component/commerce-component';
+import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -18,13 +19,7 @@ const UNIT_SEPARATOR_OPTIONS = {
   per: 'per',
 } as const;
 
-const QUICK_PALETTE = [
-  '#EAB308',
-  '#F59E0B',
-  '#18181B',
-  '#52525B',
-  '#B91C1C',
-];
+const QUICK_PALETTE = ['#EAB308', '#F59E0B', '#18181B', '#52525B', '#B91C1C'];
 
 const DEFAULT_BODY_ITEMS: Record<
   ProductCardBodyItem['type'],
@@ -118,26 +113,17 @@ const ProductCardBodySection = ({
         {body.map((item, index) => {
           if (item.type === 'description') {
             return (
-              <div key={item.type} className='flex flex-col gap-2'>
-                <div className='flex justify-end'>
-                  <button
-                    type='button'
-                    onClick={() => handleRemoveItem(index)}
-                    className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
-                  >
-                    Remove Description
-                  </button>
-                </div>
-                <TextConfigGroup
-                  label='Description'
-                  fieldPrefix={`body-desc-${index}`}
-                  item={{ value: item.value, ...item.style }}
-                  defaultColor='#52525B'
-                  dataSource={SAMPLE_PRODUCT_SOURCE}
-                  onUpdate={makeStyleProxyUpdate(index)}
-                  onActiveSectionChange={onActiveSectionChange}
-                />
-              </div>
+              <TextConfigGroup
+                key={item.type}
+                label='Description'
+                fieldPrefix={`body-desc-${index}`}
+                item={{ value: item.value, ...item.style }}
+                defaultColor='#52525B'
+                dataSource={SAMPLE_PRODUCT_SOURCE}
+                onUpdate={makeStyleProxyUpdate(index)}
+                onActiveSectionChange={onActiveSectionChange}
+                onRemove={() => handleRemoveItem(index)}
+              />
             );
           }
 
@@ -154,9 +140,11 @@ const ProductCardBodySection = ({
                   <button
                     type='button'
                     onClick={() => handleRemoveItem(index)}
-                    className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                    aria-label='Remove Ratings'
+                    title='Remove Ratings'
+                    className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
                   >
-                    Remove
+                    <Icon name='trash' className='size-3.5' />
                   </button>
                 </div>
 
@@ -256,9 +244,11 @@ const ProductCardBodySection = ({
                   <button
                     type='button'
                     onClick={() => handleRemoveItem(index)}
-                    className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                    aria-label='Remove Price Tag'
+                    title='Remove Price Tag'
+                    className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
                   >
-                    Remove
+                    <Icon name='trash' className='size-3.5' />
                   </button>
                 </div>
 

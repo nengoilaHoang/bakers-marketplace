@@ -132,10 +132,6 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
         PointerSensor.configure({
           activationConstraints: [
             new PointerActivationConstraints.Distance({ value: 8 }),
-            new PointerActivationConstraints.Delay({
-              value: 200,
-              tolerance: 10,
-            }),
           ],
         }),
       ]}

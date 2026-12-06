@@ -237,120 +237,125 @@ export const DEFAULT_COLLECTION_GRID_PREVIEW: FlattenRepeaterComponent = {
   },
 };
 
-export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent = {
-  id: 'preview-product-details',
-  name: 'Product Details',
-  type: 'COMMERCE',
-  componentType: 'PRODUCT_DETAILS',
-  config: {
-    w: 'full',
-    alignSelfX: 'stretch',
-    alignSelfY: 'stretch',
-    padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-    surfaceTheme: 'surface',
-    layout: { desktop: 'split', tablet: 'split', mobile: 'stacked' },
-    mediaPosition: 'left',
-    splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
-    gap: { desktop: 32, tablet: 24, mobile: 16 },
-    stickyDetails: true,
-    gallery: {
-      aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
-      fit: 'cover',
-      thumbnailPosition: { desktop: 'bottom', tablet: 'bottom', mobile: 'bottom' },
-      enableZoom: true,
-      borderRadius: 8,
-    },
-    content: {
-      title: {
-        textColor: '#18181b',
-        textAlign: 'left',
-        fontWeight: 700,
-        fontStyle: 'normal',
-        decoration: 'none',
-      },
-      brand: {
-        show: true,
-        style: {
-          textColor: '#71717a',
-          textAlign: 'left',
-          fontWeight: 500,
-          fontStyle: 'normal',
-          decoration: 'none',
+export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
+  {
+    id: 'preview-product-details',
+    name: 'Product Details',
+    type: 'COMMERCE',
+    componentType: 'PRODUCT_DETAILS',
+    config: {
+      w: 'full',
+      alignSelfX: 'stretch',
+      alignSelfY: 'stretch',
+      padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
+      surfaceTheme: 'surface',
+      layout: { desktop: 'stacked', tablet: 'stacked', mobile: 'stacked' },
+      mediaPosition: 'left',
+      splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
+      gap: { desktop: 32, tablet: 24, mobile: 16 },
+      stickyDetails: true,
+      gallery: {
+        aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
+        fit: 'cover',
+        thumbnailPosition: {
+          desktop: 'bottom',
+          tablet: 'bottom',
+          mobile: 'bottom',
         },
+        enableZoom: true,
+        borderRadius: 8,
       },
-      price: {
-        format: {
-          showUnit: true,
-          showCurrency: true,
-          unitSeparator: '/',
-        },
-      },
-      ratings: {
-        show: true,
-        ratingType: 'stars',
-        color: 'colorAccent',
-      },
-      stock: {
-        show: true,
-        showExactCount: false,
-      },
-      expirationDate: {
-        show: true,
-        style: {
-          textColor: '#71717a',
-          textAlign: 'left',
-          fontWeight: 400,
-          fontStyle: 'normal',
-          decoration: 'none',
-        },
-      },
-      description: {
-        show: true,
-        style: {
-          textColor: '#3f3f46',
-          textAlign: 'left',
-          fontWeight: 400,
-          fontStyle: 'normal',
-          decoration: 'none',
-        },
-      },
-      notes: {
-        show: true,
-        layout: 'accordion',
-        heading: 'Notes',
-        style: {
+      content: {
+        title: {
           textColor: '#18181b',
           textAlign: 'left',
-          fontWeight: 500,
+          fontWeight: 700,
           fontStyle: 'normal',
           decoration: 'none',
         },
+        brand: {
+          show: true,
+          style: {
+            textColor: '#71717a',
+            textAlign: 'left',
+            fontWeight: 500,
+            fontStyle: 'normal',
+            decoration: 'none',
+          },
+        },
+        price: {
+          format: {
+            showUnit: true,
+            showCurrency: true,
+            unitSeparator: '/',
+          },
+        },
+        ratings: {
+          show: true,
+          ratingType: 'stars',
+          color: 'colorAccent',
+        },
+        stock: {
+          show: true,
+          showExactCount: false,
+        },
+        expirationDate: {
+          show: true,
+          style: {
+            textColor: '#71717a',
+            textAlign: 'left',
+            fontWeight: 400,
+            fontStyle: 'normal',
+            decoration: 'none',
+          },
+        },
+        description: {
+          show: true,
+          style: {
+            textColor: '#3f3f46',
+            textAlign: 'left',
+            fontWeight: 400,
+            fontStyle: 'normal',
+            decoration: 'none',
+          },
+        },
+        notes: {
+          show: true,
+          layout: 'accordion',
+          heading: 'Notes',
+          style: {
+            textColor: '#18181b',
+            textAlign: 'left',
+            fontWeight: 500,
+            fontStyle: 'normal',
+            decoration: 'none',
+          },
+        },
+        showTags: true,
+        showCollections: false,
       },
-      showTags: true,
-      showCollections: false,
+      actions: {
+        showQuantitySelector: true,
+        itemNote: {
+          show: true,
+          placeholder: 'Ghi chú cho món hàng…',
+        },
+        addToCartCta: {
+          label: 'Thêm vào giỏ hàng',
+          style: 'solid',
+          colorScheme: 'primary',
+          size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+        },
+        preOrderCta: {
+          show: false,
+          label: 'Đặt trước',
+          style: 'outline',
+          colorScheme: 'secondary',
+          size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+        },
+      },
     },
-    actions: {
-      showQuantitySelector: true,
-      itemNote: {
-        show: true,
-        placeholder: 'Ghi chú cho món hàng…',
-      },
-      addToCartCta: {
-        label: 'Thêm vào giỏ hàng',
-        style: 'solid',
-        colorScheme: 'primary',
-        size: { desktop: 'md', tablet: 'md', mobile: 'md' },
-      },
-      preOrderCta: {
-        show: false,
-        label: 'Đặt trước',
-        style: 'outline',
-        colorScheme: 'secondary',
-        size: { desktop: 'md', tablet: 'md', mobile: 'md' },
-      },
-    },
-  },
-};
+  };
 
 export const COMPONENT_PREVIEWS: FlattenComponent[] = [
   DEFAULT_GRID_PREVIEW,
@@ -416,46 +421,65 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
     <div
       ref={ref}
       data-preview='true'
-      className='group flex flex-col gap-2 rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm cursor-grab active:cursor-grabbing'
+      className='group rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm cursor-grab active:cursor-grabbing select-none'
     >
-      {/* Top: Component Name & Category */}
-      <div className='flex items-center justify-between gap-2'>
-        <div className='flex items-center gap-1.5 min-w-0'>
-          <Icon
-            name='grip-vertical'
-            width={14}
-            height={14}
-            className='shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-600'
-          />
-          <span className='truncate text-xs font-semibold text-zinc-900'>
-            {c.name}
+      <div className='flex flex-col gap-2 pointer-events-none'>
+        {/* Top: Component Name & Category */}
+        <div className='flex items-center justify-between gap-2'>
+          <div className='flex items-center gap-1.5 min-w-0'>
+            <Icon
+              name='grip-vertical'
+              width={14}
+              height={14}
+              className='shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-600'
+            />
+            <span className='truncate text-xs font-semibold text-zinc-900'>
+              {c.name}
+            </span>
+          </div>
+          <span className='shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600'>
+            {meta?.category ?? c.type}
           </span>
         </div>
-        <span className='shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600'>
-          {meta?.category ?? c.type}
-        </span>
-      </div>
 
-      {/* Middle: Framed Live Preview */}
-      <div
-        className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-2`}
-        style={{
-          backgroundImage:
-            'radial-gradient(#d4d4d8 0.75px, transparent 0.75px)',
-          backgroundSize: '10px 10px',
-        }}
-      >
-        <div className='relative h-full w-full overflow-hidden rounded-md'>
-          <NodeRenderer component={c} mode={NodeRendererMode.Preview} />
+        {/* Middle: Framed Live Preview */}
+        <div
+          className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-2`}
+          style={{
+            backgroundImage:
+              'radial-gradient(#d4d4d8 0.75px, transparent 0.75px)',
+            backgroundSize: '10px 10px',
+          }}
+        >
+          <div className='relative h-full w-full overflow-hidden rounded-md'>
+            <NodeRenderer
+              component={
+                c.componentType === 'PRODUCT_DETAILS'
+                  ? {
+                      ...c,
+                      config: {
+                        ...c.config,
+                        layout: {
+                          desktop: 'stacked',
+                          tablet: 'stacked',
+                          mobile: 'stacked',
+                        },
+                      },
+                    }
+                  : c
+              }
+              mode={NodeRendererMode.Preview}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* Bottom: Description */}
-      {meta?.description && (
-        <p className='text-[11px] leading-relaxed text-zinc-500'>
-          {meta.description}
-        </p>
-      )}
+        {/* Bottom: Description */}
+        {meta?.description && (
+          <p className='text-[11px] leading-relaxed text-zinc-500'>
+            {meta.description}
+          </p>
+        )}
+      </div>
     </div>
   );
 };

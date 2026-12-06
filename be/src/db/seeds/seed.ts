@@ -2149,18 +2149,21 @@ export async function seed(knex: Knex): Promise<void> {
         config: JSON.stringify({
           h: 'auto',
           w: 'full',
-          alignSelfX: 'center',
+          alignSelfX: 'stretch',
           alignSelfY: 'top',
           padding: { top: 'lg', bottom: 'lg', left: 'md', right: 'md' },
           surfaceTheme: 'default',
+          layout: 'UNIFORM',
           cols: { desktop: 1, tablet: 1, mobile: 1 },
           rows: { desktop: 1, tablet: 1, mobile: 1 },
           rowHeight: {
-            desktop: { mode: 'auto' },
-            tablet: { mode: 'auto' },
-            mobile: { mode: 'auto' },
+            desktop: { mode: 'auto', minHeightPx: 120 },
+            tablet: { mode: 'auto', minHeightPx: 120 },
+            mobile: { mode: 'auto', minHeightPx: 120 },
           },
+          densePacking: false,
           gap: { desktop: 24, tablet: 20, mobile: 16 },
+          borderRadius: 0,
         }),
       })
       .returning(['id']);

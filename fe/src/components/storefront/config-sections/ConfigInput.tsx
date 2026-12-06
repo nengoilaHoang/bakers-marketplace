@@ -56,9 +56,9 @@ type FileInputProps = {
 
 type NumberInputProps = {
   inputType: 'number';
-  min: number;
+  min?: number;
   max?: number;
-  step: number;
+  step?: number;
   currentValue: number;
   suffix?: string;
   onValueChange: (value: number) => void;
@@ -264,19 +264,14 @@ const ConfigInput = (props: ConfigInputProps) => {
             );
           }
           case 'number': {
-            if (min === undefined || step === undefined) {
-              throw new TypeError(
-                'Min and step must be provided for number input',
-              );
-            }
             return (
               <NumberInput
                 id={id}
                 name={name}
-                min={min}
-                max={max}
-                step={step}
-                currentValue={currentValue}
+                min={min ?? 0}
+                max={max ?? 0}
+                step={step ?? 1}
+                currentValue={currentValue ?? 0}
                 suffix={suffix}
                 onValueChange={(value) => props.onValueChange(value)}
                 onOpenChange={handleOpenChange}

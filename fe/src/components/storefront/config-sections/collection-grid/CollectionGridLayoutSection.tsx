@@ -85,7 +85,7 @@ const CollectionGridLayoutSection = ({
         </div>
 
         {layout === 'pagination' && (
-          <div className='flex flex-row items-center justify-between gap-2'>
+          <div className='flex flex-row items-center justify-between gap-1.5'>
             <ConfigLabel label='Page Size' forId='cg-page-size' />
             <ConfigInput
               id='cg-page-size'
@@ -116,11 +116,7 @@ const CollectionGridLayoutSection = ({
                 step={1}
                 currentValue={activeCols}
                 onValueChange={(val) =>
-                  onUpdate(
-                    'cols',
-                    clampInt(val, activeCols, 1, 12),
-                    currentBp,
-                  )
+                  onUpdate('cols', clampInt(val, activeCols, 1, 12), currentBp)
                 }
                 onOpenStateChange={onActiveSectionChange}
               />

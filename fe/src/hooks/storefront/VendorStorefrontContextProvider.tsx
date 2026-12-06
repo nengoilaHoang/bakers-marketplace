@@ -28,6 +28,7 @@ const VendorStorefrontContextProvider = ({
   const [isSavingThemeSettings, setIsSavingThemeSettings] = useState(false);
 
   const isVendor = account?.role === 'VENDOR';
+  const accountId = account?.id ?? null;
 
   useEffect(() => {
     if (!storefront || !currentReleaseId) {
@@ -64,7 +65,7 @@ const VendorStorefrontContextProvider = ({
 
   // Fetch vendor's storefront on first load
   useEffect(() => {
-    if (!account || !router.isReady) return;
+    if (!accountId || !router.isReady) return;
     const controller = new AbortController();
 
     const fetchMyStorefront = async () => {
@@ -105,7 +106,7 @@ const VendorStorefrontContextProvider = ({
       controller.abort('cleanup');
       window.clearTimeout(requestTimer);
     };
-  }, [router.isReady, router.pathname, account]);
+  }, [router.isReady, router.pathname, accountId]);
 
   // Load and cache release layouts
   useEffect(() => {
