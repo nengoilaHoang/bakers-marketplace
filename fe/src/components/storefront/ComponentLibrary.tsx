@@ -1,5 +1,6 @@
 // components/storefront/ComponentLibrary.tsx
 import { GrabOffsetModifier } from '@/hooks/storefront/useLayoutComponent';
+import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { ComponentType } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
@@ -7,13 +8,14 @@ import {
   ProductDetailsCommerceComponent,
 } from '@/types/layout-component/commerce-component';
 import { RichTextLeafComponent } from '@/types/layout-component/leaf-component';
+import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import {
   FlattenComponent,
   FlattenCompositeComponent,
   FlattenRepeaterComponent,
 } from '@/utils/flattenLayout';
 import { useDraggable } from '@dnd-kit/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../ui/Icon';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 
@@ -409,6 +411,11 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
   const meta = COMPONENT_META[c.id];
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const { currentRelease } = useVendorStorefrontContext();
+  const themeStyle = useMemo(
+    () => buildThemeStyle(currentRelease?.themeSettings),
+    [currentRelease?.themeSettings],
+  );
 
   const { ref: dragRef } = useDraggable({
     id: c.id,
@@ -482,7 +489,11 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
             ref={containerRef}
             className='relative h-full w-full overflow-hidden rounded-md'
           >
-            <div ref={contentRef} className='w-full origin-top'>
+            <div
+              ref={contentRef}
+              style={themeStyle}
+              className='w-full origin-top text-(--color-text-primary,#18181b)'
+            >
               <NodeRenderer component={c} mode={NodeRendererMode.Preview} />
             </div>
           </div>

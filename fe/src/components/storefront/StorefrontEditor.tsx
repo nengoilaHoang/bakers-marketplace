@@ -182,9 +182,7 @@ const StorefrontEditorContent = ({
       <div className='fixed bottom-5 right-6 z-40 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'>
         <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
       </div>
-      <div style={themeStyle} className='contents'>
-        <ComponentLibraryContainer />
-      </div>
+      <ComponentLibraryContainer />
       <CanvasStage>
         <div
           style={themeStyle}
