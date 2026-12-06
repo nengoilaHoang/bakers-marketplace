@@ -26,6 +26,10 @@ router.post(
   storefrontController.copyRelease,
 );
 router.post(
+  '/releases/:releaseId/activate',
+  storefrontController.activateRelease,
+);
+router.post(
   '/releases/:releaseId/layouts',
   storefrontController.createReleasePage,
 );

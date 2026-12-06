@@ -58,6 +58,25 @@ export class StorefrontReleaseService {
       parsedPayload.data.displayName,
     );
   };
+
+  public activateRelease = async (
+    releaseId: string,
+    vendorId: string,
+  ): Promise<StorefrontRelease> => {
+    const release = await this.getRelease(releaseId, vendorId);
+    if (!release) {
+      throw new NotFoundError(`Release with ${releaseId} does not exists.`);
+    }
+
+    if (release.isActive) {
+      return release;
+    }
+
+    return await this.storefrontReleaseDao.activateRelease(
+      release.id,
+      release.storefrontId,
+    );
+  };
 }
 
 const storefrontReleaseService = new StorefrontReleaseService(

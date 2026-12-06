@@ -186,6 +186,31 @@ export class StorefrontReleaseDao {
     }
     return created;
   };
+
+  public activateRelease = async (
+    releaseId: string,
+    storefrontId: string,
+  ): Promise<StorefrontRelease> => {
+    await withTransaction(
+      async (trx) => {
+        await trx('storefront_releases')
+          .where({ storefrontId })
+          .update({ isActive: false, updatedAt: trx.fn.now() });
+
+        await trx('storefront_releases')
+          .where({ id: releaseId, storefrontId })
+          .update({ isActive: true, updatedAt: trx.fn.now() });
+      },
+      undefined,
+      this.knex,
+    );
+
+    const updated = await this.getRelease(releaseId);
+    if (!updated) {
+      throw new Error('Failed to load activated storefront release.');
+    }
+    return updated;
+  };
 }
 
 const storefrontReleaseDao = new StorefrontReleaseDao(database.instance);
