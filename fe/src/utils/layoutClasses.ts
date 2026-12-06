@@ -320,3 +320,10 @@ const IMAGE_SCALE_CLASSES: Record<MediaFit, string> = {
 export function getImageScaleClass(scale: MediaFit): string {
   return IMAGE_SCALE_CLASSES[scale] ?? '';
 }
+
+export function getBorderRadiusStyle(borderRadius?: number): CSSProperties {
+  if (borderRadius === undefined || !Number.isFinite(borderRadius)) {
+    return {};
+  }
+  return { borderRadius: `${Math.max(0, borderRadius)}px` };
+}

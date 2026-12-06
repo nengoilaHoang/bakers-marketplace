@@ -4,6 +4,7 @@ import { ComponentType } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
   ProductCardCommerceComponent,
+  ProductDetailsCommerceComponent,
 } from '@/types/layout-component/commerce-component';
 import { RichTextLeafComponent } from '@/types/layout-component/leaf-component';
 import {
@@ -236,10 +237,126 @@ export const DEFAULT_COLLECTION_GRID_PREVIEW: FlattenRepeaterComponent = {
   },
 };
 
+export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent = {
+  id: 'preview-product-details',
+  name: 'Product Details',
+  type: 'COMMERCE',
+  componentType: 'PRODUCT_DETAILS',
+  config: {
+    w: 'full',
+    alignSelfX: 'stretch',
+    alignSelfY: 'stretch',
+    padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
+    surfaceTheme: 'surface',
+    layout: { desktop: 'split', tablet: 'split', mobile: 'stacked' },
+    mediaPosition: 'left',
+    splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
+    gap: { desktop: 32, tablet: 24, mobile: 16 },
+    stickyDetails: true,
+    gallery: {
+      aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
+      fit: 'cover',
+      thumbnailPosition: { desktop: 'bottom', tablet: 'bottom', mobile: 'bottom' },
+      enableZoom: true,
+      borderRadius: 8,
+    },
+    content: {
+      title: {
+        textColor: '#18181b',
+        textAlign: 'left',
+        fontWeight: 700,
+        fontStyle: 'normal',
+        decoration: 'none',
+      },
+      brand: {
+        show: true,
+        style: {
+          textColor: '#71717a',
+          textAlign: 'left',
+          fontWeight: 500,
+          fontStyle: 'normal',
+          decoration: 'none',
+        },
+      },
+      price: {
+        format: {
+          showUnit: true,
+          showCurrency: true,
+          unitSeparator: '/',
+        },
+      },
+      ratings: {
+        show: true,
+        ratingType: 'stars',
+        color: 'colorAccent',
+      },
+      stock: {
+        show: true,
+        showExactCount: false,
+      },
+      expirationDate: {
+        show: true,
+        style: {
+          textColor: '#71717a',
+          textAlign: 'left',
+          fontWeight: 400,
+          fontStyle: 'normal',
+          decoration: 'none',
+        },
+      },
+      description: {
+        show: true,
+        style: {
+          textColor: '#3f3f46',
+          textAlign: 'left',
+          fontWeight: 400,
+          fontStyle: 'normal',
+          decoration: 'none',
+        },
+      },
+      notes: {
+        show: true,
+        layout: 'accordion',
+        heading: 'Notes',
+        style: {
+          textColor: '#18181b',
+          textAlign: 'left',
+          fontWeight: 500,
+          fontStyle: 'normal',
+          decoration: 'none',
+        },
+      },
+      showTags: true,
+      showCollections: false,
+    },
+    actions: {
+      showQuantitySelector: true,
+      itemNote: {
+        show: true,
+        placeholder: 'Ghi chú cho món hàng…',
+      },
+      addToCartCta: {
+        label: 'Thêm vào giỏ hàng',
+        style: 'solid',
+        colorScheme: 'primary',
+        size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+      },
+      preOrderCta: {
+        show: false,
+        label: 'Đặt trước',
+        style: 'outline',
+        colorScheme: 'secondary',
+        size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+      },
+    },
+  },
+};
+
 export const COMPONENT_PREVIEWS: FlattenComponent[] = [
   DEFAULT_GRID_PREVIEW,
   DEFAULT_HERO_BANNER_PREVIEW,
   DEFAULT_PRODUCT_CARD_PREVIEW,
+  DEFAULT_PRODUCT_DETAILS_PREVIEW,
   DEFAULT_RICH_TEXT_PREVIEW,
   DEFAULT_COLLECTION_GRID_PREVIEW,
 ];
@@ -261,6 +378,12 @@ const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
     category: 'Commerce',
     description:
       'Merchandising card displaying product thumbnail, title, pricing, and customer rating.',
+    previewHeightClass: 'h-auto',
+  },
+  'preview-product-details': {
+    category: 'Commerce',
+    description:
+      'Full product details section with image gallery, pricing, stock, notes, and cart actions.',
     previewHeightClass: 'h-auto',
   },
   'preview-rich-text': {

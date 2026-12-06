@@ -7,7 +7,7 @@ import {
 } from '#/middlewares/authen.middleware.js';
 import {
 	availableFilters,
-	handleAnyUpload,
+	handleSingleUpload
 } from '#/middlewares/multer.middleware.js';
 import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 import { sameOriginJsonMiddleware } from '#/middlewares/same-origin-json.middleware.js';
@@ -45,9 +45,7 @@ router.use(authenMiddleware);
 
 router.patch(
   '/me',
-  handleAnyUpload({
-    filter: availableFilters.IMAGE_ONLY,
-  }),
+  handleSingleUpload('avatarFile', { filter: availableFilters.IMAGE_ONLY }),
   processMultiform,
   userController.updateMe,
 );
@@ -55,7 +53,11 @@ router.patch(
 router.use(sameOriginJsonMiddleware);
 
 // Register As Baker { acceptTerms: true }: a customer becomes a baker at once, no admin review
-router.post('/me/baker', validateRole(['CUSTOMER']), userController.registerAsBaker);
+router.post(
+  '/me/baker',
+  validateRole(['CUSTOMER']),
+  userController.registerAsBaker,
+);
 
 router.post('/:userId/follow', userSocialController.follow);
 
