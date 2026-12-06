@@ -6,6 +6,7 @@ import CollectionGridInspector from './CollectionGridInspector';
 import GridInspector from './GridInspector';
 import HeroBannerInspector from './HeroBannerInspector';
 import ProductCardInspector from './ProductCardInspector';
+import ProductDetailsInspector from './ProductDetailsInspector';
 
 export type InspectorProps<T extends FlattenComponent = FlattenComponent> = {
   component: T;
@@ -25,4 +26,5 @@ export const COMPONENT_INSPECTORS: Record<
   GRID: GridInspector,
   COLLECTION_GRID: CollectionGridInspector,
   PRODUCT_CARD: ProductCardInspector,
+  PRODUCT_DETAILS: ProductDetailsInspector,
 };

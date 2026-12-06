@@ -1,6 +1,7 @@
 import NodeRenderer, {
   NodeRendererMode,
 } from '@/components/storefront/NodeRenderer';
+import { ProductDetailsContextProvider } from '@/hooks/storefront/ProductDetailsContextProvider';
 import {
   StorefrontNavPage,
   StorefrontPageContext,
@@ -197,22 +198,27 @@ export default function CustomerStorefrontPage({
     [themeSettings],
   );
 
+  const productSlug =
+    pageContext.kind === 'product' ? pageContext.productSlug : undefined;
+
   if (!root) return null;
 
   return (
     <StorefrontRenderProvider key={layout.id} value={providerValue}>
-      <Head>
-        <title>{`${layout.name} | ${brand.name}`}</title>
-        {brand.faviconUrl && <link rel='icon' href={brand.faviconUrl} />}
-      </Head>
+      <ProductDetailsContextProvider slug={productSlug}>
+        <Head>
+          <title>{`${layout.name} | ${brand.name}`}</title>
+          {brand.faviconUrl && <link rel='icon' href={brand.faviconUrl} />}
+        </Head>
 
-      <main
-        data-storefront-view
-        style={themeStyle}
-        className='min-h-screen w-full overflow-x-clip bg-white text-zinc-900'
-      >
-        <NodeRenderer component={root} mode={NodeRendererMode.Active} />
-      </main>
+        <main
+          data-storefront-view
+          style={themeStyle}
+          className='min-h-screen w-full overflow-x-clip bg-white text-zinc-900'
+        >
+          <NodeRenderer component={root} mode={NodeRendererMode.Active} />
+        </main>
+      </ProductDetailsContextProvider>
     </StorefrontRenderProvider>
   );
 }
