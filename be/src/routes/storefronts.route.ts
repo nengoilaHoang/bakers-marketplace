@@ -22,6 +22,10 @@ router.get(
   storefrontController.getReleaseSummaryPages,
 );
 router.post(
+  '/releases/:releaseId/copy',
+  storefrontController.copyRelease,
+);
+router.post(
   '/releases/:releaseId/layouts',
   storefrontController.createReleasePage,
 );

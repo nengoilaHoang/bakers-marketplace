@@ -1,8 +1,14 @@
 import storefrontReleaseDao, {
 	StorefrontReleaseDao,
 } from '#/daos/storefronts/storefront-releases.dao.js';
-import { StorefrontRelease } from '#/models/storefronts/storefront-releases.model.js';
-import { NotFoundError } from '#/utils/http-errors.js';
+import {
+  CopyStorefrontReleaseSchema,
+  StorefrontRelease,
+} from '#/models/storefronts/storefront-releases.model.js';
+import {
+  NotFoundError,
+  UnprocessableEntityError,
+} from '#/utils/http-errors.js';
 
 export class StorefrontReleaseService {
   constructor(private readonly storefrontReleaseDao: StorefrontReleaseDao) {}
@@ -28,6 +34,29 @@ export class StorefrontReleaseService {
     }
 
     return await this.storefrontReleaseDao.getRelease(releaseId);
+  };
+
+  public copyRelease = async (
+    releaseId: string,
+    vendorId: string,
+    payload: unknown,
+  ): Promise<StorefrontRelease> => {
+    const parsedPayload = CopyStorefrontReleaseSchema.safeParse(payload ?? {});
+    if (!parsedPayload.success) {
+      throw new UnprocessableEntityError(
+        `Invalid copy release payload: ${parsedPayload.error}`,
+      );
+    }
+
+    const sourceRelease = await this.getRelease(releaseId, vendorId);
+    if (!sourceRelease) {
+      throw new NotFoundError(`Release with ${releaseId} does not exists.`);
+    }
+
+    return await this.storefrontReleaseDao.copyRelease(
+      sourceRelease,
+      parsedPayload.data.displayName,
+    );
   };
 }
 

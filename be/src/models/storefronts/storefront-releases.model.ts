@@ -24,5 +24,10 @@ export const StorefrontReleaseSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const CopyStorefrontReleaseSchema = z.object({
+  displayName: z.string().trim().min(3).max(255).optional(),
+});
+
 export type StorefrontReleaseRow = z.infer<typeof StorefrontReleaseTableSchema>;
 export type StorefrontRelease = z.infer<typeof StorefrontReleaseSchema>;
+export type CopyStorefrontRelease = z.infer<typeof CopyStorefrontReleaseSchema>;
