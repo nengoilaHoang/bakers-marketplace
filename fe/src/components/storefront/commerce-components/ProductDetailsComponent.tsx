@@ -18,7 +18,13 @@ import {
   getTextStyle,
 } from '@/utils/layoutClasses';
 import Image from 'next/image';
-import React, { CSSProperties, useCallback, useState } from 'react';
+import React, {
+  CSSProperties,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { SAMPLE_PRODUCT_SOURCE } from '../config-sections/product-card/sampleProductSource';
 import { NodeRendererMode } from '../NodeRenderer';
@@ -220,6 +226,7 @@ const ProductDetailsGallery = ({
   const { aspectRatio, fit, thumbnailPosition, enableZoom, borderRadius } =
     config;
 
+  const containerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoomState, setZoomState] = useState<{
     x: number;
@@ -272,6 +279,50 @@ const ProductDetailsGallery = ({
     setZoomState(null);
   }, []);
 
+  const isZooming = Boolean(zoomState);
+
+  useEffect(() => {
+    if (!isZooming) return;
+
+    const ownerDoc = containerRef.current?.ownerDocument ?? document;
+    const ownerWin = ownerDoc.defaultView ?? window;
+
+    const clearIfOutside = (e: PointerEvent) => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (
+        !rect ||
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        setZoomState(null);
+      }
+    };
+
+    const clearZoom = () => setZoomState(null);
+
+    ownerWin.addEventListener('pointermove', clearIfOutside, { passive: true });
+    ownerWin.addEventListener('blur', clearZoom);
+    ownerDoc.addEventListener('mouseleave', clearZoom);
+
+    if (ownerWin !== window) {
+      window.addEventListener('pointermove', clearZoom, { passive: true });
+      window.addEventListener('blur', clearZoom);
+    }
+
+    return () => {
+      ownerWin.removeEventListener('pointermove', clearIfOutside);
+      ownerWin.removeEventListener('blur', clearZoom);
+      ownerDoc.removeEventListener('mouseleave', clearZoom);
+
+      if (ownerWin !== window) {
+        window.removeEventListener('pointermove', clearZoom);
+        window.removeEventListener('blur', clearZoom);
+      }
+    };
+  }, [isZooming]);
+
   const activeImage = gallery[activeIndex];
 
   return (
@@ -285,6 +336,11 @@ const ProductDetailsGallery = ({
       style={style}
     >
       <div
+        ref={containerRef}
+        onPointerEnter={handlePointerMove}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        onPointerCancel={handlePointerLeave}
         className={cn(
           'relative min-w-0 flex-1 overflow-hidden',
           'aspect-(--aspect-ratio-mobile) md:aspect-(--aspect-ratio-tablet) lg:aspect-(--aspect-ratio-desktop)',
@@ -296,18 +352,15 @@ const ProductDetailsGallery = ({
             <Image
               unoptimized
               fill
-              src={gallery[activeIndex]}
-              alt={gallery[activeIndex]}
+              src={activeImage}
+              alt={activeImage}
               sizes='(max-width: 768px) 100vw, 50vw'
               className={cn(
                 'size-full transition-transform duration-300',
                 imageScaleClassName,
               )}
-              onPointerEnter={handlePointerMove}
-              onPointerMove={handlePointerMove}
-              onPointerLeave={handlePointerLeave}
             />
-            {zoomState && (
+            {enableZoom && zoomState && (
               <div
                 aria-hidden='true'
                 className='pointer-events-none absolute top-0 left-0 z-10 overflow-hidden rounded-full border-2 border-ink bg-page shadow-lg'
