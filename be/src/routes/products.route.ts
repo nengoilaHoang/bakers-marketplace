@@ -7,7 +7,7 @@ import {
 } from '#/middlewares/authen.middleware.js';
 import {
 	availableFilters,
-	handleAnyUpload,
+	handleUploadsByFields,
 } from '#/middlewares/multer.middleware.js';
 import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 
@@ -25,7 +25,9 @@ router.get('/brand/:brandId', productController.getByBrandId);
 router.get('/', productController.getAll);
 router.post(
   '/',
-  handleAnyUpload({ filter: availableFilters.IMAGE_ONLY }),
+  handleUploadsByFields({
+    imageFiles: { maxCount: 10, filter: availableFilters.IMAGE_ONLY },
+  }),
   processMultiform,
   productController.create,
 );
@@ -33,7 +35,9 @@ router.post(
 router.get('/:id', productController.getById);
 router.patch(
   '/:id',
-  handleAnyUpload({ filter: availableFilters.IMAGE_ONLY }),
+  handleUploadsByFields({
+    imageFiles: { maxCount: 10, filter: availableFilters.IMAGE_ONLY },
+  }),
   processMultiform,
   productController.update,
 );
@@ -59,19 +63,16 @@ router.patch('/:id/stock', ...vendorOnly, productController.updateStock);
 router.post('/:id/stock/adjust', ...vendorOnly, productController.adjustStock);
 router.put('/:id/stock/alerts', ...vendorOnly, productController.setAlert);
 router.delete(
-	'/:id/stock/alerts/:alertType',
-	...vendorOnly,
-	productController.removeAlert,
+  '/:id/stock/alerts/:alertType',
+  ...vendorOnly,
+  productController.removeAlert,
 );
 
 // collections
-router.post(
-	'/:id/collections',
-	productController.assignToCollection,
-);
+router.post('/:id/collections', productController.assignToCollection);
 router.delete(
-	'/:id/collections/:collectionId',
-	productController.removeFromCollection,
+  '/:id/collections/:collectionId',
+  productController.removeFromCollection,
 );
 
 export default router;

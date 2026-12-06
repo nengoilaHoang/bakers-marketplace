@@ -8,18 +8,10 @@ import {
 } from '#/middlewares/authen.middleware.js';
 import {
 	availableFilters,
-	handleAnyUpload,
+	handleUploadsByPatterns,
 } from '#/middlewares/multer.middleware.js';
 import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 import recipeRatingsRouter from '#/routes/recipe-ratings.route.js';
-
-const JSON_FIELDS = [
-  'recipeIngredients',
-  'recipeTools',
-  'steps',
-  'recipeNotes',
-  'recipeTags',
-] as const;
 
 const router = Router();
 
@@ -44,9 +36,17 @@ router.post('/', authenMiddleware, recipeController.create);
 router.patch(
   ['/', '/:id'],
   authenMiddleware,
-  handleAnyUpload({
-    filter: availableFilters.IMAGE_ONLY,
-  }),
+  handleUploadsByPatterns([
+    {
+      pattern:
+        /^(recipeIngredients|recipeTools|steps)\.(create|update)\.\d+\.coverFile$/,
+      options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
+    },
+    {
+      pattern: /^(coverFile)$/,
+      options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
+    },
+  ]),
   processMultiform,
   recipeController.update,
 );

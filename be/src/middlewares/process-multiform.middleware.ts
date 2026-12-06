@@ -76,7 +76,7 @@ export const processMultiform = async (
         }
       }
 
-      const parsed = qs.parse(
+      req.body = qs.parse(
         qs.stringify({ ...body, ...groupedFiles }, { allowDots: true }),
         {
           allowDots: true,
@@ -86,14 +86,17 @@ export const processMultiform = async (
               if (fileMap.has(decoded)) {
                 return fileMap.get(decoded)!;
               }
-              return JSON.parse(decoded);
+              try {
+                return JSON.parse(decoded);
+              } catch {
+                return decoded;
+              }
             }
             return decoded;
           },
         },
       );
 
-      req.body = parsed;
       console.dir(req.body, { depth: null, colors: true });
     }
 
