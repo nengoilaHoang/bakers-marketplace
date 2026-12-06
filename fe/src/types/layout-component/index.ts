@@ -84,6 +84,7 @@ export type PaddingConfig = {
 export type BoxStyleConfig = {
   padding: PaddingConfig;
   surfaceTheme: SurfaceTheme;
+  borderRadius?: number | string;
 };
 
 export type BaseLayoutComponentConfig<TConfig = unknown> = WithBase<

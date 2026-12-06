@@ -275,6 +275,8 @@ export function getBaseLayoutClassesAndStyle(
   const paddingConfig = 'padding' in config ? config.padding : undefined;
   const surfaceThemeConfig =
     'surfaceTheme' in config ? config.surfaceTheme : undefined;
+  const borderRadiusConfig =
+    'borderRadius' in config ? config.borderRadius : undefined;
   const alignXConfig = 'alignSelfX' in config ? config.alignSelfX : undefined;
   const alignYConfig = 'alignSelfY' in config ? config.alignSelfY : undefined;
 
@@ -295,6 +297,13 @@ export function getBaseLayoutClassesAndStyle(
 
     // Theme token mapping
     surfaceThemeConfig && getSurfaceThemeClass(surfaceThemeConfig),
+
+    // Border radius
+    borderRadiusConfig !== undefined && getBorderRadiusStyle(borderRadiusConfig),
+    Boolean(borderRadiusConfig) &&
+      borderRadiusConfig !== 0 &&
+      borderRadiusConfig !== '0%' &&
+      'overflow-hidden',
   ];
 
   objects.forEach((element) => {
@@ -321,7 +330,13 @@ export function getImageScaleClass(scale: MediaFit): string {
   return IMAGE_SCALE_CLASSES[scale] ?? '';
 }
 
-export function getBorderRadiusStyle(borderRadius?: number): CSSProperties {
+export function getBorderRadiusStyle(
+  borderRadius?: number | string,
+): CSSProperties {
+  if (typeof borderRadius === 'string') {
+    const trimmed = borderRadius.trim();
+    return trimmed ? { borderRadius: trimmed } : {};
+  }
   if (borderRadius === undefined || !Number.isFinite(borderRadius)) {
     return {};
   }

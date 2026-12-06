@@ -80,6 +80,9 @@ const BaseLayoutSections = ({
           isOpen={Boolean(openSections['theme'])}
           toggleSection={() => toggleSection('theme')}
           surfaceTheme={config.surfaceTheme!}
+          borderRadius={
+            'borderRadius' in config ? config.borderRadius : undefined
+          }
           onUpdate={onUpdate}
           onActiveSectionChange={(active) =>
             onActiveSectionChange(active ? 'theme' : null)
