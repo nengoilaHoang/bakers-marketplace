@@ -200,7 +200,6 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
           className={`w-full min-h-200 border-0 rounded-md bg-surface shadow-2xl ring-1 ring-border transition-shadow duration-150 ${
             isResizing ? 'pointer-events-none select-none' : ''
           }`}
-          freezeHeight={isDragging}
         >
           {() => children}
         </CanvasIframe>
