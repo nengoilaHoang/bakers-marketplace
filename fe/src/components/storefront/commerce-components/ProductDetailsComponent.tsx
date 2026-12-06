@@ -1,5 +1,6 @@
 import Icon from '@/components/ui/Icon';
 import { useOptionalProductDetails } from '@/hooks/storefront/ProductDetailsContextProvider';
+import { addToCart, useCart } from '@/hooks/useCart';
 import { cn } from '@/lib/cn';
 import {
   ProductDetailsActionButtonConfig,
@@ -11,6 +12,7 @@ import {
 } from '@/types/layout-component/commerce-component';
 import type { Product } from '@/types/product';
 import { formatDate, formatMoney } from '@/utils/format';
+import { toCartItem } from '@/utils/shop';
 import {
   getAspectRatio,
   getBorderRadiusStyle,
@@ -647,11 +649,34 @@ const ProductDetailsActions = ({
   actions: ProductDetailsConfig['actions'];
   mode: NodeRendererMode;
 }) => {
+  const { items } = useCart();
   const stockCount = product.stock?.stock ?? 0;
-  const maxQty = Math.max(1, stockCount);
+  const inCart = items.find((item) => item.productId === product.id)?.quantity ?? 0;
+  const canAdd = Math.max(stockCount - inCart, 0);
+  const maxQty = Math.max(1, canAdd);
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
+  const [added, setAdded] = useState(false);
+  const isActiveMode = mode === NodeRendererMode.Active;
   const isEditMode = mode === NodeRendererMode.Editor;
+
+  useEffect(() => {
+    if (!added) return;
+    const timer = window.setTimeout(() => setAdded(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [added]);
+
+  const handleAddToCart = () => {
+    if (!isActiveMode || canAdd <= 0) return;
+
+    const trimmedNote = note.trim();
+    addToCart({
+      ...toCartItem(product, Math.min(quantity, canAdd)),
+      ...(trimmedNote ? { note: trimmedNote } : {}),
+    });
+    setQuantity(1);
+    setAdded(true);
+  };
 
   return (
     <div className='flex flex-col gap-3 border-t border-line pt-4'>
@@ -696,7 +721,8 @@ const ProductDetailsActions = ({
       <div className='flex flex-wrap gap-3'>
         <button
           type='button'
-          disabled={isEditMode || stockCount <= 0}
+          disabled={isEditMode || (isActiveMode && canAdd <= 0)}
+          onClick={handleAddToCart}
           className={getActionButtonClass(actions.addToCartCta)}
         >
           {actions.addToCartCta.label}
@@ -712,6 +738,12 @@ const ProductDetailsActions = ({
           </button>
         )}
       </div>
+
+      {added && (
+        <p className='text-xs font-medium text-success-strong'>
+          Đã thêm vào giỏ hàng.
+        </p>
+      )}
     </div>
   );
 };

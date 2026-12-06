@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import { DeviceBreakpoint } from '@/types/canvas';
 import {
   CONTENT_POSITION_GRID,
@@ -30,14 +31,14 @@ const PositionConfig = ({
             type='button'
             aria-label={`Align CTA ${pos}`}
             onClick={() => onClick(pos)}
-            className={`h-7 w-7 rounded border transition-colors ${
+            className={cn(
+              'flex h-7 w-7 items-center justify-center rounded border transition-colors',
               position === pos
                 ? 'border-ink bg-ink text-white'
-                : 'border-line bg-surface text-ink-muted hover:bg-surface-soft'
-            }`}
+                : 'border-line bg-surface text-ink-muted hover:bg-surface-soft',
+            )}
           >
-            <span className='sr-only'>{pos}</span>
-            <span className='font-mono text-[9px]'>
+            <span className='font-mono text-[9px] leading-none'>
               {pos
                 .split('-')
                 .map((p) => p[0].toUpperCase())
