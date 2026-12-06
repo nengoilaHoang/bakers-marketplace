@@ -6,7 +6,7 @@ type ConfigLabelSize = 'sm' | 'md';
 
 const LABEL_SIZE_CLASSES: Record<ConfigLabelSize, string> = {
   sm: 'text-[11px] font-medium text-ink',
-  md: 'text-xs font-medium text-zinc-700',
+  md: 'text-xs font-medium text-ink-muted',
 };
 
 type ConfigLabelProps = {

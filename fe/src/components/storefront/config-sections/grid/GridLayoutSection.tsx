@@ -125,7 +125,7 @@ const GridLayoutSection = ({
         {/* Dense Packing */}
         <label
           htmlFor='grid-dense-packing'
-          className='flex cursor-pointer items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-xs text-zinc-700 transition hover:bg-white'
+          className='flex cursor-pointer items-center justify-between rounded-lg border border-line bg-highlight-soft/50 px-3 py-2 text-xs text-ink-muted transition hover:bg-surface'
         >
           <span className='font-medium'>Dense Auto-Packing</span>
           <input
@@ -134,7 +134,7 @@ const GridLayoutSection = ({
             type='checkbox'
             checked={Boolean(densePacking)}
             onChange={(e) => onUpdate('densePacking', e.target.checked)}
-            className='size-4 cursor-pointer rounded border-zinc-300 accent-zinc-900'
+            className='size-4 cursor-pointer rounded border-border accent-ink'
           />
         </label>
       </div>

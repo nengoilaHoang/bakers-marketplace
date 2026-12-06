@@ -76,7 +76,7 @@ const HeroOverlaySection = ({
         </div>
 
         {overlay.type !== 'none' && (
-          <div className='flex flex-col gap-3 rounded-lg border border-zinc-100 bg-zinc-50/50 p-3'>
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3'>
             {/* 2. Overlay Color Picker */}
             <div className='flex flex-col gap-1.5'>
               <ConfigInput
@@ -105,9 +105,9 @@ const HeroOverlaySection = ({
                     onChange={(e) =>
                       handleOpacityChange(Number(e.target.value))
                     }
-                    className='w-14 rounded-md border border-zinc-200 bg-white py-1 pr-5 pl-2 text-right text-xs font-mono text-zinc-800 transition hover:bg-zinc-50 focus:border-zinc-950 focus:bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+                    className='w-14 rounded-md border border-line bg-surface py-1 pr-5 pl-2 text-right text-xs font-mono text-ink transition hover:bg-highlight-soft focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
                   />
-                  <span className='pointer-events-none absolute right-2 text-[11px] text-zinc-400'>
+                  <span className='pointer-events-none absolute right-2 text-[11px] text-ink-subtle'>
                     %
                   </span>
                 </div>
@@ -122,7 +122,7 @@ const HeroOverlaySection = ({
                 step={1}
                 value={opacityValue}
                 onChange={(e) => handleOpacityChange(Number(e.target.value))}
-                className='h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-zinc-200 accent-zinc-900 transition hover:bg-zinc-300'
+                className='h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-line accent-ink transition hover:bg-border'
               />
             </div>
           </div>

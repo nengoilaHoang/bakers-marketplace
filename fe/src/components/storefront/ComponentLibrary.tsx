@@ -448,7 +448,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
     <div
       ref={dragRef}
       data-preview='true'
-      className='group flex flex-col shrink-0 max-h-100 overflow-hidden rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm cursor-grab active:cursor-grabbing select-none'
+      className='group flex flex-col shrink-0 max-h-100 overflow-hidden rounded-xl border border-line/90 bg-surface p-3.5 shadow-2xs transition-all hover:border-border hover:shadow-sm cursor-grab active:cursor-grabbing select-none'
     >
       <div className='flex flex-col gap-2 min-h-0 flex-1 overflow-hidden pointer-events-none'>
         {/* Top: Component Name & Category */}
@@ -458,20 +458,20 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
               name='grip-vertical'
               width={14}
               height={14}
-              className='shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-600'
+              className='shrink-0 text-ink-subtle transition-colors group-hover:text-ink-muted'
             />
-            <span className='truncate text-xs font-semibold text-zinc-900'>
+            <span className='truncate text-xs font-semibold text-ink'>
               {c.name}
             </span>
           </div>
-          <span className='shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600'>
+          <span className='shrink-0 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-medium text-ink-muted'>
             {meta?.category ?? c.type}
           </span>
         </div>
 
         {/* Middle: Framed Live Preview */}
         <div
-          className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-2`}
+          className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-line/80 bg-highlight-soft p-2`}
           style={{
             backgroundImage:
               'radial-gradient(#d4d4d8 0.75px, transparent 0.75px)',
@@ -490,7 +490,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
 
         {/* Bottom: Description */}
         {meta?.description && (
-          <p className='shrink-0 text-[11px] leading-relaxed text-zinc-500'>
+          <p className='shrink-0 text-[11px] leading-relaxed text-ink-muted'>
             {meta.description}
           </p>
         )}
@@ -520,14 +520,14 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
       aria-label='Component Library'
       className={`absolute top-0 bottom-0 left-0 z-50 flex flex-col min-w-0 w-90 pointer-events-auto ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
-      } bg-white border-r border-zinc-200 shadow-sm transition-transform duration-200 ease-out`}
+      } bg-surface border-r border-line shadow-sm transition-transform duration-200 ease-out`}
     >
       <button
         type='button'
         aria-label={
           isOpen ? 'Collapse component library' : 'Expand component library'
         }
-        className='absolute right-0 top-6 p-1 translate-x-full flex items-center justify-center rounded-r-md border-r border-y border-zinc-200 bg-white shadow-md text-zinc-600 hover:text-zinc-950'
+        className='absolute right-0 top-6 p-1 translate-x-full flex items-center justify-center rounded-r-md border-r border-y border-line bg-surface shadow-md text-ink-muted hover:text-ink'
         onClick={toggleConfig}
       >
         <Icon
@@ -536,9 +536,9 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
         />
       </button>
       {/* Sidebar Header */}
-      <div className='shrink-0 border-b border-zinc-100 px-5 py-4'>
-        <h2 className='text-sm font-semibold text-zinc-900'>Components</h2>
-        <p className='mt-0.5 text-xs text-zinc-500'>
+      <div className='shrink-0 border-b border-line px-5 py-4'>
+        <h2 className='text-sm font-semibold text-ink'>Components</h2>
+        <p className='mt-0.5 text-xs text-ink-muted'>
           Drag a component onto any empty slot in the canvas.
         </p>
       </div>
@@ -568,8 +568,8 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
                 onClick={() => setType(tab.value)}
                 className={`[writing-mode:vertical-rl] rotate-180 rounded-l-lg border border-r-0 px-2 py-2 text-[11px] tracking-wide transition-all cursor-pointer ${
                   isActive
-                    ? 'border-zinc-200 bg-white font-semibold text-zinc-900 shadow-sm'
-                    : 'border-zinc-200/80 bg-zinc-100/90 font-medium text-zinc-500 hover:bg-white hover:text-zinc-800'
+                    ? 'border-line bg-surface font-semibold text-ink shadow-sm'
+                    : 'border-line/80 bg-surface-soft/90 font-medium text-ink-muted hover:bg-surface hover:text-ink'
                 }`}
               >
                 {tab.label}

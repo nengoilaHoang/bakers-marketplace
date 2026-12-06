@@ -172,7 +172,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`flex-1 overflow-hidden bg-zinc-200/70 p-10 flex items-start justify-center relative select-none ${
+      className={`flex-1 overflow-hidden bg-line/70 p-10 flex items-start justify-center relative select-none ${
         isPanning ? 'cursor-grabbing' : 'cursor-grab'
       }`}
       style={{
@@ -197,7 +197,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
       >
         <CanvasIframe
           onArtboardMount={handleArtboardMount}
-          className={`w-full min-h-200 border-0 rounded-md bg-white shadow-2xl ring-1 ring-zinc-300 transition-shadow duration-150 ${
+          className={`w-full min-h-200 border-0 rounded-md bg-surface shadow-2xl ring-1 ring-border transition-shadow duration-150 ${
             isResizing ? 'pointer-events-none select-none' : ''
           }`}
           freezeHeight={isDragging}

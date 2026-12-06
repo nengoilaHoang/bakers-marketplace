@@ -137,7 +137,7 @@ const CollectionGridLayoutSection = ({
                   }
                   onOpenStateChange={onActiveSectionChange}
                 />
-                <span className='pointer-events-none absolute right-2.5 text-[11px] text-zinc-400'>
+                <span className='pointer-events-none absolute right-2.5 text-[11px] text-ink-subtle'>
                   px
                 </span>
               </div>

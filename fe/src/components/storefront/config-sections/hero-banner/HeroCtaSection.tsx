@@ -75,16 +75,16 @@ const CtaConfigGroup = ({
   const currentSize = current.size[currentBp] ?? current.size.desktop ?? 'md';
 
   return (
-    <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
+    <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
       <div className='flex items-center justify-between'>
-        <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+        <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
           {label}
         </span>
         {cta && (
           <button
             type='button'
             onClick={() => onUpdate(fieldPrefix, undefined)}
-            className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+            className='text-[11px] font-medium text-ink-muted hover:text-ink'
           >
             Clear
           </button>
@@ -196,7 +196,7 @@ const AddCtaButton = ({ onClick }: { onClick: () => void }) => {
     <button
       type='button'
       onClick={onClick}
-      className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-3 py-2 text-xs font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer'
+      className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-highlight-soft/70 px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-border hover:bg-surface-soft hover:text-ink cursor-pointer'
     >
       + Add CTA
     </button>

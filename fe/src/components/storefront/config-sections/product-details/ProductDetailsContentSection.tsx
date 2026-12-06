@@ -52,8 +52,8 @@ function TextStyleRow({
   onActiveSectionChange: (isActive: boolean) => void;
 }>) {
   return (
-    <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
-      <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+    <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
+      <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
         {label}
       </span>
       <div className='flex flex-col gap-1.5'>
@@ -121,8 +121,8 @@ const ProductDetailsContentSection = ({
           />
         </div>
 
-        <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
-          <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+        <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
+          <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
             Price Format
           </span>
           <div className='flex items-center justify-between'>
@@ -172,9 +172,9 @@ const ProductDetailsContentSection = ({
         </div>
 
         {content.ratings.show && (
-          <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
-              <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+              <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
                 Ratings
               </span>
               <button
@@ -182,7 +182,7 @@ const ProductDetailsContentSection = ({
                 onClick={() => onUpdate('content.ratings.show', false)}
                 aria-label='Remove Ratings'
                 title='Remove Ratings'
-                className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
+                className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
@@ -216,9 +216,9 @@ const ProductDetailsContentSection = ({
         )}
 
         {content.stock.show && (
-          <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
-              <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+              <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
                 Stock
               </span>
               <button
@@ -226,7 +226,7 @@ const ProductDetailsContentSection = ({
                 onClick={() => onUpdate('content.stock.show', false)}
                 aria-label='Remove Stock'
                 title='Remove Stock'
-                className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
+                className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
@@ -247,8 +247,8 @@ const ProductDetailsContentSection = ({
           </div>
         )}
 
-        <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
-          <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+        <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
+          <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
             Details
           </span>
           <div className='flex items-center justify-between'>
@@ -300,9 +300,9 @@ const ProductDetailsContentSection = ({
         </div>
 
         {content.notes.show && (
-          <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
-              <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+              <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
                 Notes
               </span>
               <button
@@ -310,7 +310,7 @@ const ProductDetailsContentSection = ({
                 onClick={() => onUpdate('content.notes.show', false)}
                 aria-label='Remove Notes'
                 title='Remove Notes'
-                className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
+                className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
@@ -346,7 +346,7 @@ const ProductDetailsContentSection = ({
               <button
                 type='button'
                 onClick={() => onUpdate('content.ratings.show', true)}
-                className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
                 Add Ratings
               </button>
@@ -355,7 +355,7 @@ const ProductDetailsContentSection = ({
               <button
                 type='button'
                 onClick={() => onUpdate('content.stock.show', true)}
-                className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
                 Add Stock
               </button>
@@ -364,7 +364,7 @@ const ProductDetailsContentSection = ({
               <button
                 type='button'
                 onClick={() => onUpdate('content.notes.show', true)}
-                className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
                 Add Notes
               </button>

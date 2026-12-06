@@ -74,9 +74,9 @@ const TextConfigGroup = ({
   onRemove,
 }: TextConfigGroupProps) => {
   return (
-    <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
+    <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
       <div className='flex items-center justify-between'>
-        <span className='text-xs font-semibold text-zinc-800 uppercase tracking-wide'>
+        <span className='text-xs font-semibold text-ink uppercase tracking-wide'>
           {label}
         </span>
         {onRemove && (
@@ -85,7 +85,7 @@ const TextConfigGroup = ({
             onClick={onRemove}
             aria-label={`Remove ${label}`}
             title={`Remove ${label}`}
-            className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
+            className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
           >
             <Icon name='trash' className='size-3.5' />
           </button>

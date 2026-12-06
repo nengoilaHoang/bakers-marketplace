@@ -131,10 +131,10 @@ const ProductCardBodySection = ({
             return (
               <div
                 key={item.type}
-                className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'
+                className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'
               >
                 <div className='flex items-center justify-between'>
-                  <span className='text-xs font-semibold uppercase tracking-wide text-zinc-800'>
+                  <span className='text-xs font-semibold uppercase tracking-wide text-ink'>
                     Ratings
                   </span>
                   <button
@@ -142,7 +142,7 @@ const ProductCardBodySection = ({
                     onClick={() => handleRemoveItem(index)}
                     aria-label='Remove Ratings'
                     title='Remove Ratings'
-                    className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
+                    className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
                   >
                     <Icon name='trash' className='size-3.5' />
                   </button>
@@ -235,10 +235,10 @@ const ProductCardBodySection = ({
             return (
               <div
                 key={item.type}
-                className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'
+                className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'
               >
                 <div className='flex items-center justify-between'>
-                  <span className='text-xs font-semibold uppercase tracking-wide text-zinc-800'>
+                  <span className='text-xs font-semibold uppercase tracking-wide text-ink'>
                     Price Tag
                   </span>
                   <button
@@ -246,7 +246,7 @@ const ProductCardBodySection = ({
                     onClick={() => handleRemoveItem(index)}
                     aria-label='Remove Price Tag'
                     title='Remove Price Tag'
-                    className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
+                    className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
                   >
                     <Icon name='trash' className='size-3.5' />
                   </button>
@@ -374,7 +374,7 @@ const ProductCardBodySection = ({
             <button
               type='button'
               onClick={() => handleAddItem('description')}
-              className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+              className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
               Add Description
             </button>
@@ -383,7 +383,7 @@ const ProductCardBodySection = ({
             <button
               type='button'
               onClick={() => handleAddItem('ratings')}
-              className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+              className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
               Add Ratings
             </button>
@@ -392,7 +392,7 @@ const ProductCardBodySection = ({
             <button
               type='button'
               onClick={() => handleAddItem('priceTag')}
-              className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+              className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
               Add Price Tag
             </button>

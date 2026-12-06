@@ -133,7 +133,7 @@ const CollectionGridDataSourceSection = ({
         )}
 
         {dataSource.type === 'query' && (
-          <div className='flex flex-col gap-3 rounded-lg border border-zinc-100 bg-zinc-50/50 p-3'>
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3'>
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel label='Tag' forId='cg-query-tag' />
               <ConfigInput

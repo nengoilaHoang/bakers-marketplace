@@ -372,13 +372,13 @@ const ColorPicker = ({
           aria-haspopup='true'
           aria-controls={`${id}-color-picker`}
           aria-expanded={isOpen}
-          className={`relative z-20 flex items-center justify-between w-full rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-800 transition ${
-            isOpen ? 'bg-white border-zinc-950' : 'bg-zinc-50/50 hover:bg-white'
-          } focus:bg-white focus:border-zinc-950 focus:outline-none focus:ring-1 focus:ring-zinc-950`}
+          className={`relative z-20 flex items-center justify-between w-full rounded-md border border-line px-2.5 py-1.5 text-xs text-ink transition ${
+            isOpen ? 'bg-surface border-ink' : 'bg-highlight-soft/50 hover:bg-surface'
+          } focus:bg-surface focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink`}
         >
           <div className='flex items-center gap-2 min-w-0'>
-            <div className='size-3.5 shrink-0 rounded border border-zinc-300 bg-(--current-color) shadow-2xs' />
-            <span className='font-mono text-xs uppercase text-zinc-700 truncate'>
+            <div className='size-3.5 shrink-0 rounded border border-border bg-(--current-color) shadow-2xs' />
+            <span className='font-mono text-xs uppercase text-ink-muted truncate'>
               {currentValue}
             </span>
           </div>
@@ -394,7 +394,7 @@ const ColorPicker = ({
                 aria-label={`Select ${hex}`}
                 onClick={() => onColorChange(hex)}
                 className={
-                  'size-3.5 rounded-full border border-zinc-200 transition-transform hover:scale-110'
+                  'size-3.5 rounded-full border border-line transition-transform hover:scale-110'
                 }
                 style={{ backgroundColor: hex }}
               />
@@ -406,7 +406,7 @@ const ColorPicker = ({
       {/* Color picker dropdown panel */}
       <div
         id={`${id}-color-picker`}
-        className={`absolute right-0 top-full mt-1.5 p-3.5 w-min rounded-md border border-zinc-200 bg-zinc-50 shadow-lg z-50 ${
+        className={`absolute right-0 top-full mt-1.5 p-3.5 w-min rounded-md border border-line bg-highlight-soft shadow-lg z-50 ${
           isOpen ? '' : 'hidden'
         }`}
       >
@@ -478,7 +478,7 @@ const ColorPicker = ({
               backgroundColor: currentValue,
               color: textColor,
             }}
-            className='w-full min-w-0 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs tracking-wide focus:outline-none focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950'
+            className='w-full min-w-0 rounded-md border border-line px-2.5 py-1.5 text-xs tracking-wide focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink'
           />
         </div>
       </div>

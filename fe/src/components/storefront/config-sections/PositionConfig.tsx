@@ -23,7 +23,7 @@ const PositionConfig = ({
   return (
     <div className='flex flex-col gap-1.5'>
       <ConfigLabel label={label} forId={forId} breakpoint={breakpoint} />
-      <div className='grid grid-cols-3 items-center justify-items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 p-1.5'>
+      <div className='grid grid-cols-3 items-center justify-items-center gap-1.5 rounded-lg border border-line bg-highlight-soft p-1.5'>
         {CONTENT_POSITION_GRID.flat().map((pos) => (
           <button
             key={pos}
@@ -32,8 +32,8 @@ const PositionConfig = ({
             onClick={() => onClick(pos)}
             className={`h-7 w-7 rounded border transition-colors ${
               position === pos
-                ? 'border-zinc-900 bg-zinc-900 text-white'
-                : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100'
+                ? 'border-ink bg-ink text-white'
+                : 'border-line bg-surface text-ink-muted hover:bg-surface-soft'
             }`}
           >
             <span className='sr-only'>{pos}</span>

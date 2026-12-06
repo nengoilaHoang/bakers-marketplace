@@ -82,7 +82,7 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
               close();
               setModalOpen(true);
             }}
-            className='flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left font-medium text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer'
+            className='flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left font-medium text-ink hover:bg-surface-soft transition-colors cursor-pointer'
           >
             <Icon name='plus' className='size-3.5' />
             <span>Add new page</span>
@@ -214,7 +214,7 @@ const NewPageModal = ({
             type='button'
             onClick={closeModal}
             disabled={isSaving}
-            className='rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50 select-none'
+            className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
           >
             Cancel
           </button>
@@ -224,7 +224,7 @@ const NewPageModal = ({
               !pageName.trim() || !pageSlug.trim() || !pageType || isSaving
             }
             onClick={() => void handleSave()}
-            className='rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 select-none'
+            className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
           >
             {isSaving ? 'Saving...' : 'Save'}
           </button>
@@ -343,18 +343,18 @@ const CanvasTopBar = () => {
   if (!currentRelease) return null;
 
   return (
-    <div className='flex h-12 w-full shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 z-20 shadow-sx'>
+    <div className='flex h-12 w-full shrink-0 items-center justify-between border-b border-line bg-surface px-4 z-20 shadow-sx'>
       <div className='flex items-center gap-3'>
         <Link
           href='/vendors/storefronts'
           aria-label='Back to storefront'
-          className='inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-900'
+          className='inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink'
         >
           <Icon name='chevron-left' className='size-3.5' />
           <span>Back</span>
         </Link>
 
-        <div className='flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1'>
+        <div className='flex items-center gap-1 rounded-lg border border-line bg-surface-soft p-1'>
           {(Object.keys(BREAKPOINT_PRESETS) as DeviceBreakpointWithFluid[]).map(
             (bp) => (
               <button
@@ -362,7 +362,7 @@ const CanvasTopBar = () => {
                 disabled={vpWidth < Number(BREAKPOINT_PRESETS[bp].width) + 80}
                 type='button'
                 onClick={() => onBreakpointChange(bp)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${currentBreakpoint === bp ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600 not-disabled:hover:text-zinc-900'} `}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${currentBreakpoint === bp ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted not-disabled:hover:text-ink'} `}
               >
                 {bp.charAt(0).toUpperCase() + bp.slice(1)}
               </button>
@@ -380,7 +380,7 @@ const CanvasTopBar = () => {
             title='Undo (Ctrl+Z)'
             disabled={!canUndo}
             onClick={undo}
-            className='inline-flex items-center justify-center rounded border border-zinc-200 p-1.5 text-zinc-700 transition-colors hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-40'
+            className='inline-flex items-center justify-center rounded border border-line p-1.5 text-ink-muted transition-colors hover:bg-highlight-soft disabled:pointer-events-none disabled:opacity-40'
           >
             <Icon name='rotate-ccw' className='size-3.5' />
           </button>
@@ -390,7 +390,7 @@ const CanvasTopBar = () => {
             title='Redo (Ctrl+Shift+Z)'
             disabled={!canRedo}
             onClick={redo}
-            className='inline-flex items-center justify-center rounded border border-zinc-200 p-1.5 text-zinc-700 transition-colors hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-40'
+            className='inline-flex items-center justify-center rounded border border-line p-1.5 text-ink-muted transition-colors hover:bg-highlight-soft disabled:pointer-events-none disabled:opacity-40'
           >
             <Icon name='rotate-cw' className='size-3.5' />
           </button>
@@ -402,12 +402,12 @@ const CanvasTopBar = () => {
           value={activePageId}
           onChange={handlePageChange}
         />
-        <div className='flex items-center gap-1 text-xs text-zinc-600'>
+        <div className='flex items-center gap-1 text-xs text-ink-muted'>
           <button
             type='button'
             aria-label='Zoom out'
             onClick={() => onZoomChange(zoom - 0.1)}
-            className='rounded border border-zinc-200 px-2 py-0.5 hover:bg-zinc-50'
+            className='rounded border border-line px-2 py-0.5 hover:bg-highlight-soft'
           >
             -
           </button>
@@ -417,7 +417,7 @@ const CanvasTopBar = () => {
             title='Reset zoom (Ctrl+0)'
             disabled={zoom === 1}
             onClick={() => onZoomChange(1)}
-            className='font-mono w-12 rounded px-1 py-0.5 text-center transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-60'
+            className='font-mono w-12 rounded px-1 py-0.5 text-center transition-colors hover:bg-surface-soft hover:text-ink disabled:pointer-events-none disabled:opacity-60'
           >
             {Math.round(zoom * 100)}%
           </button>
@@ -425,7 +425,7 @@ const CanvasTopBar = () => {
             type='button'
             aria-label='Zoom in'
             onClick={() => onZoomChange(zoom + 0.1)}
-            className='rounded border border-zinc-200 px-2 py-0.5 hover:bg-zinc-50'
+            className='rounded border border-line px-2 py-0.5 hover:bg-highlight-soft'
           >
             +
           </button>

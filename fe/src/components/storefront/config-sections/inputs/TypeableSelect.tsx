@@ -299,9 +299,9 @@ const TypeableSelect = ({
         ref={containerRef}
         tabIndex={-1}
         onClick={handleContainerClick}
-        className={`group block relative z-20 w-full rounded-md border border-zinc-200 text-xs text-zinc-800 transition ${
-          isOpen ? 'bg-white border-zinc-950' : 'bg-zinc-50/50 hover:bg-white'
-        } focus-within:bg-white focus-within:border-zinc-950 focus-within:outline-none focus-within:ring-1 focus-within:ring-zinc-950`}
+        className={`group block relative z-20 w-full rounded-md border border-line text-xs text-ink transition ${
+          isOpen ? 'bg-surface border-ink' : 'bg-highlight-soft/50 hover:bg-surface'
+        } focus-within:bg-surface focus-within:border-ink focus-within:outline-none focus-within:ring-1 focus-within:ring-ink`}
       >
         <div className='relative flex items-center w-full min-w-0'>
           <div className='relative flex-1 min-w-0'>
@@ -361,9 +361,9 @@ const TypeableSelect = ({
       </button>
 
       <div
-        className={`grid transition-all duration-200 ease-out absolute ${isNearBottom ? 'bottom-0' : 'top-0'} left-0 w-full min-w-0 max-h-37.5 rounded-md border text-xs text-zinc-800 z-10 overflow-hidden scrollbar-none ${
+        className={`grid transition-all duration-200 ease-out absolute ${isNearBottom ? 'bottom-0' : 'top-0'} left-0 w-full min-w-0 max-h-37.5 rounded-md border text-xs text-ink z-10 overflow-hidden scrollbar-none ${
           isOpen
-            ? 'grid-rows-[1fr] bg-zinc-50 border-zinc-200 shadow-lg'
+            ? 'grid-rows-[1fr] bg-highlight-soft border-line shadow-lg'
             : 'grid-rows-[0fr] bg-transparent border-transparent shadow-none pointer-events-none'
         }`}
         ref={dropdownRef}
@@ -387,7 +387,7 @@ const TypeableSelect = ({
                   e.preventDefault();
                   handleSelectOption(key);
                 }}
-                className='group appearance-none flex min-h-0 w-full items-center justify-between gap-2 px-2.5 py-1.5 hover:bg-zinc-100 transition-colors cursor-pointer'
+                className='group appearance-none flex min-h-0 w-full items-center justify-between gap-2 px-2.5 py-1.5 hover:bg-surface-soft transition-colors cursor-pointer'
               >
                 <span className='min-w-0 flex-1 overflow-hidden text-left'>
                   <span
@@ -412,7 +412,7 @@ const TypeableSelect = ({
                   </span>
                 </span>
                 {showKeyValue && (
-                  <span className='shrink-0 font-mono text-[10px] text-zinc-400'>
+                  <span className='shrink-0 font-mono text-[10px] text-ink-subtle'>
                     {key}
                   </span>
                 )}
@@ -421,7 +421,7 @@ const TypeableSelect = ({
           })}
 
           {footer && (
-            <div className='border-t border-zinc-200 bg-white'>{footer}</div>
+            <div className='border-t border-line bg-surface'>{footer}</div>
           )}
         </div>
       </div>

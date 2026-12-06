@@ -43,10 +43,10 @@ const RadioButton = ({
 
       <button
         onMouseDown={handleMouseDown}
-        className={`size-5 rounded-full appearance-none border-2 flex items-center justify-center transition-all ${isChecked ? 'border-zinc-600' : 'border-zinc-300'}`}
+        className={`size-5 rounded-full appearance-none border-2 flex items-center justify-center transition-all ${isChecked ? 'border-ink-muted' : 'border-border'}`}
       >
         <div
-          className={`size-2.5 rounded-full bg-zinc-600 transition-transform duration-200 origin-center ${
+          className={`size-2.5 rounded-full bg-ink-muted transition-transform duration-200 origin-center ${
             isChecked ? 'scale-100' : 'scale-0'
           }`}
         ></div>

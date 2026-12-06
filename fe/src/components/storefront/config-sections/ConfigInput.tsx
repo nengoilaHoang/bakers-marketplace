@@ -246,7 +246,7 @@ const ConfigInput = (props: ConfigInputProps) => {
                 name={name}
                 value={String(currentValue)}
                 onChange={(e) => props.onValueChange(e.target.value)}
-                className='min-w-0 w-full rounded-md border border-zinc-200 bg-zinc-50/50 px-2.5 py-1.5 text-xs text-zinc-800 placeholder-zinc-400 transition hover:bg-white focus:bg-white focus:border-zinc-950 focus:outline-none focus:ring-1 focus:ring-zinc-950'
+                className='min-w-0 w-full rounded-md border border-line bg-highlight-soft/50 px-2.5 py-1.5 text-xs text-ink placeholder-placeholder transition hover:bg-surface focus:bg-surface focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink'
               />
             );
           }
@@ -288,7 +288,7 @@ const ConfigInput = (props: ConfigInputProps) => {
                 value={String(currentValue)}
                 onClick={() => handleOpenChange(!isOpen)}
                 aria-expanded={isOpen}
-                className='min-w-0 w-full cursor-pointer select-none rounded-md border border-zinc-200 bg-zinc-50/50 px-2.5 py-1.5 text-xs text-zinc-800 transition hover:bg-white focus:bg-white focus:border-zinc-950 focus:outline-none focus:ring-1 focus:ring-zinc-950'
+                className='min-w-0 w-full cursor-pointer select-none rounded-md border border-line bg-highlight-soft/50 px-2.5 py-1.5 text-xs text-ink transition hover:bg-surface focus:bg-surface focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink'
               />
             );
           }

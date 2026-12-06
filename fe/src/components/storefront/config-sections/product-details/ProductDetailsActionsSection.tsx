@@ -61,9 +61,9 @@ function ActionButtonGroup({
   const currentSize = button.size[currentBp] ?? button.size.desktop ?? 'md';
 
   return (
-    <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
+    <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
       <div className='flex items-center justify-between'>
-        <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+        <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
           {title}
         </span>
         {onRemove && (
@@ -72,7 +72,7 @@ function ActionButtonGroup({
             onClick={onRemove}
             aria-label={`Remove ${title}`}
             title={`Remove ${title}`}
-            className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
+            className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
           >
             <Icon name='trash' className='size-3.5' />
           </button>
@@ -179,9 +179,9 @@ const ProductDetailsActionsSection = ({
         </div>
 
         {actions.itemNote.show && (
-          <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
-              <span className='text-xs font-semibold tracking-wide text-zinc-800 uppercase'>
+              <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
                 Item Note
               </span>
               <button
@@ -189,7 +189,7 @@ const ProductDetailsActionsSection = ({
                 onClick={() => onUpdate('actions.itemNote.show', false)}
                 aria-label='Remove Item Note'
                 title='Remove Item Note'
-                className='rounded p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900'
+                className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
@@ -242,7 +242,7 @@ const ProductDetailsActionsSection = ({
               <button
                 type='button'
                 onClick={() => onUpdate('actions.itemNote.show', true)}
-                className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
                 Add Item Note
               </button>
@@ -253,7 +253,7 @@ const ProductDetailsActionsSection = ({
                 onClick={() =>
                   onUpdate('actions.preOrderCta', { ...preOrder, show: true })
                 }
-                className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
                 Add Pre-order Button
               </button>

@@ -77,7 +77,7 @@ const ConfigSectionWrapper = ({
   return (
     <div
       ref={sectionRef}
-      className={`relative border-b border-zinc-200/80 transition-colors ${
+      className={`relative border-b border-line/80 transition-colors ${
         isVisible ? '' : 'hidden'
       }`}
       style={{ zIndex }}
@@ -85,13 +85,13 @@ const ConfigSectionWrapper = ({
       <button
         type='button'
         onClick={() => onToggle(id)}
-        className='flex w-full items-center justify-between text-left hover:bg-zinc-50 transition-colors'
+        className='flex w-full items-center justify-between text-left hover:bg-highlight-soft transition-colors'
       >
-        <span className='text-xs font-semibold uppercase tracking-wide text-zinc-700'>
+        <span className='text-xs font-semibold uppercase tracking-wide text-ink-muted'>
           {title}
         </span>
         <span
-          className={`text-[10px] text-zinc-400 transition-transform duration-200 ease-out select-none ${effectiveOpen ? '-rotate-90' : ''}`.trim()}
+          className={`text-[10px] text-ink-subtle transition-transform duration-200 ease-out select-none ${effectiveOpen ? '-rotate-90' : ''}`.trim()}
         >
           <svg
             xmlns='http://www.w3.org/2000/svg'
@@ -110,7 +110,7 @@ const ConfigSectionWrapper = ({
         <div className={`min-w-0 min-h-0`}>
           <div data-section-body className={`pb-4 pt-0 space-y-3`}>
             {description && !query && (
-              <p className='text-xs text-zinc-500 leading-relaxed'>
+              <p className='text-xs text-ink-muted leading-relaxed'>
                 {description}
               </p>
             )}

@@ -515,17 +515,17 @@ const CanvasSelectionOverlay = ({
                 {/* NW */}
                 <div
                   onPointerDown={(e) => handlePointerDown(e, 'nw')}
-                  className='pointer-events-auto absolute -top-1.5 -left-1.5 size-3.5 cursor-nw-resize bg-white border-2 border-blue-500 rounded-sm z-20'
+                  className='pointer-events-auto absolute -top-1.5 -left-1.5 size-3.5 cursor-nw-resize bg-surface border-2 border-blue-500 rounded-sm z-20'
                 />
                 {/* NE */}
                 <div
                   onPointerDown={(e) => handlePointerDown(e, 'ne')}
-                  className='pointer-events-auto absolute -top-1.5 -right-1.5 size-3.5 cursor-ne-resize bg-white border-2 border-blue-500 rounded-sm z-20'
+                  className='pointer-events-auto absolute -top-1.5 -right-1.5 size-3.5 cursor-ne-resize bg-surface border-2 border-blue-500 rounded-sm z-20'
                 />
                 {/* SW */}
                 <div
                   onPointerDown={(e) => handlePointerDown(e, 'sw')}
-                  className='pointer-events-auto absolute -bottom-1.5 -left-1.5 size-3.5 cursor-sw-resize bg-white border-2 border-blue-500 rounded-sm z-20'
+                  className='pointer-events-auto absolute -bottom-1.5 -left-1.5 size-3.5 cursor-sw-resize bg-surface border-2 border-blue-500 rounded-sm z-20'
                 />
               </>
             )}
@@ -542,7 +542,7 @@ const CanvasSelectionOverlay = ({
             {/* SE */}
             <div
               onPointerDown={(e) => handlePointerDown(e, 'se')}
-              className='pointer-events-auto absolute -bottom-1.5 -right-1.5 size-3.5 cursor-se-resize bg-white border-2 border-blue-500 rounded-sm z-20'
+              className='pointer-events-auto absolute -bottom-1.5 -right-1.5 size-3.5 cursor-se-resize bg-surface border-2 border-blue-500 rounded-sm z-20'
             />
           </div>
         )}

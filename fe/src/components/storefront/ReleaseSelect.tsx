@@ -28,7 +28,7 @@ const ReleaseSelect = () => {
     <div className='flex items-center gap-2'>
       <label
         htmlFor='release-selector'
-        className='text-sm font-semibold uppercase text-zinc-500'
+        className='text-sm font-semibold uppercase text-ink-muted'
       >
         Release:
       </label>
