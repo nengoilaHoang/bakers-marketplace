@@ -113,11 +113,11 @@ export const HERO_POSITION_CLASSES: Record<
 };
 
 const SURFACE_THEME_MAP: Record<SurfaceTheme, string> = {
-  default: 'bg-page text-ink',
-  surface: 'bg-surface text-ink',
-  primary: 'bg-primary text-on-primary',
-  secondary: 'bg-secondary text-on-secondary',
-  accent: 'bg-accent text-on-accent',
+  default: 'bg-(--color-background,white) text-(--color-text-primary,#18181b)',
+  surface: 'bg-(--color-surface,white) text-(--color-text-primary,#18181b)',
+  primary: 'bg-(--color-primary) text-(--color-primary-foreground)',
+  secondary: 'bg-(--color-secondary) text-(--color-secondary-foreground)',
+  accent: 'bg-(--color-accent) text-(--color-accent-foreground)',
 };
 
 export const PADDING_MAP: Record<

@@ -80,7 +80,10 @@ const StorefrontReleasePreview = ({
           <StorefrontRenderProvider value={renderValue}>
             <CanvasIframe className='h-full w-full border-0'>
               {() => (
-                <div style={themeStyle} className='min-h-full w-full bg-surface'>
+                <div
+                  style={themeStyle}
+                  className='min-h-full w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
+                >
                   <NodeRenderer
                     component={root}
                     mode={NodeRendererMode.Active}
