@@ -114,12 +114,13 @@ const ProductDetailsLayoutSection = ({
           </div>
         </BreakpointContainer>
 
-        <div className='flex flex-col gap-1.5'>
+        <div className='flex items-center gap-2'>
           <ConfigLabel label='Media Position (Split)' forId='pd-media-pos' />
           <ConfigInput
             id='pd-media-pos'
             name='mediaPosition'
             inputType='select'
+            className='flex-1'
             currentValue={mediaPosition}
             selectOptions={MEDIA_POS_OPTIONS}
             onValueChange={(val) => onUpdate('mediaPosition', val)}
@@ -132,8 +133,7 @@ const ProductDetailsLayoutSection = ({
           <ConfigInput
             id='pd-sticky'
             name='stickyDetails'
-            inputType='checkbox'
-            value={true}
+            inputType='switch'
             currentValue={stickyDetails}
             onValueChange={(val) => onUpdate('stickyDetails', val)}
             onOpenStateChange={onActiveSectionChange}

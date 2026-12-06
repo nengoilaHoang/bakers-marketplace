@@ -1,14 +1,12 @@
 import Icon from '@/components/ui/Icon';
-import {
-  registerBlobFile,
-  unregisterBlobFile,
-} from '@/utils/blobFileRegistry';
+import { registerBlobFile, unregisterBlobFile } from '@/utils/blobFileRegistry';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type FilePickerProps = {
   id: string;
   name: string;
+  disabled?: boolean;
   currentValue: string | null;
   onValueChange: (value: string | null) => void;
   isOpen: boolean;
@@ -25,6 +23,7 @@ const ALLOWED_MIME_TYPES = [
 const FilePicker = ({
   id,
   name,
+  disabled,
   currentValue,
   onValueChange,
   isOpen,
@@ -37,9 +36,10 @@ const FilePicker = ({
 
   const handleClick = useCallback(() => {
     const input = inputRef.current;
-    if (!input) return;
+    if (!input || disabled) return;
+    onOpenChange(!isOpen);
     input.click();
-  }, []);
+  }, [disabled, onOpenChange, isOpen]);
 
   const handleImageChange = useCallback(() => {
     const input = inputRef.current;
@@ -135,10 +135,11 @@ const FilePicker = ({
         >
           <span>Please select a file</span>
           <input
-            ref={inputRef}
-            type='file'
             id={id}
             name={name}
+            disabled={disabled}
+            ref={inputRef}
+            type='file'
             onChange={handleImageChange}
             onFocus={() => onOpenChange(true)}
             onBlur={() => onOpenChange(false)}

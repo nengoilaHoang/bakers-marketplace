@@ -113,8 +113,7 @@ const ProductDetailsContentSection = ({
           <ConfigInput
             id='pd-brand-show'
             name='content.brand.show'
-            inputType='checkbox'
-            value={true}
+            inputType='switch'
             currentValue={content.brand.show}
             onValueChange={(val) => onUpdate('content.brand.show', val)}
             onOpenStateChange={onActiveSectionChange}
@@ -130,8 +129,7 @@ const ProductDetailsContentSection = ({
             <ConfigInput
               id='pd-price-currency'
               name='content.price.format.showCurrency'
-              inputType='checkbox'
-              value={true}
+              inputType='switch'
               currentValue={content.price.format.showCurrency}
               onValueChange={(val) =>
                 onUpdate('content.price.format.showCurrency', val)
@@ -144,8 +142,7 @@ const ProductDetailsContentSection = ({
             <ConfigInput
               id='pd-price-unit'
               name='content.price.format.showUnit'
-              inputType='checkbox'
-              value={true}
+              inputType='switch'
               currentValue={content.price.format.showUnit}
               onValueChange={(val) =>
                 onUpdate('content.price.format.showUnit', val)
@@ -236,8 +233,7 @@ const ProductDetailsContentSection = ({
               <ConfigInput
                 id='pd-stock-exact'
                 name='content.stock.showExactCount'
-                inputType='checkbox'
-                value={true}
+                inputType='switch'
                 currentValue={content.stock.showExactCount}
                 onValueChange={(val) =>
                   onUpdate('content.stock.showExactCount', val)
@@ -256,8 +252,7 @@ const ProductDetailsContentSection = ({
             <ConfigInput
               id='pd-exp-show'
               name='content.expirationDate.show'
-              inputType='checkbox'
-              value={true}
+              inputType='switch'
               currentValue={content.expirationDate.show}
               onValueChange={(val) =>
                 onUpdate('content.expirationDate.show', val)
@@ -269,8 +264,7 @@ const ProductDetailsContentSection = ({
             <ConfigInput
               id='pd-desc-show'
               name='content.description.show'
-              inputType='checkbox'
-              value={true}
+              inputType='switch'
               currentValue={content.description.show}
               onValueChange={(val) => onUpdate('content.description.show', val)}
             />
@@ -280,8 +274,7 @@ const ProductDetailsContentSection = ({
             <ConfigInput
               id='pd-tags-show'
               name='content.showTags'
-              inputType='checkbox'
-              value={true}
+              inputType='switch'
               currentValue={content.showTags}
               onValueChange={(val) => onUpdate('content.showTags', val)}
             />
@@ -291,8 +284,7 @@ const ProductDetailsContentSection = ({
             <ConfigInput
               id='pd-collections-show'
               name='content.showCollections'
-              inputType='checkbox'
-              value={true}
+              inputType='switch'
               currentValue={content.showCollections}
               onValueChange={(val) => onUpdate('content.showCollections', val)}
             />

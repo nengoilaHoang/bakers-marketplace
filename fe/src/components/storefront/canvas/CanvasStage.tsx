@@ -183,7 +183,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
     >
       <div
         style={{
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
           transformOrigin: 'top center',
           width:
             typeof widthStyle === 'number' ? `${widthStyle}px` : widthStyle,

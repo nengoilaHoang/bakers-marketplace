@@ -89,7 +89,8 @@ export default function NotificationPreferences() {
         setSaved(true);
       }
     } catch {
-      if (!signal.aborted) setError('Chưa lưu được tùy chọn. Bạn có thể thử lại.');
+      if (!signal.aborted)
+        setError('Chưa lưu được tùy chọn. Bạn có thể thử lại.');
     } finally {
       if (!signal.aborted) setBusy(false);
     }
@@ -106,46 +107,59 @@ export default function NotificationPreferences() {
           Thông báo
         </h2>
         <p className='text-body-sm text-ink-muted'>
-          Chọn những loại thông báo bạn muốn nhận ở chuông trên đầu trang. Bấm “Lưu tùy chọn” để áp dụng.
+          Chọn những loại thông báo bạn muốn nhận ở chuông trên đầu trang. Bấm
+          “Lưu tùy chọn” để áp dụng.
         </p>
       </div>
       {error && (
         <Alert
           tone='danger'
-          action={loadFailed && <button onClick={() => setAttempt((i) => i + 1)}>Thử lại</button>}
+          action={
+            loadFailed && (
+              <button onClick={() => setAttempt((i) => i + 1)}>Thử lại</button>
+            )
+          }
         >
           {error}
         </Alert>
       )}
       {saved && <Alert tone='success'>Đã lưu tùy chọn nhận thông báo.</Alert>}
       {busy && (
-        <p role='status' className='text-body-sm text-ink-muted'>
-          Đang xử lý…
-        </p>
+        <output className='text-body-sm text-ink-muted'>Đang xử lý…</output>
       )}
       {!busy && !error && !items.length && (
-        <p className='text-body-sm text-ink-muted'>Chưa có tùy chọn nhận thông báo.</p>
+        <p className='text-body-sm text-ink-muted'>
+          Chưa có tùy chọn nhận thông báo.
+        </p>
       )}
       {groups.map((group) => (
-        <fieldset key={group} disabled={busy || loadFailed} className='flex flex-col'>
-          <legend className='mb-1 text-lead font-medium text-ink'>{group}</legend>
+        <fieldset
+          key={group}
+          disabled={busy || loadFailed}
+          className='flex flex-col'
+        >
+          <legend className='mb-1 text-lead font-medium text-ink'>
+            {group}
+          </legend>
           <ul className='divide-y divide-line'>
             {items
               .filter((row) => row.group === group)
               .map((item) => {
                 const checked = changes[item.type] ?? item.enabled;
                 return (
-                  <li key={item.type} className='flex items-center justify-between gap-4 py-3'>
-                    <span className='text-body-sm text-ink'>
+                  <li
+                    key={item.type}
+                    className='flex items-center justify-between gap-4 py-3'
+                  >
+                    <label className='text-body-sm text-ink'>
                       {item.label}
                       {!item.available && (
                         <small className='block text-meta text-ink-muted'>
                           Chưa hỗ trợ bình luận công thức độc lập.
                         </small>
                       )}
-                    </span>
+                    </label>
                     <Switch
-                      label={item.label}
                       checked={item.available && checked}
                       disabled={!item.available || busy || loadFailed}
                       onChange={(next) => {
@@ -165,7 +179,10 @@ export default function NotificationPreferences() {
         </fieldset>
       ))}
       <div className='flex flex-wrap gap-3'>
-        <Button disabled={!dirty || busy || loadFailed} onClick={() => void save()}>
+        <Button
+          disabled={!dirty || busy || loadFailed}
+          onClick={() => void save()}
+        >
           Lưu tùy chọn
         </Button>
         <Button

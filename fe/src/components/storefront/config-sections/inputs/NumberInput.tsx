@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 export type NumberInputProps = {
   id: string;
   name: string;
+  disabled?: boolean;
   min: number;
   max?: number;
   step: number;
@@ -16,6 +17,7 @@ export type NumberInputProps = {
 const NumberInput = ({
   id,
   name,
+  disabled,
   min,
   max,
   step,
@@ -51,6 +53,7 @@ const NumberInput = ({
       <input
         id={id}
         name={name}
+        disabled={disabled}
         type='number'
         min={min}
         max={max}
@@ -65,9 +68,7 @@ const NumberInput = ({
           'rounded-md border border-line bg-surface',
           'py-1.5 px-2.5',
           'slashed-zero tabular-nums font-mono text-xs',
-          isFocused
-            ? 'text-ink'
-            : 'text-transparent selection:text-ink',
+          isFocused ? 'text-ink' : 'text-transparent selection:text-ink',
           'transition hover:bg-highlight-soft',
           'focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink',
         )}

@@ -334,8 +334,7 @@ const ProductCardBodySection = ({
                   <ConfigInput
                     id={`pc-price-show-currency-${index}`}
                     name={`content.body.${index}.format.showCurrency`}
-                    inputType='checkbox'
-                    value={true}
+                    inputType='switch'
                     currentValue={item.format.showCurrency}
                     onValueChange={(checked) =>
                       onUpdate(
@@ -354,8 +353,7 @@ const ProductCardBodySection = ({
                   <ConfigInput
                     id={`pc-price-show-unit-${index}`}
                     name={`content.body.${index}.format.showUnit`}
-                    inputType='checkbox'
-                    value={true}
+                    inputType='switch'
                     currentValue={item.format.showUnit}
                     onValueChange={(checked) =>
                       onUpdate(`content.body.${index}.format.showUnit`, checked)

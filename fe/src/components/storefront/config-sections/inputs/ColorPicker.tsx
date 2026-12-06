@@ -10,6 +10,7 @@ import React, {
 type ColorPickerProps = {
   id: string;
   name: string;
+  disabled?: boolean;
   currentValue: string;
   presets?: ReadonlyArray<string>;
   onValueChange: (value: string) => void;
@@ -96,6 +97,7 @@ const getTextColor = (r: number, g: number, b: number, a: number) => {
 const ColorPicker = ({
   id,
   name,
+  disabled,
   presets,
   currentValue,
   onValueChange: onColorChange,
@@ -367,13 +369,16 @@ const ColorPicker = ({
         {/* Trigger button */}
         <button
           type='button'
+          disabled={disabled}
           onClick={() => onOpenChange(!isOpen)}
           aria-label='Toggle color picker'
           aria-haspopup='true'
           aria-controls={`${id}-color-picker`}
           aria-expanded={isOpen}
           className={`relative z-20 flex items-center justify-between w-full rounded-md border border-line px-2.5 py-1.5 text-xs text-ink transition ${
-            isOpen ? 'bg-surface border-ink' : 'bg-highlight-soft/50 hover:bg-surface'
+            isOpen
+              ? 'bg-surface border-ink'
+              : 'bg-highlight-soft/50 hover:bg-surface'
           } focus:bg-surface focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink`}
         >
           <div className='flex items-center gap-2 min-w-0'>

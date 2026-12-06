@@ -13,6 +13,7 @@ import React, {
 type TypeableSelectProps = {
   id: string;
   name: string;
+  disabled?: boolean;
   options: Readonly<Record<string, string>>;
   currentValue: string;
   onValueChange: (value: string) => void;
@@ -36,6 +37,7 @@ type TypeableSelectProps = {
 const TypeableSelect = ({
   id,
   name,
+  disabled,
   options,
   currentValue: currentKey,
   onValueChange,
@@ -300,7 +302,9 @@ const TypeableSelect = ({
         tabIndex={-1}
         onClick={handleContainerClick}
         className={`group block relative z-20 w-full rounded-md border border-line text-xs text-ink transition ${
-          isOpen ? 'bg-surface border-ink' : 'bg-highlight-soft/50 hover:bg-surface'
+          isOpen
+            ? 'bg-surface border-ink'
+            : 'bg-highlight-soft/50 hover:bg-surface'
         } focus-within:bg-surface focus-within:border-ink focus-within:outline-none focus-within:ring-1 focus-within:ring-ink`}
       >
         <div className='relative flex items-center w-full min-w-0'>
@@ -387,6 +391,7 @@ const TypeableSelect = ({
                   e.preventDefault();
                   handleSelectOption(key);
                 }}
+                disabled={disabled}
                 className='group appearance-none flex min-h-0 w-full items-center justify-between gap-2 px-2.5 py-1.5 hover:bg-surface-soft transition-colors cursor-pointer'
               >
                 <span className='min-w-0 flex-1 overflow-hidden text-left'>

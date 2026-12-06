@@ -203,8 +203,7 @@ const CollectionGridDataSourceSection = ({
               <ConfigInput
                 id='cg-query-in-stock'
                 name='dataSource.inStockOnly'
-                inputType='checkbox'
-                value={true}
+                inputType='switch'
                 currentValue={Boolean(dataSource.inStockOnly)}
                 onValueChange={(checked) =>
                   onUpdate('dataSource.inStockOnly', checked)

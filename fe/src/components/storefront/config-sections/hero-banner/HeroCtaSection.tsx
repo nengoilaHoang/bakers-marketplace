@@ -8,6 +8,7 @@ import {
   HeroBannerCtaStyle,
   HeroBannerCtaTarget,
 } from '@/types/layout-component/commerce-component';
+import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -84,9 +85,11 @@ const CtaConfigGroup = ({
           <button
             type='button'
             onClick={() => onUpdate(fieldPrefix, undefined)}
-            className='text-[11px] font-medium text-ink-muted hover:text-ink'
+            aria-label={`Remove ${label}`}
+            title={`Remove ${label}`}
+            className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
           >
-            Clear
+            <Icon name='trash' className='size-3.5' />
           </button>
         )}
       </div>

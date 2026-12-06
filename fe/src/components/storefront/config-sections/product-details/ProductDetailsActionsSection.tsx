@@ -168,8 +168,7 @@ const ProductDetailsActionsSection = ({
           <ConfigInput
             id='pd-actions-qty'
             name='actions.showQuantitySelector'
-            inputType='checkbox'
-            value={true}
+            inputType='switch'
             currentValue={actions.showQuantitySelector}
             onValueChange={(val) =>
               onUpdate('actions.showQuantitySelector', val)
