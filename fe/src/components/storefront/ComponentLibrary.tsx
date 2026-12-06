@@ -1,5 +1,8 @@
 // components/storefront/ComponentLibrary.tsx
+import getUnplacedComponents from '@/hooks/storefront/getUnplacedComponents';
 import { GrabOffsetModifier } from '@/hooks/storefront/useLayoutComponent';
+import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
+import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { ComponentType } from '@/types/layout-component';
 import {
@@ -510,22 +513,40 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
   );
 };
 
-const COMPONENT_TABS: Array<{ value: ComponentType | 'ALL'; label: string }> = [
+const COMPONENT_TABS: Array<{
+  value: ComponentType | 'ALL' | 'UNPLACED';
+  label: string;
+}> = [
   { value: 'ALL', label: 'All' },
   { value: 'LEAF', label: 'Leaf' },
   { value: 'COMMERCE', label: 'Commerce' },
   { value: 'COMPOSITE', label: 'Composite' },
   { value: 'REPEATER', label: 'Repeater' },
+  { value: 'UNPLACED', label: 'Unplaced' },
 ];
 
 const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
-  const [type, setType] = useState<ComponentType | 'ALL'>('ALL');
-  const filteredComponents = COMPONENT_PREVIEWS.filter((c) => {
-    if (type === 'ALL') {
-      return true;
-    }
-    return c.type === type;
-  });
+  const [type, setType] = useState<ComponentType | 'ALL' | 'UNPLACED'>('ALL');
+
+  const { breakpoint } = useStorefrontCanvasContext();
+  const { state } = useStorefrontLayoutContext();
+  const components = Object.values(state.components);
+  const currentBp = breakpoint === 'fluid' ? 'desktop' : breakpoint;
+  const unplacedIds = getUnplacedComponents(components, currentBp);
+  const unplacedComponents = [...components].filter((c) =>
+    unplacedIds.has(c.id),
+  );
+
+  const filteredComponents =
+    type === 'UNPLACED'
+      ? unplacedComponents
+      : COMPONENT_PREVIEWS.filter((c) => {
+          if (type === 'ALL') {
+            return true;
+          }
+          return c.type === type;
+        });
+
   return (
     <aside
       aria-label='Component Library'
@@ -570,6 +591,10 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
         >
           {COMPONENT_TABS.map((tab) => {
             const isActive = type === tab.value;
+            const label =
+              tab.value === 'UNPLACED'
+                ? `${tab.label} (${unplacedComponents.length})`
+                : tab.label;
             return (
               <button
                 key={tab.value}
@@ -583,7 +608,7 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
                     : 'border-line/80 bg-surface-soft/90 font-medium text-ink-muted hover:bg-surface hover:text-ink'
                 }`}
               >
-                {tab.label}
+                {label}
               </button>
             );
           })}
