@@ -34,18 +34,19 @@ const ConfigSectionWrapper = ({
     const labels = Array.from(container.querySelectorAll('label'));
 
     if (!query) {
-      for (const label of labels) {
-        const fieldEl = label.parentElement?.parentElement;
-        if (fieldEl?.dataset.inspectorHidden === 'true') {
-          fieldEl.classList.remove('hidden');
-          delete fieldEl.dataset.inspectorHidden;
-        }
+      for (const el of container.querySelectorAll<HTMLElement>(
+        '[data-inspector-hidden="true"]',
+      )) {
+        el.classList.remove('hidden');
+        delete el.dataset.inspectorHidden;
       }
       queueMicrotask(() => setHasMatchingLabel(true));
       return;
     }
 
     let anyMatched = false;
+    const fieldEls = new Set<HTMLElement>();
+
     for (const label of labels) {
       const labelMatches =
         label.textContent?.toLowerCase().includes(query) ?? false;
@@ -54,10 +55,11 @@ const ConfigSectionWrapper = ({
       const fieldEl = label.parentElement?.parentElement;
       const isSingleFieldWrapper =
         fieldEl &&
-        !fieldEl.hasAttribute('data-section-body') &&
+        !Object.hasOwn(fieldEl.dataset, 'sectionBody') &&
         fieldEl.querySelectorAll('label').length === 1;
 
       if (isSingleFieldWrapper) {
+        fieldEls.add(fieldEl);
         if (!sectionMatches && !labelMatches) {
           fieldEl.classList.add('hidden');
           fieldEl.dataset.inspectorHidden = 'true';
@@ -65,6 +67,34 @@ const ConfigSectionWrapper = ({
           fieldEl.classList.remove('hidden');
           delete fieldEl.dataset.inspectorHidden;
         }
+      }
+    }
+
+    const fieldList = Array.from(fieldEls);
+    const groupContainers = Array.from(
+      container.querySelectorAll<HTMLElement>('[data-section-body] div'),
+    ).filter(
+      (el) =>
+        !fieldEls.has(el) &&
+        !fieldList.some((field) => field.contains(el)) &&
+        el.querySelectorAll('label').length > 0,
+    );
+
+    for (const groupEl of groupContainers) {
+      const groupLabels = Array.from(groupEl.querySelectorAll('label'));
+      const hasVisibleLabel =
+        sectionMatches ||
+        groupLabels.some(
+          (l) =>
+            l.parentElement?.parentElement?.dataset.inspectorHidden !== 'true',
+        );
+
+      if (!hasVisibleLabel) {
+        groupEl.classList.add('hidden');
+        groupEl.dataset.inspectorHidden = 'true';
+      } else if (groupEl.dataset.inspectorHidden === 'true') {
+        groupEl.classList.remove('hidden');
+        delete groupEl.dataset.inspectorHidden;
       }
     }
 

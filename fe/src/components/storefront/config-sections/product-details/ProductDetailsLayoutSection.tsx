@@ -111,34 +111,38 @@ const ProductDetailsLayoutSection = ({
                 onOpenStateChange={onActiveSectionChange}
               />
             </div>
+
+            {currentLayout === 'split' && (
+              <>
+                <div className='flex items-center gap-2'>
+                  <ConfigLabel label='Media Position' forId='pd-media-pos' />
+                  <ConfigInput
+                    id='pd-media-pos'
+                    name='mediaPosition'
+                    inputType='select'
+                    className='flex-1'
+                    currentValue={mediaPosition}
+                    selectOptions={MEDIA_POS_OPTIONS}
+                    onValueChange={(val) => onUpdate('mediaPosition', val)}
+                    onOpenStateChange={onActiveSectionChange}
+                  />
+                </div>
+
+                <div className='flex items-center justify-between'>
+                  <ConfigLabel label='Sticky Details' forId='pd-sticky' />
+                  <ConfigInput
+                    id='pd-sticky'
+                    name='stickyDetails'
+                    inputType='switch'
+                    currentValue={stickyDetails}
+                    onValueChange={(val) => onUpdate('stickyDetails', val)}
+                    onOpenStateChange={onActiveSectionChange}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </BreakpointContainer>
-
-        <div className='flex items-center gap-2'>
-          <ConfigLabel label='Media Position (Split)' forId='pd-media-pos' />
-          <ConfigInput
-            id='pd-media-pos'
-            name='mediaPosition'
-            inputType='select'
-            className='flex-1'
-            currentValue={mediaPosition}
-            selectOptions={MEDIA_POS_OPTIONS}
-            onValueChange={(val) => onUpdate('mediaPosition', val)}
-            onOpenStateChange={onActiveSectionChange}
-          />
-        </div>
-
-        <div className='flex items-center justify-between'>
-          <ConfigLabel label='Sticky Details (Split)' forId='pd-sticky' />
-          <ConfigInput
-            id='pd-sticky'
-            name='stickyDetails'
-            inputType='switch'
-            currentValue={stickyDetails}
-            onValueChange={(val) => onUpdate('stickyDetails', val)}
-            onOpenStateChange={onActiveSectionChange}
-          />
-        </div>
       </div>
     </ConfigSectionWrapper>
   );
