@@ -13,7 +13,7 @@ import {
   FlattenRepeaterComponent,
 } from '@/utils/flattenLayout';
 import { useDraggable } from '@dnd-kit/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '../ui/Icon';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 
@@ -383,13 +383,13 @@ const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
     category: 'Commerce',
     description:
       'Merchandising card displaying product thumbnail, title, pricing, and customer rating.',
-    previewHeightClass: 'h-auto',
+    previewHeightClass: 'flex-1 min-h-0',
   },
   'preview-product-details': {
     category: 'Commerce',
     description:
       'Full product details section with image gallery, pricing, stock, notes, and cart actions.',
-    previewHeightClass: 'h-auto',
+    previewHeightClass: 'flex-1 min-h-0',
   },
   'preview-rich-text': {
     category: 'Content',
@@ -407,7 +407,10 @@ const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
 
 const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
   const meta = COMPONENT_META[c.id];
-  const { ref } = useDraggable({
+  const containerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const { ref: dragRef } = useDraggable({
     id: c.id,
     type: c.type,
     data: {
@@ -417,15 +420,39 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
     modifiers: [GrabOffsetModifier],
   });
 
+  useEffect(() => {
+    const container = containerRef.current;
+    const content = contentRef.current;
+    if (!container || !content) return;
+
+    const updateScale = () => {
+      const availableHeight = container.clientHeight;
+      const contentHeight = content.scrollHeight;
+
+      if (contentHeight > availableHeight && availableHeight > 0) {
+        content.style.transform = `scale(${availableHeight / contentHeight})`;
+      } else {
+        content.style.transform = '';
+      }
+    };
+
+    updateScale();
+
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(container);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [c.id]);
+
   return (
     <div
-      ref={ref}
+      ref={dragRef}
       data-preview='true'
-      className='group rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm cursor-grab active:cursor-grabbing select-none'
+      className='group flex flex-col shrink-0 max-h-100 overflow-hidden rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm cursor-grab active:cursor-grabbing select-none'
     >
-      <div className='flex flex-col gap-2 pointer-events-none'>
+      <div className='flex flex-col gap-2 min-h-0 flex-1 overflow-hidden pointer-events-none'>
         {/* Top: Component Name & Category */}
-        <div className='flex items-center justify-between gap-2'>
+        <div className='flex shrink-0 items-center justify-between gap-2'>
           <div className='flex items-center gap-1.5 min-w-0'>
             <Icon
               name='grip-vertical'
@@ -451,31 +478,19 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
             backgroundSize: '10px 10px',
           }}
         >
-          <div className='relative h-full w-full overflow-hidden rounded-md'>
-            <NodeRenderer
-              component={
-                c.componentType === 'PRODUCT_DETAILS'
-                  ? {
-                      ...c,
-                      config: {
-                        ...c.config,
-                        layout: {
-                          desktop: 'stacked',
-                          tablet: 'stacked',
-                          mobile: 'stacked',
-                        },
-                      },
-                    }
-                  : c
-              }
-              mode={NodeRendererMode.Preview}
-            />
+          <div
+            ref={containerRef}
+            className='relative h-full w-full overflow-hidden rounded-md'
+          >
+            <div ref={contentRef} className='w-full origin-top'>
+              <NodeRenderer component={c} mode={NodeRendererMode.Preview} />
+            </div>
           </div>
         </div>
 
         {/* Bottom: Description */}
         {meta?.description && (
-          <p className='text-[11px] leading-relaxed text-zinc-500'>
+          <p className='shrink-0 text-[11px] leading-relaxed text-zinc-500'>
             {meta.description}
           </p>
         )}

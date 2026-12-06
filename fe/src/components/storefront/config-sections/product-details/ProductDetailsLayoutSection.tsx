@@ -97,7 +97,7 @@ const ProductDetailsLayoutSection = ({
             )}
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Gap (px)' forId='pd-gap' />
+              <ConfigLabel label='Gap' forId='pd-gap' />
               <ConfigInput
                 id='pd-gap'
                 name='gap'
@@ -106,6 +106,7 @@ const ProductDetailsLayoutSection = ({
                 max={128}
                 step={1}
                 currentValue={currentGap}
+                suffix='px'
                 onValueChange={(val) => onUpdate('gap', val, currentBp)}
                 onOpenStateChange={onActiveSectionChange}
               />

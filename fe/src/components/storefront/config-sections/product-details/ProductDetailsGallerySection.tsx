@@ -109,13 +109,15 @@ const ProductDetailsGallerySection = ({
         </div>
 
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Border Radius (px)' forId='pd-gallery-radius' />
+          <ConfigLabel label='Border Radius' forId='pd-gallery-radius' />
           <ConfigInput
             id='pd-gallery-radius'
             name='gallery.borderRadius'
             inputType='number'
             min={0}
             max={64}
+            step={1}
+            suffix='px'
             currentValue={gallery.borderRadius ?? 0}
             onValueChange={(val) => onUpdate('gallery.borderRadius', val)}
             onOpenStateChange={onActiveSectionChange}
