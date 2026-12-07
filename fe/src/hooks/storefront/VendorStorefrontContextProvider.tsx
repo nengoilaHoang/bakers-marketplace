@@ -153,7 +153,7 @@ const VendorStorefrontContextProvider = ({
       });
 
     return () => {
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [currentReleaseId, storefront]);
 

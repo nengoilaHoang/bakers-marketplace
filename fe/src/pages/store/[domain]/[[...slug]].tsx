@@ -118,7 +118,7 @@ export const getServerSideProps: GetServerSideProps<
               page.slug.replace(/^\/+|\/+$/g, '') === route.targetPageSlug,
           );
           if (!exists) {
-            pageAbortController.abort();
+            pageAbortController.abort('cleanup');
           }
         }
         return navPages;

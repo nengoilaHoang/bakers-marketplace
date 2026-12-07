@@ -64,7 +64,7 @@ export default function VerifyEmailPage() {
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [attempt, router.isReady, router.query.code]);
 

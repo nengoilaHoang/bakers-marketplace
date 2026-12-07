@@ -116,7 +116,7 @@ export function useRecipeSearch({
     return () => {
       isActive = false;
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [ingredientsKey, matchMode, query, requestKey, toolsKey]);
 

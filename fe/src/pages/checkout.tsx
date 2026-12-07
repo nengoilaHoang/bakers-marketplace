@@ -203,7 +203,7 @@ function CheckoutForm({
     void getFxRate(controller.signal)
       .then((res) => setFxRate(res.data))
       .catch(() => {});
-    return () => controller.abort();
+    return () => controller.abort('cleanup');
   }, [fxRate, isInternationalCardVnd]);
 
   const usdChargeCents =

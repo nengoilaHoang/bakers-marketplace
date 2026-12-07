@@ -38,7 +38,7 @@ export function useVendorStocks() {
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [attempt]);
 

@@ -57,7 +57,7 @@ export function useRecipeDetail(id: string | undefined, enabled: boolean, viewer
 
 		return () => {
 			window.clearTimeout(requestTimer);
-			controller.abort();
+			controller.abort('cleanup');
 		};
 	}, [id, enabled, attempt, viewerId]);
 

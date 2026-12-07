@@ -34,7 +34,7 @@ export function useLatestPosts(limit = 3) {
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [limit]);
 

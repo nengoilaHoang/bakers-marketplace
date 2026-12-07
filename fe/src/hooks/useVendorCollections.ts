@@ -37,7 +37,7 @@ const useVendorCollections = (onlyActive = false) => {
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [onlyActive, attempt]);
 

@@ -259,7 +259,7 @@ const CardsDisplay = ({
 
     return () => {
       window.clearTimeout(timer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, []);
 

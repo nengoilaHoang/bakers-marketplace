@@ -89,13 +89,13 @@ export function useInfiniteRecipes() {
     return () => {
       isActive = false;
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [reloadKey]);
 
   useEffect(() => {
     return () => {
-      loadMoreControllerRef.current?.abort();
+      loadMoreControllerRef.current?.abort('cleanup');
     };
   }, []);
 

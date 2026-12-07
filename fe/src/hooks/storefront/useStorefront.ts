@@ -47,7 +47,7 @@ const useStorefront = (storeId: string, releaseId?: string) => {
 
     return () => {
       clearTimeout(timeoutId);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [storeId, releaseId]);
 

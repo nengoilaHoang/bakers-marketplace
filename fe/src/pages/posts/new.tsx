@@ -54,7 +54,7 @@ export default function NewPostPage() {
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, []);
 

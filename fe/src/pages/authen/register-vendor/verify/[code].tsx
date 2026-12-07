@@ -56,7 +56,7 @@ export default function VerifyVendorSignupPage() {
 
     return () => {
       window.clearTimeout(timer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [attempt, router.isReady, router.query.code]);
 

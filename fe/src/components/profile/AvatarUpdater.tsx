@@ -56,7 +56,7 @@ const AvatarUpdater = ({
 
   useEffect(
     () => () => {
-      pendingRef.current?.abort();
+      pendingRef.current?.abort('cleanup');
       pendingRef.current = null;
     },
     [],

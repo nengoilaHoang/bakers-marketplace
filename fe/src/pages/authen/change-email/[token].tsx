@@ -57,11 +57,11 @@ export default function ChangeEmailPage() {
       }
     }
     void inspect();
-    return () => controller.abort();
+    return () => controller.abort('cleanup');
   }, [router.isReady, token, attempt]);
 
   useEffect(() => () => {
-    mutation.current?.abort();
+    mutation.current?.abort('cleanup');
     mutation.current = null;
   }, [token]);
 

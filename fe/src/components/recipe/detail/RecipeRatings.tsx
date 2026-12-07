@@ -65,12 +65,12 @@ export default function RecipeRatings({ recipeId, ownerId }: { recipeId: string;
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [recipeId, requestKey, isAuthenticating]);
 
   useEffect(() => () => {
-    pending.current?.abort();
+    pending.current?.abort('cleanup');
     pending.current = null;
   }, [requestKey]);
 

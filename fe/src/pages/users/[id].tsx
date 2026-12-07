@@ -115,7 +115,7 @@ export default function UserProfilePage() {
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [router.isReady, id, isAuthenticating, profileKey, attempt]);
 
@@ -123,7 +123,7 @@ export default function UserProfilePage() {
     dialog.current?.close();
     closeReportMenu();
     return () => {
-      mutation.current?.abort();
+      mutation.current?.abort('cleanup');
       mutation.current = null;
     };
   }, [profileKey, closeReportMenu]);

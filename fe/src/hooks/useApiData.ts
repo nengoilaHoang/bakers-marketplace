@@ -48,7 +48,7 @@ export function useApiData<T>(
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [key, attempt, enabled]);
 

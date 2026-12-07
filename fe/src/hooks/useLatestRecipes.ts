@@ -41,7 +41,7 @@ export function useLatestRecipes(limit = 12) {
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [attempt, limit]);
 

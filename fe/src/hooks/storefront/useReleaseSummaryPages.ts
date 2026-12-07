@@ -44,7 +44,7 @@ const useReleaseSummaryPages = (releaseId?: string | null) => {
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [releaseId, attempt]);
 

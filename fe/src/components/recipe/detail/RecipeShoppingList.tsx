@@ -33,7 +33,7 @@ export default function RecipeShoppingList({ recipeId }: RecipeShoppingListProps
         if (!controller.signal.aborted) setResult({ recipeId, items: null });
       });
 
-    return () => controller.abort();
+    return () => controller.abort('cleanup');
   }, [recipeId]);
 
   const isLoading = result?.recipeId !== recipeId;

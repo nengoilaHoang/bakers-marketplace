@@ -93,7 +93,7 @@ export function useBidirectionalPosts({
 
   useEffect(() => {
     activeSearchKeyRef.current = searchKey;
-    activeControllerRef.current?.abort();
+    activeControllerRef.current?.abort('superseded');
     activeControllerRef.current = null;
     isRequestingRef.current = false;
     pendingScrollAnchorRef.current = null;

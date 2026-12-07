@@ -43,7 +43,7 @@ const useStorefrontRelease = (releaseId: string) => {
 
     return () => {
       clearTimeout(timeoutId);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [loading, release, releaseId]);
 

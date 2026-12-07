@@ -106,7 +106,7 @@ function ProfileContent({
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [userId]);
 

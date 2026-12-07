@@ -42,7 +42,7 @@ export function useUserPublicRecipes(userId?: string) {
 
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [attempt, userId]);
 

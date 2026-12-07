@@ -93,7 +93,7 @@ export default function SettingsPage() {
 
   useEffect(
     () => () => {
-      pending.current?.abort();
+      pending.current?.abort('cleanup');
       pending.current = null;
     },
     [account?.id],

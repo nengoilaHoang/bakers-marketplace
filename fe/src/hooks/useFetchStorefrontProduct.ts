@@ -129,7 +129,7 @@ const useFetchStorefrontProducts = (
     const requestTimer = window.setTimeout(() => void fetchProducts(), 0);
     return () => {
       window.clearTimeout(requestTimer);
-      controller.abort();
+      controller.abort('cleanup');
     };
   }, [cursor, filters, limit, page, props, sort]);
 
