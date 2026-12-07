@@ -14,7 +14,7 @@ export interface StorefrontLayoutContextValue {
     breakpoint: DeviceBreakpoint,
     slot: number,
   ) => void;
-  updateConfig: (
+  updateComponent: (
     targetComponentId: string,
     pathname: string,
     value: unknown,

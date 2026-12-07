@@ -6,6 +6,7 @@ import {
   ProductDetailsActionButtonConfig,
   ProductDetailsConfig,
 } from '@/types/layout-component/commerce-component';
+import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -47,23 +48,38 @@ function ActionButtonGroup({
   currentBp,
   onUpdate,
   onActiveSectionChange,
-}: {
+  onRemove,
+}: Readonly<{
   title: string;
   fieldPrefix: 'actions.addToCartCta' | 'actions.preOrderCta';
   button: ProductDetailsActionButtonConfig;
   currentBp: DeviceBreakpoint;
   onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
-}) {
+  onRemove?: () => void;
+}>) {
   const currentSize = button.size[currentBp] ?? button.size.desktop ?? 'md';
 
   return (
-    <div className='flex flex-col gap-2.5 rounded-md border border-zinc-200 bg-zinc-50/60 p-3'>
-      <span className='text-[11px] font-semibold tracking-wide text-zinc-700 uppercase'>
-        {title}
-      </span>
+    <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
+      <div className='flex items-center justify-between'>
+        <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
+          {title}
+        </span>
+        {onRemove && (
+          <button
+            type='button'
+            onClick={onRemove}
+            aria-label={`Remove ${title}`}
+            title={`Remove ${title}`}
+            className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
+          >
+            <Icon name='trash' className='size-3.5' />
+          </button>
+        )}
+      </div>
 
-      <div className='flex flex-col gap-1'>
+      <div className='flex flex-col gap-1.5'>
         <ConfigLabel label='Label' forId={`${fieldPrefix}-label`} />
         <ConfigInput
           id={`${fieldPrefix}-label`}
@@ -71,11 +87,12 @@ function ActionButtonGroup({
           inputType='text'
           currentValue={button.label}
           onValueChange={(val) => onUpdate(`${fieldPrefix}.label`, val)}
+          onOpenStateChange={onActiveSectionChange}
         />
       </div>
 
       <div className='grid grid-cols-2 gap-2'>
-        <div className='flex flex-col gap-1'>
+        <div className='flex flex-col gap-1.5'>
           <ConfigLabel label='Style' forId={`${fieldPrefix}-style`} />
           <ConfigInput
             id={`${fieldPrefix}-style`}
@@ -87,7 +104,7 @@ function ActionButtonGroup({
             onOpenStateChange={onActiveSectionChange}
           />
         </div>
-        <div className='flex flex-col gap-1'>
+        <div className='flex flex-col gap-1.5'>
           <ConfigLabel label='Color' forId={`${fieldPrefix}-color`} />
           <ConfigInput
             id={`${fieldPrefix}-color`}
@@ -101,7 +118,7 @@ function ActionButtonGroup({
         </div>
       </div>
 
-      <div className='flex flex-col gap-1'>
+      <div className='flex flex-col gap-1.5'>
         <ConfigLabel label='Size' forId={`${fieldPrefix}-size`} />
         <ConfigInput
           id={`${fieldPrefix}-size`}
@@ -140,37 +157,43 @@ const ProductDetailsActionsSection = ({
     <ConfigSectionWrapper
       id={'product-details-actions' as SectionId}
       title='Actions'
+      description='Configure quantity selector, item note input, and action buttons.'
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
-      <div className='flex flex-col gap-4'>
-        <label className='flex items-center justify-between gap-2 text-xs font-medium text-zinc-700'>
-          <span>Show Quantity Selector</span>
+      <div className='flex flex-col gap-3'>
+        <div className='flex items-center justify-between'>
+          <ConfigLabel label='Show Quantity Selector' forId='pd-actions-qty' />
           <ConfigInput
             id='pd-actions-qty'
             name='actions.showQuantitySelector'
-            inputType='checkbox'
+            inputType='switch'
             currentValue={actions.showQuantitySelector}
             onValueChange={(val) =>
               onUpdate('actions.showQuantitySelector', val)
             }
+            onOpenStateChange={onActiveSectionChange}
           />
-        </label>
+        </div>
 
-        <div className='flex flex-col gap-2 rounded-md border border-zinc-200 bg-zinc-50/60 p-3'>
-          <label className='flex items-center justify-between gap-2 text-xs font-medium text-zinc-700'>
-            <span>Show Item Note</span>
-            <ConfigInput
-              id='pd-actions-note-show'
-              name='actions.itemNote.show'
-              inputType='checkbox'
-              currentValue={actions.itemNote.show}
-              onValueChange={(val) => onUpdate('actions.itemNote.show', val)}
-            />
-          </label>
-          {actions.itemNote.show && (
-            <div className='flex flex-col gap-1'>
+        {actions.itemNote.show && (
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
+            <div className='flex items-center justify-between'>
+              <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
+                Item Note
+              </span>
+              <button
+                type='button'
+                onClick={() => onUpdate('actions.itemNote.show', false)}
+                aria-label='Remove Item Note'
+                title='Remove Item Note'
+                className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
+              >
+                <Icon name='trash' className='size-3.5' />
+              </button>
+            </div>
+            <div className='flex flex-col gap-1.5'>
               <ConfigLabel
                 label='Placeholder'
                 forId='pd-actions-note-placeholder'
@@ -183,10 +206,11 @@ const ProductDetailsActionsSection = ({
                 onValueChange={(val) =>
                   onUpdate('actions.itemNote.placeholder', val)
                 }
+                onOpenStateChange={onActiveSectionChange}
               />
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         <ActionButtonGroup
           title='Add to Cart Button'
@@ -197,30 +221,44 @@ const ProductDetailsActionsSection = ({
           onActiveSectionChange={onActiveSectionChange}
         />
 
-        <div className='flex flex-col gap-2'>
-          <label className='flex items-center justify-between gap-2 text-xs font-medium text-zinc-700'>
-            <span>Show Pre-order Button</span>
-            <ConfigInput
-              id='pd-actions-preorder-show'
-              name='actions.preOrderCta.show'
-              inputType='checkbox'
-              currentValue={preOrder.show}
-              onValueChange={(val) =>
-                onUpdate('actions.preOrderCta', { ...preOrder, show: val })
-              }
-            />
-          </label>
-          {preOrder.show && (
-            <ActionButtonGroup
-              title='Pre-order Button'
-              fieldPrefix='actions.preOrderCta'
-              button={preOrder}
-              currentBp={currentBp}
-              onUpdate={onUpdate}
-              onActiveSectionChange={onActiveSectionChange}
-            />
-          )}
-        </div>
+        {preOrder.show && (
+          <ActionButtonGroup
+            title='Pre-order Button'
+            fieldPrefix='actions.preOrderCta'
+            button={preOrder}
+            currentBp={currentBp}
+            onUpdate={onUpdate}
+            onActiveSectionChange={onActiveSectionChange}
+            onRemove={() =>
+              onUpdate('actions.preOrderCta', { ...preOrder, show: false })
+            }
+          />
+        )}
+
+        {(!actions.itemNote.show || !preOrder.show) && (
+          <div className='flex flex-wrap gap-3 pt-1'>
+            {!actions.itemNote.show && (
+              <button
+                type='button'
+                onClick={() => onUpdate('actions.itemNote.show', true)}
+                className='text-[11px] font-medium text-ink-muted hover:text-ink'
+              >
+                Add Item Note
+              </button>
+            )}
+            {!preOrder.show && (
+              <button
+                type='button'
+                onClick={() =>
+                  onUpdate('actions.preOrderCta', { ...preOrder, show: true })
+                }
+                className='text-[11px] font-medium text-ink-muted hover:text-ink'
+              >
+                Add Pre-order Button
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </ConfigSectionWrapper>
   );

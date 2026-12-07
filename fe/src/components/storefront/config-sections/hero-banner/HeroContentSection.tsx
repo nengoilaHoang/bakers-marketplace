@@ -27,7 +27,7 @@ const AddSectionButton = ({
     <button
       type='button'
       onClick={onClick}
-      className='self-start text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+      className='self-start text-[11px] font-medium text-ink-muted hover:text-ink'
     >
       {label}
     </button>

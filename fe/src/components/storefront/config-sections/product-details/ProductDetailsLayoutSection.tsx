@@ -57,14 +57,15 @@ const ProductDetailsLayoutSection = ({
   return (
     <ConfigSectionWrapper
       id={'product-details-layout' as SectionId}
-      title='Layout'
+      title='Layout Settings'
+      description='Configure layout mode, media placement, split ratio, and spacing.'
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
-      <div className='flex flex-col gap-4'>
-        <BreakpointContainer currentBp={currentBp}>
-          <div className='flex flex-col gap-3'>
+      <div className='flex flex-col gap-3'>
+        <BreakpointContainer breakpoint={currentBp} label='Layout'>
+          <div className='flex flex-col gap-2'>
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel label='Layout Mode' forId='pd-layout' />
               <ConfigInput
@@ -96,43 +97,52 @@ const ProductDetailsLayoutSection = ({
             )}
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Gap (px)' forId='pd-gap' />
+              <ConfigLabel label='Gap' forId='pd-gap' />
               <ConfigInput
                 id='pd-gap'
                 name='gap'
                 inputType='number'
                 min={0}
                 max={128}
+                step={1}
                 currentValue={currentGap}
+                suffix='px'
                 onValueChange={(val) => onUpdate('gap', val, currentBp)}
+                onOpenStateChange={onActiveSectionChange}
               />
             </div>
+
+            {currentLayout === 'split' && (
+              <>
+                <div className='flex items-center gap-2'>
+                  <ConfigLabel label='Media Position' forId='pd-media-pos' />
+                  <ConfigInput
+                    id='pd-media-pos'
+                    name='mediaPosition'
+                    inputType='select'
+                    className='flex-1'
+                    currentValue={mediaPosition}
+                    selectOptions={MEDIA_POS_OPTIONS}
+                    onValueChange={(val) => onUpdate('mediaPosition', val)}
+                    onOpenStateChange={onActiveSectionChange}
+                  />
+                </div>
+
+                <div className='flex items-center justify-between'>
+                  <ConfigLabel label='Sticky Details' forId='pd-sticky' />
+                  <ConfigInput
+                    id='pd-sticky'
+                    name='stickyDetails'
+                    inputType='switch'
+                    currentValue={stickyDetails}
+                    onValueChange={(val) => onUpdate('stickyDetails', val)}
+                    onOpenStateChange={onActiveSectionChange}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </BreakpointContainer>
-
-        <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Media Position (Split)' forId='pd-media-pos' />
-          <ConfigInput
-            id='pd-media-pos'
-            name='mediaPosition'
-            inputType='select'
-            currentValue={mediaPosition}
-            selectOptions={MEDIA_POS_OPTIONS}
-            onValueChange={(val) => onUpdate('mediaPosition', val)}
-            onOpenStateChange={onActiveSectionChange}
-          />
-        </div>
-
-        <label className='flex items-center justify-between gap-2 text-xs font-medium text-zinc-700'>
-          <span>Sticky Details (Split)</span>
-          <ConfigInput
-            id='pd-sticky'
-            name='stickyDetails'
-            inputType='checkbox'
-            currentValue={stickyDetails}
-            onValueChange={(val) => onUpdate('stickyDetails', val)}
-          />
-        </label>
       </div>
     </ConfigSectionWrapper>
   );

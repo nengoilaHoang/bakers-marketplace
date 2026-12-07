@@ -132,10 +132,6 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
         PointerSensor.configure({
           activationConstraints: [
             new PointerActivationConstraints.Distance({ value: 8 }),
-            new PointerActivationConstraints.Delay({
-              value: 200,
-              tolerance: 10,
-            }),
           ],
         }),
       ]}
@@ -155,12 +151,12 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
             if (!preview) return null;
 
             return (
-              <div className='pointer-events-none inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-800 shadow-lg'>
+              <div className='pointer-events-none inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-ink shadow-lg'>
                 <Icon
                   name='file'
                   width={16}
                   height={16}
-                  className='shrink-0 text-zinc-600'
+                  className='shrink-0 text-ink-muted'
                 />
                 <span>{preview.name}</span>
               </div>
@@ -183,12 +179,10 @@ const StorefrontEditorContent = ({
 
   return (
     <DndContainer>
-      <div className='fixed bottom-5 right-6 z-40 rounded-full border border-zinc-200 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur'>
+      <div className='fixed bottom-5 right-6 z-40 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'>
         <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
       </div>
-      <div style={themeStyle} className='contents'>
-        <ComponentLibraryContainer />
-      </div>
+      <ComponentLibraryContainer />
       <CanvasStage>
         <div
           style={themeStyle}

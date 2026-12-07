@@ -98,6 +98,54 @@ export async function getStorefrontRelease(
   return release;
 }
 
+export type CopyReleasePayload = {
+  displayName?: string;
+};
+
+export async function copyStorefrontRelease(
+  releaseId: string,
+  payload?: CopyReleasePayload,
+): Promise<StorefrontRelease> {
+  const { data: release } = await request<{ data: StorefrontRelease }>(
+    `/storefronts/releases/${releaseId}/copy`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+    },
+  );
+
+  release.layouts?.forEach((layout) => normalizeComponent(layout.root));
+  return release;
+}
+
+export async function deleteStorefrontRelease(
+  releaseId: string,
+): Promise<StorefrontRelease> {
+  const { data: release } = await request<{ data: StorefrontRelease }>(
+    `/storefronts/releases/${releaseId}`,
+    {
+      method: 'DELETE',
+    },
+  );
+
+  return release;
+}
+
+export async function updateStorefrontReleaseName(
+  releaseId: string,
+  displayName: string,
+): Promise<StorefrontRelease> {
+  const { data: release } = await request<{ data: StorefrontRelease }>(
+    `/storefronts/releases/${releaseId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ displayName }),
+    },
+  );
+
+  return release;
+}
+
 export async function getStorefrontReleasePages(
   releaseId: string,
   abortSignal?: AbortSignal,

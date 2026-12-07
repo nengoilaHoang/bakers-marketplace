@@ -15,7 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const Divider = () => {
-  return <div className="bg-zinc-300 mx-2 my-auto shrink-0"></div>;
+  return <div className="bg-border mx-2 my-auto shrink-0"></div>;
 };
 
 const ToolbarPlugin = () => {
@@ -67,9 +67,9 @@ const ToolbarPlugin = () => {
 
   const buttonBaseClasses =
     "w-8 h-8 flex items-center justify-center shrink-0 rounded-0 transition-all duration-100 " +
-    "hover:bg-zinc-100 " +
-    "active:bg-zinc-200 active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] " +
-    "aria-pressed:bg-zinc-200 aria-pressed:shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] " +
+    "hover:bg-surface-soft " +
+    "active:bg-line active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] " +
+    "aria-pressed:bg-line aria-pressed:shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] " +
     "disabled:opacity-40 disabled:pointer-events-none";
 
   return (

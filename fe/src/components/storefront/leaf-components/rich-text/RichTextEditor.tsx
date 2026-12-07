@@ -194,7 +194,7 @@ const RichTextEditor = ({
       onKeyDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className='flex min-h-[200px] max-h-[90vh] min-w-[320px] max-w-[90vw] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm'>
+      <div className='flex min-h-[200px] max-h-[90vh] min-w-[320px] max-w-[90vw] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-sm'>
         <LexicalExtensionComposer
           extension={extension}
           contentEditable={
@@ -203,7 +203,7 @@ const RichTextEditor = ({
                 className='outline-none w-[600px] shrink-0 min-h-37.5'
                 aria-placeholder={placeholder}
                 placeholder={
-                  <div className='pointer-events-none absolute top-3 left-3 text-sm text-zinc-400'>
+                  <div className='pointer-events-none absolute top-3 left-3 text-sm text-ink-subtle'>
                     {placeholder}
                   </div>
                 }
@@ -212,23 +212,23 @@ const RichTextEditor = ({
           }
         >
           <HtmlInitialPlugin initialHtml={content}></HtmlInitialPlugin>
-          <div className='-order-1 border-b border-zinc-200 bg-zinc-50 p-1'>
+          <div className='-order-1 border-b border-line bg-highlight-soft p-1'>
             <ToolbarPlugin></ToolbarPlugin>
           </div>
           <EditorCapturePlugin editorRef={editorRef}></EditorCapturePlugin>
         </LexicalExtensionComposer>
-        <div className='flex justify-end gap-2 border-t border-zinc-200 bg-zinc-50 p-2'>
+        <div className='flex justify-end gap-2 border-t border-line bg-highlight-soft p-2'>
           <button
             type='button'
             onClick={onClose}
-            className='rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100'
+            className='rounded-md px-3 py-1.5 text-sm font-medium text-ink-muted hover:bg-surface-soft'
           >
             Close
           </button>
           <button
             type='button'
             onClick={handleSave}
-            className='rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700'
+            className='rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-white hover:bg-ink-muted'
           >
             Save
           </button>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 export type NumberInputProps = {
   id: string;
   name: string;
+  disabled?: boolean;
   min: number;
   max?: number;
   step: number;
@@ -16,6 +17,7 @@ export type NumberInputProps = {
 const NumberInput = ({
   id,
   name,
+  disabled,
   min,
   max,
   step,
@@ -51,6 +53,7 @@ const NumberInput = ({
       <input
         id={id}
         name={name}
+        disabled={disabled}
         type='number'
         min={min}
         max={max}
@@ -62,28 +65,26 @@ const NumberInput = ({
         onBlur={handleBlur}
         className={cn(
           'peer not-even:min-w-0 w-full',
-          'rounded-md border border-zinc-200 bg-white',
+          'rounded-md border border-line bg-surface',
           'py-1.5 px-2.5',
           'slashed-zero tabular-nums font-mono text-xs',
-          isFocused
-            ? 'text-zinc-800'
-            : 'text-transparent selection:text-zinc-800',
-          'transition hover:bg-zinc-50',
-          'focus:border-zinc-950 focus:bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950',
+          isFocused ? 'text-ink' : 'text-transparent selection:text-ink',
+          'transition hover:bg-highlight-soft',
+          'focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink',
         )}
       />
 
       {!isFocused && (
         <span
           aria-hidden='true'
-          className='pointer-events-none absolute inset-y-0 left-2.5 flex items-center slashed-zero tabular-nums font-mono text-xs text-zinc-800'
+          className='pointer-events-none absolute inset-y-0 left-2.5 flex items-center slashed-zero tabular-nums font-mono text-xs text-ink'
         >
           {currentValue.toLocaleString('de-DE')}
         </span>
       )}
 
       {suffix && (
-        <span className='peer-focus:hidden peer-hover:hidden pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[11px] text-zinc-400'>
+        <span className='peer-focus:hidden peer-hover:hidden pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[11px] text-ink-subtle'>
           {suffix}
         </span>
       )}
