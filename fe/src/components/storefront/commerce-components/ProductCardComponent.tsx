@@ -1,3 +1,4 @@
+import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
 import { useOptionalRepeaterItem } from '@/hooks/storefront/RepeaterItemContextProvider';
 import { useOptionalStorefrontRenderContext } from '@/hooks/storefront/useStorefrontRenderContext';
 import { cn } from '@/lib/cn';
@@ -19,7 +20,6 @@ import Link from 'next/link';
 import { CSSProperties, useCallback } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../NodeRenderer';
-import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
 import StarRating from './StarRating';
 
 type ProductCardComponentProps = {
