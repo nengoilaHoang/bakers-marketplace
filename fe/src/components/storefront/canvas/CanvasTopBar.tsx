@@ -27,6 +27,21 @@ const PAGE_TYPE_OPTIONS: Record<PageLayoutType, string> = {
   CUSTOM: 'Custom',
 };
 
+// The API returns a release's pages in no particular order: list them in a fixed one, home first.
+const PAGE_TYPE_ORDER: PageLayoutType[] = [
+  'HOME',
+  'COLLECTION',
+  'PRODUCT',
+  'ABOUT_US',
+  'COLLECTION_LIST',
+  'SEARCH',
+  'CUSTOM',
+];
+const pageTypeRank = (type: PageLayoutType) => {
+  const rank = PAGE_TYPE_ORDER.indexOf(type);
+  return rank === -1 ? PAGE_TYPE_ORDER.length : rank;
+};
+
 type PageSelectProps = {
   pages: Record<string, string>;
   value: string;
@@ -72,7 +87,10 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
         currentValue={value}
         options={pages}
         onOpenChange={(nextOpen) => {
-          if (nextOpen !== isOpen) toggle();
+          // Picking a page calls close() and then onOpenChange(false) in the same event:
+          // a toggle() here would read the stale isOpen and open the list again.
+          if (!nextOpen) close();
+          else if (!isOpen) toggle();
         }}
         isTypeable={false}
         showKey={false}
@@ -339,13 +357,19 @@ const CanvasTopBar = () => {
     window.close();
   }, [replace]);
 
-  const pages: Record<string, string> = (currentRelease?.layouts ?? []).reduce(
-    (acc, page) => ({
-      ...acc,
-      [page.id]: page.name,
-    }),
-    {} as Record<string, string>,
-  );
+  const pages: Record<string, string> = [...(currentRelease?.layouts ?? [])]
+    .sort(
+      (a, b) =>
+        pageTypeRank(a.type) - pageTypeRank(b.type) ||
+        a.name.localeCompare(b.name, 'vi'),
+    )
+    .reduce(
+      (acc, page) => ({
+        ...acc,
+        [page.id]: page.name,
+      }),
+      {} as Record<string, string>,
+    );
 
   const activePageId =
     (currentPageId && pages[currentPageId] ? currentPageId : null) ??
