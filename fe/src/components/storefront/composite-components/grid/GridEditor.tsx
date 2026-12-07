@@ -116,11 +116,11 @@ const GridEditor = ({
       if (!pending) return;
 
       if (pending.expandedRows) {
-        updateConfig?.(component.id, 'rows', pending.baselineRows, currentBp);
+        updateConfig?.(component.id, 'config.rows', pending.baselineRows, currentBp);
         pending.expandedRows = false;
       }
       if (pending.expandedCols) {
-        updateConfig?.(component.id, 'cols', pending.baselineCols, currentBp);
+        updateConfig?.(component.id, 'config.cols', pending.baselineCols, currentBp);
         pending.expandedCols = false;
       }
       if (clearBaseline) {
@@ -160,10 +160,10 @@ const GridEditor = ({
       Math.ceil(highestSlot / currentCols) > effectiveBaselineRows;
 
     if (pending.expandedRows && !usedAddedRow) {
-      updateConfig?.(component.id, 'rows', pending.baselineRows, currentBp);
+      updateConfig?.(component.id, 'config.rows', pending.baselineRows, currentBp);
     }
     if (pending.expandedCols && !usedAddedCol) {
-      updateConfig?.(component.id, 'cols', pending.baselineCols, currentBp);
+      updateConfig?.(component.id, 'config.cols', pending.baselineCols, currentBp);
     }
     hoverExpandRef.current = null;
   }, [
@@ -222,7 +222,7 @@ const GridEditor = ({
         if (existing.expandedCols && !nearRight && !inAddedCol) {
           updateConfig?.(
             component.id,
-            'cols',
+            'config.cols',
             existing.baselineCols,
             currentBp,
           );
@@ -231,7 +231,7 @@ const GridEditor = ({
         if (existing.expandedRows && !nearBottom && !inAddedRow) {
           updateConfig?.(
             component.id,
-            'rows',
+            'config.rows',
             existing.baselineRows,
             currentBp,
           );
@@ -259,13 +259,13 @@ const GridEditor = ({
           Math.ceil(slotEntries.length / state.baselineCols),
         );
         state.expandedRows = true;
-        updateConfig?.(component.id, 'rows', effectiveRows + 1, currentBp);
+        updateConfig?.(component.id, 'config.rows', effectiveRows + 1, currentBp);
       }
 
       // Right edge -> add 1 column once
       if (nearRight && !state.expandedCols) {
         state.expandedCols = true;
-        updateConfig?.(component.id, 'cols', state.baselineCols + 1, currentBp);
+        updateConfig?.(component.id, 'config.cols', state.baselineCols + 1, currentBp);
       }
     },
     [

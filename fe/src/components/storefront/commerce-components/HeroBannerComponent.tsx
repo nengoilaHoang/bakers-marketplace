@@ -18,6 +18,7 @@ import {
   HERO_POSITION_CLASSES,
   HERO_TYPOGRAPHY_PRESETS,
 } from '@/utils/layoutClasses';
+import { resolveThemeColor } from '@/utils/buildThemeStyle';
 import Image from 'next/image';
 import Link from 'next/link';
 import { CSSProperties, useCallback, useMemo } from 'react';
@@ -431,10 +432,12 @@ const HeroBannerComponent = ({
           className='pointer-events-none absolute inset-0 z-10'
           style={{
             backgroundColor:
-              overlay.type === 'solid' ? overlay.color : undefined,
+              overlay.type === 'solid'
+                ? resolveThemeColor(overlay.color)
+                : undefined,
             backgroundImage:
               overlay.type === 'gradient'
-                ? `linear-gradient(to bottom, transparent, ${overlay.color})`
+                ? `linear-gradient(to bottom, transparent, ${resolveThemeColor(overlay.color)})`
                 : undefined,
             opacity: (overlay.opacity ?? 50) / 100,
           }}

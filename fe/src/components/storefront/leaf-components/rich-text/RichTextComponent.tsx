@@ -50,7 +50,7 @@ const RichTextComponent = ({
   };
 
   const handleOnSave = (newContent: string) => {
-    layoutCtx?.updateComponent(component.id, 'content.body', newContent);
+    layoutCtx?.updateComponent(component.id, 'config.content.body', newContent);
     setOpenEditor(false);
   };
 
@@ -79,7 +79,8 @@ const RichTextComponent = ({
       )}
 
       <div
-        className='max-h-full max-w-full wrap-break-word whitespace-pre-wrap overflow-hidden'
+        // Preflight resets heading sizes; give rich text headings the design-system scale.
+        className='max-h-full max-w-full wrap-break-word whitespace-pre-wrap overflow-hidden [&_h1]:text-h1 [&_h2]:text-h2 [&_h3]:text-h4 [&_h4]:text-h5 [&_:is(h1,h2,h3,h4)+p]:mt-2 [&_p+p]:mt-2'
         dangerouslySetInnerHTML={{
           __html: richTextBody,
         }}

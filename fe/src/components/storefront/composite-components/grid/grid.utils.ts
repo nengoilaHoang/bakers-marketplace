@@ -58,7 +58,7 @@ export function getGridContainerClassName(isRoot: boolean): string {
     'grid content-start',
     'grid-cols-(--grid-cols-mobile) md:grid-cols-(--grid-cols-tablet) lg:grid-cols-(--grid-cols-desktop)',
     'grid-rows-(--grid-rows-mobile) md:grid-rows-(--grid-rows-tablet) lg:grid-rows-(--grid-rows-desktop)',
-    'grid-auto-rows-(--grid-auto-rows-mobile) md:grid-auto-rows-(--grid-auto-rows-tablet) lg:grid-auto-rows-(--grid-auto-rows-desktop)',
+    'auto-rows-(--grid-auto-rows-mobile) md:auto-rows-(--grid-auto-rows-tablet) lg:auto-rows-(--grid-auto-rows-desktop)',
     'gap-(--grid-gap-mobile) md:gap-(--grid-gap-tablet) lg:gap-(--grid-gap-desktop)',
     isRoot ? 'w-full h-auto' : 'w-full h-full',
   );
@@ -119,12 +119,13 @@ export function useGridItemLayout(
     () =>
       isBento
         ? ({
-            '--col-span-mobile': `span ${colSpanMobile} / span ${colSpanMobile}`,
-            '--col-span-tablet': `span ${colSpanTablet} / span ${colSpanTablet}`,
-            '--col-span-desktop': `span ${colSpanDesktop} / span ${colSpanDesktop}`,
-            '--row-span-mobile': `span ${rowSpanMobile} / span ${rowSpanMobile}`,
-            '--row-span-tablet': `span ${rowSpanTablet} / span ${rowSpanTablet}`,
-            '--row-span-desktop': `span ${rowSpanDesktop} / span ${rowSpanDesktop}`,
+            // col-span-(--x) already expands to `span var(--x) / span var(--x)`, so pass plain numbers.
+            '--col-span-mobile': colSpanMobile,
+            '--col-span-tablet': colSpanTablet,
+            '--col-span-desktop': colSpanDesktop,
+            '--row-span-mobile': rowSpanMobile,
+            '--row-span-tablet': rowSpanTablet,
+            '--row-span-desktop': rowSpanDesktop,
           } as CSSProperties)
         : ({
             '--col-start-mobile': mobilePos.colStart,
@@ -154,7 +155,7 @@ export function useGridItemLayout(
   const containerClassName = cn(
     'min-w-0',
     isBento
-      ? 'col-span-(--col-span-mobile) md:col-span-(--col-span-tablet) lg:col-span-(--col-span-desktop) [row-span-(--row-span-mobile) md:row-span-(--row-span-tablet) lg:row-span-(--row-span-desktop)]'
+      ? 'col-span-(--col-span-mobile) md:col-span-(--col-span-tablet) lg:col-span-(--col-span-desktop) row-span-(--row-span-mobile) md:row-span-(--row-span-tablet) lg:row-span-(--row-span-desktop)'
       : 'col-start-(--col-start-mobile) md:col-start-(--col-start-tablet) lg:col-start-(--col-start-desktop) row-start-(--row-start-mobile) md:row-start-(--row-start-tablet) lg:row-start-(--row-start-desktop)',
   );
 
@@ -176,7 +177,8 @@ export function useGridBase(component: FlattenCompositeComponent) {
 
     const updateBreakpoint = () => {
       const width = window.innerWidth;
-      if (width >= 1280) {
+      // Match the Tailwind lg breakpoint (1024px) used by the grid CSS classes.
+      if (width >= 1024) {
         setViewportBp('desktop');
       } else if (width >= 768) {
         setViewportBp('tablet');

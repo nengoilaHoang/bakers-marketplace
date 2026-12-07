@@ -49,8 +49,11 @@ const ProductCardHeaderSection = ({
     'Configure the title and optional subtitle displayed in the product card header.';
 
   const handleAddSubtitle = () => {
+    // The backend rejects an empty text value, so start from a real placeholder.
     onUpdate('content.header.subtitle', {
       ...DEFAULT_TEXT_CONFIG,
+      value: '{{product.brand.name}}',
+      textColor: 'colorTextSecondary',
     });
   };
 

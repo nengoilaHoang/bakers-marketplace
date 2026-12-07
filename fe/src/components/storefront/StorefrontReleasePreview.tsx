@@ -7,6 +7,7 @@ import { StorefrontRenderContextValue } from '@/hooks/storefront/StorefrontRende
 import StorefrontRenderProvider from '@/hooks/storefront/StorefrontRenderProvider';
 import { BrandPublicView } from '@/types/brand';
 import { StorefrontRelease } from '@/types/storefront';
+import ThemeFonts from '@/components/storefront/ThemeFonts';
 import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import flattenLayout from '@/utils/flattenLayout';
 import { useMemo, useRef } from 'react';
@@ -76,11 +77,13 @@ const StorefrontReleasePreview = ({
         }}
         className='pointer-events-none overflow-hidden'
       >
+        <ThemeFonts themeSettings={currentRelease.themeSettings} />
         <StorefrontCanvasProvider initialBreakpoint='desktop' initialZoom={1}>
           <StorefrontRenderProvider value={renderValue}>
             <CanvasIframe className='h-full w-full border-0'>
               {() => (
                 <div
+                  data-storefront-theme
                   style={themeStyle}
                   className='min-h-full w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
                 >

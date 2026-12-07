@@ -14,6 +14,9 @@ import ConfigInput from '../config-sections/ConfigInput';
 import ConfigLabel from '../config-sections/ConfigLabel';
 import TypeableSelect from '../config-sections/inputs/TypeableSelect';
 
+/** The editor renders its Save button into this element. */
+export const SAVE_SLOT_ID = 'storefront-save-slot';
+
 const PAGE_TYPE_OPTIONS: Record<PageLayoutType, string> = {
   ABOUT_US: 'About Us',
   COLLECTION: 'Collection',
@@ -440,6 +443,8 @@ const CanvasTopBar = () => {
             +
           </button>
         </div>
+
+        <div id={SAVE_SLOT_ID} className='flex items-center' />
       </div>
     </div>
   );

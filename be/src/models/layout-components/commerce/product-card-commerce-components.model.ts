@@ -6,6 +6,7 @@ import {
 	InterpolatedStringSchema,
 	TextConfigSchema,
 } from '../base-layout-components.model.js';
+import { StandardAspectRatioSchema } from '../aspect-ratio.model.js';
 import {
 	BaseCommerceComponentSchema,
 	CommerceComponentTypeSchema,
@@ -14,12 +15,14 @@ import {
 } from './base-commerce-components.model.js';
 
 export const ProductCardContentLayoutSchema = z.enum(['simple', 'custom']);
-export const ProductCardThumbnailRatioSchema = z.enum(['16:9', '4:3', '1:1']);
+// Same ratios the inspector offers (auto, 1:1, 4:3, 16:9, 21:9, 9:16, 4:5, 3:2)
+export const ProductCardThumbnailRatioSchema = StandardAspectRatioSchema;
 export const ProductCardThumbnailScaleSchema = z.enum([
   'none', // no scaling
   'fill', // scale to fill
   'contain', // scale down while preserving ratio
   'cover', // scale up to fill while preserving ratio
+  'scale-down', // like contain, but never larger than the image
 ]);
 
 export const ProductCardBodyItemSchema = z.union([

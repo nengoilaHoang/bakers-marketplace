@@ -19,6 +19,7 @@ import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../NodeRenderer';
 import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
 import StarRating from './StarRating';
+import { formatMoney, formatUnitSeparator } from '@/utils/format';
 
 type ProductCardComponentProps = {
   component: ProductCardCommerceComponent;
@@ -38,29 +39,26 @@ const ProductCardComponent = ({
   const { config } = component;
   const { thumbnail } = config;
 
+
   const dynamicPlaceholderResolver = useCallback(
     (value: string) => {
       if (!product) return value;
-
-      let newValue = value;
-      const matches = Array.from(value.matchAll(DYNAMIC_PLACEHOLDER_REGEX));
-      for (const match of matches) {
-        const extracted = match[1];
-        if (!TOKEN_ALLOW_LIST.test(extracted)) {
-          return value;
-        }
-        const segments = extracted.split('.').filter(Boolean);
-        let current: unknown = { product };
-        for (const segment of segments) {
+      const source = { product };
+      return value.replace(DYNAMIC_PLACEHOLDER_REGEX, (raw, path: string) => {
+        if (!TOKEN_ALLOW_LIST.test(path)) return raw;
+        let current: unknown = source;
+        for (const segment of path.split('.')) {
           if (typeof current !== 'object' || current === null) {
+            current = undefined;
             break;
           }
           current = (current as Record<string, unknown>)[segment];
         }
-        newValue = newValue.replace(match[0], String(current));
-      }
-
-      return newValue;
+        // Missing or empty data (no tags, no description…) renders as nothing.
+        if (current === null || current === undefined) return '';
+        if (typeof current === 'object') return '';
+        return String(current);
+      });
     },
     [product],
   );
@@ -77,6 +75,8 @@ const ProductCardComponent = ({
       component={component}
       sourceParentId={sourceParentId}
       sourceSlot={sourceSlot}
+      // Clip the thumbnail to the card's border radius.
+      className='overflow-hidden'
     >
       <div className='flex flex-col w-full'>
         {!hasThumbnail ? (
@@ -172,17 +172,22 @@ const ProductCardSimpleLayout = ({
           ? getTextStyle(unitConfig)
           : undefined;
 
-        const separator =
-          item.format.unitSeparator === 'per'
-            ? ' per '
-            : item.format.unitSeparator;
+        const separator = formatUnitSeparator(item.format.unitSeparator);
+        const rawPrice = resolver(item.value);
+        const priceNumber = Number(rawPrice);
+        const currency = String(resolver(item.currency) ?? '');
+        let priceText = String(rawPrice ?? '');
+        if (priceText.trim() !== '' && Number.isFinite(priceNumber)) {
+          priceText = item.format.showCurrency
+            ? formatMoney(priceNumber, currency)
+            : priceNumber.toLocaleString('vi-VN');
+        } else if (item.format.showCurrency && currency) {
+          priceText = `${priceText} ${currency}`;
+        }
 
         return (
           <div key={index} className='w-full' style={priceStyle}>
-            <span>
-              {item.format.showCurrency && String(resolver(item.currency))}
-              {String(resolver(item.value))}
-            </span>
+            <span>{priceText}</span>
             {item.format.showUnit && item.unit && (
               <span style={unitStyle}>
                 {separator}

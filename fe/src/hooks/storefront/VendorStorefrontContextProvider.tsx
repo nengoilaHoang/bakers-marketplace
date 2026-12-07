@@ -46,9 +46,11 @@ const VendorStorefrontContextProvider = ({
       setCurrentRelease((prev) => {
         // Preserve in-progress themeSettings edits if still on the same release
         if (prev && prev.id === matchedRelease?.id) {
+          // The storefront object holds the saved theme; keep the unsaved one being edited.
           return {
             ...prev,
             ...matchedRelease,
+            themeSettings: prev.themeSettings,
           };
         }
         return matchedRelease;

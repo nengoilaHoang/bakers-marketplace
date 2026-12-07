@@ -40,6 +40,15 @@ const FONT_WEIGHT_OPTIONS = {
   'extra-bold': 'Extra Bold',
 } as const;
 
+// Weights can be stored as numbers (100-900); show the closest named option.
+const toWeightOption = (weight: TextConfigItem['fontWeight']): string => {
+  if (typeof weight !== 'number') return weight ?? 'normal';
+  if (weight >= 800) return 'extra-bold';
+  if (weight >= 700) return 'bold';
+  if (weight >= 600) return 'semi-bold';
+  return 'normal';
+};
+
 const FONT_STYLE_OPTIONS = {
   normal: 'Normal',
   italic: 'Italic',
@@ -185,7 +194,7 @@ const TextConfigGroup = ({
           name={`${fieldPrefix}.fontWeight`}
           inputType='select'
           selectOptions={FONT_WEIGHT_OPTIONS}
-          currentValue={String(item.fontWeight ?? 'normal')}
+          currentValue={toWeightOption(item.fontWeight)}
           onValueChange={(val) => onUpdate(`${fieldPrefix}.fontWeight`, val)}
           onOpenStateChange={onActiveSectionChange}
         />

@@ -28,6 +28,9 @@ const clampPx = (raw: number, fallback: number): number => {
   return Math.max(0, Math.round(raw));
 };
 
+// The backend accepts a fixed row height between 60 and 600 px.
+const clampFixedPx = (px: number): number => Math.min(600, Math.max(60, px));
+
 const GridTrackSection = ({
   isOpen,
   toggleSection,
@@ -43,17 +46,19 @@ const GridTrackSection = ({
     rowHeight.desktop ?? { mode: 'auto', minHeightPx: 96 };
   const activeGap = gap[currentBp] ?? gap.desktop ?? 0;
 
-  const activeHeightPx =
-    activeRowCfg.mode === 'fixed'
-      ? activeRowCfg.baseHeightPx
-      : activeRowCfg.minHeightPx;
+  let activeHeightPx = 120;
+  if (activeRowCfg.mode === 'fixed') activeHeightPx = activeRowCfg.baseHeightPx;
+  else if (activeRowCfg.mode === 'auto') activeHeightPx = activeRowCfg.minHeightPx;
 
   const handleRowModeChange = (nextMode: string | number) => {
     if (nextMode !== 'fixed' && nextMode !== 'auto') return;
     onUpdate(
       'rowHeight',
       nextMode === 'fixed'
-        ? { mode: nextMode, baseHeightPx: activeHeightPx }
+        ? {
+            mode: nextMode,
+            baseHeightPx: clampFixedPx(activeHeightPx),
+          }
         : { mode: nextMode, minHeightPx: activeHeightPx },
       currentBp,
     );
@@ -61,11 +66,11 @@ const GridTrackSection = ({
 
   const handleRowHeightPxChange = (raw: number) => {
     const nextPx = clampPx(raw, activeHeightPx);
-    const mode = activeRowCfg.mode;
+    const mode = activeRowCfg.mode === 'fixed' ? 'fixed' : 'auto';
     onUpdate(
       'rowHeight',
       mode === 'fixed'
-        ? { mode, baseHeightPx: nextPx }
+        ? { mode, baseHeightPx: clampFixedPx(nextPx) }
         : { mode, minHeightPx: nextPx },
       currentBp,
     );
@@ -109,7 +114,8 @@ const GridTrackSection = ({
                 id='grid-row-height-px'
                 name='rowHeight'
                 inputType='number'
-                min={0}
+                min={activeRowCfg.mode === 'fixed' ? 60 : 0}
+                max={activeRowCfg.mode === 'fixed' ? 600 : undefined}
                 step={4}
                 currentValue={activeHeightPx}
                 onValueChange={handleRowHeightPxChange}

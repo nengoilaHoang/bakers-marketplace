@@ -11,7 +11,8 @@ import {
   ThumbPos,
 } from '@/types/layout-component/commerce-component';
 import type { Product } from '@/types/product';
-import { formatDate, formatMoney } from '@/utils/format';
+import { formatDate, formatMoney, formatUnitSeparator } from '@/utils/format';
+import { resolveThemeColor } from '@/utils/buildThemeStyle';
 import { toCartItem } from '@/utils/shop';
 import {
   getAspectRatio,
@@ -521,7 +522,7 @@ const ProductDetailsContentBlock = ({
               style={
                 content.ratings.style
                   ? getTextStyle(content.ratings.style)
-                  : { color: content.ratings.color }
+                  : { color: resolveThemeColor(content.ratings.color) }
               }
             >
               {ratingValue.toFixed(1)} / 5
@@ -550,7 +551,7 @@ const ProductDetailsContentBlock = ({
             }
             className='text-sm text-ink-muted'
           >
-            {content.price.format.unitSeparator}
+            {formatUnitSeparator(content.price.format.unitSeparator)}
             {product.unit}
           </span>
         )}

@@ -76,7 +76,7 @@ export type ProductInput = {
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'popular';
 
 export type ProductFilters = {
-	tag?: string;
+	tags?: string | string[];
 	minPrice?: number;
 	maxPrice?: number;
 	inStockOnly?: boolean;

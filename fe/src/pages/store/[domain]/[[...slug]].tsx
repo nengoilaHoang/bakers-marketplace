@@ -16,6 +16,7 @@ import {
 import type { BrandPublicView } from '@/types/brand';
 import type { PageLayout } from '@/types/page-layout';
 import { ThemeSettings } from '@/types/theme-settings';
+import ThemeFonts from '@/components/storefront/ThemeFonts';
 import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import flattenLayout, { type FlattenComponent } from '@/utils/flattenLayout';
 import { GetServerSideProps, InferGetServerSidePropsType } from 'next';
@@ -130,7 +131,10 @@ export const getServerSideProps: GetServerSideProps<
     }
 
     const flattened = flattenLayout(data.layout.root);
-    const components = Object.fromEntries(flattened.map((c) => [c.id, c]));
+    // Next.js cannot serialize `undefined` props (an empty grid has `children: undefined`).
+    const components: Record<string, FlattenComponent> = JSON.parse(
+      JSON.stringify(Object.fromEntries(flattened.map((c) => [c.id, c]))),
+    );
 
     // Cache each storefront URL independently
     res.setHeader(
@@ -210,11 +214,13 @@ export default function CustomerStorefrontPage({
           <title>{`${layout.name} | ${brand.name}`}</title>
           {brand.faviconUrl && <link rel='icon' href={brand.faviconUrl} />}
         </Head>
+        <ThemeFonts themeSettings={themeSettings} />
 
         <main
           data-storefront-view
+          data-storefront-theme
           style={themeStyle}
-          className='min-h-screen w-full overflow-x-clip bg-white text-zinc-900'
+          className='min-h-screen w-full overflow-x-clip bg-(--color-background,var(--color-page)) text-(--color-text-primary,var(--color-ink))'
         >
           <NodeRenderer component={root} mode={NodeRendererMode.Active} />
         </main>

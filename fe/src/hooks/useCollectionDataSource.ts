@@ -1,4 +1,4 @@
-import { ProductFilters } from '@/services/products';
+import { ProductFilters, ProductSort } from '@/services/products';
 import { CollectionDataSource } from '@/types/layout-component/repeater-component';
 import type { Product } from '@/types/product';
 import { useMemo } from 'react';
@@ -8,6 +8,7 @@ import useFetchStorefrontProducts from './useFetchStorefrontProduct';
 const MOCK_PRODUCTS: Product[] = Array.from({ length: 8 }, (_, i) => ({
   id: `mock-product-${i + 1}`,
   brandId: 'mock-brand-1',
+  brand: { id: 'mock-brand-1', name: 'Sample Bakery' },
   vendorId: null,
   title: `Sample Bakery Item ${i + 1}`,
   description: 'Freshly baked daily',
@@ -57,17 +58,23 @@ const useCollectionDataSource = ({
 }: UseCollectionDataSourceProps) => {
   const renderCtx = useOptionalStorefrontRenderContext();
   const pageContext = renderCtx?.pageContext;
+  // A storefront only lists its own brand's products.
+  const brandDomain = renderCtx?.brand?.domain;
 
-  const isMockMode = isEditor || dataSource.type === 'preset';
+  // Presets are fetched live on the store too; only the editor shows sample products.
+  const isMockMode = isEditor;
 
   // Build fetch params unconditionally so useFetchStorefrontProducts is always called in the same order
   const fetchParams: {
     filters?: ProductFilters;
+    sort?: ProductSort;
     limit?: number;
     page?: number;
     cursor?: string;
   } | null = useMemo(() => {
     if (isMockMode) return null;
+    const withBrand = (filters: ProductFilters = {}): ProductFilters =>
+      brandDomain ? { ...filters, brand: brandDomain } : filters;
 
     switch (dataSource.type) {
       case 'route':
@@ -75,21 +82,47 @@ const useCollectionDataSource = ({
           dataSource.mode === 'route_query' &&
           pageContext?.kind === 'products_query'
         ) {
-          return { filters: renderCtx?.query, limit, page, cursor };
+          // The API reads `tags` and takes `sort` separately from the filters.
+          const { sort, tag, ...query } = renderCtx?.query ?? {};
+          return {
+            filters: withBrand({
+              ...(query as ProductFilters),
+              ...(tag ? { tags: tag } : {}),
+            }),
+            sort: typeof sort === 'string' ? (sort as ProductSort) : undefined,
+            limit,
+            page,
+            cursor,
+          };
         }
         return null;
 
+      case 'preset':
+        return {
+          filters: withBrand(),
+          sort: dataSource.preset === 'best_sellers' ? 'popular' : 'newest',
+          limit,
+          page,
+          cursor,
+        };
+
       case 'collection':
         return {
-          filters: { collection: dataSource.collectionSlug },
+          filters: withBrand({ collection: dataSource.collectionSlug }),
           limit,
           page,
           cursor,
         };
 
       case 'query': {
-        const { type: _type, ...filters } = dataSource;
-        return { filters, limit, page, cursor };
+        const { type: _type, sort, tag, ...filters } = dataSource;
+        return {
+          filters: withBrand({ ...filters, ...(tag ? { tags: tag } : {}) }),
+          sort,
+          limit,
+          page,
+          cursor,
+        };
       }
 
       default:
@@ -98,6 +131,7 @@ const useCollectionDataSource = ({
   }, [
     isMockMode,
     dataSource,
+    brandDomain,
     pageContext?.kind,
     limit,
     page,

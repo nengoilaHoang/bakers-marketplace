@@ -28,7 +28,7 @@ type ComponentInspectorProps = {
   isOpen: boolean;
   toggleConfig: () => void;
   component: FlattenComponent;
-  onUpdate: (pathname: string, value: unknown) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
 };
 
 const ComponentInspector = ({
@@ -140,8 +140,9 @@ const ComponentInspector = ({
   // Lookup custom inspector for componentType
   const SpecificInspector = COMPONENT_INSPECTORS[component.componentType];
 
-  const updateConfig = (pathname: string, value: unknown) => {
-    onUpdate(`config.${pathname}`, value);
+  // Inspector sections write config paths; keep the breakpoint for per-device values.
+  const updateConfig = (pathname: string, value: unknown, bp?: string) => {
+    onUpdate(`config.${pathname}`, value, bp);
   };
 
   return (

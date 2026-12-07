@@ -21,7 +21,7 @@ import {
 } from './repeater-component';
 
 export const DYNAMIC_PLACEHOLDER_REGEX = /\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g;
-export const TOKEN_ALLOW_LIST = /^[a-zA-Z0-9]+(\.[a-zA-Z0-0]+)*$/;
+export const TOKEN_ALLOW_LIST = /^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/;
 
 export type ResponsiveProp<T> = {
   desktop: T;
@@ -57,7 +57,7 @@ export type TextConfig = {
   textAlign: TextAlignmentType;
   decoration: 'strikethrough' | 'underline' | 'none';
   textColor: ColorType;
-  fontWeight: number | 'bold' | 'extra-bold' | 'semi-bold';
+  fontWeight: number | 'normal' | 'bold' | 'extra-bold' | 'semi-bold';
   fontStyle: 'italic' | 'normal' | 'oblique';
 };
 

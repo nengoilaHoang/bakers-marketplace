@@ -5,11 +5,12 @@ import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasCo
 import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import { StorefrontRelease } from '@/types/storefront';
 import { buildThemeStyle } from '@/utils/buildThemeStyle';
+import ThemeFonts from './ThemeFonts';
 import { NewFlattenComponent } from '@/utils/flattenLayout';
 import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { DragDropProvider, DragOverlay, PointerSensor } from '@dnd-kit/react';
-import { useMemo, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import Icon from '../ui/Icon';
 import CanvasStage from './canvas/CanvasStage';
 import ComponentInspectorContainer from './ComponentInspectorContainer';
@@ -17,6 +18,7 @@ import { COMPONENT_PREVIEWS } from './ComponentLibrary';
 import ComponentLibraryContainer from './ComponentLibraryContainer';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 import SaveButton from './SaveButton';
+import { SAVE_SLOT_ID } from './canvas/CanvasTopBar';
 
 type StorefrontEditorProps = {
   layoutState: LayoutState | null;
@@ -168,6 +170,8 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+const subscribeNothing = () => () => {};
+
 const StorefrontEditorContent = ({
   root,
   themeStyle,
@@ -176,15 +180,24 @@ const StorefrontEditorContent = ({
   themeStyle: React.CSSProperties;
 }) => {
   const { hasUnsavedChanges, saveLayout } = useStorefrontLayoutContext();
+  // The Save button lives in the top bar (outside this provider), so render it there through a portal.
+  const saveSlot = useSyncExternalStore(
+    subscribeNothing,
+    () => document.getElementById(SAVE_SLOT_ID),
+    () => null,
+  );
 
   return (
     <DndContainer>
-      <div className='fixed bottom-5 right-6 z-40 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'>
-        <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
-      </div>
+      {saveSlot &&
+        createPortal(
+          <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />,
+          saveSlot,
+        )}
       <ComponentLibraryContainer />
       <CanvasStage>
         <div
+          data-storefront-theme
           style={themeStyle}
           className='min-h-screen w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
         >
@@ -211,7 +224,10 @@ const StorefrontEditor = ({
   return (
     <StorefrontLayoutProvider initialState={layoutState} onSaved={onSaved}>
       {({ root }) => (
-        <StorefrontEditorContent root={root} themeStyle={themeStyle} />
+        <>
+          <ThemeFonts themeSettings={themeSettings} />
+          <StorefrontEditorContent root={root} themeStyle={themeStyle} />
+        </>
       )}
     </StorefrontLayoutProvider>
   );

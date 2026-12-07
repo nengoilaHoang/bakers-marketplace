@@ -2,6 +2,7 @@ import {
   FlattenComponent,
   FlattenCompositeComponent,
 } from '@/utils/flattenLayout';
+import { cn } from '@/lib/cn';
 import { useMemo } from 'react';
 import DropZone from '../../DropZone';
 import NodeRenderer, { NodeRendererMode } from '../../NodeRenderer';
@@ -39,7 +40,11 @@ const GridViewChild = ({
     if (!childComponent) return null;
 
     return (
-      <div style={itemStyle} className={containerClassName}>
+      // A grid cell (as in the editor's DropZone) so the child's align self classes apply.
+      <div
+        style={itemStyle}
+        className={cn(containerClassName, 'grid h-full w-full')}
+      >
         <NodeRenderer
           component={childComponent}
           sourceParentId={parentComponent.id}

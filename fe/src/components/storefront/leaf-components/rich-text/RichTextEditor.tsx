@@ -11,7 +11,7 @@ import {
   type LexicalEditor,
   type LexicalNode,
 } from 'lexical';
-import { parseAllowedFontSize } from './helpers/styleConfig';
+import { parseAllowedColor, parseAllowedFontSize } from './helpers/styleConfig';
 import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
 import ToolbarPlugin from './plugins/ToolbarPlugin';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
@@ -29,13 +29,16 @@ const removeStylesExportDOM = (
 ): DOMExportOutput => {
   const output = target.exportDOM(editor);
   if (output && isHTMLElement(output.element)) {
-    // Remove all inline styles and classes when the element is an HTMLElement
+    // Drop editor classes and inline styles, but keep paragraph alignment
+    // (set by the toolbar's align buttons) so it survives the save.
     for (const el of [
       output.element,
       ...output.element.querySelectorAll('[style],[class]'),
     ]) {
+      const textAlign = isHTMLElement(el) ? el.style.textAlign : '';
       el.removeAttribute('class');
       el.removeAttribute('style');
+      if (textAlign && isHTMLElement(el)) el.style.textAlign = textAlign;
     }
   }
   return output;
@@ -52,16 +55,16 @@ const exportMap: DOMExportOutputMap = new Map<
 const getExtraStyles = (element: HTMLElement): string => {
   let extraStyles = '';
   const fontSize = parseAllowedFontSize(element.style.fontSize);
-  const bgColor = parseAllowedFontSize(element.style.backgroundColor);
-  const color = parseAllowedFontSize(element.style.color);
+  const bgColor = parseAllowedColor(element.style.backgroundColor);
+  const color = parseAllowedColor(element.style.color);
   if (fontSize !== '') {
-    extraStyles += `font-size: ${fontSize}`;
+    extraStyles += `font-size: ${fontSize};`;
   }
   if (bgColor !== '') {
-    extraStyles += `background-color: ${bgColor}`;
+    extraStyles += `background-color: ${bgColor};`;
   }
   if (color !== '') {
-    extraStyles += `color: ${color}`;
+    extraStyles += `color: ${color};`;
   }
   return extraStyles;
 };

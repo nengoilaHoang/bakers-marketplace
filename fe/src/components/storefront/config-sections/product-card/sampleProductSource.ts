@@ -4,6 +4,7 @@ export const SAMPLE_PRODUCT_SOURCE: { product: Product } = {
   product: {
     id: 'sample-product-id',
     brandId: 'sample-brand-id',
+    brand: { id: 'sample-brand-id', name: 'Sample Bakery' },
     vendorId: 'sample-vendor-id',
     title: 'Artisan Croissant',
     description: 'Flaky, golden butter croissant baked fresh every morning.',

@@ -17,6 +17,7 @@ import {
 	HeroBannerContentSize,
 } from '@/types/layout-component/commerce-component';
 import { CSSProperties } from 'react';
+import { resolveThemeColor } from './buildThemeStyle';
 import { FlattenComponent } from './flattenLayout';
 
 export const HERO_TYPOGRAPHY_PRESETS: Record<
@@ -238,6 +239,7 @@ function getAlignYClass(alignY?: VerticalAlignType): string {
 
 export function getTextStyle(style: TextConfig): CSSProperties {
   const fontWeight = {
+    normal: 400,
     'semi-bold': 600,
     bold: 700,
     'extra-bold': 800,
@@ -251,7 +253,7 @@ export function getTextStyle(style: TextConfig): CSSProperties {
   }
 
   return {
-    color: style.textColor,
+    color: resolveThemeColor(style.textColor),
     ...(style.textAlign ? { textAlign: style.textAlign } : {}),
     textDecoration,
     fontStyle: style.fontStyle,

@@ -1,4 +1,5 @@
 import Icon from '@/components/ui/Icon';
+import { resolveThemeColor } from '@/utils/buildThemeStyle';
 import { cn } from '@/lib/cn';
 import { useId } from 'react';
 
@@ -30,7 +31,7 @@ export default function StarRating({
           <Icon
             key={`${uid}-star-${idx}`}
             name='star'
-            style={filled ? { color } : undefined}
+            style={filled ? { color: resolveThemeColor(color) } : undefined}
             className={cn(
               'size-4',
               filled ? 'fill-current' : 'text-ink-subtle',

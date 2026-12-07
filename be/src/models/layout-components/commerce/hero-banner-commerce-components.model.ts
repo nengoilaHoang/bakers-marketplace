@@ -5,8 +5,9 @@ import {
 	MediaFocalPointSchema,
 } from '../aspect-ratio.model.js';
 import {
-	BasePlacementConfigSchema,
+	BoxStyleConfigSchema,
 	PaddingSchema,
+	SlotPlacementConfigSchema,
 	ResponsiveProp,
 	TextConfigSchema,
 } from '../base-layout-components.model.js';
@@ -88,14 +89,16 @@ export const HeroBannerCtaColorSchemeSchema = z.enum([
 
 export const HeroBannerCtaSchema = z.object({
   label: z.string(),
-  url: z.union([z.url(), z.string().regex(/^\/[^\s]*$/, 'Invalid URL')]),
+  // Absolute URL, a path on the store (/products) or an anchor (#, #section)
+  url: z.union([z.url(), z.string().regex(/^[/#][^\s]*$/, 'Invalid URL')]),
   style: HeroBannerCtaStyleTypeSchema,
   colorScheme: HeroBannerCtaColorSchemeSchema.default('primary'),
   size: ResponsiveProp(HeroBannerCtaSizeTypeSchema.default('md')),
   target: HeroBannerCtaTargetTypeSchema,
 });
 
-export const BaseHeroBannerConfigSchema = BasePlacementConfigSchema.extend({
+export const BaseHeroBannerConfigSchema = SlotPlacementConfigSchema.extend({
+  ...BoxStyleConfigSchema.shape,
   padding: PaddingSchema,
   aspect: ResponsiveProp(AspectRatioValueSchema.default('16:9')),
   fit: MediaFitSchema,

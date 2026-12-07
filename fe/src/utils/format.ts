@@ -47,7 +47,13 @@ export function formatDateTime(value: string | null | undefined) {
   return date ? dateTimeFormatter.format(date) : undefined;
 }
 
+/** Price/unit separator: the 'per' option needs spaces around it ("45.000 VND per cái"). */
+export function formatUnitSeparator(separator: string): string {
+  return separator === 'per' ? ' per ' : separator;
+}
+
 // "125.000 VND"
+
 export function formatMoney(value: number, currency = 'VND') {
   return `${value.toLocaleString('vi-VN')} ${currency}`;
 }

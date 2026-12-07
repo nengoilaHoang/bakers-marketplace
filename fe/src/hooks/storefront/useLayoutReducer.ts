@@ -229,7 +229,7 @@ const layoutReducer = (
       }
 
       // Update children config if layout is BENTO and vice versa
-      if (targetComponent.componentType === 'GRID' && pathname === 'layout') {
+      if (targetComponent.componentType === 'GRID' && pathname === 'config.layout') {
         const childIds = targetComponent.children ?? [];
         const defaultSpan = { desktop: 1, tablet: 1, mobile: 1 };
 

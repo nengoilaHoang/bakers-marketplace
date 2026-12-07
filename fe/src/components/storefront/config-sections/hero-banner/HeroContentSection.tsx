@@ -82,7 +82,11 @@ const HeroContentSection = ({
           onClick={(position) =>
             onUpdate('contentPosition', position, currentBp)
           }
-          position={content.contentPosition[currentBp] ?? 'top-left'}
+          position={
+            content.contentPosition[currentBp] ??
+            content.contentPosition.desktop ??
+            'middle-center'
+          }
           breakpoint={currentBp}
         />
 

@@ -215,10 +215,7 @@ const StorefrontPage: NextPageWithLayout = () => {
       {/* Main content: live theme preview */}
       <div className='p-6 lg:p-10'>
         {storefront && currentRelease ? (
-          <Link
-            href={`${pathname}/releases/${currentRelease.id}/edit`}
-            target='_blank'
-          >
+          <Link href={`${pathname}/releases/${currentRelease.id}/edit`}>
             <StorefrontReleasePreview
               currentRelease={currentRelease}
               brand={storefront.brand}

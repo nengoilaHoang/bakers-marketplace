@@ -291,12 +291,12 @@ const CanvasSelectionOverlay = ({
 
       const bp = breakpoint === 'fluid' ? 'desktop' : breakpoint;
       if (activeMode.type === 'bento_grid') {
-        updateConfig(selectedComponentId, 'colSpan', activeMode.colSpan, bp);
-        updateConfig(selectedComponentId, 'rowSpan', activeMode.rowSpan, bp);
+        updateConfig(selectedComponentId, 'config.colSpan', activeMode.colSpan, bp);
+        updateConfig(selectedComponentId, 'config.rowSpan', activeMode.rowSpan, bp);
       }
       if (finalRect) {
-        updateConfig(selectedComponentId, 'w', finalRect.width);
-        updateConfig(selectedComponentId, 'h', finalRect.height);
+        updateConfig(selectedComponentId, 'config.w', finalRect.width);
+        updateConfig(selectedComponentId, 'config.h', finalRect.height);
         setOverlayRect(finalRect);
       }
 

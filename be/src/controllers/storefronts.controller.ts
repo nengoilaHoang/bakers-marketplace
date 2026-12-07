@@ -177,10 +177,12 @@ export class StorefrontController {
       const payload = req.body;
       const vendorId = req.user.id;
 
-      const [, data] = await Promise.all([
-        this.storefrontService.checkReleaseOwnership(releaseId, vendorId),
-        this.storefrontService.createReleasePage(releaseId, payload),
-      ]);
+      // Check ownership first: running both together would still create the page for another vendor's release.
+      await this.storefrontService.checkReleaseOwnership(releaseId, vendorId);
+      const data = await this.storefrontService.createReleasePage(
+        releaseId,
+        payload,
+      );
 
       return res.status(200).json({
         data,

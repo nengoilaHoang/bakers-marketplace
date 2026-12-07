@@ -181,8 +181,9 @@ export async function createStorefrontReleasePage(
   releaseId: string,
   payload: CreatePagePayload,
 ): Promise<PageLayout> {
+  // The backend creates pages at POST /releases/:releaseId/layouts.
   const { data } = await request<{ data: PageLayout }>(
-    `/storefronts/releases/${releaseId}/pages`,
+    `/storefronts/releases/${releaseId}/layouts`,
     {
       method: 'POST',
       body: JSON.stringify(payload),

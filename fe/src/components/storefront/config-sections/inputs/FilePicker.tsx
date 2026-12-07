@@ -83,6 +83,16 @@ const FilePicker = ({
       });
       return;
     }
+    // A saved image lives on the CDN, which does not allow cross-origin fetches:
+    // show it straight from its URL (an <img> needs no CORS) instead of reading it as a blob.
+    if (!currentValue.startsWith('blob:')) {
+      queueMicrotask(() => {
+        setBlob(null);
+        setBlobUrl(currentValue);
+        setMimeType('image/remote');
+      });
+      return;
+    }
     void fetch(currentValue)
       .then((res) => res.blob())
       .then((blob) => {
@@ -99,7 +109,7 @@ const FilePicker = ({
 
   return (
     <>
-      {blob !== null && blobUrl && mimeType ? (
+      {blobUrl && mimeType && (blob !== null || mimeType === 'image/remote') ? (
         (() => {
           switch (mimeType.split('/')[0]) {
             case 'image': {
