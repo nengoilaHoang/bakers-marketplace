@@ -1,5 +1,9 @@
 import Icon from '@/components/ui/Icon';
-import { registerBlobFile, unregisterBlobFile } from '@/utils/blobFileRegistry';
+import {
+  getBlobFile,
+  registerBlobFile,
+  unregisterBlobFile,
+} from '@/utils/blobFileRegistry';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -30,7 +34,6 @@ const FilePicker = ({
   onOpenChange,
 }: FilePickerProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [blob, setBlob] = useState<Blob | null>(null);
   const [mimeType, setMimeType] = useState<string | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
 
@@ -48,7 +51,6 @@ const FilePicker = ({
     const fileUrl = URL.createObjectURL(selectedFile);
     registerBlobFile(fileUrl, selectedFile);
     setBlobUrl(fileUrl);
-    setBlob(selectedFile);
     setMimeType(selectedFile.type);
     onValueChange(fileUrl);
   }, [onValueChange]);
@@ -62,7 +64,6 @@ const FilePicker = ({
         URL.revokeObjectURL(blobUrl);
       }
 
-      setBlob(null);
       setBlobUrl(null);
       setMimeType(null);
       onValueChange(null);
@@ -77,21 +78,36 @@ const FilePicker = ({
   useEffect(() => {
     if (!currentValue) {
       queueMicrotask(() => {
-        setBlob(null);
         setBlobUrl(null);
         setMimeType(null);
       });
       return;
     }
+
+    if (!currentValue.startsWith('blob:')) {
+      queueMicrotask(() => {
+        setBlobUrl(currentValue);
+        setMimeType('image/*');
+      });
+      return;
+    }
+
+    const cachedFile = getBlobFile(currentValue);
+    if (cachedFile) {
+      queueMicrotask(() => {
+        setBlobUrl(currentValue);
+        setMimeType(cachedFile.type || 'image/*');
+      });
+      return;
+    }
+
     void fetch(currentValue)
       .then((res) => res.blob())
-      .then((blob) => {
-        setBlob(blob);
+      .then((fetchedBlob) => {
         setBlobUrl(currentValue);
-        setMimeType(blob.type);
+        setMimeType(fetchedBlob.type || 'image/*');
       })
       .catch(() => {
-        setBlob(null);
         setBlobUrl(null);
         setMimeType(null);
       });
@@ -99,7 +115,7 @@ const FilePicker = ({
 
   return (
     <>
-      {blob !== null && blobUrl && mimeType ? (
+      {blobUrl && mimeType ? (
         (() => {
           switch (mimeType.split('/')[0]) {
             case 'image': {
