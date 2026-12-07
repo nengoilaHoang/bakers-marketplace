@@ -15,6 +15,7 @@ import cookieService from '#/services/authen/cookie.service.js';
 import googleOAuthService from '#/services/authen/google-oauth.service.js';
 import jwtService from '#/services/authen/jwt.service.js';
 import redisService from '#/services/redis.service.js';
+import vendorApplicationService from '#/services/vendor-applications/vendor-applications.service.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import {
 	ConflictError,
@@ -30,6 +31,9 @@ const RegisterSchema = UserCreateSchema.omit({
 }).extend({
 	password: z.string().min(8).max(72),
 });
+
+const VENDOR_APPLICATION_PENDING_MESSAGE =
+	'Đơn đăng ký bán hàng của bạn đang chờ duyệt. Tài khoản sẽ được tạo khi đơn được duyệt và bạn sẽ nhận email báo kết quả.';
 
 const LoginSchema = z.object({
 	email: z.email().max(255),
@@ -62,6 +66,8 @@ class AuthenController {
 		async (req: Request, res: Response): Promise<void> => {
 			const input = RegisterSchema.parse(req.body);
 			const { password, ...userInfo } = input;
+
+			await this.assertNoVendorApplication(userInfo.email);
 
 			await authenRedisService.saveUnverifiedUser(
 				{
@@ -136,6 +142,11 @@ class AuthenController {
 			);
 
 			if (!passwordMatched) {
+				// A vendor sign-up under review has no account yet: say so instead of "wrong password"
+				if (await vendorApplicationService.isWaitingApplicant(input)) {
+					throw new ForbiddenError(VENDOR_APPLICATION_PENDING_MESSAGE, 'VENDOR_APPLICATION_PENDING');
+				}
+
 				throw new UnauthorizedError('Email hoặc mật khẩu không đúng.');
 			}
 
@@ -173,6 +184,12 @@ class AuthenController {
 			);
 
 			if (!authAccount) {
+				if (await vendorApplicationService.isWaitingApplicant({
+					googleProviderUserId: googleProfile.providerUserId,
+				})) {
+					throw new ForbiddenError(VENDOR_APPLICATION_PENDING_MESSAGE, 'VENDOR_APPLICATION_PENDING');
+				}
+
 				throw new UnauthorizedError(
 					'Tài khoản Google này chưa được đăng ký.',
 					'GOOGLE_ACCOUNT_NOT_REGISTERED',
@@ -224,6 +241,8 @@ class AuthenController {
 			if (existingUser) {
 				throw new ConflictError('Email này đã có tài khoản.');
 			}
+
+			await this.assertNoVendorApplication(googleProfile.email);
 
 			const createdUser = await userDAO.create({
 				email: googleProfile.email,
@@ -429,6 +448,16 @@ class AuthenController {
 			});
 		},
 	);
+
+	/** The account of a vendor sign-up under review will be created with this email on approval. */
+	private async assertNoVendorApplication(email: string): Promise<void> {
+		if (await vendorApplicationService.hasPendingApplication(email)) {
+			throw new ConflictError(
+				'Email này đang có một đơn đăng ký bán hàng chờ duyệt.',
+				'VENDOR_APPLICATION_PENDING',
+			);
+		}
+	}
 
 	/** A banned account cannot sign in; the message carries the reason of the ban in force. */
 	private async assertNotBanned(user: UserInfo): Promise<void> {

@@ -26,11 +26,13 @@ import { formatDateTime } from '@/utils/format';
 function getReviewError(error: unknown): unknown {
   if (error instanceof ApiError) {
     const messages: Record<string, string> = {
-      APPLICATION_NOT_PENDING: 'Đơn này đã được xử lý hoặc người nộp vừa huỷ.',
-      APPLICANT_NOT_CUSTOMER: 'Tài khoản người nộp không còn là khách hàng nên không duyệt được.',
+      APPLICATION_NOT_PENDING: 'Đơn này đã được xử lý.',
+      EMAIL_NOT_VERIFIED: 'Người đăng ký chưa xác minh email nên chưa duyệt được.',
+      EMAIL_TAKEN: 'Email đăng nhập của đơn đã thuộc về một tài khoản khác. Hãy từ chối đơn kèm lý do.',
       TAX_CODE_TAKEN: 'Mã số thuế đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.',
       BRAND_NAME_TAKEN: 'Tên thương hiệu đã có người dùng. Hãy từ chối đơn kèm lý do.',
       BUSINESS_EMAIL_TAKEN: 'Email kinh doanh đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.',
+      CITIZEN_ID_TAKEN: 'Số CCCD đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.',
       BUSINESS_PHONE_TAKEN: 'Số điện thoại kinh doanh đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.',
     };
     if (error.code && messages[error.code]) return new Error(messages[error.code]);
@@ -64,7 +66,7 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
     try {
       const { data: updated } = await approveVendorApplication(data.id);
       setData(updated);
-      setNotice(`Đã duyệt. ${updated.applicant?.displayName ?? 'Người nộp'} giờ là vendor của thương hiệu ${updated.brandName}.`);
+      setNotice(`Đã duyệt. Tài khoản cửa hàng ${updated.email} của thương hiệu ${updated.brandName} đã được tạo và người đăng ký được báo qua email.`);
     } catch (requestError) {
       setActionError(getReviewError(requestError));
       reload();
@@ -90,7 +92,6 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
   }
 
   const isPending = data.status === 'PENDING';
-  const wasEdited = new Date(data.updatedAt).getTime() - new Date(data.createdAt).getTime() > 1000;
 
   return (
     <DashboardPage
@@ -101,14 +102,11 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
           <ApplicationStatusBadge status={data.status} />
         </span>
       }
-      description={`Gửi lúc ${formatDateTime(data.createdAt)} · ${data.applicant?.displayName ?? 'Tài khoản đã xoá'}`}
+      description={`Gửi lúc ${formatDateTime(data.createdAt)} · ${data.email}`}
       breadcrumb={breadcrumb}
     >
       {notice && <Alert tone='success'>{notice}</Alert>}
       {actionError !== null && <ApiErrorAlert error={actionError} />}
-      {isPending && wasEdited && (
-        <Alert tone='info'>Người nộp đã sửa đơn lúc {formatDateTime(data.updatedAt)}. Nội dung dưới đây là bản mới nhất.</Alert>
-      )}
 
       <div className='grid items-start gap-6 lg:grid-cols-3'>
         <Panel title='Nội dung đơn' className='lg:col-span-2'>
@@ -120,7 +118,7 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
             <>
               <Panel
                 title='Duyệt đơn'
-                description='Tạo vendor, thương hiệu và ví cho tài khoản này; tài khoản chuyển thành vendor.'
+                description='Tạo tài khoản cửa hàng với email đăng nhập của đơn, kèm vendor, thương hiệu và ví. Người đăng ký nhận email báo đã duyệt.'
               >
                 <Button block disabled={isApproving} onClick={() => void approve()}>
                   {isApproving ? 'Đang duyệt...' : 'Duyệt đơn'}
@@ -128,7 +126,7 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
               </Panel>
               <ReasonForm
                 title='Từ chối'
-                description='Người nộp thấy lý do và có thể gửi đơn mới.'
+                description='Người đăng ký nhận email kèm lý do và có thể gửi đơn mới.'
                 label='Lý do từ chối'
                 placeholder='Ví dụ: Ảnh CCCD bị mờ, không đọc được số'
                 submitLabel='Từ chối đơn'
@@ -180,10 +178,19 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
             </Panel>
           )}
 
-          <Panel title='Người nộp'>
+          <Panel title='Tài khoản đăng nhập'>
             <div className='flex flex-col gap-1 text-body-sm'>
-              <p className='font-medium text-ink'>{data.applicant?.displayName ?? 'Tài khoản đã xoá'}</p>
-              {data.applicant && <p className='text-ink-muted'>{data.applicant.email}</p>}
+              <p className='font-medium text-ink'>{data.email}</p>
+              <p className='text-ink-muted'>
+                {data.signInMethod === 'GOOGLE' ? 'Đăng nhập bằng Google' : 'Đăng nhập bằng email và mật khẩu'}
+              </p>
+              <p className='text-ink-muted'>
+                {data.applicant
+                  ? `Tài khoản cửa hàng: ${data.applicant.displayName}`
+                  : data.status === 'APPROVED'
+                    ? 'Tài khoản cửa hàng đã bị xoá'
+                    : 'Chưa có tài khoản: được tạo khi duyệt đơn'}
+              </p>
             </div>
           </Panel>
         </div>

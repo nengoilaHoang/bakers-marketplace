@@ -2,27 +2,21 @@ import { Router } from 'express';
 
 import vendorApplicationController from '#/controllers/vendor-applications.controller.js';
 import {
-	authenMiddleware,
-	validateRole,
-} from '#/middlewares/authen.middleware.js';
-import {
 	availableFilters,
-	handleAnyUploads,
 	handleUploadsByFields,
 } from '#/middlewares/multer.middleware.js';
 import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 
 const router = Router();
 
-router.use(authenMiddleware);
-
-// Register As Vendor: only a customer sends one. Multipart: `data` (JSON text fields) +
+// Register As Vendor is a sign-up: sent by someone without an account (no authentication).
+// Multipart: `account` ({ email, password } or { googleSignupToken }) + the shop's text fields,
 // identityCardFrontDoc / identityCardBackDoc (images, INDIVIDUAL) or businessLicenseDoc (PDF, HOUSEHOLD / COMPANY)
 router.post(
   '/',
-  validateRole(['CUSTOMER']),
-  handleAnyUploads({ limits: { files: 2 } }),
-  handleUploadsByFields({
+  // One multer pass only: a second parser would find the body already read ("Unexpected end of form")
+  handleUploadsByFields(
+    {
     identityCardFrontDoc: {
       maxCount: 1,
       filter: availableFilters.IMAGE_ONLY,
@@ -35,47 +29,17 @@ router.post(
       maxCount: 1,
       filter: availableFilters.DOC_ONLY,
     },
-  }),
+    },
+    { limits: { files: 2 } },
+  ),
   processMultiform,
   vendorApplicationController.submit,
 );
 
-// the applicant edits a pending application: same multipart body as sending one,
-// files optional (a file not sent is kept when the business type kind is unchanged)
-router.patch(
-  '/:id',
-  validateRole(['CUSTOMER']),
-  handleAnyUploads({ limits: { files: 2 } }),
-  handleUploadsByFields({
-    identityCardFrontDoc: {
-      maxCount: 1,
-      filter: availableFilters.IMAGE_ONLY,
-    },
-    identityCardBackDoc: {
-      maxCount: 1,
-      filter: availableFilters.IMAGE_ONLY,
-    },
-    businessLicenseDoc: {
-      maxCount: 1,
-      filter: availableFilters.DOC_ONLY,
-    },
-  }),
-  processMultiform,
-  vendorApplicationController.update,
-);
+// Google sign-up: trades the OAuth code for a token the form sends instead of a password
+router.post('/google', vendorApplicationController.startGoogleSignup);
 
-// the applicant withdraws a pending application (status CANCELLED)
-router.post(
-  '/:id/cancel',
-  validateRole(['CUSTOMER']),
-  vendorApplicationController.cancel,
-);
-
-// the applicant's own applications, newest first (still readable once the account became a vendor)
-router.get(
-  '/mine',
-  validateRole(['CUSTOMER', 'VENDOR']),
-  vendorApplicationController.getMine,
-);
+// The link emailed for an email + password application: sends it on to the admins
+router.get('/verify/:code', vendorApplicationController.verifyEmail);
 
 export default router;

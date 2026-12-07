@@ -46,7 +46,7 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
-            placeholder='Tìm theo thương hiệu, mã số thuế, người nộp'
+            placeholder='Tìm theo thương hiệu, mã số thuế, email'
             onSearch={(value) => update({ keyword: value })}
           />
         )}
@@ -76,7 +76,7 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
             <thead>
               <tr>
                 <Th>Thương hiệu</Th>
-                <Th>Người nộp</Th>
+                <Th>Email đăng nhập</Th>
                 <Th>Loại hình</Th>
                 <Th>Mã số thuế</Th>
                 <Th>Gửi lúc</Th>
@@ -98,14 +98,10 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
                       </Link>
                     </Td>
                     <Td className='whitespace-nowrap'>
-                      {application.applicant ? (
-                        <>
-                          <p className='text-ink'>{application.applicant.displayName}</p>
-                          <p className='text-ink-muted'>{application.applicant.email}</p>
-                        </>
-                      ) : (
-                        <span className='text-ink-subtle'>Tài khoản đã xoá</span>
-                      )}
+                      <p className='text-ink'>{application.email}</p>
+                      <p className='text-ink-muted'>
+                        {application.signInMethod === 'GOOGLE' ? 'Google' : 'Email và mật khẩu'}
+                      </p>
                     </Td>
                     <Td className='whitespace-nowrap'>{BUSINESS_TYPE_LABELS[application.businessType]}</Td>
                     <Td className='whitespace-nowrap'>{application.taxCode}</Td>

@@ -1,8 +1,13 @@
+import bcrypt from 'bcrypt';
 import type { Knex } from 'knex';
+import { randomBytes } from 'node:crypto';
 
+import authAccountDAO from '#/daos/users/auth-accounts.dao.js';
+import userDAO from '#/daos/users/users.dao.js';
 import vendorApplicationDAO, {
 	type ApplicationFileIds,
 	type VendorConflicts,
+	type VendorSignupAccountRow,
 } from '#/daos/vendor-applications/vendor-applications.dao.js';
 import db from '#/db/index.js';
 import {
@@ -16,18 +21,43 @@ import {
 	type VendorApplicationCreate,
 	type VendorApplicationDetail,
 	type VendorApplicationSummary,
+	type VendorSignupAccount,
 } from '#/models/vendor-applications/vendor-applications.model.js';
+import googleOAuthService from '#/services/authen/google-oauth.service.js';
+import cloudfrontService from '#/services/cloudfront.service.js';
 import fileService from '#/services/files.service.js';
+import mailService from '#/services/mail.service.js';
+import redisService from '#/services/redis.service.js';
 import s3Service from '#/services/s3.service.js';
+import { createVendorApplicationEmail } from '#/templates/vendor-applications/vendor-application-email.template.js';
 import {
 	BadRequestError,
 	ConflictError,
+	InternalServerError,
 	NotFoundError,
 } from '#/utils/http-errors.js';
-import cloudfrontService from '../cloudfront.service.js';
 
 // ID cards and business licenses are kept apart from community uploads
 const UPLOAD_PREFIX = 'vendors';
+
+// Same cost as account passwords (bcrypt.service)
+const SALT_ROUNDS = 12;
+
+// Email link of an email + password application: application id, until the unverified row is dropped
+const VERIFY_PREFIX = 'vendor-application-verify:';
+const VERIFY_TTL_SECONDS = 24 * 60 * 60;
+
+// A Google account confirmed on the sign-up page, until the form is sent
+const GOOGLE_SIGNUP_PREFIX = 'vendor-google-signup:';
+const GOOGLE_SIGNUP_TTL_SECONDS = 60 * 60;
+
+type GoogleSignup = { providerUserId: string; email: string; displayName: string };
+
+export type VendorSignupResult = {
+  email: string;
+  // true: a verification link was emailed; false (Google): already waiting for review
+  needsEmailVerification: boolean;
+};
 
 /** The file fields each business type needs, and what each field accepts. */
 const REQUIRED_FILES = {
@@ -47,18 +77,6 @@ const FILE_LABELS: Record<string, string> = {
 
 // First conflict found decides the error code the FE shows
 const CONFLICT_CODES: [keyof VendorConflicts, string, string][] = [
-  ['taxCode', 'TAX_CODE_TAKEN', 'This tax code already belongs to a vendor'],
-  ['brandName', 'BRAND_NAME_TAKEN', 'This brand name is already used'],
-  [
-    'businessEmail',
-    'BUSINESS_EMAIL_TAKEN',
-    'This business email already belongs to a vendor',
-  ],
-  [
-    'businessPhone',
-    'BUSINESS_PHONE_TAKEN',
-    'This business phone already belongs to a vendor',
-  ],
   [
     'taxCode',
     'TAX_CODE_TAKEN',
@@ -75,6 +93,7 @@ const CONFLICT_CODES: [keyof VendorConflicts, string, string][] = [
     'BUSINESS_PHONE_TAKEN',
     'Số điện thoại kinh doanh này đã thuộc về một cửa hàng khác.',
   ],
+  ['citizenId', 'CITIZEN_ID_TAKEN', 'Số CCCD này đã thuộc về một cửa hàng khác.'],
 ];
 
 type ApplicationFileMap = {
@@ -97,129 +116,91 @@ function throwIfConflict(conflicts: VendorConflicts): void {
   }
 }
 
+function frontendUrl(path: string): string {
+  const base = process.env.FE_URL?.trim();
+
+  if (!base) {
+    throw new Error('FE_URL is not configured');
+  }
+
+  return new URL(path, base).toString();
+}
+
+function filesOf(input: VendorApplicationCreate): ApplicationFileMap {
+  return input.businessType === 'INDIVIDUAL'
+    ? {
+        ...(input.identityCardFrontDoc
+          ? { identityCardFrontDoc: input.identityCardFrontDoc }
+          : {}),
+        ...(input.identityCardBackDoc
+          ? { identityCardBackDoc: input.identityCardBackDoc }
+          : {}),
+      }
+    : {
+        ...(input.businessLicenseDoc
+          ? { businessLicenseDoc: input.businessLicenseDoc }
+          : {}),
+      };
+}
+
+const APPLICATION_PENDING = (): ConflictError =>
+  new ConflictError(
+    'Email này đang có một đơn đăng ký bán hàng chờ duyệt.',
+    'APPLICATION_PENDING',
+  );
+
 /**
- * Register As Vendor: a customer sends an application with its papers; an admin reviews it.
- * Approving creates the vendor (with its brand and wallet) and makes the customer a VENDOR.
+ * Register As Vendor is a sign-up: someone without an account sends one form (login + shop +
+ * papers) from the sign-in page. An admin reviews it; approving creates the VENDOR account with its
+ * vendor, brand and wallet. A declined applicant is told by email and may send a new form.
  */
 class VendorApplicationService {
   private readonly vendorApplicationDAO = vendorApplicationDAO;
-  private readonly cloudfrontService = cloudfrontService;
 
-  public async submit(
-    applicantId: string,
-    input: VendorApplicationCreate,
-  ): Promise<VendorApplicationDetail> {
-    const fileMap: ApplicationFileMap =
-      input.businessType === 'INDIVIDUAL'
-        ? {
-            ...(input.identityCardFrontDoc
-              ? { identityCardFrontDoc: input.identityCardFrontDoc }
-              : {}),
-            ...(input.identityCardBackDoc
-              ? { identityCardBackDoc: input.identityCardBackDoc }
-              : {}),
-          }
-        : {
-            ...(input.businessLicenseDoc
-              ? { businessLicenseDoc: input.businessLicenseDoc }
-              : {}),
-          };
+  /**
+   * Google step of the sign-up page: checks the Google account can still become a vendor and keeps
+   * it for an hour under a token the form sends back.
+   */
+  public async startGoogleSignup(
+    code: string,
+    redirectUri: string,
+  ): Promise<{ googleSignupToken: string; email: string; displayName: string }> {
+    const profile = await googleOAuthService.exchangeCode(code, redirectUri);
 
-    if (await this.vendorApplicationDAO.hasPending(applicantId)) {
-      throw new ConflictError(
-        'Bạn đang có một đơn đăng ký chờ duyệt.',
-        'APPLICATION_PENDING',
-      );
-    }
+    await this.assertCanSignUp(profile.email, profile.providerUserId);
 
-    throwIfConflict(
-      await this.vendorApplicationDAO.findConflicts({
-        ...input,
-        ...input.contactInfo,
-      }),
+    const googleSignupToken = randomBytes(32).toString('hex');
+    await redisService.set(
+      `${GOOGLE_SIGNUP_PREFIX}${googleSignupToken}`,
+      profile satisfies GoogleSignup,
+      GOOGLE_SIGNUP_TTL_SECONDS,
     );
 
-    try {
-      const id = await db.instance.transaction(async (trx) => {
-        const resolvedIds = await this.resolveAndMarkFiles(fileMap, trx);
-
-        return this.vendorApplicationDAO.create(
-          applicantId,
-          input,
-          this.toFileIds(input, resolvedIds, null),
-          trx,
-        );
-      });
-
-      return (await this.vendorApplicationDAO.getDetail(id))!;
-    } catch (error) {
-      await Promise.allSettled(
-        Object.values(fileMap)
-          .filter((file): file is File => Boolean(file))
-          .map((file) => s3Service.deleteFile(`${UPLOAD_PREFIX}/${file.name}`)),
-      );
-
-      // Two submissions at once: the single-pending unique index keeps the second out
-      if ((error as { code?: string }).code === '23505') {
-        throw new ConflictError(
-          'Bạn đang có một đơn đăng ký chờ duyệt.',
-          'APPLICATION_PENDING',
-        );
-      }
-
-      throw error;
-    }
+    return {
+      googleSignupToken,
+      email: profile.email,
+      displayName: profile.displayName,
+    };
   }
 
   /**
-   * The applicant edits a pending application: all text fields are sent again; a file is
-   * replaced only when a new one is sent (an unchanged business type keeps its old files).
+   * Sends the form. Email + password: saved unverified and a link is emailed (admins see it once
+   * the link is opened). Google: already verified, so it goes straight to review.
    */
-  public async update(
-    applicantId: string,
-    id: string,
+  public async submit(
+    account: VendorSignupAccount,
     input: VendorApplicationCreate,
-  ): Promise<VendorApplicationDetail> {
-    const fileMap: ApplicationFileMap =
-      input.businessType === 'INDIVIDUAL'
-        ? {
-            ...(input.identityCardFrontDoc
-              ? { identityCardFrontDoc: input.identityCardFrontDoc }
-              : {}),
-            ...(input.identityCardBackDoc
-              ? { identityCardBackDoc: input.identityCardBackDoc }
-              : {}),
-          }
-        : {
-            ...(input.businessLicenseDoc
-              ? { businessLicenseDoc: input.businessLicenseDoc }
-              : {}),
-          };
-    const current = await this.vendorApplicationDAO.getDetail(id);
+  ): Promise<VendorSignupResult> {
+    const fileMap = filesOf(input);
+    // Fails before anything is uploaded when a needed file is missing
+    this.toFileIds(input, {
+      identityCardFrontDocId: fileMap.identityCardFrontDoc ? 'new' : undefined,
+      identityCardBackDocId: fileMap.identityCardBackDoc ? 'new' : undefined,
+      businessLicenseDocId: fileMap.businessLicenseDoc ? 'new' : undefined,
+    });
+    const signup = await this.toSignupRow(account);
 
-    if (!current || current.applicant?.id !== applicantId) {
-      throw new NotFoundError('Không tìm thấy đơn đăng ký bán hàng.');
-    }
-
-    if (current.status !== 'PENDING') {
-      throw new ConflictError(
-        'Chỉ sửa được đơn đang chờ duyệt.',
-        'APPLICATION_NOT_PENDING',
-      );
-    }
-
-    // Fails before uploading when a needed file is neither sent nor already there
-    this.toFileIds(
-      input,
-      {
-        identityCardFrontDocId: fileMap.identityCardFrontDoc
-          ? 'new'
-          : undefined,
-        identityCardBackDocId: fileMap.identityCardBackDoc ? 'new' : undefined,
-        businessLicenseDocId: fileMap.businessLicenseDoc ? 'new' : undefined,
-      },
-      current,
-    );
+    await this.assertCanSignUp(signup.email, signup.googleProviderUserId);
     throwIfConflict(
       await this.vendorApplicationDAO.findConflicts({
         ...input,
@@ -227,100 +208,96 @@ class VendorApplicationService {
       }),
     );
 
+    let id: string;
+    let staleFileIds: string[] = [];
     try {
-      await db.instance.transaction(async (trx) => {
-        // An admin may be settling it right now: whoever locks first wins
-        const locked = await this.vendorApplicationDAO.lock(id, trx);
-
-        if (locked?.status !== 'PENDING') {
-          throw new ConflictError(
-            'Chỉ sửa được đơn đang chờ duyệt.',
-            'APPLICATION_NOT_PENDING',
-          );
-        }
-
+      id = await db.instance.transaction(async (trx) => {
+        staleFileIds = await this.vendorApplicationDAO.deleteUnverified(
+          signup.email,
+          trx,
+        );
         const resolvedIds = await this.resolveAndMarkFiles(fileMap, trx);
-        await this.vendorApplicationDAO.replaceContent(
-          id,
+
+        return this.vendorApplicationDAO.create(
+          signup,
           input,
-          this.toFileIds(input, resolvedIds, current),
+          this.toFileIds(input, resolvedIds),
           trx,
         );
       });
     } catch (error) {
-      await Promise.allSettled(
-        Object.values(fileMap)
-          .filter((file): file is File => Boolean(file))
-          .map((file) => s3Service.deleteFile(`${UPLOAD_PREFIX}/${file.name}`)),
-      );
+      await this.deleteUploads(fileMap);
+
+      // Two forms for one email at once: the pending-email unique index keeps the second out
+      if ((error as { code?: string }).code === '23505') {
+        throw APPLICATION_PENDING();
+      }
+
       throw error;
     }
 
-    return (await this.vendorApplicationDAO.getDetail(id))!;
+    await this.deleteStoredFiles(staleFileIds);
+
+    if ('googleSignupToken' in account) {
+      await redisService.delete(
+        `${GOOGLE_SIGNUP_PREFIX}${account.googleSignupToken}`,
+      );
+      return { email: signup.email, needsEmailVerification: false };
+    }
+
+    await this.sendVerificationLink(id, signup.email, input.brandName);
+    return { email: signup.email, needsEmailVerification: true };
   }
 
-  /** The applicant withdraws a pending application; a new one can be sent afterwards. */
-  public async cancel(
-    applicantId: string,
-    id: string,
-  ): Promise<VendorApplicationDetail> {
-    await db.instance.transaction(async (trx) => {
-      const locked = await this.vendorApplicationDAO.lock(id, trx);
+  /** The email link: the application goes to the admins. Opening it again is fine. */
+  public async verifyEmail(
+    code: string,
+  ): Promise<{ brandName: string; email: string }> {
+    const id = code.trim()
+      ? await redisService.get<string>(`${VERIFY_PREFIX}${code.trim()}`)
+      : null;
+    const application = id
+      ? await this.vendorApplicationDAO.getDetail(id)
+      : null;
 
-      if (!locked || locked.applicantId !== applicantId) {
-        throw new NotFoundError('Không tìm thấy đơn đăng ký bán hàng.');
-      }
+    if (!id || !application || application.status !== 'PENDING') {
+      throw new NotFoundError(
+        'Liên kết xác minh không đúng hoặc đã hết hạn.',
+        'VERIFY_LINK_INVALID',
+      );
+    }
 
-      if (locked.status !== 'PENDING') {
-        throw new ConflictError(
-          'Chỉ huỷ được đơn đang chờ duyệt.',
-          'APPLICATION_NOT_PENDING',
-        );
-      }
+    await this.vendorApplicationDAO.markEmailVerified(id);
 
-      await this.vendorApplicationDAO.cancel(id, trx);
-    });
-
-    return (await this.vendorApplicationDAO.getDetail(id))!;
+    return { brandName: application.brandName, email: application.email };
   }
 
-  /** The applicant's applications, newest first. */
-  public async getMine(
-    applicantId: string,
-  ): Promise<VendorApplicationDetail[]> {
-    const applications =
-      await this.vendorApplicationDAO.getByApplicant(applicantId);
+  /** An application under review will create an account with this email. */
+  public async hasPendingApplication(email: string): Promise<boolean> {
+    return Boolean(
+      await this.vendorApplicationDAO.findVerifiedPending({ email: email.trim() }),
+    );
+  }
 
-    return applications.map((application) => {
-      if ('individual' in application && application.individual) {
-        const individual = application.individual;
-        return {
-          ...application,
-          individual: {
-            ...individual,
-            identityCardFrontDoc: this.signFileUrls([
-              individual.identityCardFrontDoc,
-            ])[0],
-            identityCardBackDoc: this.signFileUrls([
-              individual.identityCardBackDoc,
-            ])[0],
-          },
-        };
-      } else if ('company' in application && application.company) {
-        const company = application.company;
-        return {
-          ...application,
-          company: {
-            ...company,
-            businessLicenseDoc: this.signFileUrls([
-              company.businessLicenseDoc,
-            ])[0],
-          },
-        };
-      } else {
-        return application;
-      }
+  /**
+   * Sign-in tells a waiting applicant why there is no account yet: the email + password of an
+   * application under review, or its Google account (already confirmed by Google).
+   */
+  public async isWaitingApplicant(
+    signIn: { email: string; password: string } | { googleProviderUserId: string },
+  ): Promise<boolean> {
+    if ('googleProviderUserId' in signIn) {
+      return Boolean(await this.vendorApplicationDAO.findVerifiedPending(signIn));
+    }
+
+    const pending = await this.vendorApplicationDAO.findVerifiedPending({
+      email: signIn.email.trim(),
     });
+
+    return Boolean(
+      pending?.passwordHash &&
+        (await bcrypt.compare(signIn.password, pending.passwordHash)),
+    );
   }
 
   // ---------- admin: Review Vendor Application ----------
@@ -338,10 +315,27 @@ class VendorApplicationService {
       throw new NotFoundError('Không tìm thấy đơn đăng ký bán hàng.');
     }
 
-    return application;
+    // Papers live behind signed CloudFront URLs (1 hour)
+    const sign = (file: ApplicationFile): ApplicationFile =>
+      file.url.includes(`/${UPLOAD_PREFIX}/`)
+        ? { ...file, url: cloudfrontService.signVendorUrl(file.url) }
+        : file;
+
+    return {
+      ...application,
+      individual: application.individual && {
+        ...application.individual,
+        identityCardFrontDoc: sign(application.individual.identityCardFrontDoc),
+        identityCardBackDoc: sign(application.individual.identityCardBackDoc),
+      },
+      company: application.company && {
+        ...application.company,
+        businessLicenseDoc: sign(application.company.businessLicenseDoc),
+      },
+    };
   }
 
-  /** Approve: one transaction creates the vendor, its brand and wallet, and switches the role. */
+  /** Approve: one transaction creates the VENDOR account, its vendor, brand and wallet. */
   public async approve(
     adminId: string,
     id: string,
@@ -360,17 +354,30 @@ class VendorApplicationService {
         );
       }
 
-      const applicant = await trx('users')
-        .select('role', 'status')
-        .where('id', locked.applicantId)
-        .forUpdate()
-        .first();
-
-      // Only a customer becomes a vendor (a role changed since the application was sent)
-      if (!applicant || applicant.role !== 'CUSTOMER') {
+      if (!locked.emailVerifiedAt) {
         throw new ConflictError(
-          'Người đăng ký không còn là tài khoản khách hàng.',
-          'APPLICANT_NOT_CUSTOMER',
+          'Người đăng ký chưa xác minh email.',
+          'EMAIL_NOT_VERIFIED',
+        );
+      }
+
+      // Someone may have signed up with this email (or Google account) since the form was sent
+      const emailTaken = await trx('users')
+        .whereRaw('lower(email) = lower(?)', [locked.email])
+        .first('id');
+      const googleTaken = locked.googleProviderUserId
+        ? await trx('auth_accounts')
+            .where({
+              provider: 'GOOGLE',
+              providerUserId: locked.googleProviderUserId,
+            })
+            .first('id')
+        : null;
+
+      if (emailTaken || googleTaken) {
+        throw new ConflictError(
+          'Email đăng nhập của đơn này đã thuộc về một tài khoản khác. Hãy từ chối đơn.',
+          'EMAIL_TAKEN',
         );
       }
 
@@ -379,23 +386,38 @@ class VendorApplicationService {
       // Another vendor may have taken these values since the application was sent
       throwIfConflict(
         await this.vendorApplicationDAO.findConflicts(
-          { ...application, ...application.contactInfo },
+          {
+            ...application,
+            ...application.contactInfo,
+            citizenId: application.individual?.citizenId,
+          },
           trx,
         ),
       );
 
-      await this.vendorApplicationDAO.createVendor(application, trx);
+      const vendorId = await this.vendorApplicationDAO.createAccount(
+        {
+          email: locked.email,
+          displayName: application.brandName,
+          passwordHash: locked.passwordHash,
+          googleProviderUserId: locked.googleProviderUserId,
+        },
+        trx,
+      );
+      await this.vendorApplicationDAO.createVendor(vendorId, application, trx);
       await this.vendorApplicationDAO.settle(
         id,
-        { status: 'APPROVED', reviewedBy: adminId },
+        { status: 'APPROVED', reviewedBy: adminId, applicantId: vendorId },
         trx,
       );
     });
 
-    return this.getDetail(id);
+    const approved = await this.getDetail(id);
+    await this.sendReviewEmail(approved);
+    return approved;
   }
 
-  /** Decline with a reason; the applicant may send a new application afterwards. */
+  /** Decline with a reason (emailed); the applicant may send a new form afterwards. */
   public async decline(
     adminId: string,
     id: string,
@@ -422,14 +444,161 @@ class VendorApplicationService {
       );
     });
 
-    return this.getDetail(id);
+    const declined = await this.getDetail(id);
+    await this.sendReviewEmail(declined);
+    return declined;
   }
 
-  private signFileUrls(files: ApplicationFile[]) {
-    return files.map((file) => ({
-      ...file,
-      url: this.cloudfrontService.signVendorUrl(file.url),
-    }));
+  /** Who may sign up: the email has no account and no application waiting; nor the Google account. */
+  private async assertCanSignUp(
+    email: string,
+    googleProviderUserId: string | null,
+  ): Promise<void> {
+    if (await userDAO.getCredentialsByEmail(email)) {
+      throw new ConflictError(
+        'Email này đã có tài khoản. Hãy dùng một email khác để đăng ký bán hàng.',
+        'EMAIL_TAKEN',
+      );
+    }
+
+    if (
+      googleProviderUserId &&
+      (await authAccountDAO.getByProviderIdentity('GOOGLE', googleProviderUserId))
+    ) {
+      throw new ConflictError(
+        'Tài khoản Google này đã được dùng cho một tài khoản khác.',
+        'GOOGLE_ACCOUNT_TAKEN',
+      );
+    }
+
+    if (
+      (await this.vendorApplicationDAO.findVerifiedPending({ email })) ||
+      (googleProviderUserId &&
+        (await this.vendorApplicationDAO.findVerifiedPending({
+          googleProviderUserId,
+        })))
+    ) {
+      throw APPLICATION_PENDING();
+    }
+  }
+
+  private async toSignupRow(
+    account: VendorSignupAccount,
+  ): Promise<VendorSignupAccountRow> {
+    if ('googleSignupToken' in account) {
+      const google = await redisService.get<GoogleSignup>(
+        `${GOOGLE_SIGNUP_PREFIX}${account.googleSignupToken}`,
+      );
+
+      if (!google) {
+        throw new BadRequestError(
+          'Phiên đăng ký bằng Google đã hết hạn. Hãy chọn lại tài khoản Google.',
+          'GOOGLE_SIGNUP_EXPIRED',
+        );
+      }
+
+      return {
+        email: google.email.toLowerCase(),
+        passwordHash: null,
+        googleProviderUserId: google.providerUserId,
+        emailVerified: true,
+      };
+    }
+
+    return {
+      email: account.email,
+      passwordHash: await bcrypt.hash(account.password, SALT_ROUNDS),
+      googleProviderUserId: null,
+      emailVerified: false,
+    };
+  }
+
+  /** Emails the verification link; without it the application is useless, so it is dropped. */
+  private async sendVerificationLink(
+    id: string,
+    email: string,
+    brandName: string,
+  ): Promise<void> {
+    const code = randomBytes(32).toString('hex');
+    const key = `${VERIFY_PREFIX}${code}`;
+
+    try {
+      await redisService.set(key, id, VERIFY_TTL_SECONDS);
+      const sent = await mailService.send({
+        to: email,
+        ...createVendorApplicationEmail({
+          kind: 'verify',
+          brandName,
+          actionUrl: frontendUrl(
+            `/authen/register-vendor/verify/${encodeURIComponent(code)}`,
+          ),
+        }),
+      });
+
+      if (!sent) {
+        throw new InternalServerError(
+          'Không gửi được email xác minh. Vui lòng thử lại.',
+        );
+      }
+    } catch (error) {
+      await redisService.delete(key);
+      const fileIds = await db.instance.transaction(async (trx) =>
+        this.vendorApplicationDAO.deleteUnverified(email, trx),
+      );
+      await this.deleteStoredFiles(fileIds);
+      throw error;
+    }
+  }
+
+  /** Tells the applicant the decision. Best effort: the review is already saved. */
+  private async sendReviewEmail(
+    application: VendorApplicationDetail,
+  ): Promise<void> {
+    try {
+      const mail =
+        application.status === 'APPROVED'
+          ? createVendorApplicationEmail({
+              kind: 'approved',
+              brandName: application.brandName,
+              email: application.email,
+              signInMethod: application.signInMethod,
+              actionUrl: frontendUrl('/authen/login'),
+            })
+          : createVendorApplicationEmail({
+              kind: 'declined',
+              brandName: application.brandName,
+              reason: application.declineReason ?? '',
+              actionUrl: frontendUrl('/authen/register-vendor'),
+            });
+
+      const sent = await mailService.send({ to: application.email, ...mail });
+      if (!sent) {
+        console.error('Vendor application review email not sent', application.id);
+      }
+    } catch (error) {
+      console.error('Vendor application review email failed', application.id, error);
+    }
+  }
+
+  /** Files of a form that failed: only uploaded to storage so far. */
+  private async deleteUploads(fileMap: ApplicationFileMap): Promise<void> {
+    await Promise.allSettled(
+      Object.values(fileMap)
+        .filter((file): file is File => Boolean(file))
+        .map((file) => s3Service.deleteFile(`${UPLOAD_PREFIX}/${file.name}`)),
+    );
+  }
+
+  /** Files of dropped applications: storage objects, then their rows. Best effort. */
+  private async deleteStoredFiles(fileIds: string[]): Promise<void> {
+    if (fileIds.length === 0) return;
+
+    try {
+      await fileService.deleteS3FilesByIds(fileIds);
+      await db.instance('files').whereIn('id', fileIds).del();
+    } catch (error) {
+      console.error('Could not delete files of unverified vendor applications', error);
+    }
   }
 
   /** Uploads via FileService.resolveComponentFiles (PDFs also get a documents row). */
@@ -455,21 +624,12 @@ class VendorApplicationService {
     return resolved;
   }
 
-  /**
-   * The file ids the application ends up with: a newly uploaded file, otherwise the one the
-   * current application already has for that field (same business type kind only).
-   */
+  /** The file ids of the application; every file its business type needs must be there. */
   private toFileIds(
     input: VendorApplicationCreate,
     uploaded: ResolvedApplicationFileIds,
-    current: VendorApplicationDetail | null,
   ): ApplicationFileIds {
-    const pick = (
-      field: string,
-      uploadedId: string | undefined,
-      existing: string | undefined,
-    ): string => {
-      const id = uploadedId ?? existing;
+    const pick = (field: string, id: string | undefined): string => {
       if (!id) {
         throw new BadRequestError(
           `Còn thiếu tệp: ${FILE_LABELS[field] ?? field}.`,
@@ -484,19 +644,16 @@ class VendorApplicationService {
           identityCardFrontDocId: pick(
             'identityCardFrontDoc',
             uploaded.identityCardFrontDocId,
-            current?.individual?.identityCardFrontDoc.id,
           ),
           identityCardBackDocId: pick(
             'identityCardBackDoc',
             uploaded.identityCardBackDocId,
-            current?.individual?.identityCardBackDoc.id,
           ),
         }
       : {
           businessLicenseDocId: pick(
             'businessLicenseDoc',
             uploaded.businessLicenseDocId,
-            current?.company?.businessLicenseDoc.id,
           ),
         };
   }

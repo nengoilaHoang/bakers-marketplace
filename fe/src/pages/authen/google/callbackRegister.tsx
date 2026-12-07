@@ -1,10 +1,13 @@
 import useAuth from '@/hooks/user/useAuthContext';
 import { ApiError } from '@/lib/api';
 import {
+  consumeGoogleOAuthPurpose,
   consumeGoogleOAuthState,
   getGoogleOAuthRedirectUri,
+  VENDOR_GOOGLE_SIGNUP_KEY,
 } from '@/lib/googleOAuth';
 import { googleRegister } from '@/services/users';
+import { startVendorGoogleSignup } from '@/services/vendorApplications';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +32,8 @@ export default function GoogleOAuthRegisterCallbackPage() {
   const [displayName, setDisplayName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Lượt Google của trang đăng ký bán hàng: quay lại trang đó thay vì hỏi tên hiển thị
+  const [isVendorSignup, setIsVendorSignup] = useState(false);
 
   useEffect(() => {
     if (!router.isReady || callbackStarted.current) {
@@ -43,6 +48,8 @@ export default function GoogleOAuthRegisterCallbackPage() {
     );
     const code = firstQueryValue(router.query.code);
     const state = firstQueryValue(router.query.state);
+    const isVendor = consumeGoogleOAuthPurpose() === 'vendor';
+    queueMicrotask(() => setIsVendorSignup(isVendor));
 
     if (oauthError) {
       consumeGoogleOAuthState(state, 'register');
@@ -61,6 +68,22 @@ export default function GoogleOAuthRegisterCallbackPage() {
       queueMicrotask(() =>
         setError('Yêu cầu đăng ký Google không hợp lệ hoặc đã hết hạn.'),
       );
+      return;
+    }
+
+    if (isVendor) {
+      startVendorGoogleSignup(code, getGoogleOAuthRedirectUri('register'))
+        .then(({ data }) => {
+          sessionStorage.setItem(VENDOR_GOOGLE_SIGNUP_KEY, JSON.stringify(data));
+          return router.replace('/authen/register-vendor');
+        })
+        .catch((e) => {
+          setError(
+            e instanceof ApiError
+              ? e.message
+              : 'Không thể dùng tài khoản Google này. Vui lòng thử lại.',
+          );
+        });
       return;
     }
 
@@ -107,8 +130,13 @@ export default function GoogleOAuthRegisterCallbackPage() {
         <AuthShell title='Không thể tiếp tục đăng ký' status='error'>
           <div className='flex flex-col gap-4'>
             <Alert tone='danger'>{error}</Alert>
-            <ButtonLink href='/authen/register' size='lg' shape='rounded' block>
-              Quay lại đăng ký
+            <ButtonLink
+              href={isVendorSignup ? '/authen/register-vendor' : '/authen/register'}
+              size='lg'
+              shape='rounded'
+              block
+            >
+              {isVendorSignup ? 'Quay lại đăng ký bán hàng' : 'Quay lại đăng ký'}
             </ButtonLink>
           </div>
         </AuthShell>

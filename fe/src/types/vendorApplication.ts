@@ -3,7 +3,7 @@ import type { CompanyEntityType, VendorBusinessType } from '@/types/user';
 
 export type { Paginated };
 
-// CANCELLED: người nộp tự huỷ khi đơn còn chờ duyệt.
+// CANCELLED: chỉ còn ở đơn cũ (trước đây khách hàng tự huỷ được đơn của mình).
 export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'CANCELLED';
 
 export type ApplicationContactInfo = {
@@ -24,6 +24,10 @@ export type ApplicationFile = {
 
 export type VendorApplication = {
 	id: string;
+	// Email đăng nhập người đăng ký chọn; tài khoản được tạo với email này khi đơn được duyệt.
+	email: string;
+	signInMethod: 'PASSWORD' | 'GOOGLE';
+	// Tài khoản cửa hàng tạo ra khi duyệt (null khi chưa duyệt).
 	applicant: (PersonRef & { email: string }) | null;
 	businessType: VendorBusinessType;
 	brandName: string;
@@ -33,7 +37,7 @@ export type VendorApplication = {
 	reviewedBy: PersonRef | null;
 	reviewedAt: string | null;
 	createdAt: string;
-	// Lần thay đổi gần nhất (người nộp sửa / huỷ, hoặc admin duyệt).
+	// Lần thay đổi gần nhất (xác minh email hoặc admin duyệt).
 	updatedAt: string;
 };
 
@@ -76,6 +80,24 @@ export type VendorApplicationInput = {
 export type VendorApplicationFiles = Partial<
 	Record<'identityCardFrontDoc' | 'identityCardBackDoc' | 'businessLicenseDoc', File>
 >;
+
+// Cách đăng nhập của tài khoản sẽ tạo khi duyệt: email + mật khẩu, hoặc Google đã chọn trước.
+export type VendorSignupAccount =
+	| { email: string; password: string }
+	| { googleSignupToken: string };
+
+// Tài khoản Google đã chọn ở trang đăng ký bán hàng (giữ 1 giờ ở BE).
+export type VendorGoogleSignup = {
+	googleSignupToken: string;
+	email: string;
+	displayName: string;
+};
+
+export type VendorSignupResult = {
+	email: string;
+	// true: đã gửi email xác minh; false (Google): đơn đã tới ban quản trị.
+	needsEmailVerification: boolean;
+};
 
 export type AdminVendorApplicationQuery = PageQuery & {
 	status?: ApplicationStatus;

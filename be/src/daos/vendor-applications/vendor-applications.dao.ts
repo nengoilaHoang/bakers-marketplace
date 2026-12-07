@@ -11,12 +11,30 @@ import type {
 } from '#/models/vendor-applications/vendor-applications.model.js';
 import { paginate } from '#/utils/pagination.js';
 
-type SummaryRow = Omit<VendorApplicationSummary, 'applicant' | 'reviewedBy'> & {
+type SummaryRow = Omit<VendorApplicationSummary, 'applicant' | 'reviewedBy' | 'signInMethod'> & {
+	googleProviderUserId: string | null;
 	applicantId: string | null;
 	applicantDisplayName: string | null;
 	applicantEmail: string | null;
 	reviewedById: string | null;
 	reviewedByDisplayName: string | null;
+};
+
+/** How the account created on approval will sign in. */
+export type VendorSignupAccountRow = {
+	email: string;
+	passwordHash: string | null;
+	googleProviderUserId: string | null;
+	// Google already checked the email; an email + password waits for its link
+	emailVerified: boolean;
+};
+
+export type LockedApplication = {
+	status: ApplicationStatus;
+	email: string;
+	passwordHash: string | null;
+	googleProviderUserId: string | null;
+	emailVerifiedAt: Date | null;
 };
 
 /** Ids of the files uploaded with the application. */
@@ -30,11 +48,12 @@ export type VendorConflicts = {
 	brandName: boolean;
 	businessEmail: boolean;
 	businessPhone: boolean;
+	citizenId: boolean;
 };
 
 /**
  * Vendor applications (VendorApplication + IndividualVendorApplication / CompanyVendorApplication),
- * and the vendor created from one when it is approved.
+ * sent by someone without an account, and the account + vendor created from one when it is approved.
  */
 class VendorApplicationDAO {
 	private readonly tableName = 'vendor_applications';
@@ -43,14 +62,17 @@ class VendorApplicationDAO {
 	// ---------- writing ----------
 
 	public async create(
-		applicantId: string,
+		signup: VendorSignupAccountRow,
 		input: VendorApplicationCreate,
 		files: ApplicationFileIds,
 		trx: Knex.Transaction,
 	): Promise<string> {
 		const [created] = await trx(this.tableName)
 			.insert({
-				applicantId,
+				email: signup.email,
+				passwordHash: signup.passwordHash,
+				googleProviderUserId: signup.googleProviderUserId,
+				emailVerifiedAt: signup.emailVerified ? trx.fn.now() : null,
 				businessType: input.businessType,
 				brandName: input.brandName,
 				taxCode: input.taxCode,
@@ -63,33 +85,47 @@ class VendorApplicationDAO {
 		return created.id;
 	}
 
-	/** The applicant edits a pending application: every text field is replaced, files as given. */
-	public async replaceContent(
-		id: string,
-		input: VendorApplicationCreate,
-		files: ApplicationFileIds,
-		trx: Knex.Transaction,
-	): Promise<void> {
-		await trx(this.tableName)
-			.where('id', id)
-			.update({
-				businessType: input.businessType,
-				brandName: input.brandName,
-				taxCode: input.taxCode,
-				updatedAt: trx.fn.now(),
-			});
+	/** The email link was opened: admins can see the application from now on. False when already done or gone. */
+	public async markEmailVerified(id: string): Promise<boolean> {
+		const updated = await this.db.instance(this.tableName)
+			.where({ id, status: 'PENDING' })
+			.whereNull('emailVerifiedAt')
+			.update({ emailVerifiedAt: this.db.instance.fn.now(), updatedAt: this.db.instance.fn.now() });
 
-		await trx('vendor_application_contact_infos').where('id', id).update(input.contactInfo);
-
-		// The business type may have changed: drop both kinds of details, then write the right one
-		await trx('individual_vendor_applications').where('id', id).del();
-		await trx('company_vendor_applications').where('id', id).del();
-		await this.insertTypeDetails(id, input, files, trx);
+		return updated > 0;
 	}
 
-	/** The applicant withdraws a pending application. */
-	public async cancel(id: string, trx: Knex.Transaction): Promise<void> {
-		await trx(this.tableName).where('id', id).update({ status: 'CANCELLED', updatedAt: trx.fn.now() });
+	/**
+	 * Drops applications whose email was never verified: those for this email (a new one replaces
+	 * them) and any older than a day. Returns the ids of their files, to delete from storage.
+	 */
+	public async deleteUnverified(email: string, trx: Knex.Transaction): Promise<string[]> {
+		const rows: { id: string }[] = await trx(this.tableName)
+			.select('id')
+			.where('status', 'PENDING')
+			.whereNull('emailVerifiedAt')
+			.where((builder) =>
+				builder
+					.whereRaw('lower(email) = lower(?)', [email])
+					.orWhere('createdAt', '<', trx.raw("now() - interval '1 day'")),
+			)
+			.forUpdate();
+		if (rows.length === 0) return [];
+
+		const ids = rows.map((row) => row.id);
+		const [individuals, companies] = await Promise.all([
+			trx('individual_vendor_applications')
+				.select('identityCardFrontDocId', 'identityCardBackDocId')
+				.whereIn('id', ids),
+			trx('company_vendor_applications').select('businessLicenseDocId').whereIn('id', ids),
+		]);
+
+		await trx(this.tableName).whereIn('id', ids).del();
+
+		return [
+			...individuals.flatMap((row) => [row.identityCardFrontDocId, row.identityCardBackDocId]),
+			...companies.map((row) => row.businessLicenseDocId),
+		];
 	}
 
 	private async insertTypeDetails(
@@ -130,21 +166,32 @@ class VendorApplicationDAO {
 	public async lock(
 		id: string,
 		trx: Knex.Transaction,
-	): Promise<{ applicantId: string; status: ApplicationStatus } | null> {
-		const row = await trx(this.tableName).select('applicantId', 'status').where('id', id).forUpdate().first();
+	): Promise<LockedApplication | null> {
+		const row = await trx(this.tableName)
+			.select('status', 'email', 'passwordHash', 'googleProviderUserId', 'emailVerifiedAt')
+			.where('id', id)
+			.forUpdate()
+			.first();
 
 		return row ?? null;
 	}
 
 	public async settle(
 		id: string,
-		review: { status: Exclude<ApplicationStatus, 'PENDING'>; reviewedBy: string; declineReason?: string },
+		review: {
+			status: Exclude<ApplicationStatus, 'PENDING'>;
+			reviewedBy: string;
+			declineReason?: string;
+			// The account created on approval
+			applicantId?: string;
+		},
 		trx: Knex.Transaction,
 	): Promise<void> {
 		await trx(this.tableName)
 			.where('id', id)
 			.update({
 				status: review.status,
+				...(review.applicantId ? { applicantId: review.applicantId } : {}),
 				reviewedBy: review.reviewedBy,
 				declineReason: review.declineReason ?? null,
 				reviewedAt: trx.fn.now(),
@@ -152,18 +199,53 @@ class VendorApplicationDAO {
 			});
 	}
 
-	public async hasPending(applicantId: string): Promise<boolean> {
-		const row = await this.db.instance(this.tableName)
-			.select('id')
-			.where({ applicantId, status: 'PENDING' })
-			.first();
+	/** A pending application for this login (email or Google account) whose email is verified: one an admin is to review. */
+	public async findVerifiedPending(
+		by: { email: string } | { googleProviderUserId: string },
+		trx?: Knex.Transaction,
+	): Promise<{ id: string; passwordHash: string | null } | null> {
+		const query = (trx ?? this.db.instance)(this.tableName)
+			.select('id', 'passwordHash')
+			.where('status', 'PENDING')
+			.whereNotNull('emailVerifiedAt');
 
-		return Boolean(row);
+		if ('email' in by) {
+			query.whereRaw('lower(email) = lower(?)', [by.email]);
+		} else {
+			query.where('googleProviderUserId', by.googleProviderUserId);
+		}
+
+		return (await query.first()) ?? null;
+	}
+
+	/** The VENDOR account an approved application turns into (signs in like the application said). */
+	public async createAccount(
+		account: { email: string; displayName: string; passwordHash: string | null; googleProviderUserId: string | null },
+		trx: Knex.Transaction,
+	): Promise<string> {
+		const [user] = await trx('users')
+			.insert({
+				email: account.email,
+				displayname: account.displayName,
+				hashedPassword: account.passwordHash,
+				role: 'VENDOR',
+			})
+			.returning('id');
+
+		if (account.googleProviderUserId) {
+			await trx('auth_accounts').insert({
+				userId: user.id,
+				provider: 'GOOGLE',
+				providerUserId: account.googleProviderUserId,
+			});
+		}
+
+		return user.id;
 	}
 
 	/** Which of these values an existing vendor (or brand) already uses. */
 	public async findConflicts(
-		values: { taxCode: string; brandName: string; businessEmail: string; businessPhone: string },
+		values: { taxCode: string; brandName: string; businessEmail: string; businessPhone: string; citizenId?: string },
 		trx?: Knex.Transaction,
 	): Promise<VendorConflicts> {
 		const knex = trx ?? this.db.instance;
@@ -177,6 +259,10 @@ class VendorApplicationDAO {
 				knex.raw('EXISTS (SELECT 1 FROM vendor_contact_infos WHERE business_phone = ?) AS business_phone', [
 					values.businessPhone,
 				]),
+				// An ID card belongs to one individual vendor only
+				knex.raw('EXISTS (SELECT 1 FROM individual_vendors WHERE citizen_id = ?) AS citizen_id', [
+					values.citizenId ?? '',
+				]),
 			)
 			.first();
 
@@ -185,16 +271,19 @@ class VendorApplicationDAO {
 			brandName: row.brandName,
 			businessEmail: row.businessEmail,
 			businessPhone: row.businessPhone,
+			citizenId: row.citizenId,
 		};
 	}
 
 	/**
 	 * Turns an approved application into a vendor: Vendor (+ IndividualVendor / CompanyVendor),
-	 * VendorContactInfo, Brand, VendorWallet, and the applicant's role becomes VENDOR.
+	 * VendorContactInfo, Brand and VendorWallet, all keyed by the account created for it.
 	 */
-	public async createVendor(application: VendorApplicationDetail, trx: Knex.Transaction): Promise<void> {
-		const vendorId = application.applicant!.id;
-
+	public async createVendor(
+		vendorId: string,
+		application: VendorApplicationDetail,
+		trx: Knex.Transaction,
+	): Promise<void> {
 		await trx('vendors').insert({
 			id: vendorId,
 			businessType: application.businessType,
@@ -224,24 +313,15 @@ class VendorApplicationDAO {
 		await trx('vendor_contact_infos').insert({ id: vendorId, ...application.contactInfo });
 		await trx('brands').insert({ name: application.brandName, vendorId });
 		await trx('vendor_wallets').insert({ vendorId });
-		await trx('users').where('id', vendorId).update({ role: 'VENDOR' });
 	}
 
 	// ---------- reading ----------
 
-	public async getByApplicant(applicantId: string): Promise<VendorApplicationDetail[]> {
-		const rows: { id: string }[] = await this.db.instance(this.tableName)
-			.select('id')
-			.where('applicantId', applicantId)
-			.orderBy('createdAt', 'desc');
-
-		const details = await Promise.all(rows.map((row) => this.getDetail(row.id)));
-
-		return details.filter((detail): detail is VendorApplicationDetail => detail !== null);
-	}
-
 	public async getPage(query: AdminVendorApplicationQuery): Promise<Paginated<VendorApplicationSummary>> {
-		const filtered = this.db.instance(`${this.tableName} as a`).leftJoin('users as applicant', 'applicant.id', 'a.applicantId');
+		// An application waiting for its email link is not shown yet
+		const filtered = this.db.instance(`${this.tableName} as a`)
+			.leftJoin('users as applicant', 'applicant.id', 'a.applicantId')
+			.whereNotNull('a.emailVerifiedAt');
 
 		if (query.status) {
 			filtered.where('a.status', query.status);
@@ -253,8 +333,8 @@ class VendorApplicationDAO {
 				builder
 					.whereILike('a.brandName', pattern)
 					.orWhereILike('a.taxCode', pattern)
-					.orWhereILike('applicant.displayname', pattern)
-					.orWhereILike('applicant.email', pattern),
+					.orWhereILike('a.email', pattern)
+					.orWhereILike('applicant.displayname', pattern),
 			);
 		}
 
@@ -333,6 +413,8 @@ class VendorApplicationDAO {
 		return query
 			.select(
 				'a.id',
+				'a.email',
+				'a.googleProviderUserId',
 				'a.applicantId',
 				'applicant.displayname as applicantDisplayName',
 				'applicant.email as applicantEmail',
@@ -351,10 +433,19 @@ class VendorApplicationDAO {
 	}
 
 	private toSummary(row: SummaryRow): VendorApplicationSummary {
-		const { applicantId, applicantDisplayName, applicantEmail, reviewedById, reviewedByDisplayName, ...rest } = row;
+		const {
+			applicantId,
+			applicantDisplayName,
+			applicantEmail,
+			reviewedById,
+			reviewedByDisplayName,
+			googleProviderUserId,
+			...rest
+		} = row;
 
 		return {
 			...rest,
+			signInMethod: googleProviderUserId ? 'GOOGLE' : 'PASSWORD',
 			applicant: applicantId
 				? { id: applicantId, displayName: applicantDisplayName ?? '', email: applicantEmail ?? '' }
 				: null,
