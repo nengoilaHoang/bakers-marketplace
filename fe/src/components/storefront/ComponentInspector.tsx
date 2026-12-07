@@ -269,7 +269,7 @@ const ComponentInspector = ({
         </div>
 
         <InspectorFilterContext.Provider value={normalizedQuery}>
-          <div className='flex flex-col h-full min-h-0 gap-3 flex-1 divide-y'>
+          <div className='flex flex-col gap-3 pb-16 divide-y'>
             {/* 1. Component-Specific Inspector */}
             {SpecificInspector && (
               <SpecificInspector
