@@ -9,7 +9,7 @@ import { NewFlattenComponent } from '@/utils/flattenLayout';
 import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { DragDropProvider, DragOverlay, PointerSensor } from '@dnd-kit/react';
 import { useMemo, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import Icon from '../ui/Icon';
 import CanvasStage from './canvas/CanvasStage';
 import ComponentInspectorContainer from './ComponentInspectorContainer';
@@ -179,9 +179,16 @@ const StorefrontEditorContent = ({
 
   return (
     <DndContainer>
-      <div className='fixed bottom-5 right-6 z-40 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'>
-        <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
-      </div>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            data-theme='dashboard'
+            className='fixed bottom-5 right-6 z-60 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'
+          >
+            <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
+          </div>,
+          document.body,
+        )}
       <ComponentLibraryContainer />
       <CanvasStage>
         <div
