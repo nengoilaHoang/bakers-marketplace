@@ -92,6 +92,15 @@ export const InsertPageLayoutRecordSchema = PageLayoutTableSchema.omit({
 export const UpdatePageLayoutRecordSchema =
   InsertPageLayoutRecordSchema.partial();
 
+export const UpdatePageMetadataSchema = z
+  .object({
+    name: z.string().trim().min(1).max(255).optional(),
+    slug: z.string().trim().min(1).max(255).optional(),
+  })
+  .refine((data) => data.name !== undefined || data.slug !== undefined, {
+    message: 'At least one of name or slug must be provided.',
+  });
+
 export type PageLayout = z.infer<typeof PageLayoutSchema>;
 export type PageLayoutSummary = z.infer<typeof PageLayoutSummarySchema>;
 export type PageLayoutRow = z.infer<typeof PageLayoutTableSchema>;
@@ -103,3 +112,4 @@ export type InsertPageLayoutRecord = z.infer<
 export type UpdatePageLayoutRecord = z.infer<
   typeof UpdatePageLayoutRecordSchema
 >;
+export type UpdatePageMetadata = z.infer<typeof UpdatePageMetadataSchema>;

@@ -194,6 +194,25 @@ export async function createStorefrontReleasePage(
   return data;
 }
 
+export type UpdatePageMetadataPayload = {
+  name?: string;
+  slug?: string;
+};
+
+export async function updateStorefrontPageMetadata(
+  pageId: string,
+  payload: UpdatePageMetadataPayload,
+): Promise<PageLayoutSummary> {
+  const { data } = await request<{ data: PageLayoutSummary }>(
+    `/pages/${pageId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+  return data;
+}
+
 function buildLayoutBatchFormData(
   payload: BatchLayoutComponentPayload,
 ): FormData {
