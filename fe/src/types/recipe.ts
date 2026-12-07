@@ -1,3 +1,4 @@
+import type { Product } from '@/types/product';
 import type { Rating } from '@/types/rating';
 
 export type Recipe = {
@@ -195,4 +196,13 @@ export type RecipeMutationPayload = {
   steps: RecipeRelationMutation<RecipeStepMutationFields>;
   recipeNotes: RecipeRelationMutation<RecipeNoteMutationFields>;
   recipeTags: RecipeRelationMutation<RecipeTagMutationFields>;
+};
+
+// Sản phẩm gợi ý mua cho một công thức (GET /recipes/:id/suggested-products).
+export type RecipeSuggestedProduct = {
+  // Mua cho một nguyên liệu hay một dụng cụ của công thức.
+  kind: 'INGREDIENT' | 'TOOL';
+  // Tên nguyên liệu / dụng cụ trong công thức mà sản phẩm này dùng cho, khớp nhất trước.
+  matchedItems: string[];
+  product: Product;
 };

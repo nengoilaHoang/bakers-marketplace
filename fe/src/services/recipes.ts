@@ -12,6 +12,7 @@ import type {
 	RecipeSearchParams,
 	RecipeSearchResult,
 	RecipesPage,
+	RecipeSuggestedProduct,
 } from '@/types/recipe';
 import { extractBlobs } from '@/utils/extractBlobs';
 
@@ -244,6 +245,23 @@ export async function getRecipeById(
     response.data,
     'Dữ liệu chi tiết công thức không đúng định dạng.',
   );
+}
+
+// Nguyên liệu và dụng cụ đang bán hợp với công thức.
+export async function getRecipeSuggestedProducts(
+  id: string,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<RecipeSuggestedProduct[]> {
+  const response = await request<{ data: RecipeSuggestedProduct[] }>(
+    `/recipes/${encodeURIComponent(id)}/suggested-products`,
+    { method: 'GET', signal },
+  );
+
+  if (!Array.isArray(response.data)) {
+    throw new Error('Dữ liệu sản phẩm gợi ý không đúng định dạng.');
+  }
+
+  return response.data;
 }
 
 export async function getMyRecipes(signal?: AbortSignal): Promise<Recipe[]> {

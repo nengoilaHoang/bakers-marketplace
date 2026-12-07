@@ -11,6 +11,7 @@ import { formatDate } from '@/utils/format';
 
 import ChecklistCard from './ChecklistCard';
 import RecipeRatings from './RecipeRatings';
+import RecipeShoppingList from './RecipeShoppingList';
 import RecipeSteps from './RecipeSteps';
 
 function formatAmount(amount: number | string | null | undefined) {
@@ -137,6 +138,7 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
           </ul>
         </Callout>
       )}
+      <RecipeShoppingList key={recipe.id} recipeId={recipe.id} />
       {recipe.isPublic === true && <RecipeRatings key={recipe.id} recipeId={recipe.id} ownerId={recipe.userId} />}
     </article>
   );
