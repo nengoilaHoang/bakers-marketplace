@@ -1,20 +1,56 @@
+import { useState } from 'react';
+
 import AppLayout from '@/components/layout/AppLayout';
+import Button from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import PageTitle from '@/components/ui/PageTitle';
 import ProductCard, { ProductCardSkeleton } from '@/components/ui/ProductCard';
 import { useApiData } from '@/hooks/useApiData';
-import { getProducts } from '@/services/products';
+import { errorMessage } from '@/lib/api';
+import { getProducts, type PaginatedProducts, type Product } from '@/services/products';
 import { productImageUrl } from '@/utils/shop';
 
 const GRID_CLASSES = 'grid gap-x-7.5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4';
+const PAGE_SIZE = 20;
+
+/** Pages loaded with "Tải thêm", tied to the first page they continue (a reload starts over). */
+type MorePages = { base: PaginatedProducts; items: Product[]; nextCursor: string | null };
 
 export default function ProductsPage() {
-  const { data: products, error, reload } = useApiData(
-    () => getProducts().then((response) => response.data.items),
+  const { data: firstPage, error, reload } = useApiData(
+    (signal) =>
+      getProducts(undefined, undefined, PAGE_SIZE, 1, undefined, signal).then(
+        (response) => response.data,
+      ),
     'products',
   );
+  const [more, setMore] = useState<MorePages | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
+
+  const extra = more && more.base === firstPage ? more : null;
+  const products = firstPage ? [...firstPage.items, ...(extra?.items ?? [])] : null;
+  const nextCursor = extra ? extra.nextCursor : (firstPage?.nextCursor ?? null);
+
+  async function loadMore() {
+    if (!firstPage || !nextCursor || isLoadingMore) return;
+    setIsLoadingMore(true);
+    setMoreError(null);
+    try {
+      const { data } = await getProducts(undefined, undefined, PAGE_SIZE, 1, nextCursor);
+      setMore({
+        base: firstPage,
+        items: [...(extra?.items ?? []), ...data.items],
+        nextCursor: data.nextCursor,
+      });
+    } catch (requestError) {
+      setMoreError(errorMessage(requestError, 'Không thể tải thêm sản phẩm. Vui lòng thử lại.'));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }
 
   return (
     <>
@@ -67,6 +103,28 @@ export default function ProductsPage() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {products && products.length > 0 && (
+            <div className='mt-12 flex flex-col items-center gap-4 text-center' aria-live='polite'>
+              {moreError && (
+                <ErrorState
+                  title='Không thể tải thêm sản phẩm'
+                  message={moreError}
+                  onRetry={() => void loadMore()}
+                  compact
+                />
+              )}
+              {nextCursor ? (
+                <Button variant='outline' disabled={isLoadingMore} onClick={() => void loadMore()}>
+                  {isLoadingMore ? 'Đang tải…' : 'Tải thêm sản phẩm'}
+                </Button>
+              ) : (
+                <p className='text-body-sm font-light text-ink-muted'>
+                  Bạn đã xem hết {products.length} sản phẩm.
+                </p>
+              )}
+            </div>
           )}
         </div>
       </Container>
