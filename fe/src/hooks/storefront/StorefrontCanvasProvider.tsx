@@ -1,5 +1,5 @@
 import { BREAKPOINT_PRESETS, DeviceBreakpointWithFluid } from '@/types/canvas';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import StorefrontCanvasContext, {
   LayoutHistoryControls,
   StorefrontCanvasContextValue,
@@ -21,6 +21,7 @@ const StorefrontCanvasProvider = ({
   const [isDragging, setIsDragging] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
   const [currentPageId, setCurrentPageId] = useState<string | null>(null);
+  const currentPageIdRef = useRef<string | null>(currentPageId);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(
     null,
   );
@@ -34,7 +35,10 @@ const StorefrontCanvasProvider = ({
   const noop = () => {};
 
   const selectPage = useCallback((pageId: string | null) => {
-    setSelectedComponentId(null);
+    if (currentPageIdRef.current !== pageId) {
+      setSelectedComponentId(null);
+    }
+    currentPageIdRef.current = pageId;
     setCurrentPageId(pageId);
   }, []);
 

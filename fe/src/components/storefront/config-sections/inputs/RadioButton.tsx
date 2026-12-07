@@ -3,9 +3,10 @@ import { useCallback, useRef } from 'react';
 type RadioButtonProps = {
   id: string;
   name: string;
-  currentValue: string | number | boolean;
-  value: string | number | boolean;
-  onValueChange: (value: string | number | boolean) => void;
+  disabled?: boolean;
+  currentValue: string | number;
+  value: string | number;
+  onValueChange: (value: string | number) => void;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 };
@@ -13,6 +14,7 @@ type RadioButtonProps = {
 const RadioButton = ({
   id,
   name,
+  disabled,
   currentValue,
   value,
   onValueChange,
@@ -24,8 +26,8 @@ const RadioButton = ({
     const input = inputRef.current;
     if (!input) return;
     input.click();
-    onOpenChange(true);
-  }, [onOpenChange]);
+    onOpenChange(!isOpen);
+  }, [onOpenChange, isOpen]);
 
   const isChecked = currentValue === value;
   return (
@@ -34,19 +36,24 @@ const RadioButton = ({
         id={id}
         type='radio'
         name={name}
+        disabled={disabled}
         ref={inputRef}
         checked={isChecked}
-        value={String(value)}
+        value={value}
         className='peer sr-only'
-        onChange={(e) => onValueChange(e.target.value)}
+        onChange={(e) => {
+          onOpenChange(!isOpen);
+          onValueChange(e.target.value);
+        }}
       />
 
       <button
+        disabled={disabled}
         onMouseDown={handleMouseDown}
-        className={`size-5 rounded-full appearance-none border-2 flex items-center justify-center transition-all ${isChecked ? 'border-zinc-600' : 'border-zinc-300'}`}
+        className={`size-5 rounded-full appearance-none border-2 flex items-center justify-center transition-all ${isChecked ? 'border-ink-muted' : 'border-border'}`}
       >
         <div
-          className={`size-2.5 rounded-full bg-zinc-600 transition-transform duration-200 origin-center ${
+          className={`size-2.5 rounded-full bg-ink-muted transition-transform duration-200 origin-center ${
             isChecked ? 'scale-100' : 'scale-0'
           }`}
         ></div>

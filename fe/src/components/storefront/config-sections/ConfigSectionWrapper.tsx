@@ -34,18 +34,19 @@ const ConfigSectionWrapper = ({
     const labels = Array.from(container.querySelectorAll('label'));
 
     if (!query) {
-      for (const label of labels) {
-        const fieldEl = label.parentElement?.parentElement;
-        if (fieldEl?.dataset.inspectorHidden === 'true') {
-          fieldEl.classList.remove('hidden');
-          delete fieldEl.dataset.inspectorHidden;
-        }
+      for (const el of container.querySelectorAll<HTMLElement>(
+        '[data-inspector-hidden="true"]',
+      )) {
+        el.classList.remove('hidden');
+        delete el.dataset.inspectorHidden;
       }
       queueMicrotask(() => setHasMatchingLabel(true));
       return;
     }
 
     let anyMatched = false;
+    const fieldEls = new Set<HTMLElement>();
+
     for (const label of labels) {
       const labelMatches =
         label.textContent?.toLowerCase().includes(query) ?? false;
@@ -54,10 +55,11 @@ const ConfigSectionWrapper = ({
       const fieldEl = label.parentElement?.parentElement;
       const isSingleFieldWrapper =
         fieldEl &&
-        !fieldEl.hasAttribute('data-section-body') &&
+        !Object.hasOwn(fieldEl.dataset, 'sectionBody') &&
         fieldEl.querySelectorAll('label').length === 1;
 
       if (isSingleFieldWrapper) {
+        fieldEls.add(fieldEl);
         if (!sectionMatches && !labelMatches) {
           fieldEl.classList.add('hidden');
           fieldEl.dataset.inspectorHidden = 'true';
@@ -65,6 +67,34 @@ const ConfigSectionWrapper = ({
           fieldEl.classList.remove('hidden');
           delete fieldEl.dataset.inspectorHidden;
         }
+      }
+    }
+
+    const fieldList = Array.from(fieldEls);
+    const groupContainers = Array.from(
+      container.querySelectorAll<HTMLElement>('[data-section-body] div'),
+    ).filter(
+      (el) =>
+        !fieldEls.has(el) &&
+        !fieldList.some((field) => field.contains(el)) &&
+        el.querySelectorAll('label').length > 0,
+    );
+
+    for (const groupEl of groupContainers) {
+      const groupLabels = Array.from(groupEl.querySelectorAll('label'));
+      const hasVisibleLabel =
+        sectionMatches ||
+        groupLabels.some(
+          (l) =>
+            l.parentElement?.parentElement?.dataset.inspectorHidden !== 'true',
+        );
+
+      if (!hasVisibleLabel) {
+        groupEl.classList.add('hidden');
+        groupEl.dataset.inspectorHidden = 'true';
+      } else if (groupEl.dataset.inspectorHidden === 'true') {
+        groupEl.classList.remove('hidden');
+        delete groupEl.dataset.inspectorHidden;
       }
     }
 
@@ -77,7 +107,7 @@ const ConfigSectionWrapper = ({
   return (
     <div
       ref={sectionRef}
-      className={`relative border-b border-zinc-200/80 transition-colors ${
+      className={`relative border-b border-line/80 transition-colors ${
         isVisible ? '' : 'hidden'
       }`}
       style={{ zIndex }}
@@ -85,13 +115,13 @@ const ConfigSectionWrapper = ({
       <button
         type='button'
         onClick={() => onToggle(id)}
-        className='flex w-full items-center justify-between text-left hover:bg-zinc-50 transition-colors'
+        className='flex w-full items-center justify-between text-left hover:bg-highlight-soft transition-colors'
       >
-        <span className='text-xs font-semibold uppercase tracking-wide text-zinc-700'>
+        <span className='text-xs font-semibold uppercase tracking-wide text-ink-muted'>
           {title}
         </span>
         <span
-          className={`text-[10px] text-zinc-400 transition-transform duration-200 ease-out select-none ${effectiveOpen ? '-rotate-90' : ''}`.trim()}
+          className={`text-[10px] text-ink-subtle transition-transform duration-200 ease-out select-none ${effectiveOpen ? '-rotate-90' : ''}`.trim()}
         >
           <svg
             xmlns='http://www.w3.org/2000/svg'
@@ -110,7 +140,7 @@ const ConfigSectionWrapper = ({
         <div className={`min-w-0 min-h-0`}>
           <div data-section-body className={`pb-4 pt-0 space-y-3`}>
             {description && !query && (
-              <p className='text-xs text-zinc-500 leading-relaxed'>
+              <p className='text-xs text-ink-muted leading-relaxed'>
                 {description}
               </p>
             )}

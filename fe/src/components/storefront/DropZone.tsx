@@ -148,7 +148,7 @@ const DropZone = ({
 
     // Empty slot border vs occupied overlay positioning
     !isOccupied &&
-      'after:border-[1.5px] after:border-dashed after:border-zinc-950/25',
+      'after:border-[1.5px] after:border-dashed after:border-ink/25',
     isOccupied && isActiveDrop && 'after:z-10 after:pointer-events-none',
 
     // Drop target highlight

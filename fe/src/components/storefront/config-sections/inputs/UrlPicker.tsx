@@ -261,7 +261,7 @@ const UrlPicker = ({
           {/* 1. URL Type */}
           <div className='flex flex-col gap-1.5'>
             <ConfigLabel label='URL Type' size='md' />
-            <div className='grid grid-cols-3 gap-1.5 rounded-lg bg-zinc-100 p-1'>
+            <div className='grid grid-cols-3 gap-1.5 rounded-lg bg-surface-soft p-1'>
               {(['page', 'collection', 'product'] as const).map((type) => (
                 <button
                   key={type}
@@ -270,8 +270,8 @@ const UrlPicker = ({
                   className={cn(
                     'rounded-md px-3 py-1.5 text-xs font-medium capitalize transition',
                     urlType === type
-                      ? 'bg-white text-zinc-900 shadow-xs'
-                      : 'text-zinc-600 hover:text-zinc-900',
+                      ? 'bg-surface text-ink shadow-xs'
+                      : 'text-ink-muted hover:text-ink',
                   )}
                 >
                   {type}
@@ -323,7 +323,7 @@ const UrlPicker = ({
             <div className='flex flex-col gap-4'>
               <div className='flex flex-col gap-1.5'>
                 <ConfigLabel label='Product Target Type' size='md' />
-                <div className='grid grid-cols-2 gap-1.5 rounded-lg bg-zinc-100 p-1'>
+                <div className='grid grid-cols-2 gap-1.5 rounded-lg bg-surface-soft p-1'>
                   {(
                     [
                       { id: 'direct', label: 'Direct Target' },
@@ -337,8 +337,8 @@ const UrlPicker = ({
                       className={cn(
                         'rounded-md px-3 py-1.5 text-xs font-medium transition',
                         productTargetType === option.id
-                          ? 'bg-white text-zinc-900 shadow-xs'
-                          : 'text-zinc-600 hover:text-zinc-900',
+                          ? 'bg-surface text-ink shadow-xs'
+                          : 'text-ink-muted hover:text-ink',
                       )}
                     >
                       {option.label}
@@ -373,7 +373,7 @@ const UrlPicker = ({
                   />
                 </div>
               ) : (
-                <div className='grid grid-cols-2 gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'>
+                <div className='grid grid-cols-2 gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
                   <div className='col-span-2 flex flex-col gap-1'>
                     <ConfigLabel
                       label='Category'
@@ -446,7 +446,7 @@ const UrlPicker = ({
                     />
                   </div>
 
-                  <label className='flex items-center gap-2 self-end pb-1.5 text-xs text-zinc-700'>
+                  <label className='flex items-center gap-2 self-end pb-1.5 text-xs text-ink-muted'>
                     <input
                       type='checkbox'
                       checked={filterInStock}
@@ -460,11 +460,11 @@ const UrlPicker = ({
           )}
 
           {/* Resulting URL Preview */}
-          <div className='flex flex-col gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2'>
-            <span className='text-[11px] font-medium text-zinc-500'>
+          <div className='flex flex-col gap-1 rounded-md border border-line bg-highlight-soft px-3 py-2'>
+            <span className='text-[11px] font-medium text-ink-muted'>
               Generated URL
             </span>
-            <code className='break-all text-xs text-zinc-800'>{builtUrl}</code>
+            <code className='break-all text-xs text-ink'>{builtUrl}</code>
           </div>
 
           {/* Actions */}
@@ -472,14 +472,14 @@ const UrlPicker = ({
             <button
               type='button'
               onClick={closeModal}
-              className='rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50'
+              className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft'
             >
               Cancel
             </button>
             <button
               type='button'
               onClick={handleApply}
-              className='rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800'
+              className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted'
             >
               Apply URL
             </button>

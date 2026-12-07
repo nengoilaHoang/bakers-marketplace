@@ -70,7 +70,7 @@ const BentoSection = ({
           {spans.map(({ key, name, id, label }) => (
             <div
               key={name}
-              className='flex flex-col gap-2 justify-center items-start'
+              className='flex flex-col gap-1.5 justify-center items-start'
             >
               <ConfigLabel label={label} forId={id}></ConfigLabel>
               <ConfigInput

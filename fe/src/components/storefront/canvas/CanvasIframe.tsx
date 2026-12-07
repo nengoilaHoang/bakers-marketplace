@@ -43,7 +43,7 @@ export const CanvasIframe = ({
 					<meta charset="utf-8" />
 					<meta name="viewport" content="width=device-width, initial-scale=1" />
 				</head>
-				<body class="m-0 p-0 bg-white text-zinc-900 antialiased overflow-x-hidden">
+				<body class="m-0 p-0 bg-surface text-ink antialiased overflow-x-hidden">
 					<div id="iframe-root" class="relative w-full h-auto min-h-0"></div>
 				</body>
 			</html>

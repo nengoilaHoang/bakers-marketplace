@@ -1,6 +1,6 @@
-import React from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import type { DashboardNavItem } from '@/components/dashboard/DashboardSidebar';
+import React from 'react';
 import VendorSiteHeader from '../vendor/VendorSiteHeader';
 
 const VENDOR_NAV: DashboardNavItem[] = [
@@ -17,7 +17,7 @@ const VENDOR_NAV: DashboardNavItem[] = [
     icon: 'smartphone',
     inners: [
       {
-        label: 'Overview',
+        label: 'Tổng quan',
         href: '/vendors/storefronts',
       },
     ],

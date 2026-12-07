@@ -75,6 +75,24 @@ const ComponentInspector = ({
     ...(isBentoItem && { bento: true }),
   } as Record<SectionId, boolean>);
 
+  const [isChangingName, setIsChangingName] = useState(false);
+  const [draftName, setDraftName] = useState(component.name);
+
+  const commitName = () => {
+    const trimmed = draftName.trim();
+    if (trimmed && trimmed !== component.name) {
+      onUpdate('name', trimmed);
+    } else {
+      setDraftName(component.name);
+    }
+    setIsChangingName(false);
+  };
+
+  const cancelRename = () => {
+    setDraftName(component.name);
+    setIsChangingName(false);
+  };
+
   const [query, setQuery] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -122,12 +140,16 @@ const ComponentInspector = ({
   // Lookup custom inspector for componentType
   const SpecificInspector = COMPONENT_INSPECTORS[component.componentType];
 
+  const updateConfig = (pathname: string, value: unknown) => {
+    onUpdate(`config.${pathname}`, value);
+  };
+
   return (
     <aside
       aria-label='Configuration Panel'
       className={`absolute top-0 bottom-0 right-0 z-50 min-w-0 w-90 ${
         isOpen ? 'translate-x-0' : 'translate-x-full'
-      } bg-white border-l border-zinc-200 transition-transform duration-200 ease-out`}
+      } bg-surface border-l border-line transition-transform duration-200 ease-out`}
     >
       <button
         aria-label={
@@ -135,7 +157,7 @@ const ComponentInspector = ({
             ? 'Collapse configuration sidebar'
             : 'Expand configuration sidebar'
         }
-        className='absolute left-0 top-6 p-1 -translate-x-full flex items-center justify-center rounded-l-md border-l border-y border-zinc-200 bg-white shadow-md text-zinc-600 hover:text-zinc-950'
+        className='absolute left-0 top-6 p-1 -translate-x-full flex items-center justify-center rounded-l-md border-l border-y border-line bg-surface shadow-md text-ink-muted hover:text-ink'
         onClick={toggleConfig}
       >
         <svg
@@ -151,21 +173,71 @@ const ComponentInspector = ({
         </svg>
       </button>
 
-      <div className='flex flex-col h-full min-h-0 gap-3 p-6 flex-1 divide-y divide-zinc-100 overflow-y-auto scroll-smooth scrollbar-thin scrollbar-gutter-both'>
+      <div className='flex flex-col h-full min-h-0 gap-3 p-6 flex-1 divide-y divide-line overflow-y-auto scroll-smooth scrollbar-thin scrollbar-gutter-both'>
         <div className='pb-2 space-y-2.5'>
           <div>
-            <p className='text-[11px] font-bold tracking-wider uppercase text-zinc-400'>
+            <p className='text-[11px] font-bold tracking-wider uppercase text-ink-subtle'>
               {component.type} &bull; {component.componentType}
             </p>
-            <h2 className='text-sm font-semibold text-zinc-900'>
-              {component.name}
-            </h2>
+            {isChangingName ? (
+              <div className='mt-1 flex items-center gap-1'>
+                <input
+                  type='text'
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      commitName();
+                    } else if (e.key === 'Escape') {
+                      cancelRename();
+                    }
+                  }}
+                  placeholder='Component name'
+                  aria-label='Component name'
+                  autoFocus
+                  className='w-full rounded-lg border border-border bg-highlight-soft/70 px-2.5 py-1 text-sm font-semibold text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
+                />
+                <button
+                  type='button'
+                  onClick={commitName}
+                  aria-label='Save component name'
+                  className='shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-highlight hover:text-ink'
+                >
+                  <Icon name='check' className='size-3.5' />
+                </button>
+                <button
+                  type='button'
+                  onClick={cancelRename}
+                  aria-label='Cancel renaming component'
+                  className='shrink-0 rounded-md p-1.5 text-ink-subtle transition hover:bg-highlight hover:text-ink-muted'
+                >
+                  <Icon name='close' className='size-3.5' />
+                </button>
+              </div>
+            ) : (
+              <div className='mt-0.5 flex items-center justify-between gap-2'>
+                <h2 className='truncate text-sm font-semibold text-ink'>
+                  {component.name}
+                </h2>
+                <button
+                  type='button'
+                  onClick={() => {
+                    setDraftName(component.name);
+                    setIsChangingName(true);
+                  }}
+                  aria-label='Rename component'
+                  className='shrink-0 rounded-md p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
+                >
+                  <Icon name='edit' className='size-3.5' />
+                </button>
+              </div>
+            )}
           </div>
 
           <div className='relative'>
             <Icon
               name='search'
-              className='pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-zinc-400'
+              className='pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-subtle'
             />
             <input
               type='text'
@@ -173,14 +245,14 @@ const ComponentInspector = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder='Search sections or fields...'
               aria-label='Search inspector settings'
-              className='w-full rounded-lg border border-zinc-200 bg-zinc-50/70 py-1.5 pr-7 pl-8 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:bg-white focus:outline-none'
+              className='w-full rounded-lg border border-line bg-highlight-soft/70 py-1.5 pr-7 pl-8 text-xs text-ink placeholder:text-ink-subtle focus:border-border focus:bg-surface focus:outline-none'
             />
             {query && (
               <button
                 type='button'
                 onClick={() => setQuery('')}
                 aria-label='Clear search'
-                className='absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-700'
+                className='absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-ink-subtle hover:text-ink-muted'
               >
                 <Icon name='close' className='size-3' />
               </button>
@@ -196,7 +268,7 @@ const ComponentInspector = ({
                 component={component}
                 openSections={sections}
                 toggleSection={toggleSection}
-                onUpdate={onUpdate}
+                onUpdate={updateConfig}
                 onActiveSectionChange={setActiveSectionId}
                 getSectionZIndex={getSectionZIndex}
                 currentBp={breakpoint === 'fluid' ? 'desktop' : breakpoint}
@@ -208,7 +280,7 @@ const ComponentInspector = ({
               config={component.config}
               openSections={sections}
               toggleSection={toggleSection}
-              onUpdate={onUpdate}
+              onUpdate={updateConfig}
               onActiveSectionChange={setActiveSectionId}
               getSectionZIndex={getSectionZIndex}
               currentBp={breakpoint === 'fluid' ? 'desktop' : breakpoint}

@@ -19,7 +19,7 @@ type LayoutAction =
       };
     }
   | {
-      type: 'UPDATE_CONFIG';
+      type: 'UPDATE_COMPONENT';
       payload: {
         targetComponentId: string;
         pathname: string;
@@ -172,14 +172,13 @@ const layoutReducer = (
         dirtyComponents: nextDirtyComponents,
       };
     }
-    case 'UPDATE_CONFIG': {
+    case 'UPDATE_COMPONENT': {
       const { targetComponentId, pathname, value, bp } = action.payload;
       const { components, newComponents } = state;
 
-      const { config } = components[targetComponentId];
       const keys = pathname.split('.');
 
-      const update = (current: unknown, index: number): unknown => {
+      const update = <T>(current: T, index: number): unknown => {
         if (index === keys.length) {
           // If a breakpoint is specified, we want to update the value for that specific breakpoint.
           if (bp) {
@@ -220,9 +219,7 @@ const layoutReducer = (
         ...state.components,
         [targetComponentId]: {
           ...targetComponent,
-          config: {
-            ...(update(config, 0) as typeof config),
-          },
+          ...(update(targetComponent, 0) as typeof targetComponent),
         } as FlattenComponent,
       };
 

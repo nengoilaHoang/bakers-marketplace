@@ -1,4 +1,5 @@
 import { ProductCardBodyItem } from '@/types/layout-component/commerce-component';
+import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -18,13 +19,7 @@ const UNIT_SEPARATOR_OPTIONS = {
   per: 'per',
 } as const;
 
-const QUICK_PALETTE = [
-  '#EAB308',
-  '#F59E0B',
-  '#18181B',
-  '#52525B',
-  '#B91C1C',
-];
+const QUICK_PALETTE = ['#EAB308', '#F59E0B', '#18181B', '#52525B', '#B91C1C'];
 
 const DEFAULT_BODY_ITEMS: Record<
   ProductCardBodyItem['type'],
@@ -118,26 +113,17 @@ const ProductCardBodySection = ({
         {body.map((item, index) => {
           if (item.type === 'description') {
             return (
-              <div key={item.type} className='flex flex-col gap-2'>
-                <div className='flex justify-end'>
-                  <button
-                    type='button'
-                    onClick={() => handleRemoveItem(index)}
-                    className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
-                  >
-                    Remove Description
-                  </button>
-                </div>
-                <TextConfigGroup
-                  label='Description'
-                  fieldPrefix={`body-desc-${index}`}
-                  item={{ value: item.value, ...item.style }}
-                  defaultColor='#52525B'
-                  dataSource={SAMPLE_PRODUCT_SOURCE}
-                  onUpdate={makeStyleProxyUpdate(index)}
-                  onActiveSectionChange={onActiveSectionChange}
-                />
-              </div>
+              <TextConfigGroup
+                key={item.type}
+                label='Description'
+                fieldPrefix={`body-desc-${index}`}
+                item={{ value: item.value, ...item.style }}
+                defaultColor='#52525B'
+                dataSource={SAMPLE_PRODUCT_SOURCE}
+                onUpdate={makeStyleProxyUpdate(index)}
+                onActiveSectionChange={onActiveSectionChange}
+                onRemove={() => handleRemoveItem(index)}
+              />
             );
           }
 
@@ -145,18 +131,20 @@ const ProductCardBodySection = ({
             return (
               <div
                 key={item.type}
-                className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'
+                className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'
               >
                 <div className='flex items-center justify-between'>
-                  <span className='text-xs font-semibold uppercase tracking-wide text-zinc-800'>
+                  <span className='text-xs font-semibold uppercase tracking-wide text-ink'>
                     Ratings
                   </span>
                   <button
                     type='button'
                     onClick={() => handleRemoveItem(index)}
-                    className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                    aria-label='Remove Ratings'
+                    title='Remove Ratings'
+                    className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
                   >
-                    Remove
+                    <Icon name='trash' className='size-3.5' />
                   </button>
                 </div>
 
@@ -247,18 +235,20 @@ const ProductCardBodySection = ({
             return (
               <div
                 key={item.type}
-                className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/60 p-3'
+                className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'
               >
                 <div className='flex items-center justify-between'>
-                  <span className='text-xs font-semibold uppercase tracking-wide text-zinc-800'>
+                  <span className='text-xs font-semibold uppercase tracking-wide text-ink'>
                     Price Tag
                   </span>
                   <button
                     type='button'
                     onClick={() => handleRemoveItem(index)}
-                    className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+                    aria-label='Remove Price Tag'
+                    title='Remove Price Tag'
+                    className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
                   >
-                    Remove
+                    <Icon name='trash' className='size-3.5' />
                   </button>
                 </div>
 
@@ -344,8 +334,7 @@ const ProductCardBodySection = ({
                   <ConfigInput
                     id={`pc-price-show-currency-${index}`}
                     name={`content.body.${index}.format.showCurrency`}
-                    inputType='checkbox'
-                    value={true}
+                    inputType='switch'
                     currentValue={item.format.showCurrency}
                     onValueChange={(checked) =>
                       onUpdate(
@@ -364,8 +353,7 @@ const ProductCardBodySection = ({
                   <ConfigInput
                     id={`pc-price-show-unit-${index}`}
                     name={`content.body.${index}.format.showUnit`}
-                    inputType='checkbox'
-                    value={true}
+                    inputType='switch'
                     currentValue={item.format.showUnit}
                     onValueChange={(checked) =>
                       onUpdate(`content.body.${index}.format.showUnit`, checked)
@@ -384,7 +372,7 @@ const ProductCardBodySection = ({
             <button
               type='button'
               onClick={() => handleAddItem('description')}
-              className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+              className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
               Add Description
             </button>
@@ -393,7 +381,7 @@ const ProductCardBodySection = ({
             <button
               type='button'
               onClick={() => handleAddItem('ratings')}
-              className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+              className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
               Add Ratings
             </button>
@@ -402,7 +390,7 @@ const ProductCardBodySection = ({
             <button
               type='button'
               onClick={() => handleAddItem('priceTag')}
-              className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+              className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
               Add Price Tag
             </button>

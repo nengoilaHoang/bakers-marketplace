@@ -27,9 +27,6 @@ export const processMultiform = async (
 ) => {
   try {
     if (req.is(['multipart/form-data'])) {
-      console.dir(req.body, { depth: null, colors: true });
-      console.dir(req.files, { depth: null, colors: true });
-
       const { body, files } = req;
       if (!files) {
         next();
@@ -96,8 +93,6 @@ export const processMultiform = async (
           },
         },
       );
-
-      console.dir(req.body, { depth: null, colors: true });
     }
 
     next();

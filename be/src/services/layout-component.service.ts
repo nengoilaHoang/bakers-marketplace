@@ -1,10 +1,10 @@
 import layoutComponentDao, {
-    LayoutComponentDao,
+	LayoutComponentDao,
 } from '#/daos/layouts/layout-components.dao.js';
 
 import {
-    BatchLayoutComponentPayload,
-    BatchLayoutComponentPayloadSchema,
+	BatchLayoutComponentPayload,
+	BatchLayoutComponentPayloadSchema,
 } from '#/models/layout-components/layout-components.model.js';
 import { UnprocessableEntityError } from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';

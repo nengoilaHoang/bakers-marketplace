@@ -229,19 +229,19 @@ const StorefrontPage: NextPageWithLayout = () => {
       </div>
 
       {/* Right sidebar: Color Palette & Typography */}
-      <aside className='divide-y divide-zinc-200 border-t border-zinc-200 bg-white lg:border-t-0 lg:border-l'>
+      <aside className='divide-y divide-line border-t border-line bg-surface lg:border-t-0 lg:border-l'>
         <section id='color-palette' className='flex flex-col gap-5 p-5'>
           <div>
-            <h2 className='text-sm font-semibold text-zinc-900'>
+            <h2 className='text-sm font-semibold text-ink'>
               Color Palette
             </h2>
-            <p className='mt-0.5 text-xs text-zinc-500'>
+            <p className='mt-0.5 text-xs text-ink-muted'>
               Configure your storefront surfaces, text, and brand colors.
             </p>
           </div>
 
           <div className='flex flex-col gap-3'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-zinc-500'>
+            <span className='text-[11px] font-semibold uppercase tracking-wider text-ink-muted'>
               Surfaces &amp; Text
             </span>
             <div className='grid grid-cols-1 gap-3'>
@@ -261,14 +261,14 @@ const StorefrontPage: NextPageWithLayout = () => {
           </div>
 
           <div className='flex flex-col gap-3'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-zinc-500'>
+            <span className='text-[11px] font-semibold uppercase tracking-wider text-ink-muted'>
               Brand &amp; Contrast Pairs
             </span>
             <div className='flex flex-col gap-3'>
               {COLOR_PAIR_FIELDS.map(({ title, bgKey, fgKey }) => (
                 <div
                   key={title}
-                  className='grid grid-cols-2 gap-2.5 rounded-lg border border-zinc-200 bg-zinc-50/50 p-3'
+                  className='grid grid-cols-2 gap-2.5 rounded-lg border border-line bg-highlight-soft/50 p-3'
                 >
                   <div className='flex flex-col items-start gap-1.5'>
                     <ConfigLabel label={title} forId={bgKey} />
@@ -298,15 +298,15 @@ const StorefrontPage: NextPageWithLayout = () => {
 
         <section id='typography' className='flex flex-col gap-5 p-5'>
           <div>
-            <h2 className='text-sm font-semibold text-zinc-900'>Typography</h2>
-            <p className='mt-0.5 text-xs text-zinc-500'>
+            <h2 className='text-sm font-semibold text-ink'>Typography</h2>
+            <p className='mt-0.5 text-xs text-ink-muted'>
               Set font families, weights, line heights, and letter spacing.
             </p>
           </div>
 
           {/* Headings */}
-          <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/50 p-3.5'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-zinc-500'>
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3.5'>
+            <span className='text-[11px] font-semibold uppercase tracking-wider text-ink-muted'>
               Headings
             </span>
 
@@ -378,8 +378,8 @@ const StorefrontPage: NextPageWithLayout = () => {
           </div>
 
           {/* Body */}
-          <div className='flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50/50 p-3.5'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-zinc-500'>
+          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3.5'>
+            <span className='text-[11px] font-semibold uppercase tracking-wider text-ink-muted'>
               Body
             </span>
 
@@ -449,8 +449,8 @@ const StorefrontPage: NextPageWithLayout = () => {
         </section>
 
         {/* Floating Save Popup */}
-        <div className='sticky bottom-4 z-30 mx-4 mb-4 flex items-center justify-between gap-3 rounded-full border border-zinc-200 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur'>
-          <span className='pl-1.5 text-xs text-zinc-500'>
+        <div className='sticky bottom-4 z-30 mx-4 mb-4 flex items-center justify-between gap-3 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'>
+          <span className='pl-1.5 text-xs text-ink-muted'>
             {hasUnsavedThemeChanges
               ? 'Unsaved theme changes'
               : 'All changes saved'}

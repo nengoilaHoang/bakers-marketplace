@@ -1,14 +1,12 @@
 import Icon from '@/components/ui/Icon';
-import {
-  registerBlobFile,
-  unregisterBlobFile,
-} from '@/utils/blobFileRegistry';
+import { registerBlobFile, unregisterBlobFile } from '@/utils/blobFileRegistry';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type FilePickerProps = {
   id: string;
   name: string;
+  disabled?: boolean;
   currentValue: string | null;
   onValueChange: (value: string | null) => void;
   isOpen: boolean;
@@ -25,6 +23,7 @@ const ALLOWED_MIME_TYPES = [
 const FilePicker = ({
   id,
   name,
+  disabled,
   currentValue,
   onValueChange,
   isOpen,
@@ -37,9 +36,10 @@ const FilePicker = ({
 
   const handleClick = useCallback(() => {
     const input = inputRef.current;
-    if (!input) return;
+    if (!input || disabled) return;
+    onOpenChange(!isOpen);
     input.click();
-  }, []);
+  }, [disabled, onOpenChange, isOpen]);
 
   const handleImageChange = useCallback(() => {
     const input = inputRef.current;
@@ -104,7 +104,7 @@ const FilePicker = ({
           switch (mimeType.split('/')[0]) {
             case 'image': {
               return (
-                <div className='relative h-32 w-full overflow-hidden rounded-md border border-zinc-200 bg-zinc-50'>
+                <div className='relative h-32 w-full overflow-hidden rounded-md border border-line bg-highlight-soft'>
                   <Image
                     className='object-contain'
                     src={blobUrl}
@@ -117,7 +117,7 @@ const FilePicker = ({
                     onClick={handleRemove}
                     aria-label='Remove image'
                     title='Remove image'
-                    className='absolute top-2 right-2 z-10 grid size-6 place-items-center rounded-full bg-white/90 text-zinc-600 shadow-sm transition hover:bg-white hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950'
+                    className='absolute top-2 right-2 z-10 grid size-6 place-items-center rounded-full bg-surface/90 text-ink-muted shadow-sm transition hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink'
                   >
                     <Icon name='close' className='size-3.5' />
                   </button>
@@ -131,14 +131,15 @@ const FilePicker = ({
       ) : (
         <div
           onClick={handleClick}
-          className='flex cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-zinc-50/50 p-2.5 text-xs text-zinc-600 transition hover:bg-white focus-within:ring-1 focus-within:ring-zinc-950'
+          className='flex cursor-pointer items-center justify-center rounded-md border border-line bg-highlight-soft/50 p-2.5 text-xs text-ink-muted transition hover:bg-surface focus-within:ring-1 focus-within:ring-ink'
         >
           <span>Please select a file</span>
           <input
-            ref={inputRef}
-            type='file'
             id={id}
             name={name}
+            disabled={disabled}
+            ref={inputRef}
+            type='file'
             onChange={handleImageChange}
             onFocus={() => onOpenChange(true)}
             onBlur={() => onOpenChange(false)}

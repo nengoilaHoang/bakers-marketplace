@@ -185,6 +185,12 @@ export const PaddingSchema = z
 export const BoxStyleConfigSchema = z.object({
   padding: PaddingSchema,
   surfaceTheme: SurfaceThemeSchema.default('default'),
+  borderRadius: z
+    .union([
+      z.uint32(), // in px
+      z.string().regex(/^\d+(\.\d+)?%/), // in %
+    ])
+    .optional(),
 });
 
 // /**

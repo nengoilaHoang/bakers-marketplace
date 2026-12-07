@@ -1,5 +1,9 @@
 // components/storefront/ComponentLibrary.tsx
+import getUnplacedComponents from '@/hooks/storefront/getUnplacedComponents';
 import { GrabOffsetModifier } from '@/hooks/storefront/useLayoutComponent';
+import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
+import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
+import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { ComponentType } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
@@ -7,13 +11,14 @@ import {
   ProductDetailsCommerceComponent,
 } from '@/types/layout-component/commerce-component';
 import { RichTextLeafComponent } from '@/types/layout-component/leaf-component';
+import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import {
   FlattenComponent,
   FlattenCompositeComponent,
   FlattenRepeaterComponent,
 } from '@/utils/flattenLayout';
 import { useDraggable } from '@dnd-kit/react';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../ui/Icon';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 
@@ -237,120 +242,125 @@ export const DEFAULT_COLLECTION_GRID_PREVIEW: FlattenRepeaterComponent = {
   },
 };
 
-export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent = {
-  id: 'preview-product-details',
-  name: 'Product Details',
-  type: 'COMMERCE',
-  componentType: 'PRODUCT_DETAILS',
-  config: {
-    w: 'full',
-    alignSelfX: 'stretch',
-    alignSelfY: 'stretch',
-    padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-    surfaceTheme: 'surface',
-    layout: { desktop: 'split', tablet: 'split', mobile: 'stacked' },
-    mediaPosition: 'left',
-    splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
-    gap: { desktop: 32, tablet: 24, mobile: 16 },
-    stickyDetails: true,
-    gallery: {
-      aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
-      fit: 'cover',
-      thumbnailPosition: { desktop: 'bottom', tablet: 'bottom', mobile: 'bottom' },
-      enableZoom: true,
-      borderRadius: 8,
-    },
-    content: {
-      title: {
-        textColor: '#18181b',
-        textAlign: 'left',
-        fontWeight: 700,
-        fontStyle: 'normal',
-        decoration: 'none',
-      },
-      brand: {
-        show: true,
-        style: {
-          textColor: '#71717a',
-          textAlign: 'left',
-          fontWeight: 500,
-          fontStyle: 'normal',
-          decoration: 'none',
+export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
+  {
+    id: 'preview-product-details',
+    name: 'Product Details',
+    type: 'COMMERCE',
+    componentType: 'PRODUCT_DETAILS',
+    config: {
+      w: 'full',
+      alignSelfX: 'stretch',
+      alignSelfY: 'stretch',
+      padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
+      surfaceTheme: 'surface',
+      layout: { desktop: 'stacked', tablet: 'stacked', mobile: 'stacked' },
+      mediaPosition: 'left',
+      splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
+      gap: { desktop: 32, tablet: 24, mobile: 16 },
+      stickyDetails: true,
+      gallery: {
+        aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
+        fit: 'cover',
+        thumbnailPosition: {
+          desktop: 'bottom',
+          tablet: 'bottom',
+          mobile: 'bottom',
         },
+        enableZoom: true,
+        borderRadius: 8,
       },
-      price: {
-        format: {
-          showUnit: true,
-          showCurrency: true,
-          unitSeparator: '/',
-        },
-      },
-      ratings: {
-        show: true,
-        ratingType: 'stars',
-        color: 'colorAccent',
-      },
-      stock: {
-        show: true,
-        showExactCount: false,
-      },
-      expirationDate: {
-        show: true,
-        style: {
-          textColor: '#71717a',
-          textAlign: 'left',
-          fontWeight: 400,
-          fontStyle: 'normal',
-          decoration: 'none',
-        },
-      },
-      description: {
-        show: true,
-        style: {
-          textColor: '#3f3f46',
-          textAlign: 'left',
-          fontWeight: 400,
-          fontStyle: 'normal',
-          decoration: 'none',
-        },
-      },
-      notes: {
-        show: true,
-        layout: 'accordion',
-        heading: 'Notes',
-        style: {
+      content: {
+        title: {
           textColor: '#18181b',
           textAlign: 'left',
-          fontWeight: 500,
+          fontWeight: 700,
           fontStyle: 'normal',
           decoration: 'none',
         },
+        brand: {
+          show: true,
+          style: {
+            textColor: '#71717a',
+            textAlign: 'left',
+            fontWeight: 500,
+            fontStyle: 'normal',
+            decoration: 'none',
+          },
+        },
+        price: {
+          format: {
+            showUnit: true,
+            showCurrency: true,
+            unitSeparator: '/',
+          },
+        },
+        ratings: {
+          show: true,
+          ratingType: 'stars',
+          color: 'colorAccent',
+        },
+        stock: {
+          show: true,
+          showExactCount: false,
+        },
+        expirationDate: {
+          show: true,
+          style: {
+            textColor: '#71717a',
+            textAlign: 'left',
+            fontWeight: 400,
+            fontStyle: 'normal',
+            decoration: 'none',
+          },
+        },
+        description: {
+          show: true,
+          style: {
+            textColor: '#3f3f46',
+            textAlign: 'left',
+            fontWeight: 400,
+            fontStyle: 'normal',
+            decoration: 'none',
+          },
+        },
+        notes: {
+          show: true,
+          layout: 'accordion',
+          heading: 'Notes',
+          style: {
+            textColor: '#18181b',
+            textAlign: 'left',
+            fontWeight: 500,
+            fontStyle: 'normal',
+            decoration: 'none',
+          },
+        },
+        showTags: true,
+        showCollections: false,
       },
-      showTags: true,
-      showCollections: false,
+      actions: {
+        showQuantitySelector: true,
+        itemNote: {
+          show: true,
+          placeholder: 'Ghi chú cho món hàng…',
+        },
+        addToCartCta: {
+          label: 'Thêm vào giỏ hàng',
+          style: 'solid',
+          colorScheme: 'primary',
+          size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+        },
+        preOrderCta: {
+          show: false,
+          label: 'Đặt trước',
+          style: 'outline',
+          colorScheme: 'secondary',
+          size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+        },
+      },
     },
-    actions: {
-      showQuantitySelector: true,
-      itemNote: {
-        show: true,
-        placeholder: 'Ghi chú cho món hàng…',
-      },
-      addToCartCta: {
-        label: 'Thêm vào giỏ hàng',
-        style: 'solid',
-        colorScheme: 'primary',
-        size: { desktop: 'md', tablet: 'md', mobile: 'md' },
-      },
-      preOrderCta: {
-        show: false,
-        label: 'Đặt trước',
-        style: 'outline',
-        colorScheme: 'secondary',
-        size: { desktop: 'md', tablet: 'md', mobile: 'md' },
-      },
-    },
-  },
-};
+  };
 
 export const COMPONENT_PREVIEWS: FlattenComponent[] = [
   DEFAULT_GRID_PREVIEW,
@@ -378,13 +388,13 @@ const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
     category: 'Commerce',
     description:
       'Merchandising card displaying product thumbnail, title, pricing, and customer rating.',
-    previewHeightClass: 'h-auto',
+    previewHeightClass: 'flex-1 min-h-0',
   },
   'preview-product-details': {
     category: 'Commerce',
     description:
       'Full product details section with image gallery, pricing, stock, notes, and cart actions.',
-    previewHeightClass: 'h-auto',
+    previewHeightClass: 'flex-1 min-h-0',
   },
   'preview-rich-text': {
     category: 'Content',
@@ -402,7 +412,15 @@ const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
 
 const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
   const meta = COMPONENT_META[c.id];
-  const { ref } = useDraggable({
+  const containerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const { currentRelease } = useVendorStorefrontContext();
+  const themeStyle = useMemo(
+    () => buildThemeStyle(currentRelease?.themeSettings),
+    [currentRelease?.themeSettings],
+  );
+
+  const { ref: dragRef } = useDraggable({
     id: c.id,
     type: c.type,
     data: {
@@ -412,83 +430,136 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
     modifiers: [GrabOffsetModifier],
   });
 
+  useEffect(() => {
+    const container = containerRef.current;
+    const content = contentRef.current;
+    if (!container || !content) return;
+
+    const updateScale = () => {
+      const availableHeight = container.clientHeight;
+      const contentHeight = content.scrollHeight;
+
+      if (contentHeight > availableHeight && availableHeight > 0) {
+        content.style.transform = `scale(${availableHeight / contentHeight})`;
+      } else {
+        content.style.transform = '';
+      }
+    };
+
+    updateScale();
+
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(container);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [c.id]);
+
   return (
     <div
-      ref={ref}
+      ref={dragRef}
       data-preview='true'
-      className='group flex flex-col gap-2 rounded-xl border border-zinc-200/90 bg-white p-3.5 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-sm cursor-grab active:cursor-grabbing'
+      className='group flex flex-col shrink-0 max-h-100 overflow-hidden rounded-xl border border-line/90 bg-surface p-3.5 shadow-2xs transition-all hover:border-border hover:shadow-sm cursor-grab active:cursor-grabbing select-none'
     >
-      {/* Top: Component Name & Category */}
-      <div className='flex items-center justify-between gap-2'>
-        <div className='flex items-center gap-1.5 min-w-0'>
-          <Icon
-            name='grip-vertical'
-            width={14}
-            height={14}
-            className='shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-600'
-          />
-          <span className='truncate text-xs font-semibold text-zinc-900'>
-            {c.name}
+      <div className='flex flex-col gap-2 min-h-0 flex-1 overflow-hidden pointer-events-none'>
+        {/* Top: Component Name & Category */}
+        <div className='flex shrink-0 items-center justify-between gap-2'>
+          <div className='flex items-center gap-1.5 min-w-0'>
+            <Icon
+              name='grip-vertical'
+              width={14}
+              height={14}
+              className='shrink-0 text-ink-subtle transition-colors group-hover:text-ink-muted'
+            />
+            <span className='truncate text-xs font-semibold text-ink'>
+              {c.name}
+            </span>
+          </div>
+          <span className='shrink-0 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-medium text-ink-muted'>
+            {meta?.category ?? c.type}
           </span>
         </div>
-        <span className='shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600'>
-          {meta?.category ?? c.type}
-        </span>
-      </div>
 
-      {/* Middle: Framed Live Preview */}
-      <div
-        className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-50 p-2`}
-        style={{
-          backgroundImage:
-            'radial-gradient(#d4d4d8 0.75px, transparent 0.75px)',
-          backgroundSize: '10px 10px',
-        }}
-      >
-        <div className='relative h-full w-full overflow-hidden rounded-md'>
-          <NodeRenderer component={c} mode={NodeRendererMode.Preview} />
+        {/* Middle: Framed Live Preview */}
+        <div
+          className={`relative w-full ${meta?.previewHeightClass ?? 'aspect-video'} overflow-hidden rounded-lg border border-line/80 bg-highlight-soft p-2`}
+          style={{
+            backgroundImage:
+              'radial-gradient(#d4d4d8 0.75px, transparent 0.75px)',
+            backgroundSize: '10px 10px',
+          }}
+        >
+          <div
+            ref={containerRef}
+            className='relative h-full w-full overflow-hidden rounded-md'
+          >
+            <div
+              ref={contentRef}
+              style={themeStyle}
+              className='w-full origin-top text-(--color-text-primary,#18181b)'
+            >
+              <NodeRenderer component={c} mode={NodeRendererMode.Preview} />
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* Bottom: Description */}
-      {meta?.description && (
-        <p className='text-[11px] leading-relaxed text-zinc-500'>
-          {meta.description}
-        </p>
-      )}
+        {/* Bottom: Description */}
+        {meta?.description && (
+          <p className='shrink-0 text-[11px] leading-relaxed text-ink-muted'>
+            {meta.description}
+          </p>
+        )}
+      </div>
     </div>
   );
 };
 
-const COMPONENT_TABS: Array<{ value: ComponentType | 'ALL'; label: string }> = [
+const COMPONENT_TABS: Array<{
+  value: ComponentType | 'ALL' | 'UNPLACED';
+  label: string;
+}> = [
   { value: 'ALL', label: 'All' },
   { value: 'LEAF', label: 'Leaf' },
   { value: 'COMMERCE', label: 'Commerce' },
   { value: 'COMPOSITE', label: 'Composite' },
   { value: 'REPEATER', label: 'Repeater' },
+  { value: 'UNPLACED', label: 'Unplaced' },
 ];
 
 const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
-  const [type, setType] = useState<ComponentType | 'ALL'>('ALL');
-  const filteredComponents = COMPONENT_PREVIEWS.filter((c) => {
-    if (type === 'ALL') {
-      return true;
-    }
-    return c.type === type;
-  });
+  const [type, setType] = useState<ComponentType | 'ALL' | 'UNPLACED'>('ALL');
+
+  const { breakpoint } = useStorefrontCanvasContext();
+  const { state } = useStorefrontLayoutContext();
+  const components = Object.values(state.components);
+  const currentBp = breakpoint === 'fluid' ? 'desktop' : breakpoint;
+  const unplacedIds = getUnplacedComponents(components, currentBp);
+  const unplacedComponents = [...components].filter((c) =>
+    unplacedIds.has(c.id),
+  );
+
+  const filteredComponents =
+    type === 'UNPLACED'
+      ? unplacedComponents
+      : COMPONENT_PREVIEWS.filter((c) => {
+          if (type === 'ALL') {
+            return true;
+          }
+          return c.type === type;
+        });
+
   return (
     <aside
       aria-label='Component Library'
       className={`absolute top-0 bottom-0 left-0 z-50 flex flex-col min-w-0 w-90 pointer-events-auto ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
-      } bg-white border-r border-zinc-200 shadow-sm transition-transform duration-200 ease-out`}
+      } bg-surface border-r border-line shadow-sm transition-transform duration-200 ease-out`}
     >
       <button
         type='button'
         aria-label={
           isOpen ? 'Collapse component library' : 'Expand component library'
         }
-        className='absolute right-0 top-6 p-1 translate-x-full flex items-center justify-center rounded-r-md border-r border-y border-zinc-200 bg-white shadow-md text-zinc-600 hover:text-zinc-950'
+        className='absolute right-0 top-6 p-1 translate-x-full flex items-center justify-center rounded-r-md border-r border-y border-line bg-surface shadow-md text-ink-muted hover:text-ink'
         onClick={toggleConfig}
       >
         <Icon
@@ -497,9 +568,9 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
         />
       </button>
       {/* Sidebar Header */}
-      <div className='shrink-0 border-b border-zinc-100 px-5 py-4'>
-        <h2 className='text-sm font-semibold text-zinc-900'>Components</h2>
-        <p className='mt-0.5 text-xs text-zinc-500'>
+      <div className='shrink-0 border-b border-line px-5 py-4'>
+        <h2 className='text-sm font-semibold text-ink'>Components</h2>
+        <p className='mt-0.5 text-xs text-ink-muted'>
           Drag a component onto any empty slot in the canvas.
         </p>
       </div>
@@ -520,6 +591,10 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
         >
           {COMPONENT_TABS.map((tab) => {
             const isActive = type === tab.value;
+            const label =
+              tab.value === 'UNPLACED'
+                ? `${tab.label} (${unplacedComponents.length})`
+                : tab.label;
             return (
               <button
                 key={tab.value}
@@ -529,11 +604,11 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
                 onClick={() => setType(tab.value)}
                 className={`[writing-mode:vertical-rl] rotate-180 rounded-l-lg border border-r-0 px-2 py-2 text-[11px] tracking-wide transition-all cursor-pointer ${
                   isActive
-                    ? 'border-zinc-200 bg-white font-semibold text-zinc-900 shadow-sm'
-                    : 'border-zinc-200/80 bg-zinc-100/90 font-medium text-zinc-500 hover:bg-white hover:text-zinc-800'
+                    ? 'border-line bg-surface font-semibold text-ink shadow-sm'
+                    : 'border-line/80 bg-surface-soft/90 font-medium text-ink-muted hover:bg-surface hover:text-ink'
                 }`}
               >
-                {tab.label}
+                {label}
               </button>
             );
           })}

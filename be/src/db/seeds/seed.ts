@@ -1788,6 +1788,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
           surfaceTheme: 'surface',
+          borderRadius: 8,
           content: {
             body: '<h2>Our Artisanal Collection</h2><p>Every loaf and pastry at Hoa Sen Bakery is made with authentic ingredients and artisanal precision.</p>',
             format: 'html',
@@ -1812,6 +1813,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfY: 'top',
           padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
           surfaceTheme: 'surface',
+          borderRadius: 12,
           thumbnail: {
             url: '{{ product.media.0.url }}',
             ratio: '1:1',
@@ -1883,6 +1885,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'md', left: 'none', right: 'none' },
           surfaceTheme: 'default',
+          borderRadius: 0,
           cols: { desktop: 4, tablet: 2, mobile: 1 },
           gap: { desktop: 16, tablet: 16, mobile: 12 },
           dataSource: {
@@ -2088,6 +2091,7 @@ export async function seed(knex: Knex): Promise<void> {
             alignSelfY: 'top',
             padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
             surfaceTheme: 'surface',
+            borderRadius: 8,
             content: {
               body: card.body,
               format: 'html',
@@ -2149,18 +2153,21 @@ export async function seed(knex: Knex): Promise<void> {
         config: JSON.stringify({
           h: 'auto',
           w: 'full',
-          alignSelfX: 'center',
+          alignSelfX: 'stretch',
           alignSelfY: 'top',
           padding: { top: 'lg', bottom: 'lg', left: 'md', right: 'md' },
           surfaceTheme: 'default',
+          layout: 'UNIFORM',
           cols: { desktop: 1, tablet: 1, mobile: 1 },
           rows: { desktop: 1, tablet: 1, mobile: 1 },
           rowHeight: {
-            desktop: { mode: 'auto' },
-            tablet: { mode: 'auto' },
-            mobile: { mode: 'auto' },
+            desktop: { mode: 'auto', minHeightPx: 120 },
+            tablet: { mode: 'auto', minHeightPx: 120 },
+            mobile: { mode: 'auto', minHeightPx: 120 },
           },
+          densePacking: false,
           gap: { desktop: 24, tablet: 20, mobile: 16 },
+          borderRadius: 0,
         }),
       })
       .returning(['id']);
@@ -2181,6 +2188,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
           surfaceTheme: 'surface',
+          borderRadius: 12,
           colSpan: { desktop: 1, tablet: 1, mobile: 1 },
           rowSpan: { desktop: 1, tablet: 1, mobile: 1 },
           layout: { desktop: 'split', tablet: 'split', mobile: 'stacked' },
@@ -2410,6 +2418,7 @@ export async function seed(knex: Knex): Promise<void> {
           rowSpan: 2,
           padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
           surfaceTheme: 'accent',
+          borderRadius: 12,
           content: {
             body: '<h2>Fresh Morning Bakes</h2><p>Crispy French butter croissants baked fresh at dawn every single day.</p>',
             format: 'html',
@@ -2437,6 +2446,7 @@ export async function seed(knex: Knex): Promise<void> {
           rowSpan: 1,
           padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
           surfaceTheme: 'surface',
+          borderRadius: 12,
           content: {
             body: '<h3>Weekend Special: 20% Off Pastry Sets</h3><p>Use code <strong>SUNRISE20</strong> at checkout.</p>',
             format: 'html',
@@ -2464,6 +2474,7 @@ export async function seed(knex: Knex): Promise<void> {
           rowSpan: 1,
           padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
           surfaceTheme: 'surface',
+          borderRadius: 12,
           content: {
             body: '<h4>100% AOP Butter</h4><p>Imported Normandy butter for flaky lamination.</p>',
             format: 'html',
@@ -2491,6 +2502,7 @@ export async function seed(knex: Knex): Promise<void> {
           rowSpan: 1,
           padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
           surfaceTheme: 'surface',
+          borderRadius: 12,
           content: {
             body: '<h4>Open Daily</h4><p>From 06:30 to 21:00 every single day.</p>',
             format: 'html',

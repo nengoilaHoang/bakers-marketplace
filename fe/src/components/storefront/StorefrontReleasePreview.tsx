@@ -66,7 +66,7 @@ const StorefrontReleasePreview = ({
       style={{
         maskImage: 'linear-gradient(to bottom, black 40%, transparent 100%)',
       }}
-      className='relative w-full overflow-hidden rounded-lg border border-zinc-200 bg-white select-none'
+      className='relative w-full overflow-hidden rounded-lg border border-line bg-surface select-none'
     >
       <div
         style={{
@@ -80,7 +80,10 @@ const StorefrontReleasePreview = ({
           <StorefrontRenderProvider value={renderValue}>
             <CanvasIframe className='h-full w-full border-0'>
               {() => (
-                <div style={themeStyle} className='min-h-full w-full bg-white'>
+                <div
+                  style={themeStyle}
+                  className='min-h-full w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
+                >
                   <NodeRenderer
                     component={root}
                     mode={NodeRendererMode.Active}

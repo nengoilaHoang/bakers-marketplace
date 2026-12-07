@@ -29,6 +29,7 @@ type ResizeState = {
 
 type CanvasSelectionOverlayProps = {
   artboardRef: React.RefObject<HTMLElement | null>; // Ref to the board
+  defaultView?: string;
 };
 
 type LayoutMode =
@@ -45,8 +46,9 @@ type LayoutMode =
 
 const CanvasSelectionOverlay = ({
   artboardRef,
+  defaultView,
 }: CanvasSelectionOverlayProps) => {
-  const { state, updateConfig } = useStorefrontLayoutContext();
+  const { state, updateComponent: updateConfig } = useStorefrontLayoutContext();
   const { selectComponent, breakpoint } = useStorefrontCanvasContext();
   const { selectedComponentId, isDragging, isResizing, setIsResizing } =
     useStorefrontCanvasContext();
@@ -67,6 +69,26 @@ const CanvasSelectionOverlay = ({
     type: 'freeform',
   });
   const layoutModeRef = useRef<LayoutMode>({ type: 'freeform' });
+
+  useEffect(() => {
+    if (defaultView) {
+      selectComponent(defaultView);
+    }
+  }, [defaultView, selectComponent]);
+
+  useEffect(() => {
+    if (!selectedComponentId) return;
+
+    const target = artboardRef.current?.querySelector<HTMLElement>(
+      `#${CSS.escape(selectedComponentId)}`,
+    );
+
+    target?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+      inline: 'start',
+    });
+  }, [selectedComponentId, artboardRef]);
 
   useEffect(() => {
     const handleWindowResize = () => {
@@ -515,17 +537,17 @@ const CanvasSelectionOverlay = ({
                 {/* NW */}
                 <div
                   onPointerDown={(e) => handlePointerDown(e, 'nw')}
-                  className='pointer-events-auto absolute -top-1.5 -left-1.5 size-3.5 cursor-nw-resize bg-white border-2 border-blue-500 rounded-sm z-20'
+                  className='pointer-events-auto absolute -top-1.5 -left-1.5 size-3.5 cursor-nw-resize bg-surface border-2 border-blue-500 rounded-sm z-20'
                 />
                 {/* NE */}
                 <div
                   onPointerDown={(e) => handlePointerDown(e, 'ne')}
-                  className='pointer-events-auto absolute -top-1.5 -right-1.5 size-3.5 cursor-ne-resize bg-white border-2 border-blue-500 rounded-sm z-20'
+                  className='pointer-events-auto absolute -top-1.5 -right-1.5 size-3.5 cursor-ne-resize bg-surface border-2 border-blue-500 rounded-sm z-20'
                 />
                 {/* SW */}
                 <div
                   onPointerDown={(e) => handlePointerDown(e, 'sw')}
-                  className='pointer-events-auto absolute -bottom-1.5 -left-1.5 size-3.5 cursor-sw-resize bg-white border-2 border-blue-500 rounded-sm z-20'
+                  className='pointer-events-auto absolute -bottom-1.5 -left-1.5 size-3.5 cursor-sw-resize bg-surface border-2 border-blue-500 rounded-sm z-20'
                 />
               </>
             )}
@@ -542,7 +564,7 @@ const CanvasSelectionOverlay = ({
             {/* SE */}
             <div
               onPointerDown={(e) => handlePointerDown(e, 'se')}
-              className='pointer-events-auto absolute -bottom-1.5 -right-1.5 size-3.5 cursor-se-resize bg-white border-2 border-blue-500 rounded-sm z-20'
+              className='pointer-events-auto absolute -bottom-1.5 -right-1.5 size-3.5 cursor-se-resize bg-surface border-2 border-blue-500 rounded-sm z-20'
             />
           </div>
         )}
