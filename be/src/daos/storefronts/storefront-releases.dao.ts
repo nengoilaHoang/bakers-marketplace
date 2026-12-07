@@ -211,6 +211,10 @@ export class StorefrontReleaseDao {
     }
     return updated;
   };
+
+  public deleteRelease = async (releaseId: string): Promise<void> => {
+    await this.knex('storefront_releases').where({ id: releaseId }).del();
+  };
 }
 
 const storefrontReleaseDao = new StorefrontReleaseDao(database.instance);

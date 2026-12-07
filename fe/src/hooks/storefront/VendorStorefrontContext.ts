@@ -18,6 +18,11 @@ export type VendorStorefrontContextValue = {
   saveThemeSettings: () => Promise<void>;
   hasUnsavedThemeChanges: boolean;
   revalidateLayouts: () => Promise<void>;
+  copyRelease: (
+    releaseId: string,
+    displayName?: string,
+  ) => Promise<StorefrontRelease>;
+  deleteRelease: (releaseId: string) => Promise<void>;
 };
 
 const VendorStorefrontContext =

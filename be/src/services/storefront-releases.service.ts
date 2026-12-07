@@ -6,6 +6,7 @@ import {
   StorefrontRelease,
 } from '#/models/storefronts/storefront-releases.model.js';
 import {
+  BadRequestError,
   NotFoundError,
   UnprocessableEntityError,
 } from '#/utils/http-errors.js';
@@ -76,6 +77,25 @@ export class StorefrontReleaseService {
       release.id,
       release.storefrontId,
     );
+  };
+
+  public deleteRelease = async (
+    releaseId: string,
+    vendorId: string,
+  ): Promise<StorefrontRelease> => {
+    const release = await this.getRelease(releaseId, vendorId);
+    if (!release) {
+      throw new NotFoundError(`Release with ${releaseId} does not exists.`);
+    }
+
+    if (release.isActive) {
+      throw new BadRequestError(
+        'Cannot delete the active storefront release. Activate another release first.',
+      );
+    }
+
+    await this.storefrontReleaseDao.deleteRelease(release.id);
+    return release;
   };
 }
 

@@ -1,5 +1,7 @@
 import { ApiError } from '@/lib/api';
 import {
+  copyStorefrontRelease,
+  deleteStorefrontRelease,
   getMyStorefront,
   getStorefrontReleasePages,
   updateReleaseThemeSettings,
@@ -73,10 +75,14 @@ const VendorStorefrontContextProvider = ({
         const fetchedStorefront = await getMyStorefront(controller.signal);
         if (!fetchedStorefront) return;
         setStorefront(fetchedStorefront);
-        setCurrentReleaseId(
-          fetchedStorefront.releases.find((r) => r.isActive)?.id ??
-            fetchedStorefront.releases[0]?.id ??
-            null,
+        // current release is set initially by the router. so we need to check if it exists in the fetched store.
+        // if not, we set it to the first active release.
+        setCurrentReleaseId((prev) =>
+          prev && fetchedStorefront.releases.some((r) => r.id === prev)
+            ? prev
+            : (fetchedStorefront.releases.find((r) => r.isActive)?.id ??
+              fetchedStorefront.releases[0]?.id ??
+              null),
         );
       } catch (err: unknown) {
         const isAbortError =
@@ -106,7 +112,7 @@ const VendorStorefrontContextProvider = ({
       controller.abort('cleanup');
       window.clearTimeout(requestTimer);
     };
-  }, [router.isReady, router.pathname, accountId]);
+  }, [router.isReady, router.pathname, accountId, router, currentReleaseId]);
 
   // Load and cache release layouts
   useEffect(() => {
@@ -267,6 +273,54 @@ const VendorStorefrontContextProvider = ({
     setCurrentRelease(originalRelease ?? null);
   }, [currentRelease, storefront]);
 
+  const copyRelease = useCallback(
+    async (releaseId: string, displayName?: string) => {
+      const copiedRelease = await copyStorefrontRelease(
+        releaseId,
+        displayName ? { displayName } : undefined,
+      );
+
+      setStorefront((prev) =>
+        prev
+          ? {
+              ...prev,
+              releases: [...prev.releases, copiedRelease],
+            }
+          : prev,
+      );
+      setCurrentReleaseId(copiedRelease.id);
+      return copiedRelease;
+    },
+    [],
+  );
+
+  const deleteRelease = useCallback(
+    async (releaseId: string) => {
+      await deleteStorefrontRelease(releaseId);
+
+      const remainingReleases = (storefront?.releases ?? []).filter(
+        (r) => r.id !== releaseId,
+      );
+      if (currentReleaseId === releaseId) {
+        setCurrentReleaseId(
+          remainingReleases.find((r) => r.isActive)?.id ??
+            remainingReleases[0]?.id ??
+            null,
+        );
+      }
+
+      setStorefront((prev) =>
+        prev
+          ? {
+              ...prev,
+              releases: prev.releases.filter((r) => r.id !== releaseId),
+            }
+          : prev,
+      );
+    },
+    [storefront, currentReleaseId],
+  );
+
   const contextValue: VendorStorefrontContextValue = useMemo(
     () => ({
       storefront,
@@ -279,6 +333,8 @@ const VendorStorefrontContextProvider = ({
       hasUnsavedThemeChanges,
       revalidateLayouts: revalidatePages,
       resetThemeSettings,
+      copyRelease,
+      deleteRelease,
     }),
     [
       storefront,
@@ -289,6 +345,8 @@ const VendorStorefrontContextProvider = ({
       saveThemeSettings,
       revalidatePages,
       resetThemeSettings,
+      copyRelease,
+      deleteRelease,
     ],
   );
 

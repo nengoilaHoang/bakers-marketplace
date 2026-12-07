@@ -29,6 +29,10 @@ router.post(
   '/releases/:releaseId/activate',
   storefrontController.activateRelease,
 );
+router.delete(
+  '/releases/:releaseId',
+  storefrontController.deleteRelease,
+);
 router.post(
   '/releases/:releaseId/layouts',
   storefrontController.createReleasePage,

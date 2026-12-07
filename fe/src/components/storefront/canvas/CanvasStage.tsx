@@ -1,7 +1,6 @@
 // components/storefront/canvas/CanvasStage.tsx
 // components/storefront/canvas/CanvasStage.tsx
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
-import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import { BREAKPOINT_PRESETS } from '@/types/canvas';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ComponentSearchProvider from './CanvasComponentSearch';
@@ -25,9 +24,6 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
 
   const { selectComponent, zoom, setZoom, breakpoint, isResizing } =
     useStorefrontCanvasContext();
-  const components = Object.values(
-    useStorefrontLayoutContext().state.components,
-  );
   const zoomRef = useRef(zoom);
 
   useEffect(() => {
