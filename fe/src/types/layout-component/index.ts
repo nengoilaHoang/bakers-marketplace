@@ -21,7 +21,7 @@ import {
 } from './repeater-component';
 
 export const DYNAMIC_PLACEHOLDER_REGEX = /\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g;
-export const TOKEN_ALLOW_LIST = /^[a-zA-Z0-9]+(\.[a-zA-Z0-0]+)*$/;
+export const TOKEN_ALLOW_LIST = /^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/;
 export const PALETTE_COLOR_TOKENS = [
   'colorBackground',
   'colorSurface',
