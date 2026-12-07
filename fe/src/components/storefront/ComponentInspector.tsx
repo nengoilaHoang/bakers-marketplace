@@ -75,6 +75,24 @@ const ComponentInspector = ({
     ...(isBentoItem && { bento: true }),
   } as Record<SectionId, boolean>);
 
+  const [isChangingName, setIsChangingName] = useState(false);
+  const [draftName, setDraftName] = useState(component.name);
+
+  const commitName = () => {
+    const trimmed = draftName.trim();
+    if (trimmed && trimmed !== component.name) {
+      onUpdate('name', trimmed);
+    } else {
+      setDraftName(component.name);
+    }
+    setIsChangingName(false);
+  };
+
+  const cancelRename = () => {
+    setDraftName(component.name);
+    setIsChangingName(false);
+  };
+
   const [query, setQuery] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -122,6 +140,10 @@ const ComponentInspector = ({
   // Lookup custom inspector for componentType
   const SpecificInspector = COMPONENT_INSPECTORS[component.componentType];
 
+  const updateConfig = (pathname: string, value: unknown) => {
+    onUpdate(`config.${pathname}`, value);
+  };
+
   return (
     <aside
       aria-label='Configuration Panel'
@@ -157,9 +179,59 @@ const ComponentInspector = ({
             <p className='text-[11px] font-bold tracking-wider uppercase text-ink-subtle'>
               {component.type} &bull; {component.componentType}
             </p>
-            <h2 className='text-sm font-semibold text-ink'>
-              {component.name}
-            </h2>
+            {isChangingName ? (
+              <div className='mt-1 flex items-center gap-1'>
+                <input
+                  type='text'
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      commitName();
+                    } else if (e.key === 'Escape') {
+                      cancelRename();
+                    }
+                  }}
+                  placeholder='Component name'
+                  aria-label='Component name'
+                  autoFocus
+                  className='w-full rounded-lg border border-border bg-highlight-soft/70 px-2.5 py-1 text-sm font-semibold text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
+                />
+                <button
+                  type='button'
+                  onClick={commitName}
+                  aria-label='Save component name'
+                  className='shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-highlight hover:text-ink'
+                >
+                  <Icon name='check' className='size-3.5' />
+                </button>
+                <button
+                  type='button'
+                  onClick={cancelRename}
+                  aria-label='Cancel renaming component'
+                  className='shrink-0 rounded-md p-1.5 text-ink-subtle transition hover:bg-highlight hover:text-ink-muted'
+                >
+                  <Icon name='close' className='size-3.5' />
+                </button>
+              </div>
+            ) : (
+              <div className='mt-0.5 flex items-center justify-between gap-2'>
+                <h2 className='truncate text-sm font-semibold text-ink'>
+                  {component.name}
+                </h2>
+                <button
+                  type='button'
+                  onClick={() => {
+                    setDraftName(component.name);
+                    setIsChangingName(true);
+                  }}
+                  aria-label='Rename component'
+                  className='shrink-0 rounded-md p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
+                >
+                  <Icon name='edit' className='size-3.5' />
+                </button>
+              </div>
+            )}
           </div>
 
           <div className='relative'>
@@ -196,7 +268,7 @@ const ComponentInspector = ({
                 component={component}
                 openSections={sections}
                 toggleSection={toggleSection}
-                onUpdate={onUpdate}
+                onUpdate={updateConfig}
                 onActiveSectionChange={setActiveSectionId}
                 getSectionZIndex={getSectionZIndex}
                 currentBp={breakpoint === 'fluid' ? 'desktop' : breakpoint}
@@ -208,7 +280,7 @@ const ComponentInspector = ({
               config={component.config}
               openSections={sections}
               toggleSection={toggleSection}
-              onUpdate={onUpdate}
+              onUpdate={updateConfig}
               onActiveSectionChange={setActiveSectionId}
               getSectionZIndex={getSectionZIndex}
               currentBp={breakpoint === 'fluid' ? 'desktop' : breakpoint}

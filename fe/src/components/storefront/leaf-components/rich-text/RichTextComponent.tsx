@@ -50,7 +50,7 @@ const RichTextComponent = ({
   };
 
   const handleOnSave = (newContent: string) => {
-    layoutCtx?.updateConfig(component.id, 'content.body', newContent);
+    layoutCtx?.updateComponent(component.id, 'content.body', newContent);
     setOpenEditor(false);
   };
 

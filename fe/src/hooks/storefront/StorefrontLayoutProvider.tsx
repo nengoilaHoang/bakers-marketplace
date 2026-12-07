@@ -10,10 +10,10 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { toastStore } from '../toastStore';
 import StorefrontLayoutContext, {
   StorefrontLayoutContextValue,
 } from './StorefrontLayoutContext';
-import { toastStore } from '../toastStore';
 import useLayoutReducer, { LayoutState } from './useLayoutReducer';
 import { useOptionalStorefrontCanvasContext } from './useStorefrontCanvasContext';
 
@@ -113,7 +113,7 @@ const StorefrontLayoutProvider = ({
     [dispatch, state.components],
   );
 
-  const updateConfig = useCallback(
+  const updateComponent = useCallback(
     (
       targetComponentId: string,
       pathname: string,
@@ -121,7 +121,7 @@ const StorefrontLayoutProvider = ({
       bp?: string,
     ) => {
       dispatch({
-        type: 'UPDATE_CONFIG',
+        type: 'UPDATE_COMPONENT',
         payload: { targetComponentId, pathname, value, bp },
       });
     },
@@ -176,7 +176,7 @@ const StorefrontLayoutProvider = ({
       hasUnsavedChanges,
       saveLayout,
       addNewComponent,
-      updateConfig,
+      updateComponent,
       moveComponent,
       removeComponent,
       removeComponentInBreakpoint,
@@ -190,7 +190,7 @@ const StorefrontLayoutProvider = ({
       hasUnsavedChanges,
       saveLayout,
       addNewComponent,
-      updateConfig,
+      updateComponent,
       moveComponent,
       removeComponent,
       removeComponentInBreakpoint,

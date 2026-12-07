@@ -46,7 +46,7 @@ type LayoutMode =
 const CanvasSelectionOverlay = ({
   artboardRef,
 }: CanvasSelectionOverlayProps) => {
-  const { state, updateConfig } = useStorefrontLayoutContext();
+  const { state, updateComponent: updateConfig } = useStorefrontLayoutContext();
   const { selectComponent, breakpoint } = useStorefrontCanvasContext();
   const { selectedComponentId, isDragging, isResizing, setIsResizing } =
     useStorefrontCanvasContext();

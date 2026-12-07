@@ -6,7 +6,7 @@ import {
 import {
 	availableFilters,
 	DEFAULT_VIDEO_LIMITS,
-	handleAnyUploads
+	handleAnyUploads,
 } from '#/middlewares/multer.middleware.js';
 import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 import {
@@ -36,17 +36,6 @@ router.put(
     limits: DEFAULT_VIDEO_LIMITS,
     filter: availableFilters.MEDIA_ONLY,
   }),
-  (req, _, next) => {
-    if (typeof req.body?.components === 'string') {
-      try {
-        req.body.components = JSON.parse(req.body.components);
-      } catch (error) {
-        return next(error); // or throw new BadRequestError('Invalid JSON in components')
-      }
-    }
-
-    next();
-  },
   processMultiform,
   layoutComponentController.saveBatch,
 );

@@ -72,7 +72,7 @@ const GridEditor = ({
   } = useGridBase(component);
 
   const isDragging = canvasCtx?.isDragging;
-  const updateConfig = layoutCtx?.updateConfig;
+  const updateConfig = layoutCtx?.updateComponent;
   const containerRef = useRef<HTMLDivElement>(null);
 
   const slotEntries = useMemo(() => {
