@@ -1601,7 +1601,7 @@ export async function seed(knex: Knex): Promise<void> {
     await trx('page_layouts').insert({
       storefront_release_id: release.id,
       type: 'COLLECTION',
-      name: 'Collection Page',
+      name: 'Sản phẩm',
       slug: 'collections',
       root_component_id: collectionRootGrid.id,
     });
@@ -1821,7 +1821,7 @@ export async function seed(knex: Knex): Promise<void> {
     await trx('page_layouts').insert({
       storefront_release_id: release.id,
       type: 'HOME',
-      name: 'Home Page',
+      name: 'Trang chủ',
       slug: 'home',
       root_component_id: homeRootGrid.id,
     });
@@ -2000,7 +2000,7 @@ export async function seed(knex: Knex): Promise<void> {
     await trx('page_layouts').insert({
       storefront_release_id: release.id,
       type: 'PRODUCT',
-      name: 'Product Page',
+      name: 'Chi tiết sản phẩm',
       slug: 'products',
       root_component_id: productRootGrid.id,
     });
@@ -2220,7 +2220,7 @@ export async function seed(knex: Knex): Promise<void> {
     await trx('page_layouts').insert({
       storefront_release_id: mattroiRelease.id,
       type: 'HOME',
-      name: 'Sunrise Home Page',
+      name: 'Trang chủ',
       slug: 'home',
       root_component_id: mattroiHomeBentoGrid.id,
     });

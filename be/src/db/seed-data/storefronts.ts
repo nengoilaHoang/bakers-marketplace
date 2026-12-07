@@ -15,7 +15,7 @@ import { CollectionGridConfigSchema } from '../../models/layout-components/repea
 
 const BREAKPOINTS = ['mobile', 'tablet', 'desktop'] as const;
 
-type Position =
+export type Position =
   | 'top-left'
   | 'top-center'
   | 'top-right'
@@ -25,7 +25,7 @@ type Position =
   | 'bottom-left'
   | 'bottom-center'
   | 'bottom-right';
-type Surface = 'default' | 'surface' | 'primary' | 'secondary' | 'accent';
+export type Surface = 'default' | 'surface' | 'primary' | 'secondary' | 'accent';
 
 export type StorefrontPalette = {
   background: string;
@@ -101,9 +101,9 @@ export type StorefrontSeed = {
   about: string;
 };
 
-type Trx = Knex.Transaction;
+export type Trx = Knex.Transaction;
 
-async function insertComponent(
+export async function insertComponent(
   trx: Trx,
   kind: 'composite' | 'leaf' | 'commerce' | 'repeater',
   componentType: string,
@@ -122,7 +122,7 @@ async function insertComponent(
   return row.id as string;
 }
 
-async function placeChildren(trx: Trx, compositeId: string, childIds: string[]) {
+export async function placeChildren(trx: Trx, compositeId: string, childIds: string[]) {
   await trx('composite_component_children').insert(
     BREAKPOINTS.flatMap((breakpoint) =>
       childIds.map((childId, index) => ({
@@ -135,19 +135,19 @@ async function placeChildren(trx: Trx, compositeId: string, childIds: string[]) 
   );
 }
 
-const text = (
+export const text = (
   value: string,
   textColor: string,
   fontWeight: number | 'normal' | 'bold' | 'semi-bold' | 'extra-bold' = 400,
   textAlign: 'left' | 'center' | 'right' = 'left',
 ) => ({ value, textColor, fontWeight, textAlign, decoration: 'none', fontStyle: 'normal' });
 
-const style = (
+export const style = (
   textColor: string,
   fontWeight: number | 'normal' | 'bold' | 'semi-bold' | 'extra-bold' = 400,
 ) => ({ textColor, fontWeight, textAlign: 'left', decoration: 'none', fontStyle: 'normal' });
 
-function grid(name: string, config: Record<string, unknown>) {
+export function grid(name: string, config: Record<string, unknown>) {
   return GridConfigSchema.parse({
     h: 'auto',
     w: 'full',
@@ -165,7 +165,7 @@ function grid(name: string, config: Record<string, unknown>) {
   });
 }
 
-async function richText(
+export async function richText(
   trx: Trx,
   name: string,
   body: string,
@@ -247,10 +247,10 @@ async function collectionGrid(
   });
 }
 
-async function insertPage(
+export async function insertPage(
   trx: Trx,
   releaseId: string,
-  type: 'HOME' | 'COLLECTION' | 'PRODUCT' | 'ABOUT_US',
+  type: 'HOME' | 'COLLECTION' | 'PRODUCT' | 'ABOUT_US' | 'CUSTOM',
   name: string,
   slug: string,
   rootId: string,
@@ -264,7 +264,11 @@ async function insertPage(
   });
 }
 
-export async function seedThemeSettings(trx: Trx, releaseId: string, seed: StorefrontSeed) {
+export async function seedThemeSettings(
+  trx: Trx,
+  releaseId: string,
+  seed: Pick<StorefrontSeed, 'palette' | 'typography'>,
+) {
   const { palette, typography } = seed;
   await trx('theme_settings').insert({ id: releaseId });
   await trx('color_palettes').insert({

@@ -11,6 +11,7 @@ import { MEMBERS } from '../seed-data/users.js';
 import { NEW_VENDORS } from '../seed-data/catalog.js';
 import { HOASEN_ABOUT, STOREFRONT_THEMES, SUNRISE_EXTRA_PAGES } from '../seed-data/storefront-themes.js';
 import { seedAboutPage, seedCollectionPage, seedProductPage, seedStorefront } from '../seed-data/storefronts.js';
+import { seedHoaSenStorefront } from '../seed-data/storefront-hoasen.js';
 import type { CommentData, PostData, RecipeData, Review } from '../seed-data/types.js';
 import { calculateItemAmounts } from '../../utils/order-amounts.js';
 import { appendRecipeToken } from '../../utils/post-content.js';
@@ -309,6 +310,9 @@ export async function seed(knex: Knex): Promise<void> {
         await seedAboutPage(trx, release.id, SUNRISE_EXTRA_PAGES);
       } else {
         await seedAboutPage(trx, release.id, { ...SUNRISE_EXTRA_PAGES, about: HOASEN_ABOUT });
+        // Showcase store: a live "Mùa Trung Thu 2026" release and a "Tết 2027" draft on top
+        const { storefrontId } = await trx('storefront_releases').where('id', release.id).first('storefrontId');
+        await seedHoaSenStorefront(trx, storefrontId, (key) => `${SEED_IMAGE_BASE}/${key}.jpg`);
       }
     }
 
