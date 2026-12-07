@@ -87,9 +87,35 @@ const GridEditor = ({
       (max, entry) => Math.max(max, entry.slot),
       0,
     );
+    const isBento = component.config.layout === 'BENTO';
+    const extraSpannedCells = isBento
+      ? occupiedEntries.reduce((sum, { childId }) => {
+          const child = components[childId];
+          const cSpan = Math.max(
+            1,
+            Number(
+              child?.config.colSpan?.[currentBp] ??
+                child?.config.colSpan?.desktop,
+            ) || 1,
+          );
+          const rSpan = Math.max(
+            1,
+            Number(
+              child?.config.rowSpan?.[currentBp] ??
+                child?.config.rowSpan?.desktop,
+            ) || 1,
+          );
+          return sum + (cSpan * rSpan - 1);
+        }, 0)
+      : 0;
+
     const minSlots =
       currentRows && currentRows > 0 ? currentRows * currentCols : currentCols;
-    const totalSlots = Math.max(minSlots, highestOccupiedSlot);
+    const adjustedMinSlots = Math.max(
+      occupiedEntries.length,
+      minSlots - extraSpannedCells,
+    );
+    const totalSlots = Math.max(adjustedMinSlots, highestOccupiedSlot);
     const occupiedBySlot = new Map(
       occupiedEntries.map((entry) => [entry.slot, entry.childId]),
     );
@@ -101,7 +127,14 @@ const GridEditor = ({
         childId: occupiedBySlot.get(slot),
       };
     });
-  }, [component.slots, components, currentBp, currentCols, currentRows]);
+  }, [
+    component.config.layout,
+    component.slots,
+    components,
+    currentBp,
+    currentCols,
+    currentRows,
+  ]);
 
   const hoverExpandRef = useRef<{
     baselineRows: number | undefined;

@@ -77,10 +77,17 @@ const BentoSection = ({
                 id={id}
                 name={name}
                 min={1}
+                max={50}
                 step={1}
                 inputType='number'
                 currentValue={span[key]}
-                onValueChange={(val) => onUpdate(name, val)}
+                onValueChange={(val) => {
+                  const clamped = Math.min(
+                    50,
+                    Math.max(1, Math.round(Number(val) || 1)),
+                  );
+                  onUpdate(name, clamped);
+                }}
                 onOpenStateChange={onActiveSectionChange}
               />
             </div>

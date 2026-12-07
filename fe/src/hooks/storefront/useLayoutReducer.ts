@@ -51,6 +51,15 @@ type LayoutAction =
         slot: number;
       };
     }
+  | {
+      type: 'SWITCH_GRID_LAYOUT';
+      payload: {
+        targetComponentId: string;
+        layout: 'UNIFORM' | 'BENTO';
+        bp: DeviceBreakpoint;
+        childSpans?: Record<string, { colSpan: number; rowSpan: number }>;
+      };
+    }
   | { type: 'UNDO' }
   | { type: 'REDO' }
   | { type: 'RESET'; payload: LayoutState };
@@ -238,19 +247,10 @@ const layoutReducer = (
           if (!child) continue;
 
           if (value === 'BENTO') {
-            let hConfig = {};
-            if ('h' in child.config) {
-              hConfig = {
-                h: child.config.h === 'auto' ? 'full' : child.config.h,
-              };
-            }
-
             nextComponents[childId] = {
               ...child,
               config: {
                 ...child.config,
-                w: child.config.w === 'auto' ? 'full' : child.config.w,
-                ...hConfig,
                 colSpan: { ...defaultSpan, ...child.config.colSpan },
                 rowSpan: { ...defaultSpan, ...child.config.rowSpan },
               },
@@ -269,6 +269,82 @@ const layoutReducer = (
           if (!newComponents.has(childId)) {
             nextDirtyComponents.add(childId);
           }
+        }
+      }
+
+      return {
+        ...state,
+        components: nextComponents,
+        dirtyComponents: nextDirtyComponents,
+      };
+    }
+    case 'SWITCH_GRID_LAYOUT': {
+      const { targetComponentId, layout, bp, childSpans } = action.payload;
+      const targetComponent = state.components[targetComponentId];
+      if (!targetComponent || targetComponent.componentType !== 'GRID') {
+        return state;
+      }
+
+      const nextComponents: Record<string, FlattenComponent> = {
+        ...state.components,
+        [targetComponentId]: {
+          ...targetComponent,
+          config: {
+            ...targetComponent.config,
+            layout,
+          },
+        } as FlattenComponent,
+      };
+
+      const nextDirtyComponents = new Set(state.dirtyComponents);
+      if (!state.newComponents.has(targetComponentId)) {
+        nextDirtyComponents.add(targetComponentId);
+      }
+
+      const childIds = targetComponent.children ?? [];
+      const defaultSpan = { desktop: 1, tablet: 1, mobile: 1 };
+
+      for (const childId of childIds) {
+        const child = nextComponents[childId];
+        if (!child) continue;
+
+        if (layout === 'BENTO') {
+          const measured = childSpans?.[childId];
+          const colVal = measured
+            ? Math.min(50, Math.max(1, measured.colSpan))
+            : undefined;
+          const rowVal = measured
+            ? Math.min(50, Math.max(1, measured.rowSpan))
+            : undefined;
+
+          nextComponents[childId] = {
+            ...child,
+            config: {
+              ...child.config,
+              colSpan: {
+                ...defaultSpan,
+                ...child.config.colSpan,
+                ...(colVal !== undefined ? { [bp]: colVal } : {}),
+              },
+              rowSpan: {
+                ...defaultSpan,
+                ...child.config.rowSpan,
+                ...(rowVal !== undefined ? { [bp]: rowVal } : {}),
+              },
+            },
+          } as FlattenComponent;
+        } else {
+          const restConfig = { ...child.config };
+          Reflect.deleteProperty(restConfig, 'colSpan');
+          Reflect.deleteProperty(restConfig, 'rowSpan');
+          nextComponents[childId] = {
+            ...child,
+            config: restConfig,
+          } as FlattenComponent;
+        }
+
+        if (!state.newComponents.has(childId)) {
+          nextDirtyComponents.add(childId);
         }
       }
 

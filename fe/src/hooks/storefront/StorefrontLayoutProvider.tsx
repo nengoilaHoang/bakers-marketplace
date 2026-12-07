@@ -170,6 +170,21 @@ const StorefrontLayoutProvider = ({
     [dispatch],
   );
 
+  const switchGridLayout = useCallback(
+    (
+      targetComponentId: string,
+      layout: 'UNIFORM' | 'BENTO',
+      bp: DeviceBreakpoint,
+      childSpans?: Record<string, { colSpan: number; rowSpan: number }>,
+    ) => {
+      dispatch({
+        type: 'SWITCH_GRID_LAYOUT',
+        payload: { targetComponentId, layout, bp, childSpans },
+      });
+    },
+    [dispatch],
+  );
+
   const value: StorefrontLayoutContextValue = useMemo(
     () => ({
       state,
@@ -180,6 +195,7 @@ const StorefrontLayoutProvider = ({
       moveComponent,
       removeComponent,
       removeComponentInBreakpoint,
+      switchGridLayout,
       canUndo,
       canRedo,
       undo,
@@ -194,6 +210,7 @@ const StorefrontLayoutProvider = ({
       moveComponent,
       removeComponent,
       removeComponentInBreakpoint,
+      switchGridLayout,
       canUndo,
       canRedo,
       undo,

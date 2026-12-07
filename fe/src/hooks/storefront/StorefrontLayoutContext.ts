@@ -33,6 +33,12 @@ export interface StorefrontLayoutContextValue {
     breakpoint: DeviceBreakpoint,
     slot: number,
   ) => void;
+  switchGridLayout: (
+    targetComponentId: string,
+    layout: 'UNIFORM' | 'BENTO',
+    bp: DeviceBreakpoint,
+    childSpans?: Record<string, { colSpan: number; rowSpan: number }>,
+  ) => void;
   canUndo: boolean;
   canRedo: boolean;
   undo: () => void;
