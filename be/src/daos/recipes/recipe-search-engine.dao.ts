@@ -24,8 +24,9 @@ class RecipeSearchEngineDAO {
       const data = await this.db.instance<RecipeSearchRow>(
         `${this.recipesTableName} as r`,
       )
-        .select('r.*')
+        .select('r.*', 'cover_file.url as coverImgUrl')
         .select(this.db.instance.raw('0::real AS rank_score'))
+        .leftJoin('files as cover_file', 'cover_file.id', 'r.coverImgId')
         .where('r.isPublic', true)
         .andWhere('r.isSnapshot', false)
         .orderBy('r.createdAt', 'desc')
@@ -38,7 +39,7 @@ class RecipeSearchEngineDAO {
     const data = await this.db.instance<RecipeSearchRow>(
       `${this.recipesTableName} as r`,
     )
-      .select('r.*')
+      .select('r.*', 'cover_file.url as coverImgUrl')
       .select(
         this.db.instance.raw(
           'ts_rank(rs.search_vector, recipe_search_query(?)) AS rank_score',
@@ -50,6 +51,7 @@ class RecipeSearchEngineDAO {
         'r.id',
         'rs.recipeId',
       )
+      .leftJoin('files as cover_file', 'cover_file.id', 'r.coverImgId')
       .whereRaw(
         'rs.search_vector @@ recipe_search_query(?)',
         [normalizedQuery],

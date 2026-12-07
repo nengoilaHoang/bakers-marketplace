@@ -83,6 +83,7 @@ export type PostFilters = {
 export type PostAuthor = {
   id: string;
   displayName: string;
+  avatarImgUrl: string | null;
 };
 
 export type PostRecipeSummary = {

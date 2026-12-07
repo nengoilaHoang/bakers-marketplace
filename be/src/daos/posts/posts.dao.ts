@@ -14,6 +14,7 @@ const PAGE_SIZE = 20;
 
 type PostViewRow = Post & {
   authorDisplayName: string | null;
+  authorAvatarImgUrl: string | null;
   recipeId: string | null;
   recipeTitle: string | null;
   recipeCoverImgUrl: string | null;
@@ -246,6 +247,7 @@ class PostDAO {
         .select(
           'p.*',
           'u.displayname as authorDisplayName',
+          'author_avatar.url as authorAvatarImgUrl',
           'r.id as recipeId',
           'r.title as recipeTitle',
           'f.url as recipeCoverImgUrl',
@@ -265,6 +267,7 @@ class PostDAO {
           ),
         )
         .leftJoin('users as u', 'u.id', 'p.authorId')
+        .leftJoin('files as author_avatar', 'author_avatar.id', 'u.avatarImgId')
         // The recipe is linked by the [[recipe:<id>]] token in the content
         .joinRaw(
           'LEFT JOIN recipes AS r ON r.id = substring(p.content from ?)::uuid',
@@ -341,6 +344,7 @@ class PostDAO {
   private toPostView(row: PostViewRow): PostView {
     const {
       authorDisplayName,
+      authorAvatarImgUrl,
       recipeId,
       recipeTitle,
       recipeCoverImgUrl,
@@ -354,7 +358,11 @@ class PostDAO {
     return {
       ...new Post(post),
       author: post.authorId
-        ? { id: post.authorId, displayName: authorDisplayName ?? '' }
+        ? {
+            id: post.authorId,
+            displayName: authorDisplayName ?? '',
+            avatarImgUrl: authorAvatarImgUrl ?? null,
+          }
         : null,
       recipe: recipeId
         ? {

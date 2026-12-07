@@ -12,7 +12,7 @@ export const RatingCreateSchema = z.object({
 export type RatingCreate = z.infer<typeof RatingCreateSchema>;
 export type RatingUpdate = Partial<RatingCreate>;
 
-export type RatingRater = { id: string; displayName: string };
+export type RatingRater = { id: string; displayName: string; avatarImgUrl: string | null };
 export type RatingData = {
   id: string;
   rater: RatingRater;

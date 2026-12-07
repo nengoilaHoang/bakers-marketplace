@@ -5,7 +5,7 @@ import {
 import ratingDAO from '#/daos/ratings/ratings.dao.js';
 
 type RatingRow = {
-  id: string; recipeId: string; raterId: string; raterName: string;
+  id: string; recipeId: string; raterId: string; raterName: string; raterAvatarImgUrl: string | null;
   rating: number; comment: string | null; ratedAt: Date; updatedAt: Date;
 };
 
@@ -73,7 +73,9 @@ class RecipeRatingsDAO {
   private reviewQuery(trx: Knex.Transaction, recipeId: string) {
     return trx<RatingRow>('recipe_ratings as rr').join('ratings as r', 'r.id', 'rr.id')
       .join('users as u', 'u.id', 'r.raterId')
-      .select('r.*', 'rr.recipeId', { raterName: 'u.displayname' }).where('rr.recipeId', recipeId);
+      .leftJoin('files as rater_avatar', 'rater_avatar.id', 'u.avatarImgId')
+      .select('r.*', 'rr.recipeId', { raterName: 'u.displayname', raterAvatarImgUrl: 'rater_avatar.url' })
+      .where('rr.recipeId', recipeId);
   }
 
   private async toReviews(trx: Knex.Transaction, rows: RatingRow[]): Promise<RecipeRating[]> {
@@ -81,7 +83,7 @@ class RecipeRatingsDAO {
     return rows.map((row) => new RecipeRating({
       id: row.id, rating: row.rating, comment: row.comment,
       ratedAt: row.ratedAt, updatedAt: row.updatedAt,
-      rater: { id: row.raterId, displayName: row.raterName },
+      rater: { id: row.raterId, displayName: row.raterName, avatarImgUrl: row.raterAvatarImgUrl ?? null },
       target: { id: row.recipeId }, media: media.get(row.id) ?? [],
     }));
   }

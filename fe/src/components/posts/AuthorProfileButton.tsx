@@ -129,7 +129,11 @@ function ProfileContent({
   return (
     <>
       <div className='flex items-center gap-5'>
-        <Avatar size='md' label={`Ảnh đại diện ${profile.displayName}`} />
+        <Avatar
+          size='md'
+          src={profile.avatarImgUrl}
+          label={`Ảnh đại diện ${profile.displayName}`}
+        />
         <div className='flex min-w-0 flex-col gap-1.5'>
           <Link
             href={`/users/${profile.id}`}

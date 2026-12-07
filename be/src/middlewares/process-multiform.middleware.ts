@@ -27,10 +27,10 @@ export const processMultiform = async (
 ) => {
   try {
     if (req.is(['multipart/form-data'])) {
-      console.dir(req.body, { depth: null, colors: true });
-      console.dir(req.files, { depth: null, colors: true });
 
-      const { body, files } = req;
+      const { body } = req;
+      // handleSingleUpload (multer.single) puts its file on req.file, not req.files.
+      const files = req.files ?? (req.file ? [req.file] : undefined);
       if (!files) {
         next();
         return;
@@ -97,7 +97,6 @@ export const processMultiform = async (
         },
       );
 
-      console.dir(req.body, { depth: null, colors: true });
     }
 
     next();

@@ -264,7 +264,7 @@ export async function getUserPublicRecipes(
   signal?: AbortSignal,
 ): Promise<Recipe[]> {
   const response = await request<{ data: Recipe[] }>(
-    `/recipes/authors/${userId}`,
+    `/recipes/users/${encodeURIComponent(userId)}`,
     {
       method: 'GET',
       signal,
