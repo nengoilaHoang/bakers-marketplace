@@ -1,3 +1,4 @@
+import { DeviceBreakpoint } from '@/types/canvas';
 import { ProductCardBodyItem } from '@/types/layout-component/commerce-component';
 import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
@@ -30,7 +31,7 @@ const DEFAULT_BODY_ITEMS: Record<
     value: '{{ product.description }}',
     style: {
       textColor: '#52525B',
-      textAlign: 'left',
+      textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
       fontWeight: 400,
       fontStyle: 'normal',
       decoration: 'none',
@@ -59,7 +60,8 @@ type ProductCardBodySectionProps = {
   isOpen: boolean;
   toggleSection: () => void;
   body: ProductCardBodyItem[];
-  onUpdate: (pathname: string, value: unknown) => void;
+  currentBp: DeviceBreakpoint;
+  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
 };
@@ -68,6 +70,7 @@ const ProductCardBodySection = ({
   isOpen,
   toggleSection,
   body,
+  currentBp,
   onUpdate,
   onActiveSectionChange,
   zIndex,
@@ -89,7 +92,7 @@ const ProductCardBodySection = ({
   };
 
   const makeStyleProxyUpdate =
-    (index: number) => (pathname: string, value: unknown) => {
+    (index: number) => (pathname: string, value: unknown, bp?: string) => {
       const key = pathname.split('.').pop();
       if (!key) return;
       if (key === 'value') {
@@ -97,7 +100,7 @@ const ProductCardBodySection = ({
         return;
       }
       const styleKey = key === 'txtColor' ? 'textColor' : key;
-      onUpdate(`content.body.${index}.style.${styleKey}`, value);
+      onUpdate(`content.body.${index}.style.${styleKey}`, value, bp);
     };
 
   return (
@@ -120,6 +123,7 @@ const ProductCardBodySection = ({
                 item={{ value: item.value, ...item.style }}
                 defaultColor='#52525B'
                 dataSource={SAMPLE_PRODUCT_SOURCE}
+                currentBp={currentBp}
                 onUpdate={makeStyleProxyUpdate(index)}
                 onActiveSectionChange={onActiveSectionChange}
                 onRemove={() => handleRemoveItem(index)}

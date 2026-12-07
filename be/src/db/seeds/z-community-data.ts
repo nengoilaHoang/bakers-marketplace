@@ -309,6 +309,7 @@ export async function seed(knex: Knex): Promise<void> {
             },
             densePacking: false,
             gap: { mobile: 16, tablet: 24, desktop: 32 },
+            border: 'none',
             borderRadius: 0,
           }),
         })

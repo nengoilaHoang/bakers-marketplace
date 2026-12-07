@@ -5,10 +5,11 @@ import {
 	MediaFocalPointSchema,
 } from '../aspect-ratio.model.js';
 import {
+	BackgroundColorSchema,
 	BasePlacementConfigSchema,
-	PaddingSchema,
+	BoxStyleConfigSchema,
 	ResponsiveProp,
-	TextConfigSchema,
+	TextConfigSchema
 } from '../base-layout-components.model.js';
 import {
 	BaseCommerceComponentSchema,
@@ -40,13 +41,13 @@ export const HeroBannerOverlaySchema = z.discriminatedUnion('type', [
 
   z.object({
     type: z.literal('solid'),
-    color: z.string(),
+    color: BackgroundColorSchema,
     opacity: z.uint32().min(0).max(100).optional(),
   }),
 
   z.object({
     type: z.literal('gradient'),
-    color: z.string(),
+    color: BackgroundColorSchema,
     opacity: z.uint32().min(0).max(100).optional(),
   }),
 ]);
@@ -96,7 +97,7 @@ export const HeroBannerCtaSchema = z.object({
 });
 
 export const BaseHeroBannerConfigSchema = BasePlacementConfigSchema.extend({
-  padding: PaddingSchema,
+  ...BoxStyleConfigSchema.shape,
   aspect: ResponsiveProp(AspectRatioValueSchema.default('16:9')),
   fit: MediaFitSchema,
   focalPoint: MediaFocalPointSchema.nullable().optional().default(null),

@@ -17,6 +17,7 @@ export type SectionId =
   | 'alignment'
   | 'padding'
   | 'theme'
+  | 'border'
   | 'bento'
   | HeroBannerSectionId
   | GridSectionId
@@ -47,6 +48,7 @@ const ComponentInspector = ({
     alignment: true,
     padding: true,
     theme: true,
+    border: true,
     ...(component.componentType === 'HERO_BANNER' && {
       'hero-overlay': true,
       'hero-content': true,
@@ -111,6 +113,7 @@ const ComponentInspector = ({
         'alignment',
         'padding',
         'theme',
+        'border',
         'hero-banner-image',
         'hero-overlay',
         'hero-content',

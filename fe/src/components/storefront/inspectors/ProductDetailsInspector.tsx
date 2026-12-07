@@ -57,6 +57,7 @@ const ProductDetailsInspector = ({
         isOpen={Boolean(openSections['product-details-content'])}
         toggleSection={() => toggleSection('product-details-content')}
         content={config.content}
+        currentBp={currentBp}
         onUpdate={onUpdate}
         onActiveSectionChange={(active) =>
           onActiveSectionChange(active ? 'product-details-content' : null)

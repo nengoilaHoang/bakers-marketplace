@@ -1,3 +1,4 @@
+import { DeviceBreakpoint } from '@/types/canvas';
 import { SectionId } from '../../ComponentInspector';
 import ConfigSectionWrapper from '../ConfigSectionWrapper';
 import TextConfigGroup, {
@@ -29,7 +30,8 @@ type ProductCardHeaderSectionProps = {
   toggleSection: () => void;
   title: TextConfigItem;
   subtitle?: TextConfigItem;
-  onUpdate: (pathname: string, value: unknown) => void;
+  currentBp: DeviceBreakpoint;
+  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
 };
@@ -39,6 +41,7 @@ const ProductCardHeaderSection = ({
   toggleSection,
   title,
   subtitle,
+  currentBp,
   onUpdate,
   onActiveSectionChange,
   zIndex,
@@ -69,6 +72,7 @@ const ProductCardHeaderSection = ({
         item={title}
         defaultColor='#71717A'
         dataSource={SAMPLE_PRODUCT_SOURCE}
+        currentBp={currentBp}
         onUpdate={onUpdate}
         onActiveSectionChange={onActiveSectionChange}
       />
@@ -78,6 +82,7 @@ const ProductCardHeaderSection = ({
           fieldPrefix='content.header.subtitle'
           item={subtitle}
           dataSource={SAMPLE_PRODUCT_SOURCE}
+          currentBp={currentBp}
           onUpdate={onUpdate}
           onActiveSectionChange={onActiveSectionChange}
         />

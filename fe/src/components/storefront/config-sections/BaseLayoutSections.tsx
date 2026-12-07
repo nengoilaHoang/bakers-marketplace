@@ -4,6 +4,7 @@ import { BaseLayoutComponentConfig } from '@/types/layout-component';
 import { SectionId } from '../ComponentInspector';
 import AlignmentSection from './AlignmentSection';
 import BentoSection from './BentoSection';
+import BorderSection from './BorderSection';
 import DimensionSection from './DimensionSection';
 import PaddingSection from './PaddingSection';
 import ThemeSection from './ThemeSection';
@@ -30,6 +31,8 @@ const BaseLayoutSections = ({
   const hasPadding = 'padding' in config && config.padding !== undefined;
   const hasSurfaceTheme =
     'surfaceTheme' in config && config.surfaceTheme !== undefined;
+  const hasBorderConfig =
+    hasPadding || 'border' in config || 'borderRadius' in config;
   const colSpan = config.colSpan?.[currentBp];
   const rowSpan = config.rowSpan?.[currentBp];
   const hasBentoConfig = colSpan !== undefined && rowSpan !== undefined;
@@ -80,14 +83,27 @@ const BaseLayoutSections = ({
           isOpen={Boolean(openSections['theme'])}
           toggleSection={() => toggleSection('theme')}
           surfaceTheme={config.surfaceTheme!}
-          borderRadius={
-            'borderRadius' in config ? config.borderRadius : undefined
-          }
           onUpdate={onUpdate}
           onActiveSectionChange={(active) =>
             onActiveSectionChange(active ? 'theme' : null)
           }
           zIndex={getSectionZIndex('theme')}
+        />
+      )}
+
+      {hasBorderConfig && (
+        <BorderSection
+          isOpen={Boolean(openSections.border)}
+          toggleSection={() => toggleSection('border')}
+          border={'border' in config ? config.border : undefined}
+          borderRadius={
+            'borderRadius' in config ? config.borderRadius : undefined
+          }
+          onUpdate={onUpdate}
+          onActiveSectionChange={(active) =>
+            onActiveSectionChange(active ? 'border' : null)
+          }
+          zIndex={getSectionZIndex('border')}
         />
       )}
 

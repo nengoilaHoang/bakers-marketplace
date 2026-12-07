@@ -1,4 +1,9 @@
-import { PaddingConfig, ResponsiveProp, TextConfig } from '..';
+import {
+  BackgroundColorType,
+  BoxStyleConfig,
+  ResponsiveProp,
+  TextConfig,
+} from '..';
 import { AspectRatioValue, MediaFit, MediaFocalPoint } from '../aspect-ratio';
 import {
 	BaseCommerceComponent,
@@ -29,12 +34,12 @@ export type HeroBannerOverlay =
     }
   | {
       type: 'solid';
-      color: string;
+      color: BackgroundColorType;
       opacity?: number | undefined;
     }
   | {
       type: 'gradient';
-      color: string;
+      color: BackgroundColorType;
       opacity?: number | undefined;
     };
 
@@ -66,19 +71,19 @@ export type HeroBannerContent = {
   contentSize: HeroBannerContentSize;
 };
 
-export type BaseHeroBannerConfig = HeroBannerContent & {
-  padding: PaddingConfig;
-  aspect: ResponsiveProp<AspectRatioValue>;
-  fit: MediaFit;
-  focalPoint?: MediaFocalPoint | null | undefined;
-  desktopMediaUrl: string;
-  mobileMediaUrl?: string | null | undefined;
-  altText: string;
-  overlay: HeroBannerOverlay;
-  primaryCta?: HeroBannerCta | undefined;
-  secondaryCta?: HeroBannerCta | undefined;
-  ctaPosition?: ResponsiveProp<HeroBannerContentPosition> | undefined;
-};
+export type BaseHeroBannerConfig = HeroBannerContent &
+  BoxStyleConfig & {
+    aspect: ResponsiveProp<AspectRatioValue>;
+    fit: MediaFit;
+    focalPoint?: MediaFocalPoint | null | undefined;
+    desktopMediaUrl: string;
+    mobileMediaUrl?: string | null | undefined;
+    altText: string;
+    overlay: HeroBannerOverlay;
+    primaryCta?: HeroBannerCta | undefined;
+    secondaryCta?: HeroBannerCta | undefined;
+    ctaPosition?: ResponsiveProp<HeroBannerContentPosition> | undefined;
+  };
 
 export interface ImageHeroBannerConfig extends BaseHeroBannerConfig {
   mediaType: 'image';

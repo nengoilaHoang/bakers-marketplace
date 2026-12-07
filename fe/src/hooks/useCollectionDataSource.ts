@@ -8,6 +8,7 @@ import useFetchStorefrontProducts from './useFetchStorefrontProduct';
 const MOCK_PRODUCTS: Product[] = Array.from({ length: 8 }, (_, i) => ({
   id: `mock-product-${i + 1}`,
   brandId: 'mock-brand-1',
+  brand: { id: 'mock-brand-1', name: 'Sample Bakery' },
   vendorId: null,
   title: `Sample Bakery Item ${i + 1}`,
   description: 'Freshly baked daily',

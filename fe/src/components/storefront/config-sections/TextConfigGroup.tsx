@@ -1,30 +1,37 @@
-import { TextAlignmentType, TextConfig } from '@/types/layout-component';
+import { DeviceBreakpoint } from '@/types/canvas';
+import {
+  TEXT_COLOR_TOKENS,
+  TextAlignmentType,
+  TextConfig,
+  TextVariant,
+} from '@/types/layout-component';
 import Icon from '../../ui/Icon';
 import ConfigInput from './ConfigInput';
 import ConfigLabel from './ConfigLabel';
 import DataPlaceholderPicker from './inputs/DataPlaceholderPicker';
 
 export type TextConfigItem = {
-  value: string;
+  value?: string;
 } & TextConfig;
 
 export const DEFAULT_TEXT_CONFIG: TextConfigItem = {
   value: '',
+  variant: 'body',
   textColor: '#000000',
-  textAlign: 'left',
+  textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
   fontWeight: 400,
   fontStyle: 'normal',
   decoration: 'none',
 };
 
-const QUICK_PALETTE = [
-  '#000000',
-  '#18181B',
-  '#27272A',
-  '#52525B',
-  '#FFFFFF',
-  '#B91C1C',
-];
+const TEXT_VARIANT_OPTIONS: Record<TextVariant, string> = {
+  h1: 'Heading 1',
+  h2: 'Heading 2',
+  h3: 'Heading 3',
+  h4: 'Heading 4',
+  body: 'Body',
+  caption: 'Caption',
+};
 
 const TEXT_ALIGN_OPTIONS: Record<TextAlignmentType, string> = {
   left: 'Left',
@@ -33,11 +40,20 @@ const TEXT_ALIGN_OPTIONS: Record<TextAlignmentType, string> = {
   justify: 'Justify',
 };
 
+const FONT_WEIGHT_ALIASES = {
+  400: 'normal',
+  500: 'medium',
+  600: 'semibold',
+  700: 'bold',
+  800: 'extrabold',
+} as const;
+
 const FONT_WEIGHT_OPTIONS = {
   normal: 'Normal',
-  'semi-bold': 'Semi Bold',
+  medium: 'Medium',
+  semibold: 'Semibold',
   bold: 'Bold',
-  'extra-bold': 'Extra Bold',
+  extrabold: 'Extra Bold',
 } as const;
 
 const FONT_STYLE_OPTIONS = {
@@ -58,7 +74,8 @@ export interface TextConfigGroupProps {
   item: TextConfigItem;
   defaultColor?: string;
   dataSource?: unknown;
-  onUpdate: (pathname: string, value: unknown) => void;
+  currentBp?: DeviceBreakpoint;
+  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   onRemove?: () => void;
 }
@@ -69,10 +86,14 @@ const TextConfigGroup = ({
   item,
   defaultColor = '#000000',
   dataSource,
+  currentBp = 'desktop',
   onUpdate,
   onActiveSectionChange,
   onRemove,
 }: TextConfigGroupProps) => {
+  const resolvedTextAlign =
+    item.textAlign?.[currentBp] ?? item.textAlign?.desktop ?? 'left';
+
   return (
     <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
       <div className='flex items-center justify-between'>
@@ -93,36 +114,52 @@ const TextConfigGroup = ({
       </div>
 
       {/* 1. Text Content Value */}
+      {item.value !== undefined && (
+        <div className='flex flex-col gap-1.5'>
+          <ConfigLabel label='Text' forId={`${fieldPrefix}-text`} />
+          {dataSource !== undefined ? (
+            <DataPlaceholderPicker
+              id={`${fieldPrefix}-text`}
+              name={`${fieldPrefix}.value`}
+              currentValue={item.value}
+              source={dataSource}
+              onValueChange={(val) => onUpdate(`${fieldPrefix}.value`, val)}
+              onOpenStateChange={onActiveSectionChange}
+            />
+          ) : (
+            <ConfigInput
+              id={`${fieldPrefix}-text`}
+              name={`${fieldPrefix}.value`}
+              inputType='text'
+              currentValue={item.value}
+              onValueChange={(val) => onUpdate(`${fieldPrefix}.value`, val)}
+            />
+          )}
+        </div>
+      )}
+
+      {/* 2. Text Variant */}
       <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Text' forId={`${fieldPrefix}-text`} />
-        {dataSource !== undefined ? (
-          <DataPlaceholderPicker
-            id={`${fieldPrefix}-text`}
-            name={`${fieldPrefix}.value`}
-            currentValue={item.value}
-            source={dataSource}
-            onValueChange={(val) => onUpdate(`${fieldPrefix}.value`, val)}
-            onOpenStateChange={onActiveSectionChange}
-          />
-        ) : (
-          <ConfigInput
-            id={`${fieldPrefix}-text`}
-            name={`${fieldPrefix}.value`}
-            inputType='text'
-            currentValue={item.value}
-            onValueChange={(val) => onUpdate(`${fieldPrefix}.value`, val)}
-          />
-        )}
+        <ConfigLabel label='Variant' forId={`${fieldPrefix}-variant`} />
+        <ConfigInput
+          id={`${fieldPrefix}-variant`}
+          name={`${fieldPrefix}.variant`}
+          inputType='select'
+          selectOptions={TEXT_VARIANT_OPTIONS}
+          currentValue={item.variant ?? 'body'}
+          onValueChange={(val) => onUpdate(`${fieldPrefix}.variant`, val)}
+          onOpenStateChange={onActiveSectionChange}
+        />
       </div>
 
-      {/* 2. Text Color */}
+      {/* 3. Text Color */}
       <div className='flex flex-col gap-1.5'>
         <ConfigLabel label='Color' forId={`${fieldPrefix}-color`} />
         <ConfigInput
           id={`${fieldPrefix}-color`}
           name={`${fieldPrefix}.textColor`}
           inputType='color'
-          presets={QUICK_PALETTE}
+          presets={TEXT_COLOR_TOKENS}
           currentValue={item.textColor ?? defaultColor}
           onValueChange={(val) => onUpdate(`${fieldPrefix}.textColor`, val)}
           onOpenStateChange={onActiveSectionChange}
@@ -132,14 +169,20 @@ const TextConfigGroup = ({
       {/* 3. Align & Style */}
       <div className='grid grid-cols-2 gap-2'>
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Align' forId={`${fieldPrefix}-align`} />
+          <ConfigLabel
+            label='Align'
+            forId={`${fieldPrefix}-align`}
+            breakpoint={currentBp}
+          />
           <ConfigInput
             id={`${fieldPrefix}-align`}
             name={`${fieldPrefix}.textAlign`}
             inputType='select'
             selectOptions={TEXT_ALIGN_OPTIONS}
-            currentValue={item.textAlign ?? 'left'}
-            onValueChange={(val) => onUpdate(`${fieldPrefix}.textAlign`, val)}
+            currentValue={resolvedTextAlign}
+            onValueChange={(val) =>
+              onUpdate(`${fieldPrefix}.textAlign`, val, currentBp)
+            }
             onOpenStateChange={onActiveSectionChange}
           />
         </div>
@@ -185,7 +228,15 @@ const TextConfigGroup = ({
           name={`${fieldPrefix}.fontWeight`}
           inputType='select'
           selectOptions={FONT_WEIGHT_OPTIONS}
-          currentValue={String(item.fontWeight ?? 'normal')}
+          currentValue={
+            (item.fontWeight && typeof item.fontWeight === 'number'
+              ? item.fontWeight in FONT_WEIGHT_ALIASES
+                ? FONT_WEIGHT_ALIASES[
+                    item.fontWeight as keyof typeof FONT_WEIGHT_ALIASES
+                  ]
+                : item.fontWeight
+              : item.fontWeight) ?? 'normal'
+          }
           onValueChange={(val) => onUpdate(`${fieldPrefix}.fontWeight`, val)}
           onOpenStateChange={onActiveSectionChange}
         />

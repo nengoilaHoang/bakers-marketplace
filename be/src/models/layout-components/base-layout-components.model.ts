@@ -1,5 +1,41 @@
 import { z } from 'zod';
 
+/**
+ * A helper that takes a Zod schema and outputs a 3-breakpoint Zod schema to support responsive layout.
+ * @param valueSchema The Zod schema to make responsive.
+ * @returns A Zod schema that supports responsive values for desktop, tablet, and mobile breakpoints.
+ */
+export const ResponsiveProp = <T extends z.ZodType>(valueSchema: T) =>
+  z.union([
+    valueSchema.transform((val) => ({
+      desktop: val,
+      tablet: val,
+      mobile: val,
+    })),
+    z
+      .object({
+        desktop: valueSchema,
+        tablet: valueSchema.optional(),
+        mobile: valueSchema.optional(),
+      })
+      .transform((val) => {
+        const responsiveValue = val as {
+          desktop: z.output<T>;
+          tablet?: z.output<T>;
+          mobile?: z.output<T>;
+        };
+
+        return {
+          desktop: responsiveValue.desktop,
+          tablet: responsiveValue.tablet ?? responsiveValue.desktop,
+          mobile:
+            responsiveValue.mobile ??
+            responsiveValue.tablet ??
+            responsiveValue.desktop,
+        };
+      }),
+  ]);
+
 export const HexColorSchema = z
   .string()
   .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
@@ -18,21 +54,74 @@ export const PaletteColorTokenSchema = z.enum([
 ]);
 export const ColorSchema = z.union([PaletteColorTokenSchema, HexColorSchema]);
 const TextAlignmentTypeSchema = z.enum(['left', 'center', 'right', 'justify']);
+
+export const BackgroundColorTokenSchema = PaletteColorTokenSchema.extract([
+  'colorBackground',
+  'colorSurface',
+  'colorPrimary',
+  'colorSecondary',
+  'colorAccent',
+]);
+export type BackgroundColorToken = z.infer<typeof BackgroundColorTokenSchema>;
+
+export const TextColorTokenSchema = PaletteColorTokenSchema.extract([
+  'colorTextPrimary',
+  'colorTextSecondary',
+  'colorPrimary',
+  'colorSecondary',
+  'colorAccent',
+  'colorPrimaryForeground',
+  'colorSecondaryForeground',
+  'colorAccentForeground',
+]);
+export type TextColorToken = z.infer<typeof TextColorTokenSchema>;
+
+export const BackgroundColorSchema = z.union([
+  BackgroundColorTokenSchema,
+  HexColorSchema,
+]);
+export type BackgroundColor = z.infer<typeof BackgroundColorSchema>;
+
+export const TextColorSchema = z.union([TextColorTokenSchema, HexColorSchema]);
+export type TextColor = z.infer<typeof TextColorSchema>;
+
+const FONT_WEIGHT_ALIASES = {
+  normal: 400,
+  medium: 500,
+  semibold: 600,
+  bold: 700,
+  extrabold: 800,
+} as const;
+
+export const FontWeightSchema = z.union([
+  z
+    .enum(['normal', 'medium', 'semibold', 'bold', 'extrabold'])
+    .transform((weight) => FONT_WEIGHT_ALIASES[weight]),
+  z.int32().min(100).max(900),
+]);
+
+export const TextVariantSchema = z.enum([
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'body',
+  'caption',
+]);
+export type TextVariant = z.infer<typeof TextVariantSchema>;
+
 export const TextConfigSchema = z.object({
-  textAlign: TextAlignmentTypeSchema.default('left'),
-  decoration: z.enum(['strikethrough', 'underline', 'none']).default('none'),
-  textColor: ColorSchema,
-  fontWeight: z
-    .union([
-      z.enum(['bold', 'semi-bold', 'extra-bold']),
-      z.int32().min(100).max(900),
-    ])
-    .default(300),
-  fontStyle: z.enum(['normal', 'italic', 'oblique']),
+  variant: TextVariantSchema.default('body'),
+  textAlign: ResponsiveProp(TextAlignmentTypeSchema.default('left')),
+  decoration: z.enum(['none', 'underline', 'strikethrough']).default('none'),
+  textColor: TextColorSchema.default('colorTextPrimary'),
+  // Optional so it inherits theme headingWeight / bodyWeight unless overridden
+  fontWeight: FontWeightSchema.optional(),
+  fontStyle: z.enum(['normal', 'italic']).default('normal'),
 });
 
 const DimensionTypeSchema = z.union([
-  z.enum(['auto', 'sm,', 'md', 'lg', 'full']),
+  z.enum(['auto', 'sm', 'md', 'lg', 'full']),
   z.uint32(),
 ]);
 const PaddingTypeSchema = z.union([
@@ -98,50 +187,13 @@ export const ComponentTypeSchema = z.enum([
 export type ComponentType = z.infer<typeof ComponentTypeSchema>;
 
 export const SurfaceThemeSchema = z.enum([
-  'default',
+  'default', // Transparent: inherits parent surface context
   'surface',
   'primary',
   'secondary',
   'accent',
 ]);
-
 export type SurfaceTheme = z.infer<typeof SurfaceThemeSchema>;
-
-/**
- * A helper that takes a Zod schema and outputs a 3-breakpoint Zod schema to support responsive layout.
- * @param valueSchema The Zod schema to make responsive.
- * @returns A Zod schema that supports responsive values for desktop, tablet, and mobile breakpoints.
- */
-export const ResponsiveProp = <T extends z.ZodType>(valueSchema: T) =>
-  z.union([
-    valueSchema.transform((val) => ({
-      desktop: val,
-      tablet: val,
-      mobile: val,
-    })),
-    z
-      .object({
-        desktop: valueSchema,
-        tablet: valueSchema.optional(),
-        mobile: valueSchema.optional(),
-      })
-      .transform((val) => {
-        const responsiveValue = val as {
-          desktop: z.output<T>;
-          tablet?: z.output<T>;
-          mobile?: z.output<T>;
-        };
-
-        return {
-          desktop: responsiveValue.desktop,
-          tablet: responsiveValue.tablet ?? responsiveValue.desktop,
-          mobile:
-            responsiveValue.mobile ??
-            responsiveValue.tablet ??
-            responsiveValue.desktop,
-        };
-      }),
-  ]);
 
 export const BentoCellConfig = z.object({
   colSpan: ResponsiveProp(z.uint32().min(1).max(50)),
@@ -179,33 +231,30 @@ export const PaddingSchema = z
     right: 'none',
   });
 
+export const BorderRadiusSchema = z.union([
+  z.enum(['none', 'sm', 'md', 'lg', 'full']),
+  z.uint32(), // in px
+  z.string().regex(/^\d+(\.\d+)?%$/), // in %
+]);
+export type BorderRadius = z.infer<typeof BorderRadiusSchema>;
+
+export const BoxBorderSchema = z.enum(['none', 'default']);
+export type BoxBorder = z.infer<typeof BoxBorderSchema>;
+
 /**
- * A box style config for components with padding and surface theme control (e.g., grids, dividers)
+ * A box style config for components with containers settings
  */
 export const BoxStyleConfigSchema = z.object({
   padding: PaddingSchema,
   surfaceTheme: SurfaceThemeSchema.default('default'),
-  borderRadius: z
-    .union([
-      z.uint32(), // in px
-      z.string().regex(/^\d+(\.\d+)?%/), // in %
-    ])
-    .optional(),
+  border: BoxBorderSchema.default('none'), // automatically set to border: 1px solid var(--color-border) when 'default'
+  borderRadius: BorderRadiusSchema.default('none'),
 });
-
-// /**
-//  * Media placement configuration: replaces `h` with `aspect` + responsive support
-//  */
-// export const MediaPlacementConfigSchema = BasePlacementConfigSchema.extend({
-//   aspect: ResponsiveProp(AspectRatioValueSchema.default('16:9')),
-//   fit: MediaFitSchema,
-//   focalPoint: MediaFocalPointSchema.optional(),
-// });
+export type BoxStyleConfig = z.infer<typeof BoxStyleConfigSchema>;
 
 export const BaseLayoutComponentConfigSchema = SlotPlacementConfigSchema;
 
 export type SlotPlacementConfig = z.infer<typeof SlotPlacementConfigSchema>;
-export type BoxStyleConfig = z.infer<typeof BoxStyleConfigSchema>;
 export type BaseLayoutComponentConfig = z.infer<
   typeof BaseLayoutComponentConfigSchema
 >;

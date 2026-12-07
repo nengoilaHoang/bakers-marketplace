@@ -17,6 +17,7 @@ import {
   getTextStyle,
   HERO_POSITION_CLASSES,
   HERO_TYPOGRAPHY_PRESETS,
+  resolveColorValue,
 } from '@/utils/layoutClasses';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -431,10 +432,12 @@ const HeroBannerComponent = ({
           className='pointer-events-none absolute inset-0 z-10'
           style={{
             backgroundColor:
-              overlay.type === 'solid' ? overlay.color : undefined,
+              overlay.type === 'solid'
+                ? resolveColorValue(overlay.color)
+                : undefined,
             backgroundImage:
               overlay.type === 'gradient'
-                ? `linear-gradient(to bottom, transparent, ${overlay.color})`
+                ? `linear-gradient(to bottom, transparent, ${resolveColorValue(overlay.color)})`
                 : undefined,
             opacity: (overlay.opacity ?? 50) / 100,
           }}

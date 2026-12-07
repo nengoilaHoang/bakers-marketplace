@@ -2,8 +2,7 @@ import {
 	BoxStyleConfig,
 	ColorType,
 	ImageScaleType,
-	TextAlignmentType,
-	TextConfig,
+	TextConfig
 } from '..';
 import { AspectRatioValue } from '../aspect-ratio';
 import {
@@ -42,20 +41,8 @@ export type ProductCardBodyItem =
       };
       style?:
         | {
-            color: {
-              textAlign: TextAlignmentType;
-              decoration: 'strikethrough' | 'underline';
-              textColor: string;
-              fontWeight: number | 'bold' | 'extra-bold' | 'semi-bold';
-              fontStyle: 'italic' | 'normal' | 'oblique';
-            };
-            unitColor: {
-              textAlign: TextAlignmentType;
-              decoration: 'strikethrough' | 'underline';
-              textColor: string;
-              fontWeight: number | 'bold' | 'extra-bold' | 'semi-bold';
-              fontStyle: 'italic' | 'normal' | 'oblique';
-            };
+            color: TextConfig;
+            unitColor: TextConfig;
           }
         | undefined;
     };

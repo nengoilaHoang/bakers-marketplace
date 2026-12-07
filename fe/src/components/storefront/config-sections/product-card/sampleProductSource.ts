@@ -3,6 +3,10 @@ import type { Product } from '@/types/product';
 export const SAMPLE_PRODUCT_SOURCE: { product: Product } = {
   product: {
     id: 'sample-product-id',
+    brand: {
+      id: 'sample-brand-id',
+      name: 'Morning Pastries',
+    },
     brandId: 'sample-brand-id',
     vendorId: 'sample-vendor-id',
     title: 'Artisan Croissant',

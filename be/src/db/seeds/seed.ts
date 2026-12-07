@@ -1501,7 +1501,7 @@ export async function seed(knex: Knex): Promise<void> {
             header: {
               title: {
                 value: '{{ product.title }}',
-                textAlign: 'left',
+                textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
                 decoration: 'underline',
                 textColor: '#0f172a',
                 fontWeight: 'bold',
@@ -1509,7 +1509,7 @@ export async function seed(knex: Knex): Promise<void> {
               },
               subtitle: {
                 value: '{{ product.slug }}',
-                textAlign: 'left',
+                textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
                 decoration: 'underline',
                 textColor: '#64748b',
                 fontWeight: 400,
@@ -1521,7 +1521,7 @@ export async function seed(knex: Knex): Promise<void> {
                 type: 'description',
                 value: '{{ product.description }}',
                 style: {
-                  textAlign: 'left',
+                  textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
                   decoration: 'underline',
                   textColor: '#334155',
                   fontWeight: 400,
@@ -1647,6 +1647,9 @@ export async function seed(knex: Knex): Promise<void> {
         config: JSON.stringify({
           w: 'full',
           padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
+          surfaceTheme: 'default',
+          border: 'none',
+          borderRadius: 0,
           aspect: '16:9',
           fit: 'cover',
           alignSelfX: 'stretch',
@@ -1657,7 +1660,7 @@ export async function seed(knex: Knex): Promise<void> {
           altText: 'Artisan bakery bread and oven display',
           eyebrow: {
             value: 'FRESHLY BAKED DAILY',
-            textAlign: 'center',
+            textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
             decoration: 'underline',
             textColor: '#d97706',
             fontWeight: 'bold',
@@ -1665,7 +1668,7 @@ export async function seed(knex: Knex): Promise<void> {
           },
           title: {
             value: 'Warm Loaves, Sweet Moments',
-            textAlign: 'center',
+            textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
             decoration: 'underline',
             textColor: '#0f172a',
             fontWeight: 'bold',
@@ -1674,7 +1677,7 @@ export async function seed(knex: Knex): Promise<void> {
           subtitle: {
             value:
               'Handcrafted pastries, natural levain breads, and heartfelt bakes made fresh every morning.',
-            textAlign: 'center',
+            textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
             decoration: 'underline',
             textColor: '#475569',
             fontWeight: 400,
@@ -1886,7 +1889,7 @@ export async function seed(knex: Knex): Promise<void> {
           content: {
             title: {
               textColor: '#18181b',
-              textAlign: 'left',
+              textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
               fontWeight: 700,
               fontStyle: 'normal',
               decoration: 'none',
@@ -1895,7 +1898,7 @@ export async function seed(knex: Knex): Promise<void> {
               show: true,
               style: {
                 textColor: '#71717a',
-                textAlign: 'left',
+                textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
                 fontWeight: 500,
                 fontStyle: 'normal',
                 decoration: 'none',
@@ -1921,7 +1924,7 @@ export async function seed(knex: Knex): Promise<void> {
               show: true,
               style: {
                 textColor: '#71717a',
-                textAlign: 'left',
+                textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
                 fontWeight: 400,
                 fontStyle: 'normal',
                 decoration: 'none',
@@ -1931,7 +1934,7 @@ export async function seed(knex: Knex): Promise<void> {
               show: true,
               style: {
                 textColor: '#3f3f46',
-                textAlign: 'left',
+                textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
                 fontWeight: 400,
                 fontStyle: 'normal',
                 decoration: 'none',
@@ -1943,7 +1946,7 @@ export async function seed(knex: Knex): Promise<void> {
               heading: 'Notes',
               style: {
                 textColor: '#18181b',
-                textAlign: 'left',
+                textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
                 fontWeight: 500,
                 fontStyle: 'normal',
                 decoration: 'none',

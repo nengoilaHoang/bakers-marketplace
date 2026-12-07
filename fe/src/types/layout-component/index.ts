@@ -22,6 +22,36 @@ import {
 
 export const DYNAMIC_PLACEHOLDER_REGEX = /\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g;
 export const TOKEN_ALLOW_LIST = /^[a-zA-Z0-9]+(\.[a-zA-Z0-0]+)*$/;
+export const PALETTE_COLOR_TOKENS = [
+  'colorBackground',
+  'colorSurface',
+  'colorBorder',
+  'colorTextPrimary',
+  'colorTextSecondary',
+  'colorPrimary',
+  'colorPrimaryForeground',
+  'colorSecondary',
+  'colorSecondaryForeground',
+  'colorAccent',
+  'colorAccentForeground',
+];
+export const BACKGROUND_COLOR_TOKENS = [
+  'colorBackground',
+  'colorSurface',
+  'colorPrimary',
+  'colorSecondary',
+  'colorAccent',
+];
+export const TEXT_COLOR_TOKENS = [
+  'colorTextPrimary',
+  'colorTextSecondary',
+  'colorPrimary',
+  'colorSecondary',
+  'colorAccent',
+  'colorPrimaryForeground',
+  'colorSecondaryForeground',
+  'colorAccentForeground',
+];
 
 export type ResponsiveProp<T> = {
   desktop: T;
@@ -41,6 +71,23 @@ export type PaletteColorTokenType =
   | 'colorAccent'
   | 'colorAccentForeground';
 export type ColorType = PaletteColorTokenType | (string & {});
+export type BackgroundColorTokenType =
+  | 'colorBackground'
+  | 'colorSurface'
+  | 'colorPrimary'
+  | 'colorSecondary'
+  | 'colorAccent';
+export type TextColorTokenType =
+  | 'colorTextPrimary'
+  | 'colorTextSecondary'
+  | 'colorPrimary'
+  | 'colorSecondary'
+  | 'colorAccent'
+  | 'colorPrimaryForeground'
+  | 'colorSecondaryForeground'
+  | 'colorAccentForeground';
+export type BackgroundColorType = BackgroundColorTokenType | (string & {});
+export type TextColorType = TextColorTokenType | (string & {});
 export type ImageScaleType = 'none' | 'fill' | 'contain' | 'cover';
 export type TextAlignmentType = 'center' | 'justify' | 'left' | 'right';
 export type DimensionType = number | 'auto' | 'full' | 'lg' | 'md' | 'sm';
@@ -53,11 +100,23 @@ export type SurfaceTheme =
   | 'primary'
   | 'secondary'
   | 'accent';
+export type FontWeightType =
+  | number
+  | 'normal'
+  | 'medium'
+  | 'semibold'
+  | 'semi-bold'
+  | 'bold'
+  | 'extrabold'
+  | 'extra-bold';
+
+export type TextVariant = 'h1' | 'h2' | 'h3' | 'h4' | 'body' | 'caption';
 export type TextConfig = {
-  textAlign: TextAlignmentType;
+  variant?: TextVariant;
+  textAlign: ResponsiveProp<TextAlignmentType>;
   decoration: 'strikethrough' | 'underline' | 'none';
-  textColor: ColorType;
-  fontWeight: number | 'bold' | 'extra-bold' | 'semi-bold';
+  textColor: TextColorType;
+  fontWeight?: FontWeightType;
   fontStyle: 'italic' | 'normal' | 'oblique';
 };
 
@@ -81,10 +140,21 @@ export type PaddingConfig = {
   right: PaddingType;
 };
 
+export type BoxBorderType = 'none' | 'default';
+export type BorderRadiusType =
+  | 'none'
+  | 'sm'
+  | 'md'
+  | 'lg'
+  | 'full'
+  | number
+  | `${number}%`;
+
 export type BoxStyleConfig = {
   padding: PaddingConfig;
   surfaceTheme: SurfaceTheme;
-  borderRadius?: number | string;
+  border?: BoxBorderType;
+  borderRadius?: BorderRadiusType;
 };
 
 export type BaseLayoutComponentConfig<TConfig = unknown> = WithBase<
