@@ -28,6 +28,13 @@ export const CopyStorefrontReleaseSchema = z.object({
   displayName: z.string().trim().min(3).max(255).optional(),
 });
 
+export const UpdateStorefrontReleaseSchema = z.object({
+  displayName: z.string().trim().min(3).max(255),
+});
+
 export type StorefrontReleaseRow = z.infer<typeof StorefrontReleaseTableSchema>;
 export type StorefrontRelease = z.infer<typeof StorefrontReleaseSchema>;
 export type CopyStorefrontRelease = z.infer<typeof CopyStorefrontReleaseSchema>;
+export type UpdateStorefrontRelease = z.infer<
+  typeof UpdateStorefrontReleaseSchema
+>;

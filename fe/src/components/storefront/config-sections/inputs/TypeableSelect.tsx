@@ -20,9 +20,10 @@ type TypeableSelectProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   isTypeable?: boolean;
-  showKeyValue?: boolean;
+  showKey?: boolean;
   containerClassName?: string;
   footer?: React.ReactNode;
+  renderOptionAction?: (key: string, value: string) => React.ReactNode;
 };
 
 /**
@@ -44,9 +45,10 @@ const TypeableSelect = ({
   isOpen,
   onOpenChange,
   isTypeable = true,
-  showKeyValue = true,
+  showKey: showKeyValue = true,
   containerClassName,
   footer,
+  renderOptionAction,
 }: TypeableSelectProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const inputTextRef = useRef<HTMLSpanElement>(null);
@@ -377,56 +379,70 @@ const TypeableSelect = ({
             : { paddingTop: `${inputHeight}px` }
         }
       >
-        <div
-          className='min-h-0 min-w-0 overflow-y-auto scrollbar-none'
-          ref={contentRef}
-        >
-          {Object.entries(selectableOptions).map(([key, value], idx) => {
-            const scrollOffset = overflowOffsets[idx];
+        <div className='min-h-0 min-w-0 flex flex-col'>
+          <div
+            className='min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-none'
+            ref={contentRef}
+          >
+            {Object.entries(selectableOptions).map(([key, value], idx) => {
+              const scrollOffset = overflowOffsets[idx];
 
-            return (
-              <button
-                key={key}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleSelectOption(key);
-                }}
-                disabled={disabled}
-                className='group appearance-none flex min-h-0 w-full items-center justify-between gap-2 px-2.5 py-1.5 hover:bg-surface-soft transition-colors cursor-pointer'
-              >
-                <span className='min-w-0 flex-1 overflow-hidden text-left'>
-                  <span
-                    ref={(element) => {
-                      optionTextRefs.current[idx] = element;
+              return (
+                <div
+                  key={key}
+                  className='flex min-h-0 w-full items-center hover:bg-surface-soft transition-colors'
+                >
+                  <button
+                    type='button'
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleSelectOption(key);
                     }}
-                    style={
-                      scrollOffset
-                        ? ({
-                            '--scroll-offset': `${scrollOffset}px`,
-                          } as React.CSSProperties)
-                        : undefined
-                    }
-                    className={cn(
-                      'block whitespace-nowrap',
-                      scrollOffset
-                        ? 'w-max group-hover:animate-scrolling-text'
-                        : 'truncate',
-                    )}
+                    disabled={disabled}
+                    className='group appearance-none flex min-h-0 min-w-0 flex-1 items-center justify-between gap-2 px-2.5 py-1.5 cursor-pointer'
                   >
-                    {value}
-                  </span>
-                </span>
-                {showKeyValue && (
-                  <span className='shrink-0 font-mono text-[10px] text-ink-subtle'>
-                    {key}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                    <span className='min-w-0 flex-1 overflow-hidden text-left'>
+                      <span
+                        ref={(element) => {
+                          optionTextRefs.current[idx] = element;
+                        }}
+                        style={
+                          scrollOffset
+                            ? ({
+                                '--scroll-offset': `${scrollOffset}px`,
+                              } as React.CSSProperties)
+                            : undefined
+                        }
+                        className={cn(
+                          'block whitespace-nowrap',
+                          scrollOffset
+                            ? 'w-max group-hover:animate-scrolling-text'
+                            : 'truncate',
+                        )}
+                      >
+                        {value}
+                      </span>
+                    </span>
+                    {showKeyValue && (
+                      <span className='shrink-0 font-mono text-[10px] text-ink-subtle'>
+                        {key}
+                      </span>
+                    )}
+                  </button>
+                  {renderOptionAction && (
+                    <div className='shrink-0 pr-1.5'>
+                      {renderOptionAction(key, value)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
           {footer && (
-            <div className='border-t border-line bg-surface'>{footer}</div>
+            <div className='shrink-0 border-t border-line bg-surface'>
+              {footer}
+            </div>
           )}
         </div>
       </div>

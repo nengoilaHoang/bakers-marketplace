@@ -5,6 +5,7 @@ import {
   getMyStorefront,
   getStorefrontReleasePages,
   updateReleaseThemeSettings,
+  updateStorefrontReleaseName,
 } from '@/services/storefront';
 import { Storefront, StorefrontRelease } from '@/types/storefront';
 import { ColorPalette, Typography } from '@/types/theme-settings';
@@ -321,6 +322,34 @@ const VendorStorefrontContextProvider = ({
     [storefront, currentReleaseId],
   );
 
+  const updateReleaseName = useCallback(
+    async (releaseId: string, displayName: string) => {
+      const updatedRelease = await updateStorefrontReleaseName(
+        releaseId,
+        displayName,
+      );
+
+      setStorefront((prev) =>
+        prev
+          ? {
+              ...prev,
+              releases: prev.releases.map((r) =>
+                r.id === releaseId
+                  ? {
+                      ...r,
+                      displayName: updatedRelease.displayName,
+                      updatedAt: updatedRelease.updatedAt,
+                    }
+                  : r,
+              ),
+            }
+          : prev,
+      );
+      return updatedRelease;
+    },
+    [],
+  );
+
   const contextValue: VendorStorefrontContextValue = useMemo(
     () => ({
       storefront,
@@ -331,10 +360,11 @@ const VendorStorefrontContextProvider = ({
       updateColorPalette,
       saveThemeSettings,
       hasUnsavedThemeChanges,
-      revalidateLayouts: revalidatePages,
+      revalidatePages,
       resetThemeSettings,
       copyRelease,
       deleteRelease,
+      updateReleaseName,
     }),
     [
       storefront,
@@ -347,6 +377,7 @@ const VendorStorefrontContextProvider = ({
       resetThemeSettings,
       copyRelease,
       deleteRelease,
+      updateReleaseName,
     ],
   );
 

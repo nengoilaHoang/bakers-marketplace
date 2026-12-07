@@ -32,12 +32,13 @@ function StorefrontReleaseEditorSession({
   release: StorefrontRelease;
 }>) {
   const { currentPageId, selectComponent } = useStorefrontCanvasContext();
-  const { revalidateLayouts, currentRelease } = useVendorStorefrontContext();
+  const { revalidatePages: revalidateLayouts, currentRelease } =
+    useVendorStorefrontContext();
 
   // Recalculate layoutStates whenever release.layouts is replaced by revalidateLayouts()
-  const [layoutStates, setLayoutStates] = useState<
-    Record<string, LayoutState>
-  >(() => ({}));
+  const [layoutStates, setLayoutStates] = useState<Record<string, LayoutState>>(
+    () => ({}),
+  );
 
   useEffect(() => {
     if (!currentPageId || !currentRelease) return;

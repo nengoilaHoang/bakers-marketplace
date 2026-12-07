@@ -131,6 +131,21 @@ export async function deleteStorefrontRelease(
   return release;
 }
 
+export async function updateStorefrontReleaseName(
+  releaseId: string,
+  displayName: string,
+): Promise<StorefrontRelease> {
+  const { data: release } = await request<{ data: StorefrontRelease }>(
+    `/storefronts/releases/${releaseId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ displayName }),
+    },
+  );
+
+  return release;
+}
+
 export async function getStorefrontReleasePages(
   releaseId: string,
   abortSignal?: AbortSignal,

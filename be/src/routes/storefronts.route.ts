@@ -33,6 +33,10 @@ router.delete(
   '/releases/:releaseId',
   storefrontController.deleteRelease,
 );
+router.patch(
+  '/releases/:releaseId',
+  storefrontController.updateRelease,
+);
 router.post(
   '/releases/:releaseId/layouts',
   storefrontController.createReleasePage,

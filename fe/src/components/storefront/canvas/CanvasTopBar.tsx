@@ -8,7 +8,6 @@ import { useDropdown } from '@/hooks/useDropdown';
 import { createStorefrontReleasePage } from '@/services/storefront';
 import { BREAKPOINT_PRESETS, DeviceBreakpointWithFluid } from '@/types/canvas';
 import { PageLayoutType } from '@/types/page-layout';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ConfigInput from '../config-sections/ConfigInput';
@@ -73,7 +72,7 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
           if (nextOpen !== isOpen) toggle();
         }}
         isTypeable={false}
-        showKeyValue={false}
+        showKey={false}
         footer={
           <button
             type='button'
@@ -111,7 +110,8 @@ const NewPageModal = ({
   options: Record<PageLayoutType, string>;
   usedSlugs: Set<string>;
 }) => {
-  const { currentRelease, revalidateLayouts } = useVendorStorefrontContext();
+  const { currentRelease, revalidatePages: revalidateLayouts } =
+    useVendorStorefrontContext();
   const [pageType, setPageType] = useState<PageLayoutType>(
     (Object.keys(options)[0] as PageLayoutType) ?? 'CUSTOM',
   );
@@ -326,6 +326,16 @@ const CanvasTopBar = () => {
     [currentRelease, pathname, query, replace],
   );
 
+  const handleBackClick = useCallback(() => {
+    const opener = window.opener;
+    if (!opener) {
+      void replace('/vendors/storefronts');
+      return;
+    }
+    opener.open();
+    window.close();
+  }, [replace]);
+
   const pages: Record<string, string> = (currentRelease?.layouts ?? []).reduce(
     (acc, page) => ({
       ...acc,
@@ -345,14 +355,14 @@ const CanvasTopBar = () => {
   return (
     <div className='flex h-12 w-full shrink-0 items-center justify-between border-b border-line bg-surface px-4 z-20 shadow-sx'>
       <div className='flex items-center gap-3'>
-        <Link
-          href='/vendors/storefronts'
+        <button
           aria-label='Back to storefront'
+          onClick={handleBackClick}
           className='inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink'
         >
           <Icon name='chevron-left' className='size-3.5' />
           <span>Back</span>
-        </Link>
+        </button>
 
         <div className='flex items-center gap-1 rounded-lg border border-line bg-surface-soft p-1'>
           {(Object.keys(BREAKPOINT_PRESETS) as DeviceBreakpointWithFluid[]).map(

@@ -134,6 +134,23 @@ export class StorefrontController {
     },
   );
 
+  public updateRelease = asyncHandler(
+    async (req: AuthenticatedRequest<{ releaseId: string }>, res: Response) => {
+      const { releaseId } = req.params;
+      const vendorId = req.user.id;
+
+      const data = await this.storefrontReleaseService.updateReleaseName(
+        releaseId,
+        vendorId,
+        req.body,
+      );
+
+      return res.status(200).json({
+        data,
+      });
+    },
+  );
+
   public updateThemeSettings = asyncHandler(
     async (req: AuthenticatedRequest<{ releaseId: string }>, res: Response) => {
       const { releaseId } = req.params;

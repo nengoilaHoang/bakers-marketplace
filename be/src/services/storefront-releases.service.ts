@@ -4,6 +4,7 @@ import storefrontReleaseDao, {
 import {
   CopyStorefrontReleaseSchema,
   StorefrontRelease,
+  UpdateStorefrontReleaseSchema,
 } from '#/models/storefronts/storefront-releases.model.js';
 import {
   BadRequestError,
@@ -96,6 +97,29 @@ export class StorefrontReleaseService {
 
     await this.storefrontReleaseDao.deleteRelease(release.id);
     return release;
+  };
+
+  public updateReleaseName = async (
+    releaseId: string,
+    vendorId: string,
+    payload: unknown,
+  ): Promise<StorefrontRelease> => {
+    const parsedPayload = UpdateStorefrontReleaseSchema.safeParse(payload ?? {});
+    if (!parsedPayload.success) {
+      throw new UnprocessableEntityError(
+        `Invalid update release payload: ${parsedPayload.error}`,
+      );
+    }
+
+    const release = await this.getRelease(releaseId, vendorId);
+    if (!release) {
+      throw new NotFoundError(`Release with ${releaseId} does not exists.`);
+    }
+
+    return await this.storefrontReleaseDao.updateReleaseName(
+      release.id,
+      parsedPayload.data.displayName,
+    );
   };
 }
 

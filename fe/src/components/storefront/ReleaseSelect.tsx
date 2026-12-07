@@ -4,6 +4,7 @@ import Modal from '@/components/ui/Modal';
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { toastStore } from '@/hooks/toastStore';
 import { ApiError } from '@/lib/api';
+import { StorefrontRelease } from '@/types/storefront';
 import { useMemo, useState } from 'react';
 import TypeableSelect from './config-sections/inputs/TypeableSelect';
 
@@ -14,6 +15,7 @@ const ReleaseSelect = () => {
     setCurrentReleaseId,
     copyRelease,
     deleteRelease,
+    updateReleaseName,
   } = useVendorStorefrontContext();
   const [isOpen, setIsOpen] = useState(false);
   const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
@@ -23,6 +25,12 @@ const ReleaseSelect = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<StorefrontRelease | null>(
+    null,
+  );
+  const [renameValue, setRenameValue] = useState('');
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
 
   const handleChange = (value: string) => {
     setCurrentReleaseId(value);
@@ -109,6 +117,56 @@ const ReleaseSelect = () => {
     }
   };
 
+  const openRenameModal = (releaseId: string) => {
+    const target = storefront?.releases.find((r) => r.id === releaseId);
+    if (!target) return;
+    setIsOpen(false);
+    setRenameTarget(target);
+    setRenameValue(target.displayName);
+    setRenameError(null);
+  };
+
+  const closeRenameModal = () => {
+    if (isRenaming) return;
+    setRenameTarget(null);
+    setRenameError(null);
+  };
+
+  const handleRenameSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!renameTarget || isRenaming) return;
+
+    const trimmedName = renameValue.trim();
+    if (trimmedName.length < 3) {
+      setRenameError('Release name must be at least 3 characters.');
+      return;
+    }
+
+    if (trimmedName === renameTarget.displayName) {
+      setRenameTarget(null);
+      return;
+    }
+
+    setIsRenaming(true);
+    setRenameError(null);
+    try {
+      const updated = await updateReleaseName(renameTarget.id, trimmedName);
+      setRenameTarget(null);
+      toastStore.addToast({
+        type: 'success',
+        message: `Renamed release v${updated.version} to ${updated.displayName}.`,
+      });
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Failed to update release name. Please try again.';
+      setRenameError(message);
+    } finally {
+      setIsRenaming(false);
+    }
+  };
+
   const releaseOptions = useMemo(
     () =>
       Object.fromEntries(
@@ -140,7 +198,21 @@ const ReleaseSelect = () => {
           options={releaseOptions}
           onOpenChange={setIsOpen}
           isTypeable={false}
-          showKeyValue={false}
+          showKey={false}
+          renderOptionAction={(releaseId, label) => (
+            <button
+              type='button'
+              onClick={(e) => {
+                e.stopPropagation();
+                openRenameModal(releaseId);
+              }}
+              title={`Rename ${label}`}
+              aria-label={`Rename ${label}`}
+              className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
+            >
+              <Icon name='edit' className='size-3.5' />
+            </button>
+          )}
         ></TypeableSelect>
         <button
           type='button'
@@ -149,7 +221,7 @@ const ReleaseSelect = () => {
           aria-label='Duplicate current release'
           className='inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-border hover:bg-highlight-soft hover:text-ink'
         >
-          <Icon name='copy' className='size-3.5' />
+          <Icon name='copy-plus' className='size-3.5' />
           <span>Copy</span>
         </button>
         <button
@@ -259,6 +331,58 @@ const ReleaseSelect = () => {
             </Button>
             <Button type='submit' size='sm' disabled={isCopying}>
               {isCopying ? 'Copying...' : 'Create Copy'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(renameTarget)}
+        onClose={closeRenameModal}
+        title='Rename Release'
+      >
+        <form onSubmit={handleRenameSubmit} className='flex flex-col gap-4'>
+          <p className='text-sm text-ink-muted'>
+            Update the display name for{' '}
+            <span className='font-semibold text-ink'>
+              v{renameTarget?.version} - {renameTarget?.displayName}
+            </span>
+            .
+          </p>
+
+          <div className='flex flex-col gap-1.5'>
+            <label
+              htmlFor='rename-release-name'
+              className='text-xs font-semibold text-ink'
+            >
+              Release name
+            </label>
+            <input
+              id='rename-release-name'
+              type='text'
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              maxLength={255}
+              autoFocus
+              className='w-full rounded-lg border border-border bg-highlight-soft/70 px-3 py-2 text-sm text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
+            />
+            {renameError && (
+              <p className='text-xs text-danger'>{renameError}</p>
+            )}
+          </div>
+
+          <div className='flex justify-end gap-2 pt-2'>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              onClick={closeRenameModal}
+              disabled={isRenaming}
+            >
+              Cancel
+            </Button>
+            <Button type='submit' size='sm' disabled={isRenaming}>
+              {isRenaming ? 'Saving...' : 'Save Name'}
             </Button>
           </div>
         </form>
