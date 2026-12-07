@@ -1,6 +1,6 @@
 import { DeviceBreakpoint } from '@/types/canvas';
-import { ProductDetailsGallery } from '@/types/layout-component/commerce-component';
 import { MediaFit } from '@/types/layout-component/aspect-ratio';
+import { ProductDetailsGallery } from '@/types/layout-component/commerce-component';
 import { SectionId } from '../../ComponentInspector';
 import { RATIO_OPTIONS } from '../aspectRatioOptions';
 import BreakpointContainer from '../BreakpointContainer';
@@ -51,14 +51,15 @@ const ProductDetailsGallerySection = ({
   return (
     <ConfigSectionWrapper
       id={'product-details-gallery' as SectionId}
-      title='Gallery'
+      title='Gallery Settings'
+      description='Configure image aspect ratio, thumbnail placement, fit, and zoom.'
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
-      <div className='flex flex-col gap-4'>
-        <BreakpointContainer currentBp={currentBp}>
-          <div className='flex flex-col gap-3'>
+      <div className='flex flex-col gap-3'>
+        <BreakpointContainer breakpoint={currentBp} label='Gallery'>
+          <div className='flex flex-col gap-2'>
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel label='Aspect Ratio' forId='pd-gallery-ratio' />
               <ConfigInput
@@ -108,28 +109,20 @@ const ProductDetailsGallerySection = ({
         </div>
 
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Border Radius (px)' forId='pd-gallery-radius' />
+          <ConfigLabel label='Border Radius' forId='pd-gallery-radius' />
           <ConfigInput
             id='pd-gallery-radius'
             name='gallery.borderRadius'
             inputType='number'
             min={0}
             max={64}
+            step={1}
+            suffix='px'
             currentValue={gallery.borderRadius ?? 0}
             onValueChange={(val) => onUpdate('gallery.borderRadius', val)}
+            onOpenStateChange={onActiveSectionChange}
           />
         </div>
-
-        <label className='flex items-center justify-between gap-2 text-xs font-medium text-zinc-700'>
-          <span>Enable Hover Zoom</span>
-          <ConfigInput
-            id='pd-gallery-zoom'
-            name='gallery.enableZoom'
-            inputType='checkbox'
-            currentValue={gallery.enableZoom}
-            onValueChange={(val) => onUpdate('gallery.enableZoom', val)}
-          />
-        </label>
       </div>
     </ConfigSectionWrapper>
   );

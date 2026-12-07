@@ -85,6 +85,72 @@ export class StorefrontController {
     },
   );
 
+  public copyRelease = asyncHandler(
+    async (req: AuthenticatedRequest<{ releaseId: string }>, res: Response) => {
+      const { releaseId } = req.params;
+      const vendorId = req.user.id;
+
+      const data = await this.storefrontReleaseService.copyRelease(
+        releaseId,
+        vendorId,
+        req.body,
+      );
+
+      return res.status(201).json({
+        data,
+      });
+    },
+  );
+
+  public activateRelease = asyncHandler(
+    async (req: AuthenticatedRequest<{ releaseId: string }>, res: Response) => {
+      const { releaseId } = req.params;
+      const vendorId = req.user.id;
+
+      const data = await this.storefrontReleaseService.activateRelease(
+        releaseId,
+        vendorId,
+      );
+
+      return res.status(200).json({
+        data,
+      });
+    },
+  );
+
+  public deleteRelease = asyncHandler(
+    async (req: AuthenticatedRequest<{ releaseId: string }>, res: Response) => {
+      const { releaseId } = req.params;
+      const vendorId = req.user.id;
+
+      const data = await this.storefrontReleaseService.deleteRelease(
+        releaseId,
+        vendorId,
+      );
+
+      return res.status(200).json({
+        data,
+      });
+    },
+  );
+
+  public updateRelease = asyncHandler(
+    async (req: AuthenticatedRequest<{ releaseId: string }>, res: Response) => {
+      const { releaseId } = req.params;
+      const vendorId = req.user.id;
+
+      const data = await this.storefrontReleaseService.updateReleaseName(
+        releaseId,
+        vendorId,
+        req.body,
+      );
+
+      return res.status(200).json({
+        data,
+      });
+    },
+  );
+
   public updateThemeSettings = asyncHandler(
     async (req: AuthenticatedRequest<{ releaseId: string }>, res: Response) => {
       const { releaseId } = req.params;

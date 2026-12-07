@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import ComponentInspector from './ComponentInspector';
 
 const ComponentInspectorContainer = () => {
-  const { state, updateConfig } = useStorefrontLayoutContext();
+  const { state, updateComponent: updateConfig } = useStorefrontLayoutContext();
   const { selectedComponentId } = useStorefrontCanvasContext();
   const [openConfig, setOpenConfig] = useState(true);
 

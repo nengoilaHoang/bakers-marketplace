@@ -123,20 +123,19 @@ const GridLayoutSection = ({
         </BreakpointContainer>
 
         {/* Dense Packing */}
-        <label
-          htmlFor='grid-dense-packing'
-          className='flex cursor-pointer items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-xs text-zinc-700 transition hover:bg-white'
-        >
-          <span className='font-medium'>Dense Auto-Packing</span>
-          <input
+        <div className='flex items-center justify-between'>
+          <ConfigLabel
+            label='Dense Auto-Packing'
+            forId='grid-dense-packing'
+          />
+          <ConfigInput
             id='grid-dense-packing'
             name='densePacking'
-            type='checkbox'
-            checked={Boolean(densePacking)}
-            onChange={(e) => onUpdate('densePacking', e.target.checked)}
-            className='size-4 cursor-pointer rounded border-zinc-300 accent-zinc-900'
+            inputType='switch'
+            currentValue={Boolean(densePacking)}
+            onValueChange={(val) => onUpdate('densePacking', val)}
           />
-        </label>
+        </div>
       </div>
     </ConfigSectionWrapper>
   );

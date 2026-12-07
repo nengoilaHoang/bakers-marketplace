@@ -151,7 +151,7 @@ const DataPlaceholderPicker = ({
   const renderFieldList = () => {
     if (fields.length === 0) {
       return (
-        <div className='py-8 text-center text-xs text-zinc-500'>
+        <div className='py-8 text-center text-xs text-ink-muted'>
           No data fields available from source.
         </div>
       );
@@ -159,7 +159,7 @@ const DataPlaceholderPicker = ({
 
     if (filteredFields.length === 0) {
       return (
-        <div className='py-8 text-center text-xs text-zinc-500'>
+        <div className='py-8 text-center text-xs text-ink-muted'>
           No matching fields found.
         </div>
       );
@@ -167,14 +167,14 @@ const DataPlaceholderPicker = ({
 
     return (
       <table className='w-full border-collapse text-left'>
-        <thead className='sticky top-0 bg-zinc-100/95 text-[11px] font-medium text-zinc-500 backdrop-blur-xs'>
+        <thead className='sticky top-0 bg-surface-soft/95 text-[11px] font-medium text-ink-muted backdrop-blur-xs'>
           <tr>
             <th className='px-2.5 py-1.5 font-medium'>Path</th>
             <th className='px-2.5 py-1.5 font-medium'>Type</th>
             <th className='px-2.5 py-1.5 text-right font-medium'>Used</th>
           </tr>
         </thead>
-        <tbody className='divide-y divide-zinc-200/70'>
+        <tbody className='divide-y divide-line/70'>
           {filteredFields.map((field) => {
             const used = field.times > 0;
 
@@ -185,16 +185,16 @@ const DataPlaceholderPicker = ({
                 title='Double-click to insert placeholder'
                 className={cn(
                   'cursor-pointer select-none transition',
-                  used ? 'bg-white' : 'hover:bg-white',
+                  used ? 'bg-surface' : 'hover:bg-surface',
                 )}
               >
                 <td className='max-w-[260px] px-2.5 py-2'>
-                  <code className='block truncate text-xs font-medium text-zinc-900'>
+                  <code className='block truncate text-xs font-medium text-ink'>
                     {field.path}
                   </code>
                 </td>
                 <td className='px-2.5 py-2'>
-                  <span className='inline-block rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600'>
+                  <span className='inline-block rounded bg-surface-soft px-1.5 py-0.5 text-[10px] font-medium text-ink-muted'>
                     {field.type}
                   </span>
                 </td>
@@ -203,8 +203,8 @@ const DataPlaceholderPicker = ({
                     className={cn(
                       'inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-medium',
                       used
-                        ? 'bg-zinc-900 text-white'
-                        : 'bg-zinc-100 text-zinc-500',
+                        ? 'bg-ink text-white'
+                        : 'bg-surface-soft text-ink-muted',
                     )}
                   >
                     {field.times}
@@ -257,34 +257,34 @@ const DataPlaceholderPicker = ({
           <div className='relative'>
             <Icon
               name='search'
-              className='pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400'
+              className='pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-subtle'
             />
             <input
               type='text'
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder='Search fields by path or type...'
-              className='w-full rounded-md border border-zinc-200 bg-white py-1.5 pl-8 pr-3 text-xs text-zinc-800 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none'
+              className='w-full rounded-md border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:border-border focus:outline-none'
             />
           </div>
 
           {/* Field list */}
           <div className='flex flex-col gap-1'>
-            <div className='max-h-72 overflow-y-auto rounded-lg border border-zinc-200 bg-zinc-50/50'>
+            <div className='max-h-72 overflow-y-auto rounded-lg border border-line bg-highlight-soft/50'>
               {renderFieldList()}
             </div>
-            <span className='text-[11px] text-zinc-400'>
+            <span className='text-[11px] text-ink-subtle'>
               Double-click a field row to append{' '}
               <code>{'{{ path }}'}</code>.
             </span>
           </div>
 
           {/* Resulting Placeholder Preview */}
-          <div className='flex flex-col gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2'>
-            <span className='text-[11px] font-medium text-zinc-500'>
+          <div className='flex flex-col gap-1 rounded-md border border-line bg-highlight-soft px-3 py-2'>
+            <span className='text-[11px] font-medium text-ink-muted'>
               Sample Output
             </span>
-            <code className='break-all text-xs text-zinc-800'>
+            <code className='break-all text-xs text-ink'>
               {samplePreview || 'Enter text or double-click a field above'}
             </code>
           </div>
@@ -294,7 +294,7 @@ const DataPlaceholderPicker = ({
             <button
               type='button'
               onClick={closeModal}
-              className='rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50'
+              className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft'
             >
               Cancel
             </button>
@@ -302,7 +302,7 @@ const DataPlaceholderPicker = ({
               type='button'
               onClick={handleApply}
               disabled={!constructedPlaceholder}
-              className='rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50'
+              className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:cursor-not-allowed disabled:opacity-50'
             >
               Apply Placeholder
             </button>

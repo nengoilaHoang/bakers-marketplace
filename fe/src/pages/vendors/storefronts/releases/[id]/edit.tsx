@@ -32,12 +32,13 @@ function StorefrontReleaseEditorSession({
   release: StorefrontRelease;
 }>) {
   const { currentPageId, selectComponent } = useStorefrontCanvasContext();
-  const { revalidateLayouts, currentRelease } = useVendorStorefrontContext();
+  const { revalidatePages: revalidateLayouts, currentRelease } =
+    useVendorStorefrontContext();
 
   // Recalculate layoutStates whenever release.layouts is replaced by revalidateLayouts()
-  const [layoutStates, setLayoutStates] = useState<
-    Record<string, LayoutState>
-  >(() => ({}));
+  const [layoutStates, setLayoutStates] = useState<Record<string, LayoutState>>(
+    () => ({}),
+  );
 
   useEffect(() => {
     if (!currentPageId || !currentRelease) return;
@@ -74,7 +75,7 @@ function StorefrontReleaseEditorSession({
 
   return (
     <div className='size-full flex flex-col flex-1 min-h-0'>
-      <div className='relative bg-zinc-50 size-full flex-1 min-h-0 flex flex-col'>
+      <div className='relative bg-page size-full flex-1 min-h-0 flex flex-col'>
         <StorefrontEditor
           layoutState={layoutState}
           themeSettings={release.themeSettings}
@@ -132,7 +133,7 @@ const StorefrontReleaseEditPage: NextPageWithLayout = () => {
     currentRelease?.id !== releaseId
   ) {
     return (
-      <div className='flex size-full flex-1 items-center justify-center text-body-sm text-zinc-400'>
+      <div className='flex size-full flex-1 items-center justify-center text-body-sm text-ink-subtle'>
         Đang khởi tạo trình chỉnh sửa...
       </div>
     );

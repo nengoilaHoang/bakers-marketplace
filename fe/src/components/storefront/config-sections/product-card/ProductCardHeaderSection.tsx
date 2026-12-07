@@ -17,7 +17,7 @@ const AddConfigButton = ({
     <button
       type='button'
       onClick={onClick}
-      className='text-[11px] font-medium text-zinc-500 hover:text-zinc-900'
+      className='text-[11px] font-medium text-ink-muted hover:text-ink'
     >
       {text}
     </button>

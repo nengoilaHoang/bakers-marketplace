@@ -3,6 +3,7 @@
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import { BREAKPOINT_PRESETS } from '@/types/canvas';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import ComponentSearchProvider from './CanvasComponentSearch';
 import { CanvasIframe } from './CanvasIframe';
 import CanvasSelectionOverlay from './CanvasSelectionOverlay';
 
@@ -21,7 +22,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
   const panStartRef = useRef({ x: 0, y: 0 });
   const hasDraggedRef = useRef(false);
 
-  const { selectComponent, zoom, setZoom, breakpoint, isResizing, isDragging } =
+  const { selectComponent, zoom, setZoom, breakpoint, isResizing } =
     useStorefrontCanvasContext();
   const zoomRef = useRef(zoom);
 
@@ -172,7 +173,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`flex-1 overflow-hidden bg-zinc-200/70 p-10 flex items-start justify-center relative select-none ${
+      className={`flex-1 overflow-hidden bg-line/70 p-10 flex items-start justify-center relative select-none ${
         isPanning ? 'cursor-grabbing' : 'cursor-grab'
       }`}
       style={{
@@ -183,7 +184,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
     >
       <div
         style={{
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
           transformOrigin: 'top center',
           width:
             typeof widthStyle === 'number' ? `${widthStyle}px` : widthStyle,
@@ -195,18 +196,26 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
           isPanning ? 'pointer-events-none' : ''
         }`}
       >
-        <CanvasIframe
-          onArtboardMount={handleArtboardMount}
-          className={`w-full min-h-200 border-0 rounded-md bg-white shadow-2xl ring-1 ring-zinc-300 transition-shadow duration-150 ${
-            isResizing ? 'pointer-events-none select-none' : ''
-          }`}
-          freezeHeight={isDragging}
-        >
-          {() => children}
-        </CanvasIframe>
-        {isIframeReady && (
-          <CanvasSelectionOverlay artboardRef={artboardContainerRef} />
-        )}
+        <ComponentSearchProvider>
+          {({ results, currentComponentId }) => (
+            <>
+              <CanvasIframe
+                onArtboardMount={handleArtboardMount}
+                className={`w-full min-h-200 border-0 rounded-md bg-surface shadow-2xl ring-1 ring-border transition-shadow duration-150 ${
+                  isResizing ? 'pointer-events-none select-none' : ''
+                }`}
+              >
+                {() => children}
+              </CanvasIframe>
+              {isIframeReady && (
+                <CanvasSelectionOverlay
+                  defaultView={currentComponentId || undefined}
+                  artboardRef={artboardContainerRef}
+                />
+              )}
+            </>
+          )}
+        </ComponentSearchProvider>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import React, {
   useCallback,
   useEffect,
@@ -7,11 +8,20 @@ import React, {
   type CSSProperties,
 } from 'react';
 
+export type ColorPreset =
+  | string
+  | {
+      value: string;
+      color: string;
+      label?: string;
+    };
+
 type ColorPickerProps = {
   id: string;
   name: string;
+  disabled?: boolean;
   currentValue: string;
-  presets?: ReadonlyArray<string>;
+  presets?: ReadonlyArray<ColorPreset>;
   onValueChange: (value: string) => void;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
@@ -96,12 +106,29 @@ const getTextColor = (r: number, g: number, b: number, a: number) => {
 const ColorPicker = ({
   id,
   name,
+  disabled,
   presets,
   currentValue,
   onValueChange: onColorChange,
   isOpen,
   onOpenChange,
 }: ColorPickerProps) => {
+  const normalizedPresets = useMemo(
+    () =>
+      (presets ?? []).map((p) =>
+        typeof p === 'string'
+          ? { value: p, color: p, label: p }
+          : { value: p.value, color: p.color, label: p.label ?? p.value },
+      ),
+    [presets],
+  );
+  const matchedPreset = useMemo(
+    () => normalizedPresets.find((p) => p.value === currentValue),
+    [currentValue, normalizedPresets],
+  );
+  const resolvedColor = matchedPreset?.color ?? currentValue;
+  const displayLabel = (matchedPreset?.label ?? currentValue).toLowerCase();
+
   const [textColor, setTextColor] = useState('#ffffff');
   const [hsv, setHsv] = useState<{
     h: number;
@@ -109,14 +136,14 @@ const ColorPicker = ({
     v: number;
     a: number;
   }>(() => {
-    const [r, g, b, a] = parseHex(currentValue || '#ff0000');
+    const [r, g, b, a] = parseHex(resolvedColor || '#ff0000');
     setTextColor(getTextColor(r, g, b, a));
     const [h, s, v] = rgbToHsv(r, g, b);
     return { h, s, v, a };
   });
   const inputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const lastEmittedHexRef = useRef(currentValue);
+  const lastEmittedHexRef = useRef(resolvedColor);
   const isDraggingRef = useRef(false);
 
   const canvasWidth = 100;
@@ -143,13 +170,13 @@ const ColorPicker = ({
   useEffect(() => {
     if (isDraggingRef.current) return;
     if (
-      currentValue.toLowerCase() === lastEmittedHexRef.current.toLowerCase()
+      resolvedColor.toLowerCase() === lastEmittedHexRef.current.toLowerCase()
     ) {
       return;
     }
 
-    lastEmittedHexRef.current = currentValue;
-    const [r, g, b, a] = parseHex(currentValue || '#ff0000');
+    lastEmittedHexRef.current = resolvedColor;
+    const [r, g, b, a] = parseHex(resolvedColor || '#ff0000');
     setTextColor(getTextColor(r, g, b, a));
     const [newH, newS, newV] = rgbToHsv(r, g, b);
 
@@ -163,8 +190,8 @@ const ColorPicker = ({
       };
     });
 
-    setTextInputValue(currentValue.toUpperCase());
-  }, [currentValue]);
+    setTextInputValue(resolvedColor.toUpperCase());
+  }, [resolvedColor]);
 
   // const getPixelByHsv = useCallback((hue: number, sat: number) => {
   //   const canvas = canvasRef.current;
@@ -347,7 +374,7 @@ const ColorPicker = ({
     <div
       style={
         {
-          '--current-color': currentValue,
+          '--current-color': resolvedColor,
           '--pure-color': pureHueHexString,
         } as CSSProperties
       }
@@ -358,7 +385,7 @@ const ColorPicker = ({
         id={id}
         name={name}
         type='color'
-        value={currentValue.slice(0, 7)}
+        value={resolvedColor.slice(0, 7)}
         readOnly
         className='sr-only appearance-none'
       />
@@ -367,37 +394,49 @@ const ColorPicker = ({
         {/* Trigger button */}
         <button
           type='button'
+          disabled={disabled}
           onClick={() => onOpenChange(!isOpen)}
           aria-label='Toggle color picker'
           aria-haspopup='true'
           aria-controls={`${id}-color-picker`}
           aria-expanded={isOpen}
-          className={`relative z-20 flex items-center justify-between w-full rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-800 transition ${
-            isOpen ? 'bg-white border-zinc-950' : 'bg-zinc-50/50 hover:bg-white'
-          } focus:bg-white focus:border-zinc-950 focus:outline-none focus:ring-1 focus:ring-zinc-950`}
+          className={cn(
+            'self-start relative z-20 flex items-center justify-between w-full rounded-md border border-line px-2.5 py-1.5 text-xs text-ink transition',
+            isOpen
+              ? 'bg-surface border-ink'
+              : 'bg-highlight-soft/50 hover:bg-surface',
+            'focus:bg-surface focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink',
+          )}
         >
           <div className='flex items-center gap-2 min-w-0'>
-            <div className='size-3.5 shrink-0 rounded border border-zinc-300 bg-(--current-color) shadow-2xs' />
-            <span className='font-mono text-xs uppercase text-zinc-700 truncate'>
-              {currentValue}
+            <div className='size-3.5 shrink-0 rounded border border-border bg-(--current-color) shadow-2xs' />
+            <span
+              className={'font-mono text-xs text-ink-muted truncate uppercase'}
+            >
+              {displayLabel}
             </span>
           </div>
         </button>
 
         {/* Presets */}
-        {presets && presets.length > 0 && (
+        {normalizedPresets.length > 0 && (
           <div className='flex flex-wrap justify-end items-center gap-1'>
-            {presets.map((hex) => (
+            {normalizedPresets.map((preset) => (
               <button
-                key={hex}
+                key={preset.value}
                 type='button'
-                aria-label={`Select ${hex}`}
-                onClick={() => onColorChange(hex)}
-                className={
-                  'size-3.5 rounded-full border border-zinc-200 transition-transform hover:scale-110'
-                }
-                style={{ backgroundColor: hex }}
-              />
+                aria-label={`Select ${preset.label}`}
+                onClick={() => onColorChange(preset.value)}
+                className='group relative flex items-center justify-center focus:outline-none'
+              >
+                <span
+                  className='block size-3.5 rounded-full border border-line transition-transform group-hover:scale-110'
+                  style={{ backgroundColor: preset.color }}
+                />
+                <span className='pointer-events-none absolute bottom-full z-30 mb-1.5 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] font-medium text-surface opacity-0 shadow-sm transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100'>
+                  {preset.label}
+                </span>
+              </button>
             ))}
           </div>
         )}
@@ -406,7 +445,7 @@ const ColorPicker = ({
       {/* Color picker dropdown panel */}
       <div
         id={`${id}-color-picker`}
-        className={`absolute right-0 top-full mt-1.5 p-3.5 w-min rounded-md border border-zinc-200 bg-zinc-50 shadow-lg z-50 ${
+        className={`absolute right-0 top-full mt-1.5 p-3.5 w-min rounded-md border border-line bg-highlight-soft shadow-lg z-50 ${
           isOpen ? '' : 'hidden'
         }`}
       >
@@ -478,7 +517,7 @@ const ColorPicker = ({
               backgroundColor: currentValue,
               color: textColor,
             }}
-            className='w-full min-w-0 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs tracking-wide focus:outline-none focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950'
+            className='w-full min-w-0 rounded-md border border-line px-2.5 py-1.5 text-xs tracking-wide focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink'
           />
         </div>
       </div>

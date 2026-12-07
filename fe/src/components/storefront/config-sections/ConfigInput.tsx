@@ -1,15 +1,20 @@
+import { useOptionalStorefrontLayoutContext } from '@/hooks/storefront/useStorefrontLayoutContext';
+import VendorStorefrontContext from '@/hooks/storefront/VendorStorefrontContext';
 import { useDropdown } from '@/hooks/useDropdown';
 import { cn } from '@/lib/cn';
-import type { ReactNode } from 'react';
-import ColorPicker from './inputs/ColorPicker';
+import { useContext, useMemo, type ReactNode } from 'react';
+import ColorPicker, { type ColorPreset } from './inputs/ColorPicker';
 import FilePicker from './inputs/FilePicker';
 import NumberInput from './inputs/NumberInput';
 import RadioButton from './inputs/RadioButton';
+import SwitchInput from './inputs/SwitchInput';
 import TypeableSelect from './inputs/TypeableSelect';
 
 type BaseConfigInputProps = {
   id: string;
   name: string;
+  disabled?: boolean;
+  className?: string;
   onOpenStateChange?: (isOpen: boolean) => void;
 };
 
@@ -37,15 +42,15 @@ type SelectInputProps = {
 type ColorInputProps = {
   inputType: 'color';
   currentValue: string;
-  presets?: ReadonlyArray<string>;
+  presets?: ReadonlyArray<ColorPreset>;
   onValueChange: (value: string) => void;
 };
 
 type RadioInputProps = {
   inputType: 'radio';
-  value: string | number | boolean;
-  currentValue: string | number | boolean;
-  onValueChange: (value: string | number | boolean) => void;
+  value: string | number;
+  currentValue: string | number;
+  onValueChange: (value: string | number) => void;
 };
 
 type FileInputProps = {
@@ -56,12 +61,18 @@ type FileInputProps = {
 
 type NumberInputProps = {
   inputType: 'number';
-  min: number;
+  min?: number;
   max?: number;
-  step: number;
+  step?: number;
   currentValue: number;
   suffix?: string;
   onValueChange: (value: number) => void;
+};
+
+type SwitchInputProps = {
+  inputType: 'switch';
+  currentValue: boolean;
+  onValueChange: (value: boolean) => void;
 };
 
 type ReadonlyInputProps = {
@@ -87,11 +98,20 @@ export type ConfigInputProps = BaseConfigInputProps &
     | RadioInputProps
     | FileInputProps
     | NumberInputProps
+    | SwitchInputProps
     | ReadonlyInputProps
   );
 
 const ConfigInput = (props: ConfigInputProps) => {
-  const { id, name, inputType, currentValue, onOpenStateChange } = props;
+  const {
+    id,
+    name,
+    disabled,
+    className,
+    inputType,
+    currentValue,
+    onOpenStateChange,
+  } = props;
   const value = 'value' in props ? props.value : undefined;
   const presets = 'presets' in props ? props.presets : undefined;
   const selectOptions =
@@ -102,6 +122,54 @@ const ConfigInput = (props: ConfigInputProps) => {
   const suffix = 'suffix' in props ? props.suffix : undefined;
   const footer = 'footer' in props ? props.footer : undefined;
   const { ref, isOpen, toggle } = useDropdown();
+  const vendorCtx = useContext(VendorStorefrontContext);
+  const layoutCtx = useOptionalStorefrontLayoutContext();
+
+  const mergedColorPresets = useMemo<
+    ReadonlyArray<ColorPreset> | undefined
+  >(() => {
+    const explicit = presets as ReadonlyArray<ColorPreset> | undefined;
+    if (!layoutCtx) return explicit;
+
+    const palette = vendorCtx?.currentRelease?.themeSettings?.colorPalette;
+    if (!palette) return explicit;
+
+    const paletteTokens = [
+      'colorPrimary',
+      'colorSecondary',
+      'colorAccent',
+      'colorBackground',
+      'colorSurface',
+      'colorTextPrimary',
+      'colorTextSecondary',
+      'colorBorder',
+    ] as const;
+
+    const palettePresets: ColorPreset[] = paletteTokens
+      .filter((key) => Boolean(palette[key]))
+      .map((key) => ({
+        value: key,
+        color: palette[key],
+        label: key,
+      }));
+
+    console.log(palettePresets);
+
+    const seen = new Set<string>();
+    const combined: ColorPreset[] = [];
+    for (const item of [...palettePresets, ...(explicit ?? [])]) {
+      const key = typeof item === 'string' ? item.toUpperCase() : item.value;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      combined.push(item);
+    }
+
+    return combined.length > 0 ? combined : undefined;
+  }, [
+    layoutCtx,
+    presets,
+    vendorCtx?.currentRelease?.themeSettings?.colorPalette,
+  ]);
 
   const handleOpenChange = (state: boolean) => {
     toggle();
@@ -114,6 +182,8 @@ const ConfigInput = (props: ConfigInputProps) => {
       className={cn(
         'relative min-w-0 max-w-full',
         inputType === 'file' && 'w-full',
+        inputType === 'switch' && 'flex items-center',
+        className,
       )}
       style={{
         zIndex: isOpen ? 100 : 'auto',
@@ -131,6 +201,7 @@ const ConfigInput = (props: ConfigInputProps) => {
               <input
                 id={id}
                 name={name}
+                disabled={disabled}
                 type='checkbox'
                 value={String(value)}
                 checked={currentValue === value}
@@ -179,6 +250,7 @@ const ConfigInput = (props: ConfigInputProps) => {
               <TypeableSelect
                 id={id}
                 name={name}
+                disabled={disabled}
                 options={selectOptions}
                 currentValue={String(currentValue)}
                 onValueChange={handleValueChange}
@@ -199,7 +271,8 @@ const ConfigInput = (props: ConfigInputProps) => {
               <ColorPicker
                 id={id}
                 name={name}
-                presets={presets as ReadonlyArray<string> | undefined}
+                disabled={disabled}
+                presets={mergedColorPresets}
                 currentValue={currentValue}
                 onValueChange={(value) => props.onValueChange(value)}
                 isOpen={isOpen}
@@ -220,6 +293,16 @@ const ConfigInput = (props: ConfigInputProps) => {
               );
             }
 
+            if (
+              (typeof value !== 'string' && typeof value !== 'number') ||
+              (typeof currentValue !== 'string' &&
+                typeof currentValue !== 'number')
+            ) {
+              throw new TypeError(
+                'Radio input values must be strings or numbers',
+              );
+            }
+
             if (typeof currentValue !== typeof value) {
               throw new TypeError(
                 `Invalid value type for radio input: ${typeof currentValue}`,
@@ -230,6 +313,7 @@ const ConfigInput = (props: ConfigInputProps) => {
               <RadioButton
                 id={id}
                 name={name}
+                disabled={disabled}
                 currentValue={currentValue}
                 value={value}
                 onValueChange={(val) => props.onValueChange(val)}
@@ -244,9 +328,10 @@ const ConfigInput = (props: ConfigInputProps) => {
                 id={id}
                 type='text'
                 name={name}
+                disabled={disabled}
                 value={String(currentValue)}
                 onChange={(e) => props.onValueChange(e.target.value)}
-                className='min-w-0 w-full rounded-md border border-zinc-200 bg-zinc-50/50 px-2.5 py-1.5 text-xs text-zinc-800 placeholder-zinc-400 transition hover:bg-white focus:bg-white focus:border-zinc-950 focus:outline-none focus:ring-1 focus:ring-zinc-950'
+                className='min-w-0 w-full rounded-md border border-line bg-highlight-soft/50 px-2.5 py-1.5 text-xs text-ink placeholder-placeholder transition hover:bg-surface focus:bg-surface focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink'
               />
             );
           }
@@ -256,6 +341,7 @@ const ConfigInput = (props: ConfigInputProps) => {
               <FilePicker
                 id={id}
                 name={name}
+                disabled={disabled}
                 currentValue={value}
                 onValueChange={(value) => props.onValueChange(value)}
                 isOpen={isOpen}
@@ -264,19 +350,15 @@ const ConfigInput = (props: ConfigInputProps) => {
             );
           }
           case 'number': {
-            if (min === undefined || step === undefined) {
-              throw new TypeError(
-                'Min and step must be provided for number input',
-              );
-            }
             return (
               <NumberInput
                 id={id}
                 name={name}
-                min={min}
-                max={max}
-                step={step}
-                currentValue={currentValue}
+                disabled={disabled}
+                min={min ?? 0}
+                max={max ?? 0}
+                step={step ?? 1}
+                currentValue={currentValue ?? 0}
                 suffix={suffix}
                 onValueChange={(value) => props.onValueChange(value)}
                 onOpenChange={handleOpenChange}
@@ -289,11 +371,22 @@ const ConfigInput = (props: ConfigInputProps) => {
                 id={id}
                 type='text'
                 name={name}
+                disabled={disabled}
                 readOnly
                 value={String(currentValue)}
                 onClick={() => handleOpenChange(!isOpen)}
-                aria-expanded={isOpen}
-                className='min-w-0 w-full cursor-pointer select-none rounded-md border border-zinc-200 bg-zinc-50/50 px-2.5 py-1.5 text-xs text-zinc-800 transition hover:bg-white focus:bg-white focus:border-zinc-950 focus:outline-none focus:ring-1 focus:ring-zinc-950'
+                className='min-w-0 w-full cursor-pointer select-none rounded-md border border-line bg-highlight-soft/50 px-2.5 py-1.5 text-xs text-ink transition hover:bg-surface focus:bg-surface focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink'
+              />
+            );
+          }
+          case 'switch': {
+            return (
+              <SwitchInput
+                id={id}
+                name={name}
+                disabled={disabled}
+                currentValue={currentValue}
+                onValueChange={(value) => props.onValueChange(value)}
               />
             );
           }
