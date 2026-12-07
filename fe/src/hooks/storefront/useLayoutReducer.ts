@@ -100,7 +100,43 @@ const layoutReducer = (
       const { targetParentId, newComponent, breakpoint, slot } = action.payload;
       const { components } = state;
       const parent = components[targetParentId];
-      if (parent?.type !== 'COMPOSITE') return state;
+      if (!parent) return state;
+
+      if (parent.type === 'REPEATER') {
+        if (parent.itemTemplate && components[parent.itemTemplate]) {
+          return state;
+        }
+
+        const nextComponents = { ...state.components };
+        const nextNewComponents = new Set(state.newComponents);
+
+        const newComponentWithId = {
+          ...newComponent,
+          id: window.crypto.randomUUID(),
+        } as FlattenComponent;
+
+        nextComponents[newComponentWithId.id] = newComponentWithId;
+        nextNewComponents.add(newComponentWithId.id);
+
+        nextComponents[targetParentId] = {
+          ...parent,
+          itemTemplate: newComponentWithId.id,
+        };
+
+        const nextDirtyComponents = new Set(state.dirtyComponents);
+        if (!nextNewComponents.has(targetParentId)) {
+          nextDirtyComponents.add(targetParentId);
+        }
+
+        return {
+          ...state,
+          components: nextComponents,
+          newComponents: nextNewComponents,
+          dirtyComponents: nextDirtyComponents,
+        };
+      }
+
+      if (parent.type !== 'COMPOSITE') return state;
       if (parent.slots?.[breakpoint]?.[slot]) return state;
 
       const nextComponents = { ...state.components };
