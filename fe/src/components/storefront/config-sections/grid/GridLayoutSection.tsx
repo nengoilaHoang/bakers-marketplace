@@ -15,7 +15,7 @@ type GridLayoutSectionProps = {
   cols: ResponsiveProp<number>;
   rows?: ResponsiveProp<number>;
   densePacking: boolean;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
   currentBp: DeviceBreakpoint;
@@ -124,10 +124,7 @@ const GridLayoutSection = ({
 
         {/* Dense Packing */}
         <div className='flex items-center justify-between'>
-          <ConfigLabel
-            label='Dense Auto-Packing'
-            forId='grid-dense-packing'
-          />
+          <ConfigLabel label='Dense Auto-Packing' forId='grid-dense-packing' />
           <ConfigInput
             id='grid-dense-packing'
             name='densePacking'

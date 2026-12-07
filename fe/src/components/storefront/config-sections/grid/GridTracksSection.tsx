@@ -12,7 +12,7 @@ type GridTracksSectionProps = {
   toggleSection: () => void;
   rowHeight: ResponsiveProp<RowHeightMode>;
   gap: ResponsiveProp<number>;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
   currentBp: DeviceBreakpoint;

@@ -45,7 +45,7 @@ type HeroContentSectionProps = {
   isOpen: boolean;
   toggleSection: () => void;
   content: HeroBannerContent;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
   currentBp: DeviceBreakpoint;

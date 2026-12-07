@@ -1,5 +1,6 @@
 // components/storefront/ConfigSidebar.tsx
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
+import { DeviceBreakpoint } from '@/types/canvas';
 import { FlattenComponent } from '@/utils/flattenLayout';
 import { useMemo, useState } from 'react';
 import Icon from '../ui/Icon';
@@ -29,7 +30,7 @@ type ComponentInspectorProps = {
   isOpen: boolean;
   toggleConfig: () => void;
   component: FlattenComponent;
-  onUpdate: (pathname: string, value: unknown) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
 };
 
 const ComponentInspector = ({
@@ -143,8 +144,12 @@ const ComponentInspector = ({
   // Lookup custom inspector for componentType
   const SpecificInspector = COMPONENT_INSPECTORS[component.componentType];
 
-  const updateConfig = (pathname: string, value: unknown) => {
-    onUpdate(`config.${pathname}`, value);
+  const updateConfig = (
+    pathname: string,
+    value: unknown,
+    bp?: DeviceBreakpoint,
+  ) => {
+    onUpdate(`config.${pathname}`, value, bp);
   };
 
   return (

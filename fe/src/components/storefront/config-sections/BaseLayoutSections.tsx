@@ -13,7 +13,7 @@ type BaseLayoutSectionsProps = {
   config: BaseLayoutComponentConfig<unknown>;
   openSections: Record<string, boolean | undefined>;
   toggleSection: (id: SectionId) => void;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (id: SectionId | null) => void;
   getSectionZIndex: (id: SectionId) => number;
   currentBp: DeviceBreakpoint;

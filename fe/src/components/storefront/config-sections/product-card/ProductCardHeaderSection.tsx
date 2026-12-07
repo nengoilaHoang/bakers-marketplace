@@ -31,7 +31,7 @@ type ProductCardHeaderSectionProps = {
   title: TextConfigItem;
   subtitle?: TextConfigItem;
   currentBp: DeviceBreakpoint;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
 };

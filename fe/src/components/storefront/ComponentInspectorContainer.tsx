@@ -1,6 +1,7 @@
 // components/storefront/StorefrontConfigSidebar.tsx
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
+import { DeviceBreakpoint } from '@/types/canvas';
 import { useCallback, useState } from 'react';
 import ComponentInspector from './ComponentInspector';
 
@@ -14,7 +15,7 @@ const ComponentInspectorContainer = () => {
     : null;
 
   const handleUpdate = useCallback(
-    (pathname: string, value: unknown, bp?: string) => {
+    (pathname: string, value: unknown, bp?: DeviceBreakpoint) => {
       if (selectedComponentId === null) return;
       updateConfig(selectedComponentId, pathname, value, bp);
     },

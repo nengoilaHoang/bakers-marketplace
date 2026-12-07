@@ -29,7 +29,7 @@ type HeroBannerImageSectionProps = {
     fit: MediaFit;
     focalPoint?: MediaFocalPoint | null | undefined;
   };
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
   currentBp: DeviceBreakpoint;

@@ -75,7 +75,7 @@ export interface TextConfigGroupProps {
   defaultColor?: string;
   dataSource?: unknown;
   currentBp?: DeviceBreakpoint;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   onRemove?: () => void;
 }

@@ -61,7 +61,7 @@ type ProductCardBodySectionProps = {
   toggleSection: () => void;
   body: ProductCardBodyItem[];
   currentBp: DeviceBreakpoint;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
 };
@@ -92,7 +92,8 @@ const ProductCardBodySection = ({
   };
 
   const makeStyleProxyUpdate =
-    (index: number) => (pathname: string, value: unknown, bp?: string) => {
+    (index: number) =>
+    (pathname: string, value: unknown, bp?: DeviceBreakpoint) => {
       const key = pathname.split('.').pop();
       if (!key) return;
       if (key === 'value') {
