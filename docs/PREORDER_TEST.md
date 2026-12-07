@@ -18,17 +18,17 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 | Tài khoản | Là ai |
 |---|---|
 | `lananh.baker@example.com` | **Baker** Võ Lan Anh, tài khoản duy nhất đặt định kỳ được. Có sẵn 2 yêu cầu mẫu |
-| `vendor.mattroi@example.com` | Tiệm **Sunrise Patisserie** (Croissant, Tart, Su kem) |
-| `vendor.hoasen@example.com` | Tiệm **Hoa Sen Bakery** (Bông lan, Trung thu) |
+| `vendor.mattroi@example.com` | Tiệm **Sunrise Patisserie** (Bột mì số 8, Bột mì đa dụng, Đường cát…) |
+| `vendor.hoasen@example.com` | Tiệm **Hoa Sen Bakery** (Đậu xanh, Bột bánh dẻo…) |
 | `thaovy@example.com` | Khách thường, **không** đặt định kỳ được |
 | `admin@example.com` | Admin (giao hàng) |
 
 | Sản phẩm | Tiệm | Giá | Tồn kho |
 |---|---|---|---|
-| Croissant Bơ Pháp | Sunrise | 35.000đ / cái | 60 |
-| Bánh Su Kem | Sunrise | 8.000đ / cái | 150 |
-| Bánh Bông Lan Trứng Muối | Hoa Sen | 65.000đ / hộp | 40 |
-| Bánh Trung Thu Thập Cẩm | Hoa Sen | 85.000đ / cái | 120 |
+| Bột Mì Số 8 Làm Bánh Bông Lan (Gói 1kg) | Sunrise | 38.000đ / gói 1kg | 180 |
+| Đường Cát Trắng Tinh Luyện (Gói 1kg) | Sunrise | 28.000đ / gói 1kg | 300 |
+| Đậu Xanh Cà Vỏ Hạt Đều (Túi 1kg) | Hoa Sen | 58.000đ / túi 1kg | 220 |
+| Bột Bánh Dẻo Nếp Rang Chín (Gói 500g) | Hoa Sen | 45.000đ / gói 500g | 140 |
 
 **Thẻ test Stripe:** số `4242 4242 4242 4242`, hạn bất kỳ trong tương lai (ví dụ `12/30`), CVC bất kỳ (ví dụ `123`).
 
@@ -45,8 +45,8 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 
 **Bước 1. Baker gửi yêu cầu** (đăng nhập `lananh.baker`)
 
-1. **Cửa hàng** → **Croissant Bơ Pháp** → số lượng **2** → **Thêm vào giỏ**.
-2. **Cửa hàng** → **Bánh Bông Lan Trứng Muối** → số lượng **1** → **Thêm vào giỏ**.
+1. **Cửa hàng** → **Bột Mì Số 8 Làm Bánh Bông Lan (Gói 1kg)** → số lượng **2** → **Thêm vào giỏ**.
+2. **Cửa hàng** → **Đậu Xanh Cà Vỏ Hạt Đều (Túi 1kg)** → số lượng **1** → **Thêm vào giỏ**.
 3. Giỏ hàng → **Đặt hàng**.
    ✅ Có mục **Cách đặt** với 2 lựa chọn: *Mua một lần* / *Đặt định kỳ*.
 4. Chọn **Đặt định kỳ**, rồi điền:
@@ -54,7 +54,7 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
    - Trong **1 tháng**
    - Ngày giao kỳ đầu là **hôm nay**
 5. Điền địa chỉ như khi đặt đơn thường.
-   ✅ Bên phải ghi **Mỗi kỳ (2 món)**, tạm tính **135.000đ** + phí giao **30.000đ**, **Số kỳ: 2**, **Dự kiến cả đợt 330.000đ**.
+   ✅ Bên phải ghi **Mỗi kỳ (2 món)**, tạm tính **134.000đ** + phí giao **30.000đ**, **Số kỳ: 2**, **Dự kiến cả đợt 328.000đ**.
 6. **Chọn phương thức thanh toán**.
    ✅ Có hộp xanh *"Đặt định kỳ trừ tiền tự động mỗi kỳ, nên cần chọn một thẻ quốc tế đã lưu…"*.
 7. Bấm **Gửi đặt định kỳ** khi chưa chọn thẻ (hoặc chọn **Thẻ nội địa (VNPAY)**).
@@ -69,7 +69,7 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 **Bước 2. Sunrise duyệt** (đăng nhập `vendor.mattroi`)
 
 1. Menu trái **Đặt định kỳ** → lọc **Cần tiệm duyệt** → mở yêu cầu của *Võ Lan Anh*.
-   ✅ Chỉ thấy món Croissant, có đồng hồ hạn duyệt và lịch 2 kỳ.
+   ✅ Chỉ thấy món Bột mì số 8, có đồng hồ hạn duyệt và lịch 2 kỳ.
 2. Bấm **Duyệt cho cả đợt**.
    ✅ Hiện *"Tiệm đã trả lời. Yêu cầu đang chờ các tiệm khác."*
 
@@ -82,7 +82,7 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 
 ✅ Menu tài khoản → **Đặt định kỳ** → mở yêu cầu:
 - Trạng thái **Đang giao định kỳ**.
-- Bông lan bị gạch, ghi **Tiệm từ chối** kèm lý do. **Mỗi kỳ** (tiền hàng) còn **70.000đ**.
+- Đậu xanh bị gạch, ghi **Tiệm từ chối** kèm lý do. **Mỗi kỳ** (tiền hàng) còn **76.000đ**.
 - Kỳ 1 ghi **Đã tạo đơn**, có link **Đơn BM...**.
 - Kỳ 2 ghi **Chưa tới** và **không có** nút *Bỏ qua kỳ này* (kỳ cuối còn lại không bỏ qua được).
 
@@ -91,7 +91,7 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
 ✅ Đơn được tạo tự động:
 - Trạng thái **Đã xác nhận**, không có đồng hồ hạn duyệt, không có nút huỷ.
 - Dòng *"Đơn tạo tự động cho kỳ 1/2 của đặt định kỳ DK-..."*, nút **Xem đặt định kỳ** quay về yêu cầu.
-- Chỉ có Croissant ×2: tạm tính **70.000đ**, phí giao **30.000đ**, tổng **100.000đ**.
+- Chỉ có Bột mì số 8 ×2: tạm tính **76.000đ**, phí giao **30.000đ**, tổng **106.000đ**.
 - Có mục **Theo dõi giao hàng** ở bước *Đã tạo vận đơn*.
 
 **Bước 6. Kiểm tra tiền và hoa hồng** (thay `BM...` bằng mã đơn vừa ghi)
@@ -102,28 +102,28 @@ docker exec bakers_postgres psql -U bakers_admin -d bakers_marketplace -c "SELEC
 ```
 
 ✅ Kết quả:
-- 1 dòng payment: `INTERNATIONAL_CARD`, số tiền `100000.00`, trạng thái `SUCCESSFUL` với thẻ test 4242.
-- Croissant: `gross_amount` **70000**, `commission_rate` **5**, `commission_amount` **3500**, `vendor_net_amount` **66500**.
+- 1 dòng payment: `INTERNATIONAL_CARD`, số tiền `106000.00`, trạng thái `SUCCESSFUL` với thẻ test 4242.
+- Bột mì số 8: `gross_amount` **76000**, `commission_rate` **5**, `commission_amount` **3800**, `vendor_net_amount` **72200**.
 
 **Bước 7. Kiểm tra phía tiệm và admin**
 
 1. `vendor.mattroi` → **Đơn hàng**: thấy đơn đó ở trạng thái **Đã xác nhận**. Mở ra có dòng *"…tiệm đã duyệt từ đầu nên không cần duyệt lại"*.
-2. `vendor.mattroi` → **Tồn kho**: Croissant còn **58** (đã trừ 2).
+2. `vendor.mattroi` → **Tồn kho**: Bột mì số 8 còn **178** (đã trừ 2).
 3. `admin` → **Giao hàng**: đơn này nằm đầu danh sách, giao như đơn thường.
 
 ---
 
 ## Kịch bản 2: Duyệt yêu cầu mẫu (dùng dữ liệu có sẵn)
 
-1. `vendor.hoasen` → **Đặt định kỳ** → **Cần tiệm duyệt** → mở yêu cầu của *Võ Lan Anh* (Croissant ×20 + Bông lan ×5).
-   ✅ Chỉ thấy Bông lan ×5, **Tiền phần của tiệm mỗi kỳ 325.000đ**. Lịch sử có dòng *"Sunrise Patisserie đã duyệt 1 món"*.
+1. `vendor.hoasen` → **Đặt định kỳ** → **Cần tiệm duyệt** → mở yêu cầu của *Võ Lan Anh* (Bột mì số 8 ×20 + Đậu xanh ×5).
+   ✅ Chỉ thấy Đậu xanh ×5, **Tiền phần của tiệm mỗi kỳ 290.000đ**. Lịch sử có dòng *"Sunrise Patisserie đã duyệt 1 món"*.
 2. Bấm **Duyệt cho cả đợt**.
 3. `lananh.baker` mở yêu cầu đó.
-   ✅ Trạng thái **Đã duyệt, chờ bắt đầu**, **Mỗi kỳ 1.025.000đ**, 3 kỳ (mỗi tháng 1 lần), kỳ đầu sau 3 ngày. Chưa kỳ nào có đơn.
+   ✅ Trạng thái **Đã duyệt, chờ bắt đầu**, **Mỗi kỳ 1.050.000đ**, 3 kỳ (mỗi tháng 1 lần), kỳ đầu sau 3 ngày. Chưa kỳ nào có đơn.
 
 ## Kịch bản 3: Bỏ qua kỳ (dùng yêu cầu mẫu đang giao)
 
-Đăng nhập `lananh.baker` → **Đặt định kỳ** → mở yêu cầu **Đang giao định kỳ** (Su kem ×30 + Trung thu ×6).
+Đăng nhập `lananh.baker` → **Đặt định kỳ** → mở yêu cầu **Đang giao định kỳ** (Đường cát ×30 + Bột bánh dẻo ×6).
 
 ✅ Có sẵn:
 - 4 kỳ, mỗi tháng 2 lần.
@@ -137,7 +137,7 @@ docker exec bakers_postgres psql -U bakers_admin -d bakers_marketplace -c "SELEC
 
 ## Kịch bản 4: Huỷ cả yêu cầu (đăng nhập `lananh.baker`)
 
-1. **Cửa hàng** → **Bánh Su Kem** → **Mua ngay** → **Đặt hàng** → **Đặt định kỳ**: mỗi tháng 1 lần, 3 tháng, bắt đầu **ngày mai** → chọn thẻ đã lưu → **Gửi đặt định kỳ**.
+1. **Cửa hàng** → **Đường Cát Trắng Tinh Luyện (Gói 1kg)** → **Mua ngay** → **Đặt hàng** → **Đặt định kỳ**: mỗi tháng 1 lần, 3 tháng, bắt đầu **ngày mai** → chọn thẻ đã lưu → **Gửi đặt định kỳ**.
 2. Ở kỳ 2 bấm **Bỏ qua kỳ này** → xác nhận.
 3. Bấm **Huỷ đặt định kỳ** → ghi lý do `Tiệm tạm nghỉ` → **Huỷ đặt định kỳ**.
    ✅ Trạng thái **Đã huỷ**:
@@ -151,32 +151,32 @@ docker exec bakers_postgres psql -U bakers_admin -d bakers_marketplace -c "SELEC
 
 **a) Một tiệm duyệt, tiệm kia im lặng**
 
-1. `lananh.baker` đặt định kỳ **Croissant ×1** + **Bông lan ×1**, bắt đầu **ngày mai**, chọn thẻ đã lưu.
+1. `lananh.baker` đặt định kỳ **Bột mì số 8 ×1** + **Đậu xanh ×1**, bắt đầu **ngày mai**, chọn thẻ đã lưu.
 2. `vendor.mattroi` **duyệt**. `vendor.hoasen` **không làm gì**.
 3. Cho hết hạn ngay (**Mẹo 2** bên dưới, khỏi đợi 1 tiếng) → `lananh.baker` mở lại yêu cầu.
    ✅ Kết quả:
    - Trạng thái **Đã duyệt, chờ bắt đầu**.
-   - Bông lan ghi **Tiệm không phản hồi**, bị gạch. **Mỗi kỳ** còn **35.000đ**.
+   - Đậu xanh ghi **Tiệm không phản hồi**, bị gạch. **Mỗi kỳ** còn **38.000đ**.
    - Lịch sử có *"Hết hạn duyệt: Hoa Sen Bakery không phản hồi 1 món"*.
 4. `vendor.hoasen` mở yêu cầu đó.
    ✅ Thấy *"Tiệm không duyệt trước hạn…"*, không còn nút duyệt.
 
-> Không muốn tạo mới: yêu cầu mẫu `DK-…` *Croissant ×20 + Bông lan ×5* đang đúng tình huống này (Sunrise đã duyệt, Hoa Sen chưa). Dùng Mẹo 2 với mã của nó; khi đó **Mỗi kỳ** còn **700.000đ** và yêu cầu này không dùng cho kịch bản 2 được nữa.
+> Không muốn tạo mới: yêu cầu mẫu `DK-…` *Bột mì số 8 ×20 + Đậu xanh ×5* đang đúng tình huống này (Sunrise đã duyệt, Hoa Sen chưa). Dùng Mẹo 2 với mã của nó; khi đó **Mỗi kỳ** còn **760.000đ** và yêu cầu này không dùng cho kịch bản 2 được nữa.
 
 **b) Không tiệm nào duyệt**
 
-1. `lananh.baker` đặt định kỳ **Bánh Su Kem ×5**, bắt đầu ngày mai. Không tiệm nào duyệt.
+1. `lananh.baker` đặt định kỳ **Đường cát ×5**, bắt đầu ngày mai. Không tiệm nào duyệt.
 2. Cho hết hạn ngay (**Mẹo 2**).
    ✅ Yêu cầu thành **Quá hạn duyệt**, có thông báo hết hạn. Mọi kỳ **Đã huỷ**.
 
 ## Kịch bản 6: Thiếu hàng ở một kỳ
 
-1. `lananh.baker` đặt định kỳ **Croissant ×40**: mỗi tháng 2 lần, 1 tháng, bắt đầu **hôm nay**. `vendor.mattroi` duyệt.
-   ✅ Kỳ 1 tạo đơn **Đã xác nhận** (tổng 1.430.000đ, đã trừ tiền thẻ), tồn kho Croissant giảm 40.
+1. `lananh.baker` đặt định kỳ **Bột mì số 8 ×100** (kho có 180, đủ cho 1 kỳ nhưng không đủ 2 kỳ): mỗi tháng 2 lần, 1 tháng, bắt đầu **hôm nay**. `vendor.mattroi` duyệt.
+   ✅ Kỳ 1 tạo đơn **Đã xác nhận** (tổng 3.830.000đ, đã trừ tiền thẻ), tồn kho Bột mì số 8 giảm 100 (còn 80).
 2. Cho kỳ 2 tới ngày ngay (**Mẹo 1** bên dưới).
    ✅ Đơn kỳ 2 có:
    - Trạng thái **Bị từ chối**.
-   - Croissant ghi **Tiệm từ chối**, lý do *"Không đủ hàng cho kỳ này"*.
+   - Bột mì số 8 ghi **Tiệm từ chối**, lý do *"Không đủ hàng cho kỳ này"*.
    - Tổng **0đ** (không tính phí giao), không có vận đơn, tồn kho không đổi.
    - **Không trừ tiền**: bảng `payments` không có dòng nào cho đơn này (lệnh ở Bước 6 kịch bản 1).
 3. Mở lại yêu cầu.
@@ -194,7 +194,7 @@ Gửi yêu cầu bằng API với id thẻ không phải của mình (ví dụ i
 | Thêm món vào giỏ → **Đặt hàng** | `thaovy` | Không có mục **Cách đặt**, chỉ đặt đơn thường |
 | Gửi đặt định kỳ khi chưa chọn thẻ đã lưu | `lananh.baker` | Báo *"Đặt định kỳ cần một thẻ đã lưu…"*, không gửi |
 | Ô ngày giao kỳ đầu | `lananh.baker` | Không chọn được ngày trước hôm nay hay quá 60 ngày sau |
-| **Sản phẩm** → xoá **Bánh Su Kem** | `vendor.mattroi` | Báo *"Không thể xoá … vì vẫn còn đơn hàng hoặc đặt định kỳ chưa xong…"* (Su kem nằm trong yêu cầu mẫu đang giao) |
+| **Sản phẩm** → xoá **Đường Cát Trắng Tinh Luyện (Gói 1kg)** | `vendor.mattroi` | Báo *"Không thể xoá … vì vẫn còn đơn hàng hoặc đặt định kỳ chưa xong…"* (Đường cát nằm trong yêu cầu mẫu đang giao) |
 | Bấm **Duyệt** khi yêu cầu vừa quá hạn (trước khi trang kịp tải lại) | vendor | Báo *"Đã quá hạn duyệt yêu cầu này…"* |
 | Mở yêu cầu **Đã xong** / **Đã huỷ** / **Quá hạn duyệt** | `lananh.baker` | Không có nút huỷ, không có nút bỏ qua |
 

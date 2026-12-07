@@ -21,7 +21,7 @@ cd .. && docker compose up -d --build backend frontend
 | `admin@example.com` | Admin (giao hàng) |
 
 **Cách tính:**
-- Tiền của tiệm trong một đơn = tiền các món **tiệm đã duyệt** − **5% hoa hồng sàn** (ví dụ Croissant 35.000đ → tiệm nhận **33.250đ**).
+- Tiền của tiệm trong một đơn = tiền các món **tiệm đã duyệt** − **5% hoa hồng sàn** (ví dụ Bột mì số 8 38.000đ → tiệm nhận **36.100đ**).
 - Đơn **Đã xác nhận** (đang giao) → tiền nằm ở **Đang chờ**.
 - Đơn **Hoàn thành** (giao xong) → tiền chuyển sang **Số dư**.
 - Các trạng thái khác không tính: **Chờ xác nhận**, **Bị từ chối**, **Quá hạn duyệt**, **Đã huỷ**. Món bị tiệm từ chối hoặc tiệm không phản hồi cũng không tính.
@@ -33,8 +33,8 @@ Số liệu ngay sau khi chạy seed (chưa thao tác gì):
 
 | Tiệm | Số dư | Đang chờ |
 |---|---|---|
-| Sunrise Patisserie | 1.887.650 VND | 361.000 VND |
-| Hoa Sen Bakery | 10.823.350 VND | 484.500 VND |
+| Sunrise Patisserie | 6.541.700 VND | 630.800 VND |
+| Hoa Sen Bakery | 14.820.000 VND | 3.589.100 VND |
 
 ---
 
@@ -59,7 +59,7 @@ Ghi lại **Số dư** và **Đang chờ** của `vendor.mattroi` trước khi l
 
 **Bước 1. Khách đặt đơn COD** (đăng nhập `thaovy`)
 
-1. **Cửa hàng** → **Croissant Bơ Pháp** → số lượng **2** → **Mua ngay** → **Đặt hàng**, giữ phương thức thanh toán mặc định (tiền mặt).
+1. **Cửa hàng** → **Bột Mì Số 8 Làm Bánh Bông Lan (Gói 1kg)** → số lượng **2** → **Mua ngay** → **Đặt hàng**, giữ phương thức thanh toán mặc định (tiền mặt).
 2. `vendor.mattroi` mở **Ví**.
    ✅ **Chưa đổi**: đơn còn **Chờ xác nhận** thì chưa tính.
 
@@ -67,27 +67,27 @@ Ghi lại **Số dư** và **Đang chờ** của `vendor.mattroi` trước khi l
 
 1. **Đơn hàng** → **Cần tiệm duyệt** → mở đơn của *Phạm Thảo Vy* → **Duyệt**.
 2. Mở **Ví**.
-   ✅ **Đang chờ** tăng **66.500 VND** (70.000 − 3.500 hoa hồng). **Số dư** không đổi.
-   ✅ Dòng đầu **Lịch sử tiền vào** là đơn vừa duyệt: *Đang chờ*, tiền hàng 70.000, hoa hồng −3.500, tiệm nhận +66.500, *Được duyệt*.
+   ✅ **Đang chờ** tăng **72.200 VND** (76.000 − 3.800 hoa hồng). **Số dư** không đổi.
+   ✅ Dòng đầu **Lịch sử tiền vào** là đơn vừa duyệt: *Đang chờ*, tiền hàng 76.000, hoa hồng −3.800, tiệm nhận +72.200, *Được duyệt*.
 
 **Bước 3. Admin giao hàng** (đăng nhập `admin`)
 
 1. **Giao hàng** → **Cập nhật** ở đơn của *Phạm Thảo Vy* → bấm lần lượt tới **Đã giao hàng**.
 2. `vendor.mattroi` mở lại **Ví**.
-   ✅ **Đang chờ** giảm **66.500**, **Số dư** tăng **66.500**.
+   ✅ **Đang chờ** giảm **72.200**, **Số dư** tăng **72.200**.
    ✅ Dòng của đơn đó đổi thành *Đã vào số dư*, thời gian *Giao thành công*.
 
 ## Kịch bản 3: Đơn 2 tiệm, mỗi tiệm chỉ nhận phần của mình
 
-1. `thaovy` đặt **Croissant Bơ Pháp ×1** (Sunrise) + **Bánh Bông Lan Trứng Muối ×1** (Hoa Sen).
+1. `thaovy` đặt **Bột Mì Số 8 Làm Bánh Bông Lan (Gói 1kg) ×1** (Sunrise) + **Đậu Xanh Cà Vỏ Hạt Đều (Túi 1kg) ×1** (Hoa Sen).
 2. `vendor.mattroi` **Duyệt**.
    ✅ Ví Sunrise **chưa đổi**: đơn vẫn **Chờ xác nhận** vì Hoa Sen chưa trả lời.
 3. `vendor.hoasen` **Từ chối** (ghi lý do bất kỳ).
    ✅ Đơn thành **Đã xác nhận**:
-   - Ví Sunrise: **Đang chờ** tăng **33.250**.
+   - Ví Sunrise: **Đang chờ** tăng **36.100**.
    - Ví Hoa Sen: **không đổi**, vì món bị từ chối không tính.
 
-> Làm lại với Hoa Sen **Duyệt** thay vì từ chối: Đang chờ của Hoa Sen tăng **61.750** (65.000 − 3.250).
+> Làm lại với Hoa Sen **Duyệt** thay vì từ chối: Đang chờ của Hoa Sen tăng **55.100** (58.000 − 2.900).
 
 ## Kịch bản 4: Những đơn không vào ví
 
