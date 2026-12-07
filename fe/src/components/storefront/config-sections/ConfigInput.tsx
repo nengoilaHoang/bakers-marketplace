@@ -323,7 +323,7 @@ const ConfigInput = (props: ConfigInputProps) => {
                 name={name}
                 disabled={disabled}
                 min={min ?? 0}
-                max={max ?? 0}
+                max={max}
                 step={step ?? 1}
                 currentValue={currentValue ?? 0}
                 suffix={suffix}
