@@ -19,7 +19,7 @@ export const SAMPLE_PRODUCT_SOURCE: { product: Product } = {
         id: 'sample-image-id',
         displayName: 'Artisan Croissant',
         originalName: 'croissant.jpg',
-        url: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a',
+        url: '',
         contentType: 'image/jpeg',
         extName: 'jpg',
         size: 102400,

@@ -23,7 +23,7 @@ const MOCK_PRODUCTS: Product[] = Array.from({ length: 8 }, (_, i) => ({
       id: `mock-image-${i + 1}`,
       displayName: `Sample Bakery Item ${i + 1}`,
       originalName: `sample-bakery-${i + 1}.jpg`,
-      url: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=600&q=80',
+      url: '',
       contentType: 'image/jpeg',
       extName: 'jpg',
       size: null,

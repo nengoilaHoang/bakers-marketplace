@@ -17,6 +17,7 @@ import Image from 'next/image';
 import { CSSProperties, useCallback } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../NodeRenderer';
+import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
 import StarRating from './StarRating';
 
 type ProductCardComponentProps = {
@@ -67,6 +68,8 @@ const ProductCardComponent = ({
   const aspectRatio = getAspectRatio(thumbnail.ratio);
   const isAutoRatio = !aspectRatio || aspectRatio === 'auto';
   const resolvedThumbnailUrl = dynamicPlaceholderResolver(thumbnail.url);
+  // Sản phẩm chưa có ảnh (hoặc token chưa thay được) thì hiện khung giữ chỗ thay vì ảnh hỏng.
+  const hasThumbnail = /^(https?:\/\/|\/)/.test(resolvedThumbnailUrl);
 
   return (
     <CanvasNodeWrapper
@@ -76,7 +79,14 @@ const ProductCardComponent = ({
       sourceSlot={sourceSlot}
     >
       <div className='flex flex-col w-full'>
-        {isAutoRatio ? (
+        {!hasThumbnail ? (
+          <div
+            style={isAutoRatio ? undefined : { aspectRatio }}
+            className={cn('w-full shrink-0', isAutoRatio && 'aspect-square')}
+          >
+            <ImagePlaceholder label='Ảnh sản phẩm' className='size-full' />
+          </div>
+        ) : isAutoRatio ? (
           <Image
             unoptimized={true}
             src={resolvedThumbnailUrl}

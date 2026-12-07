@@ -144,7 +144,7 @@ const ProductDetailsComponent = ({
           <>
             <div className={mediaClass}>
               <ProductDetailsGallery
-                gallery={product.media.map((item) => item.url)}
+                gallery={product.media.map((item) => item.url).filter(Boolean)}
                 config={galleryConfig}
               />
             </div>
