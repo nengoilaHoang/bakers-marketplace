@@ -9,7 +9,9 @@ import { OrderStatusBadge } from './OrderStatus';
 const PREVIEW_COUNT = 3;
 
 // Một đơn trong "Đơn hàng của tôi": mã đơn, ngày đặt, trạng thái, vài món đầu, tổng tiền. Cả thẻ bấm được.
-export default function OrderCard({ order }: { order: OrderListItem }) {
+export default function OrderCard({
+  order,
+}: Readonly<{ order: OrderListItem }>) {
   const [first, ...rest] = order.items;
   const quantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -25,7 +27,9 @@ export default function OrderCard({ order }: { order: OrderListItem }) {
               Đơn {order.orderNumber}
             </Link>
           </h2>
-          <p className='text-caption font-light text-ink-muted'>Đặt lúc {formatDateTime(order.placedAt)}</p>
+          <p className='text-caption font-light text-ink-muted'>
+            Đặt lúc {formatDateTime(order.placedAt)}
+          </p>
         </div>
         <OrderStatusBadge status={order.currentStatus} />
       </div>
@@ -46,13 +50,17 @@ export default function OrderCard({ order }: { order: OrderListItem }) {
         </ul>
         <p className='min-w-0 flex-1 text-body-sm text-ink'>
           <span className='line-clamp-1'>{first?.productTitle}</span>
-          {rest.length > 0 && <span className='text-ink-muted'>và {rest.length} món khác</span>}
+          {rest.length > 0 && (
+            <span className='text-ink-muted'>và {rest.length} món khác</span>
+          )}
         </p>
       </div>
 
       <div className='flex items-baseline justify-between gap-3 border-t border-ink/10 pt-3'>
         <p className='text-body-sm text-ink-muted'>{quantity} sản phẩm</p>
-        <p className='text-lead font-semibold text-ink'>{formatMoney(order.totalAmount, order.currency)}</p>
+        <p className='text-lead font-semibold text-ink'>
+          {formatMoney(order.totalAmount, order.currency)}
+        </p>
       </div>
     </article>
   );

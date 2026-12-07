@@ -10,6 +10,7 @@ import {
   ProductCardBodyItem,
   ProductCardCommerceComponent,
 } from '@/types/layout-component/commerce-component';
+import { formatMoney } from '@/utils/format';
 import {
   getAspectRatio,
   getImageScaleClass,
@@ -193,21 +194,30 @@ const ProductCardSimpleLayout = ({
           ? getTextStyle(unitConfig)
           : undefined;
 
+        const rawPrice = resolver(item.value);
+        const numericPrice = Number(rawPrice);
+        const resolvedCurrency = String(resolver(item.currency) || 'VND');
+        const formattedPrice = Number.isFinite(numericPrice)
+          ? item.format.showCurrency
+            ? formatMoney(numericPrice, resolvedCurrency)
+            : numericPrice.toLocaleString('vi-VN')
+          : `${item.format.showCurrency ? `${resolvedCurrency} ` : ''}${String(rawPrice)}`;
+
         const separator =
           item.format.unitSeparator === 'per'
-            ? ' per '
+            ? 'per'
             : item.format.unitSeparator;
 
         return (
-          <div key={index} className='w-full' style={priceStyle}>
-            <span>
-              {item.format.showCurrency && String(resolver(item.currency))}
-              {String(resolver(item.value))}
-            </span>
+          <div
+            key={index}
+            className='flex w-full flex-wrap items-baseline gap-1'
+            style={priceStyle}
+          >
+            <span>{formattedPrice}</span>
             {item.format.showUnit && item.unit && (
               <span style={unitStyle}>
-                {separator}
-                {String(resolver(item.unit))}
+                {separator} {String(resolver(item.unit))}
               </span>
             )}
           </div>
