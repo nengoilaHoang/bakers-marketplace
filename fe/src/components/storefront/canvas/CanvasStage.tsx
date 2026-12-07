@@ -38,6 +38,42 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
     setIsIframeReady(true);
   }, []);
 
+  const ensureElementVisible = useCallback((target: HTMLElement) => {
+    const stage = stageRef.current;
+    const iframe = target.ownerDocument.defaultView?.frameElement;
+    if (!stage || !(iframe instanceof HTMLElement)) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const iframeRect = iframe.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const z = zoomRef.current;
+
+    const left = iframeRect.left + targetRect.left * z;
+    const right = iframeRect.left + targetRect.right * z;
+    const top = iframeRect.top + targetRect.top * z;
+    const bottom = iframeRect.top + targetRect.bottom * z;
+
+    const pad = 24;
+    let dx = 0;
+    let dy = 0;
+
+    if (left < stageRect.left + pad) {
+      dx = stageRect.left + pad - left;
+    } else if (right > stageRect.right - pad) {
+      dx = stageRect.right - pad - right;
+    }
+
+    if (top < stageRect.top + pad) {
+      dy = stageRect.top + pad - top;
+    } else if (bottom > stageRect.bottom - pad) {
+      dy = stageRect.bottom - pad - bottom;
+    }
+
+    if (dx !== 0 || dy !== 0) {
+      setPan((prev) => ({ x: prev.x + dx, y: prev.y + dy }));
+    }
+  }, []);
+
   useEffect(() => {
     const iframeWindow = isIframeReady
       ? artboardContainerRef.current?.ownerDocument.defaultView
@@ -211,6 +247,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
                 <CanvasSelectionOverlay
                   defaultView={currentComponentId || undefined}
                   artboardRef={artboardContainerRef}
+                  onEnsureVisible={ensureElementVisible}
                 />
               )}
             </>

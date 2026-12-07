@@ -30,6 +30,7 @@ type ResizeState = {
 type CanvasSelectionOverlayProps = {
   artboardRef: React.RefObject<HTMLElement | null>; // Ref to the board
   defaultView?: string;
+  onEnsureVisible?: (target: HTMLElement) => void;
 };
 
 type LayoutMode =
@@ -47,6 +48,7 @@ type LayoutMode =
 const CanvasSelectionOverlay = ({
   artboardRef,
   defaultView,
+  onEnsureVisible,
 }: CanvasSelectionOverlayProps) => {
   const { state, updateComponent: updateConfig } = useStorefrontLayoutContext();
   const { selectComponent, breakpoint } = useStorefrontCanvasContext();
@@ -83,12 +85,10 @@ const CanvasSelectionOverlay = ({
       `#${CSS.escape(selectedComponentId)}`,
     );
 
-    target?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-      inline: 'start',
-    });
-  }, [selectedComponentId, artboardRef]);
+    if (target) {
+      onEnsureVisible?.(target);
+    }
+  }, [selectedComponentId, artboardRef, onEnsureVisible]);
 
   useEffect(() => {
     const handleWindowResize = () => {
@@ -291,12 +291,12 @@ const CanvasSelectionOverlay = ({
 
       const bp = breakpoint === 'fluid' ? 'desktop' : breakpoint;
       if (activeMode.type === 'bento_grid') {
-        updateConfig(selectedComponentId, 'colSpan', activeMode.colSpan, bp);
-        updateConfig(selectedComponentId, 'rowSpan', activeMode.rowSpan, bp);
+        updateConfig(selectedComponentId, 'config.colSpan', activeMode.colSpan, bp);
+        updateConfig(selectedComponentId, 'config.rowSpan', activeMode.rowSpan, bp);
       }
       if (finalRect) {
-        updateConfig(selectedComponentId, 'w', finalRect.width);
-        updateConfig(selectedComponentId, 'h', finalRect.height);
+        updateConfig(selectedComponentId, 'config.w', Math.round(finalRect.width));
+        updateConfig(selectedComponentId, 'config.h', Math.round(finalRect.height));
         setOverlayRect(finalRect);
       }
 
