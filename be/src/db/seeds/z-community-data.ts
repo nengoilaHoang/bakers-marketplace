@@ -9,6 +9,8 @@ import { COMMUNITY_POST_DATA } from '../seed-data/posts-community.js';
 import { NEW_VENDOR_DATA } from '../seed-data/vendors.js';
 import { MEMBERS } from '../seed-data/users.js';
 import { NEW_VENDORS } from '../seed-data/catalog.js';
+import { HOASEN_ABOUT, STOREFRONT_THEMES, SUNRISE_EXTRA_PAGES } from '../seed-data/storefront-themes.js';
+import { seedAboutPage, seedCollectionPage, seedProductPage, seedStorefront } from '../seed-data/storefronts.js';
 import type { CommentData, PostData, RecipeData, Review } from '../seed-data/types.js';
 import { calculateItemAmounts } from '../../utils/order-amounts.js';
 import { appendRecipeToken } from '../../utils/post-content.js';
@@ -17,7 +19,7 @@ import { appendRecipeToken } from '../../utils/post-content.js';
 // Adds a lively community on top of the base seed: ~80 more accounts, 8 more vendors with
 // 104 products, 80 more recipes (every step, ingredient and tool with a picture), 160 posts with
 // comments/likes/saves, recipe ratings, follows, ~300 orders in every status, pre-orders,
-// vendor applications and reports. The base seed's storefront data is not touched.
+// vendor applications and reports, and a storefront (home, collection, product, about pages) per shop.
 // Everything is deterministic (seeded random), so every re-seed gives the same data.
 
 const SEED_IMAGE_BASE = `${(process.env.CLOUDFRONT_DOMAIN ?? 'https://d3194pidmwuk3g.cloudfront.net').replace(/\/+$/, '')}/community/seed`;
@@ -197,7 +199,7 @@ export async function seed(knex: Knex): Promise<void> {
     }
 
     // ---------------------------------------------------------------------
-    // 2. VENDORS, BRANDS & PRODUCTS (no storefronts: a vendor builds its own)
+    // 2. VENDORS, BRANDS, STOREFRONTS & PRODUCTS
     // ---------------------------------------------------------------------
     const collectionRows: Array<{ id: string; slug: string }> = await trx('collections').select('id', 'slug');
     const collectionId = new Map(collectionRows.map((row) => [row.slug, row.id]));
@@ -245,6 +247,10 @@ export async function seed(knex: Knex): Promise<void> {
         business_email: vendor.contact.businessEmail,
       });
       await trx.raw('INSERT INTO vendor_wallets (vendor_id) VALUES (?) ON CONFLICT (vendor_id) DO NOTHING', [user.id]);
+      const storefrontTheme = STOREFRONT_THEMES[vendor.email];
+      if (storefrontTheme) {
+        await seedStorefront(trx, brand.id, storefrontTheme, (key) => `${SEED_IMAGE_BASE}/${key}.jpg`);
+      }
 
       for (let productIndex = 0; productIndex < vendor.products.length; productIndex += 1) {
         const product = vendor.products[productIndex];
@@ -286,6 +292,23 @@ export async function seed(knex: Knex): Promise<void> {
             collectionIds.map((id) => ({ product_id: row.id, collection_id: id })),
           );
         }
+      }
+    }
+
+    // Base seed stores: Sunrise only had a home page, Hoa Sen had no about page
+    const baseReleases: Array<{ id: string; domain: string }> = await trx('storefront_releases as sr')
+      .join('storefronts as s', 's.id', 'sr.storefrontId')
+      .join('brands as b', 'b.id', 's.brandId')
+      .where('sr.isActive', true)
+      .whereIn('b.domain', ['hoasen-bakery.vn', 'sunrise-patisserie.vn'])
+      .select('sr.id', 'b.domain');
+    for (const release of baseReleases) {
+      if (release.domain === 'sunrise-patisserie.vn') {
+        await seedCollectionPage(trx, release.id, SUNRISE_EXTRA_PAGES);
+        await seedProductPage(trx, release.id, SUNRISE_EXTRA_PAGES);
+        await seedAboutPage(trx, release.id, SUNRISE_EXTRA_PAGES);
+      } else {
+        await seedAboutPage(trx, release.id, { ...SUNRISE_EXTRA_PAGES, about: HOASEN_ABOUT });
       }
     }
 

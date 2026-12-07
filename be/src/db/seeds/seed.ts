@@ -1502,15 +1502,15 @@ export async function seed(knex: Knex): Promise<void> {
               title: {
                 value: '{{ product.title }}',
                 textAlign: 'left',
-                decoration: 'underline',
+                decoration: 'none',
                 textColor: '#0f172a',
                 fontWeight: 'bold',
                 fontStyle: 'normal',
               },
               subtitle: {
-                value: '{{ product.slug }}',
+                value: '{{ product.brand.name }}',
                 textAlign: 'left',
-                decoration: 'underline',
+                decoration: 'none',
                 textColor: '#64748b',
                 fontWeight: 400,
                 fontStyle: 'normal',
@@ -1522,7 +1522,7 @@ export async function seed(knex: Knex): Promise<void> {
                 value: '{{ product.description }}',
                 style: {
                   textAlign: 'left',
-                  decoration: 'underline',
+                  decoration: 'none',
                   textColor: '#334155',
                   fontWeight: 400,
                   fontStyle: 'normal',
@@ -1647,7 +1647,8 @@ export async function seed(knex: Knex): Promise<void> {
         config: JSON.stringify({
           w: 'full',
           padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
-          aspect: '16:9',
+          // Taller on phones so the text and the button both fit.
+          aspect: { desktop: '16:9', tablet: '16:9', mobile: '4:5' },
           fit: 'cover',
           alignSelfX: 'stretch',
           alignSelfY: 'top',
@@ -1658,7 +1659,7 @@ export async function seed(knex: Knex): Promise<void> {
           eyebrow: {
             value: 'FRESHLY BAKED DAILY',
             textAlign: 'center',
-            decoration: 'underline',
+            decoration: 'none',
             textColor: '#d97706',
             fontWeight: 'bold',
             fontStyle: 'normal',
@@ -1666,7 +1667,7 @@ export async function seed(knex: Knex): Promise<void> {
           title: {
             value: 'Warm Loaves, Sweet Moments',
             textAlign: 'center',
-            decoration: 'underline',
+            decoration: 'none',
             textColor: '#0f172a',
             fontWeight: 'bold',
             fontStyle: 'normal',
@@ -1675,7 +1676,7 @@ export async function seed(knex: Knex): Promise<void> {
             value:
               'Handcrafted pastries, natural levain breads, and heartfelt bakes made fresh every morning.',
             textAlign: 'center',
-            decoration: 'underline',
+            decoration: 'none',
             textColor: '#475569',
             fontWeight: 400,
             fontStyle: 'normal',
@@ -1683,7 +1684,13 @@ export async function seed(knex: Knex): Promise<void> {
           contentPosition: {
             desktop: 'middle-center',
             tablet: 'middle-center',
-            mobile: 'middle-center',
+            mobile: 'top-center',
+          },
+          // Keep the button below the text instead of on top of the title.
+          ctaPosition: {
+            desktop: 'bottom-center',
+            tablet: 'bottom-center',
+            mobile: 'bottom-center',
           },
           contentSize: 'large',
           overlay: {
