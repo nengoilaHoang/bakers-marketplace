@@ -3,6 +3,7 @@ import type { Report } from '@/types/report';
 export type PostAuthor = {
   id: string;
   displayName: string;
+  avatarImgUrl?: string | null;
 };
 
 export type PostRecipeSummary = {

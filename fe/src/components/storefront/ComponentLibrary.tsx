@@ -152,7 +152,7 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
     padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
     surfaceTheme: 'surface',
     thumbnail: {
-      url: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=600&q=80',
+      url: '{{ product.media.0.url }}',
       ratio: '1:1',
       fit: 'cover',
     },

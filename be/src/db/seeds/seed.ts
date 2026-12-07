@@ -1,6 +1,10 @@
 import type { Knex } from 'knex';
 import { calculateItemAmounts } from '../../utils/order-amounts.js';
 import { appendRecipeToken } from '../../utils/post-content.js';
+import { CORE_RECIPE_DATA } from '../seed-data/recipes-core.js';
+import { HOA_SEN_PRODUCTS } from '../seed-data/products/hoa-sen.js';
+import { SUNRISE_PRODUCTS } from '../seed-data/products/sunrise.js';
+import type { ProductData, RecipeData } from '../seed-data/types.js';
 
 // Commission columns of an order item, same formula as the app (snake_case for the seed inserts)
 function itemAmounts(unitPrice: number, quantity: number) {
@@ -13,39 +17,6 @@ function itemAmounts(unitPrice: number, quantity: number) {
   };
 }
 
-type Ingredient = [name: string, amount: number, unit: string];
-type Tool = [name: string, amount: number];
-
-type RecipeSeed = {
-  title: string;
-  description: string;
-  portion: number;
-  tags: string[];
-  ingredients: Ingredient[];
-  tools: Tool[];
-  steps: string[];
-  notes: string[];
-};
-
-type Flavor = {
-  name: string;
-  tag: string;
-  ingredient: string;
-  amount: number;
-  unit: string;
-  profile: string;
-  tip: string;
-};
-
-type Family = {
-  name: string;
-  description: string;
-  tags: string[];
-  ingredients: Ingredient[];
-  tools: Tool[];
-  portion: number;
-};
-
 const HARD_CODED_USER_ID = '11111111-1111-4111-8111-111111111111';
 const HARD_CODED_RECIPE_ID_1 = '22222222-2222-4222-8222-222222222222';
 const HARD_CODED_RECIPE_ID_2 = '33333333-3333-4333-8333-333333333333';
@@ -55,6 +26,26 @@ const MATTROI_STOREFRONT_ID = '66666666-6666-4666-8666-666666666666';
 const MATTROI_STOREFRONT_RELEASE_ID = '77777777-7777-4777-8777-777777777777';
 
 const BREAKPOINTS = ['mobile', 'tablet', 'desktop'] as const;
+
+// Ảnh mẫu đã đưa lên S3 (bucket dev, thư mục community/seed), phục vụ qua CloudFront.
+// Nguồn ảnh: Wikimedia Commons, ghi công trong docs/SEED_IMAGE_CREDITS.md.
+const SEED_IMAGE_BASE = `${(process.env.CLOUDFRONT_DOMAIN ?? 'https://d3194pidmwuk3g.cloudfront.net').replace(/\/+$/, '')}/community/seed`;
+const seedImage = (name: string) => `${SEED_IMAGE_BASE}/${name}.jpg`;
+
+// Ảnh đại diện mẫu theo email (ảnh bánh, hoa, con vật; không dùng ảnh người thật).
+const SEED_AVATARS: Record<string, string> = {
+  'minhanh@example.com': 'avatar-minhanh',
+  'baongoc@example.com': 'avatar-baongoc',
+  'hoangnam@example.com': 'avatar-hoangnam',
+  'thaovy@example.com': 'avatar-thaovy',
+  'quochuy@example.com': 'avatar-quochuy',
+  'thutrang@example.com': 'avatar-thutrang',
+  'giasi.shop@example.com': 'avatar-giasi.shop',
+  'lananh.baker@example.com': 'avatar-lananh.baker',
+  'vendor.hoasen@example.com': 'avatar-vendor.hoasen',
+  'vendor.mattroi@example.com': 'avatar-vendor.mattroi',
+  'admin@example.com': 'avatar-admin',
+};
 
 // Mật khẩu mặc định: "Bakers@123" (bcrypt 12 rounds)
 const SEED_PASSWORD_HASH =
@@ -128,125 +119,6 @@ const bakerAddress = {
   province: 'Thành phố Hồ Chí Minh',
 };
 
-const baseRecipes: RecipeSeed[] = [
-  {
-    title: 'Bánh Chocolate Fudge',
-    description:
-      'Bánh chocolate fudge đậm vị cacao truyền thống. Chocolate sánh mịn, ngọt béo vừa phải. Công thức phù hợp làm quà sinh nhật hoặc tráng miệng.',
-    portion: 8,
-    tags: ['chocolate', 'cake', 'dessert', 'birthday'],
-    ingredients: [
-      ['Bột mì', 180, 'g'],
-      ['Bột cacao', 55, 'g'],
-      ['Đường tinh luyện', 160, 'g'],
-      ['Trứng gà', 3, 'quả'],
-      ['Sữa tươi không đường', 180, 'ml'],
-      ['Bơ lạt', 100, 'g'],
-      ['Chocolate đen 65%', 120, 'g'],
-    ],
-    tools: [
-      ['Lò nướng', 1],
-      ['Máy đánh trứng', 1],
-      ['Khuôn tròn 20cm', 1],
-    ],
-    steps: [
-      'Làm nóng lò 175°C trong ít nhất 15 phút. Lót giấy nến khuôn tròn 20cm.',
-      'Rây bột mì, bột cacao, trộn đều với đường tinh luyện.',
-      'Đun cách thủy chocolate đen cho tan chảy hoàn toàn.',
-      'Đánh tan trứng với bơ, rót chocolate vào trộn đều.',
-      'Cho bột vào fold nhẹ tay đến khi vừa quyện.',
-      'Đổ vào khuôn, nướng 32-38 phút đến khi tăm rút ra còn ẩm.',
-      'Để nguội trong khuôn 15 phút trước khi lấy ra rack.',
-    ],
-    notes: [
-      'Không nướng quá lửa để bánh giữ được độ ẩm mềm.',
-      'Ngon hơn sau khi bảo quản lạnh 2 giờ trong ngăn mát.',
-    ],
-  },
-];
-
-const flavors: Flavor[] = [
-  {
-    name: 'Dâu',
-    tag: 'strawberry',
-    ingredient: 'Dâu tây xay nhuyễn',
-    amount: 120,
-    unit: 'g',
-    profile: 'Vị chua ngọt thanh mát tự nhiên.',
-    tip: 'Nên xay nhuyễn và lọc bớt hạt trước khi trộn.',
-  },
-  {
-    name: 'Matcha',
-    tag: 'matcha',
-    ingredient: 'Bột matcha Uji',
-    amount: 10,
-    unit: 'g',
-    profile: 'Hương trà xanh thơm ngát, hậu vị thanh.',
-    tip: 'Rây kỹ matcha để không vón cục.',
-  },
-  {
-    name: 'Caramel',
-    tag: 'caramel',
-    ingredient: 'Sốt caramel',
-    amount: 90,
-    unit: 'g',
-    profile: 'Ngọt béo đậm đà, thơm lừng.',
-    tip: 'Để sốt nguội hoàn toàn trước khi fold vào kem tươi.',
-  },
-];
-
-const families: Family[] = [
-  {
-    name: 'Mousse',
-    description: 'Mousse mát lạnh, mềm mịn tan ngay trong miệng.',
-    tags: ['mousse', 'cold-dessert'],
-    ingredients: [
-      ['Whipping cream', 250, 'ml'],
-      ['Gelatin', 7, 'g'],
-      ['Đường', 60, 'g'],
-    ],
-    tools: [
-      ['Máy đánh trứng', 1],
-      ['Phới dẹt', 1],
-      ['Khuôn mousse 16cm', 1],
-    ],
-    portion: 6,
-  },
-  {
-    name: 'Chiffon Cake',
-    description: 'Chiffon cake bông xốp nhẹ như mây.',
-    tags: ['chiffon', 'cake'],
-    ingredients: [
-      ['Bột mì số 8', 120, 'g'],
-      ['Trứng gà', 5, 'quả'],
-      ['Dầu thực vật', 55, 'ml'],
-      ['Đường', 100, 'g'],
-    ],
-    tools: [
-      ['Lò nướng', 1],
-      ['Khuôn chiffon', 1],
-      ['Máy đánh trứng', 1],
-    ],
-    portion: 8,
-  },
-];
-
-function buildDescription(family: Family, flavor: Flavor): string {
-  return `${family.description} Phiên bản vị ${flavor.name.toLowerCase()} dùng ${flavor.ingredient.toLowerCase()}. ${flavor.profile}`;
-}
-
-function buildFamilySteps(familyName: string, flavor: Flavor): string[] {
-  return [
-    `Chuẩn bị nguyên liệu bao gồm ${flavor.amount}${flavor.unit} ${flavor.ingredient.toLowerCase()}.`,
-    `Thực hiện các thao tác theo từng bước tiêu chuẩn bánh ${familyName}.`,
-    'Bảo quản ở nhiệt độ thích hợp trước khi thưởng thức.',
-  ];
-}
-
-function buildFamilyNotes(_familyName: string, flavor: Flavor): string[] {
-  return [flavor.tip, 'Bảo quản trong tủ mát 2-3 ngày.'];
-}
-
 // ==========================================================
 // VENDORS & BRANDS CONFIG
 // ==========================================================
@@ -296,15 +168,15 @@ const brands = [
 
 const collections = [
   {
-    name: 'Bánh Trung Thu',
+    name: 'Nguyên Liệu Bánh Trung Thu',
     slug: 'banh-trung-thu',
-    description: 'Bánh trung thu truyền thống và hiện đại.',
+    description: 'Bột bánh dẻo, nhân, nước đường và khuôn cho mùa trung thu.',
     is_active: true,
   },
   {
     name: 'Hàng Mới Về',
     slug: 'hang-moi-ve',
-    description: 'Những sản phẩm mới ra lò trong tuần.',
+    description: 'Nguyên liệu và dụng cụ mới về trong tuần.',
     is_active: true,
   },
 ];
@@ -321,255 +193,42 @@ type SeedProduct = {
   tags: string[];
   notes: string[];
   collectionSlugs: string[];
+  /** Seed picture key on S3 (community/seed/<image>.jpg). */
+  image: string;
   alerts: Array<{
     alertType: 'MINIMUM' | 'REORDER' | 'MAXIMUM';
     threshold: number;
   }>;
 };
 
-const products: SeedProduct[] = [
-  {
-    title: 'Bánh Trung Thu Thập Cẩm',
-    slug: 'banh-trung-thu-thap-cam',
-    description: 'Bánh nướng nhân thập cẩm truyền thống hảo hạng.',
-    unitPrice: 85000,
-    unitCost: 52000,
-    unit: 'cái',
-    stock: 120,
-    brandIndex: 0,
-    tags: ['trung-thu', 'banh-nuong', 'truyen-thong'],
-    notes: ['Bảo quản nơi khô ráo, dùng trong 30 ngày.'],
-    collectionSlugs: ['banh-trung-thu'],
+// Ingredients and tools only (no finished cakes): recipes suggest them by tag, see
+// RecipeProductSuggestionDAO. Data lives in seed-data/products; photos reuse the ing-* / tool-* pictures.
+const toSeedProduct =
+  (brandIndex: 0 | 1) =>
+  (product: ProductData, index: number): SeedProduct => ({
+    title: product.title,
+    slug: product.slug,
+    description: product.description,
+    unitPrice: product.unitPrice,
+    unitCost: product.unitCost,
+    unit: product.unit,
+    stock: product.stock,
+    brandIndex,
+    tags: product.tags,
+    notes: product.notes,
+    collectionSlugs: product.collections,
+    image: product.image,
     alerts: [
-      { alertType: 'MINIMUM', threshold: 20 },
-      { alertType: 'REORDER', threshold: 50 },
+      { alertType: 'MINIMUM', threshold: 10 },
+      ...(index % 3 === 0 ? [{ alertType: 'REORDER' as const, threshold: 30 }] : []),
     ],
-  },
-  {
-    title: 'Bánh Trung Thu Đậu Xanh Trứng Muối',
-    slug: 'banh-trung-thu-dau-xanh-trung-muoi',
-    description: 'Nhân đậu xanh mịn ngọt dịu kết hợp trứng muối bùi béo.',
-    unitPrice: 75000,
-    unitCost: 45000,
-    unit: 'cái',
-    stock: 95,
-    brandIndex: 0,
-    tags: ['trung-thu', 'dau-xanh', 'trung-muoi'],
-    notes: ['Bảo quản nơi thoáng mát.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 15 }],
-  },
-  {
-    title: 'Bánh Trung Thu Hạt Sen Trà Xanh',
-    slug: 'banh-trung-thu-hat-sen-tra-xanh',
-    description: 'Hạt sen Huế bùi thơm hòa quyện bột matcha Nhật thanh mát.',
-    unitPrice: 82000,
-    unitCost: 49000,
-    unit: 'cái',
-    stock: 80,
-    brandIndex: 0,
-    tags: ['trung-thu', 'hat-sen', 'matcha'],
-    notes: ['Ít ngọt, phù hợp biếu tặng.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 15 }],
-  },
-  {
-    title: 'Bánh Trung Thu Khoai Môn Trứng Muối',
-    slug: 'banh-trung-thu-khoai-mon-trung-muoi',
-    description: 'Khoai môn sáp dẻo bùi cùng lòng đỏ trứng muối thơm ngậy.',
-    unitPrice: 78000,
-    unitCost: 46000,
-    unit: 'cái',
-    stock: 70,
-    brandIndex: 0,
-    tags: ['trung-thu', 'khoai-mon', 'trung-muoi'],
-    notes: ['Dùng ngon trong 25 ngày.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 15 }],
-  },
-  {
-    title: 'Bánh Trung Thu Sầu Riêng Musang King',
-    slug: 'banh-trung-thu-sau-rieng-musang-king',
-    description: 'Nhân sầu riêng tươi đậm đà thơm nức đặc trưng.',
-    unitPrice: 115000,
-    unitCost: 72000,
-    unit: 'cái',
-    stock: 40,
-    brandIndex: 0,
-    tags: ['trung-thu', 'sau-rieng', 'cao-cap'],
-    notes: ['Bảo quản lạnh để giữ hương vị tốt nhất.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 10 }],
-  },
-  {
-    title: 'Bánh Trung Thu Lava Custard Trứng Chảy',
-    slug: 'banh-trung-thu-lava-custard-trung-chay',
-    description: 'Vỏ bánh mềm mịn ôm trọn nhân custard trứng muối tan chảy.',
-    unitPrice: 95000,
-    unitCost: 58000,
-    unit: 'cái',
-    stock: 65,
-    brandIndex: 0,
-    tags: ['trung-thu', 'lava', 'trung-chay'],
-    notes: ['Hâm nóng nhẹ 10 giây trước khi ăn để nhân chảy mượt.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 15 }],
-  },
-  {
-    title: 'Bánh Trung Thu Gà Quay Xá Xíu',
-    slug: 'banh-trung-thu-ga-quay-xa-xiu',
-    description: 'Nhân mặn đậm đà với thịt gà quay, xá xíu và hạt dưa giòn.',
-    unitPrice: 92000,
-    unitCost: 56000,
-    unit: 'cái',
-    stock: 55,
-    brandIndex: 0,
-    tags: ['trung-thu', 'thap-cam', 'ga-quay'],
-    notes: ['Bảo quản nơi khô ráo.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 12 }],
-  },
-  {
-    title: 'Bánh Trung Thu Dẻo Đậu Đỏ',
-    slug: 'banh-trung-thu-deo-dau-do',
-    description: 'Vỏ bánh dẻo thơm hương hoa bưởi cùng nhân đậu đỏ ngọt thanh.',
-    unitPrice: 68000,
-    unitCost: 39000,
-    unit: 'cái',
-    stock: 90,
-    brandIndex: 0,
-    tags: ['trung-thu', 'banh-deo', 'dau-do'],
-    notes: ['Ngon nhất khi dùng trong 14 ngày.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 20 }],
-  },
-  {
-    title: 'Bánh Trung Thu Dẻo Hạt Sen Hạnh Nhân',
-    slug: 'banh-trung-thu-deo-hat-sen-hanh-nhan',
-    description: 'Bánh dẻo truyền thống kết hợp hạt sen và hạnh nhân rang bùi.',
-    unitPrice: 72000,
-    unitCost: 42000,
-    unit: 'cái',
-    stock: 75,
-    brandIndex: 0,
-    tags: ['trung-thu', 'banh-deo', 'hat-sen'],
-    notes: ['Không chất bảo quản.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 15 }],
-  },
-  {
-    title: 'Bánh Trung Thu Mè Đen Óc Chó',
-    slug: 'banh-trung-thu-me-den-oc-cho',
-    description: 'Nhân mè đen rang thơm bùi kết hợp hạt óc chó giàu dinh dưỡng.',
-    unitPrice: 88000,
-    unitCost: 53000,
-    unit: 'cái',
-    stock: 50,
-    brandIndex: 0,
-    tags: ['trung-thu', 'me-den', 'healthy'],
-    notes: ['Dùng đường ăn kiêng isomalt.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 10 }],
-  },
-  {
-    title: 'Bánh Trung Thu Tiramisu Cà Phê',
-    slug: 'banh-trung-thu-tiramisu-ca-phe',
-    description: 'Sự kết hợp hiện đại giữa vỏ bánh nướng và nhân tiramisu phô mai.',
-    unitPrice: 89000,
-    unitCost: 54000,
-    unit: 'cái',
-    stock: 0,
-    brandIndex: 0,
-    tags: ['trung-thu', 'tiramisu', 'hien-dai'],
-    notes: ['Tạm hết hàng, đang sản xuất thêm.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 10 }],
-  },
-  {
-    title: 'Hộp Quà Trung Thu Hoa Sen 4 Bánh',
-    slug: 'hop-qua-trung-thu-hoa-sen-4-banh',
-    description: 'Hộp quà cao cấp gồm 4 vị bánh nướng và bánh dẻo tuyển chọn.',
-    unitPrice: 360000,
-    unitCost: 220000,
-    unit: 'hộp',
-    stock: 30,
-    brandIndex: 0,
-    tags: ['trung-thu', 'hop-qua', 'cao-cap'],
-    notes: ['Kèm túi giấy và thiệp chúc mừng.'],
-    collectionSlugs: ['banh-trung-thu'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 5 }],
-  },
-  {
-    title: 'Croissant Bơ Pháp',
-    slug: 'croissant-bo-phap',
-    description: 'Croissant ngàn lớp, thơm mùi bơ AOP.',
-    unitPrice: 35000,
-    unitCost: 19000,
-    unit: 'cái',
-    stock: 60,
-    brandIndex: 1,
-    tags: ['croissant', 'bo-phap', 'an-sang'],
-    notes: ['Ngon nhất khi dùng trong ngày.'],
-    collectionSlugs: ['hang-moi-ve'],
-    alerts: [{ alertType: 'MINIMUM', threshold: 12 }],
-  },
-  {
-    title: 'Bánh Bông Lan Trứng Muối',
-    slug: 'banh-bong-lan-trung-muoi',
-    description: 'Bông lan mềm xốp, phủ sốt phô mai và trứng muối, chà bông.',
-    unitPrice: 65000,
-    unitCost: 38000,
-    unit: 'hộp',
-    stock: 40,
-    brandIndex: 0,
-    tags: ['bong-lan', 'trung-muoi'],
-    notes: ['Bảo quản ngăn mát, dùng trong 3 ngày.'],
-    collectionSlugs: ['hang-moi-ve'],
-    alerts: [],
-  },
-  {
-    // Out of stock on purpose: the product page and checkout must refuse it
-    title: 'Bánh Mì Hoa Cúc',
-    slug: 'banh-mi-hoa-cuc',
-    description: 'Brioche hoa cúc kiểu Pháp, thơm bơ và mật ong.',
-    unitPrice: 120000,
-    unitCost: 70000,
-    unit: 'ổ',
-    stock: 0,
-    brandIndex: 0,
-    tags: ['brioche', 'an-sang'],
-    notes: [],
-    collectionSlugs: [],
-    alerts: [],
-  },
-  {
-    title: 'Tart Trứng Bồ Đào Nha',
-    slug: 'tart-trung-bo-dao-nha',
-    description: 'Vỏ ngàn lớp giòn rụm, nhân trứng sữa xém mặt.',
-    unitPrice: 25000,
-    unitCost: 12000,
-    unit: 'cái',
-    stock: 80,
-    brandIndex: 1,
-    tags: ['tart', 'an-vat'],
-    notes: ['Hâm nóng 3 phút ở 180°C trước khi dùng.'],
-    collectionSlugs: ['hang-moi-ve'],
-    alerts: [],
-  },
-  {
-    title: 'Bánh Su Kem',
-    slug: 'banh-su-kem',
-    description: 'Vỏ su mỏng, nhân kem vani mát lạnh.',
-    unitPrice: 8000,
-    unitCost: 3500,
-    unit: 'cái',
-    stock: 150,
-    brandIndex: 1,
-    tags: ['su-kem', 'an-vat'],
-    notes: [],
-    collectionSlugs: [],
-    alerts: [],
-  },
+  });
+
+// Out of stock on purpose (the product page and checkout must refuse them):
+// long-do-trung-muoi-hoasen-hop-20 and kem-tuoi-whipping-sunrise-1l
+const products: SeedProduct[] = [
+  ...HOA_SEN_PRODUCTS.map(toSeedProduct(0)),
+  ...SUNRISE_PRODUCTS.map(toSeedProduct(1)),
 ];
 
 // ==========================================================
@@ -644,8 +303,8 @@ const orders: SeedOrder[] = [
     placedHoursAgo: 3,
     vendorDecisions: { 'Sunrise Patisserie': 'APPROVED' },
     items: [
-      { slug: 'croissant-bo-phap', quantity: 4 },
-      { slug: 'banh-bong-lan-trung-muoi', quantity: 1, note: 'Ít sốt giúp mình' },
+      { slug: 'bot-mi-so-8-sunrise-1kg', quantity: 4 },
+      { slug: 'dau-xanh-ca-vo-hoasen-1kg', quantity: 1, note: 'Lấy giúp mình túi date mới nhất' },
     ],
   },
   {
@@ -654,15 +313,15 @@ const orders: SeedOrder[] = [
     status: 'PENDING',
     placedHoursAgo: 5,
     items: [
-      { slug: 'banh-trung-thu-thap-cam', quantity: 2 },
-      { slug: 'banh-su-kem', quantity: 6 },
+      { slug: 'bot-banh-deo-hoasen-500g', quantity: 2 },
+      { slug: 'duong-cat-trang-sunrise-1kg', quantity: 6 },
     ],
   },
   {
     customerEmail: 'minhanh@example.com',
     status: 'APPROVED',
     placedHoursAgo: 48,
-    items: [{ slug: 'banh-trung-thu-thap-cam', quantity: 6 }],
+    items: [{ slug: 'bot-banh-deo-hoasen-500g', quantity: 6 }],
     shipment: { carrier: 'Giao Hàng Nhanh', trackingNumber: 'GHN5X8K2LQ', status: 'IN_TRANSIT' },
   },
   {
@@ -671,11 +330,11 @@ const orders: SeedOrder[] = [
     placedHoursAgo: 240,
     items: [
       {
-        slug: 'croissant-bo-phap',
+        slug: 'bot-mi-so-8-sunrise-1kg',
         quantity: 2,
-        rating: { stars: 5, comment: 'Croissant giòn, thơm bơ, sẽ mua lại.' },
+        rating: { stars: 5, comment: 'Bột nở tốt, làm bánh mì lên đẹp, sẽ mua lại.' },
       },
-      { slug: 'tart-trung-bo-dao-nha', quantity: 6 },
+      { slug: 'bot-mi-da-dung-sunrise-1kg', quantity: 6 },
     ],
     shipment: { carrier: 'Giao Hàng Tiết Kiệm', trackingNumber: 'GHTK8812734', status: 'DELIVERED' },
   },
@@ -683,7 +342,7 @@ const orders: SeedOrder[] = [
     customerEmail: 'minhanh@example.com',
     status: 'CANCELLED',
     placedHoursAgo: 120,
-    items: [{ slug: 'banh-su-kem', quantity: 3 }],
+    items: [{ slug: 'duong-cat-trang-sunrise-1kg', quantity: 3 }],
     closingNote: 'Đặt nhầm số lượng',
   },
   {
@@ -692,14 +351,14 @@ const orders: SeedOrder[] = [
     placedHoursAgo: 360,
     items: [
       {
-        slug: 'banh-trung-thu-thap-cam',
+        slug: 'bot-banh-deo-hoasen-500g',
         quantity: 4,
-        rating: { stars: 4, comment: 'Nhân đậm vị, hơi ngọt một chút.' },
+        rating: { stars: 4, comment: 'Bột mịn, vỏ bánh dẻo đẹp, giá hơi cao một chút.' },
       },
       {
-        slug: 'banh-su-kem',
+        slug: 'duong-cat-trang-sunrise-1kg',
         quantity: 10,
-        rating: { stars: 5, comment: 'Kem mát, vỏ mỏng, cả nhà đều thích.' },
+        rating: { stars: 5, comment: 'Đường sạch, hạt đều, đóng gói kỹ.' },
       },
     ],
     shipment: { carrier: 'Viettel Post', trackingNumber: 'VTP1029384756', status: 'DELIVERED' },
@@ -708,18 +367,18 @@ const orders: SeedOrder[] = [
     customerEmail: 'baongoc@example.com',
     status: 'DECLINED',
     placedHoursAgo: 72,
-    items: [{ slug: 'banh-trung-thu-thap-cam', quantity: 10 }],
-    closingNote: 'Tiệm tạm hết nhân thập cẩm, xin lỗi bạn',
+    items: [{ slug: 'bot-banh-deo-hoasen-500g', quantity: 10 }],
+    closingNote: 'Tiệm tạm hết bột bánh dẻo, xin lỗi bạn',
   },
   {
-    // Hoa Sen declined its item, so only Sunrise's tarts are on the way
+    // Hoa Sen declined its item, so only Sunrise's flour is on the way
     customerEmail: 'hoangnam@example.com',
     status: 'APPROVED',
     placedHoursAgo: 30,
-    vendorDecisions: { 'Hoa Sen Bakery': { declined: 'Tiệm hết trứng muối hôm nay, xin lỗi bạn' } },
+    vendorDecisions: { 'Hoa Sen Bakery': { declined: 'Lô đậu xanh mới chưa về, xin lỗi bạn' } },
     items: [
-      { slug: 'tart-trung-bo-dao-nha', quantity: 12 },
-      { slug: 'banh-bong-lan-trung-muoi', quantity: 2 },
+      { slug: 'bot-mi-da-dung-sunrise-1kg', quantity: 12 },
+      { slug: 'dau-xanh-ca-vo-hoasen-1kg', quantity: 2 },
     ],
     shipment: { carrier: 'Giao Hàng Nhanh', trackingNumber: 'GHN9Q4M7TZ', status: 'OUT_FOR_DELIVERY' },
   },
@@ -728,17 +387,17 @@ const orders: SeedOrder[] = [
     customerEmail: 'baongoc@example.com',
     status: 'EXPIRED',
     placedHoursAgo: 40,
-    items: [{ slug: 'croissant-bo-phap', quantity: 3 }],
+    items: [{ slug: 'bot-mi-so-8-sunrise-1kg', quantity: 3 }],
   },
   {
-    // Sunrise approved, Hoa Sen let the deadline pass: only the choux are shipped
+    // Sunrise approved, Hoa Sen let the deadline pass: only the sugar is shipped
     customerEmail: 'hoangnam@example.com',
     status: 'APPROVED',
     placedHoursAgo: 50,
     vendorDecisions: { 'Hoa Sen Bakery': 'EXPIRED' },
     items: [
-      { slug: 'banh-su-kem', quantity: 10 },
-      { slug: 'banh-trung-thu-thap-cam', quantity: 2 },
+      { slug: 'duong-cat-trang-sunrise-1kg', quantity: 10 },
+      { slug: 'bot-banh-deo-hoasen-500g', quantity: 2 },
     ],
     shipment: { carrier: 'Giao Hàng Nhanh', trackingNumber: 'GHN3H6P1WD', status: 'LABEL_CREATED' },
   },
@@ -787,8 +446,8 @@ const preOrders: SeedPreOrder[] = [
     requestedHoursAgo: 2,
     decisions: { 'Sunrise Patisserie': 'APPROVED', 'Hoa Sen Bakery': 'PENDING' },
     items: [
-      { slug: 'croissant-bo-phap', quantity: 20, note: 'Giao trước 7 giờ sáng' },
-      { slug: 'banh-bong-lan-trung-muoi', quantity: 5 },
+      { slug: 'bot-mi-so-8-sunrise-1kg', quantity: 20, note: 'Giao trước 7 giờ sáng cho lò mở mẻ đầu' },
+      { slug: 'dau-xanh-ca-vo-hoasen-1kg', quantity: 5 },
     ],
   },
   {
@@ -800,8 +459,8 @@ const preOrders: SeedPreOrder[] = [
     requestedHoursAgo: 12 * 24,
     decisions: { 'Sunrise Patisserie': 'APPROVED', 'Hoa Sen Bakery': 'APPROVED' },
     items: [
-      { slug: 'banh-su-kem', quantity: 30 },
-      { slug: 'banh-trung-thu-thap-cam', quantity: 6 },
+      { slug: 'duong-cat-trang-sunrise-1kg', quantity: 30 },
+      { slug: 'bot-banh-deo-hoasen-500g', quantity: 6 },
     ],
     skipped: [3],
   },
@@ -810,11 +469,12 @@ const preOrders: SeedPreOrder[] = [
 // ==========================================================
 // VENDOR APPLICATIONS CONFIG
 // ==========================================================
-// Sample papers: picsum images for ID cards, a public sample PDF for business licenses
+// Sample papers: a mock ID card image on S3 (seedImage), a public sample PDF for business licenses
 const SAMPLE_LICENSE_PDF = 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
 
 type SeedVendorApplication = {
-  applicantEmail: string;
+  // Login email of the account the sign-up asks for (no account exists before approval)
+  email: string;
   status: 'PENDING' | 'DECLINED';
   createdHoursAgo: number;
   declineReason?: string;
@@ -842,7 +502,7 @@ type SeedVendorApplication = {
 const vendorApplications: SeedVendorApplication[] = [
   {
     // Waiting: an individual seller with ID card photos
-    applicantEmail: 'quochuy@example.com',
+    email: 'bepnhahuy.owner@example.com',
     status: 'PENDING',
     createdHoursAgo: 5,
     businessType: 'INDIVIDUAL',
@@ -859,7 +519,7 @@ const vendorApplications: SeedVendorApplication[] = [
   },
   {
     // Waiting: a company with a business license (PDF)
-    applicantEmail: 'baongoc@example.com',
+    email: 'ngocbakeryhouse.owner@example.com',
     status: 'PENDING',
     createdHoursAgo: 26,
     businessType: 'COMPANY',
@@ -879,8 +539,8 @@ const vendorApplications: SeedVendorApplication[] = [
     },
   },
   {
-    // Declined: the applicant may send a new one
-    applicantEmail: 'hoangnam@example.com',
+    // Declined: the applicant was told by email and may send a new one
+    email: 'nambeo.owner@example.com',
     status: 'DECLINED',
     createdHoursAgo: 72,
     declineReason: 'Giấy phép kinh doanh bị mờ, không đọc được mã số thuế. Vui lòng gửi lại bản rõ hơn.',
@@ -914,11 +574,11 @@ const SALES_HISTORY_BUYERS = [
   'lananh.baker@example.com',
 ];
 const SALES_HISTORY_COMMENTS: Record<number, string[]> = {
-  5: ['Bánh ngon, giao nhanh!', 'Rất thơm, sẽ mua lại.', 'Đóng gói cẩn thận, bánh còn nóng.'],
-  4: ['Ngon, hơi ngọt một chút.', 'Ổn, giao hơi trễ.'],
+  5: ['Hàng chuẩn, giao nhanh!', 'Làm bánh lên đẹp, sẽ mua lại.', 'Đóng gói cẩn thận, date còn xa.'],
+  4: ['Dùng tốt, giá hơi cao một chút.', 'Ổn, giao hơi trễ.'],
   3: ['Tạm được, không như mong đợi.'],
-  2: ['Bánh hơi khô.'],
-  1: ['Bánh bị móp khi nhận.'],
+  2: ['Bao bì hơi lỏng, hàng bị vón một ít.'],
+  1: ['Hộp bị móp khi nhận.'],
 };
 // More good ratings than bad ones
 const SALES_HISTORY_STARS = [5, 5, 5, 4, 4, 4, 3, 5, 2, 4, 5, 1];
@@ -1166,8 +826,8 @@ async function createRecipeSnapshot(
   );
 
   await trx.raw(
-    `INSERT INTO recipe_steps (recipe_id, step_order, description)
-      SELECT ?, step_order, description
+    `INSERT INTO recipe_steps (recipe_id, cover_img_id, step_order, description)
+      SELECT ?, cover_img_id, step_order, description
       FROM recipe_steps
       WHERE recipe_id = ?`,
     [snapshotId, recipeId],
@@ -1374,24 +1034,8 @@ export async function seed(knex: Knex): Promise<void> {
     const [bakerRow] = await trx('users').insert(bakerUser).returning(['id']);
     await trx('users').insert(applicantUser);
 
-    const generatedRecipes: RecipeSeed[] = [...baseRecipes];
-    for (const flavor of flavors) {
-      for (const family of families) {
-        generatedRecipes.push({
-          title: `${family.name} ${flavor.name}`,
-          description: buildDescription(family, flavor),
-          portion: family.portion,
-          tags: [...family.tags, flavor.tag, 'homemade'],
-          ingredients: [
-            ...family.ingredients,
-            [flavor.ingredient, flavor.amount, flavor.unit],
-          ],
-          tools: family.tools,
-          steps: buildFamilySteps(family.name, flavor),
-          notes: buildFamilyNotes(family.name, flavor),
-        });
-      }
-    }
+    // Core recipes (seed-data/recipes-core.ts): every step, ingredient and tool has its picture
+    const generatedRecipes: RecipeData[] = CORE_RECIPE_DATA;
 
     // Step A: Insert into files first
     const recipeFiles = await trx('files')
@@ -1399,7 +1043,7 @@ export async function seed(knex: Knex): Promise<void> {
         generatedRecipes.map((recipe, index) => ({
           display_name: `${recipe.title} cover`,
           original_name: `recipe-${index + 1}.jpg`,
-          url: `https://picsum.photos/seed/bakers-recipe-${index + 1}/800/600`,
+          url: seedImage(`recipe-${index + 1}`),
           content_type: 'image/jpeg',
           ext_name: 'jpg',
         })),
@@ -1416,6 +1060,36 @@ export async function seed(knex: Knex): Promise<void> {
         })),
       )
       .returning(['id']);
+
+    // Ảnh từng bước / nguyên liệu / dụng cụ: mỗi ảnh một file, dùng chung giữa các công thức
+    const partImageKeys = [
+      ...new Set(
+        generatedRecipes.flatMap((recipe) => [
+          ...recipe.steps.map(([, key]) => `step-${key}`),
+          ...recipe.ingredients.map(([, , , key]) => `ing-${key}`),
+          ...recipe.tools.map(([, , key]) => `tool-${key}`),
+        ]),
+      ),
+    ];
+    const partImageFiles = await trx('files')
+      .insert(
+        partImageKeys.map((key) => ({
+          display_name: `${key} image`,
+          original_name: `${key}.jpg`,
+          url: seedImage(key),
+          content_type: 'image/jpeg',
+          ext_name: 'jpg',
+        })),
+      )
+      .returning(['id']);
+    await trx('images').insert(
+      partImageFiles.map((file, index) => ({
+        id: file.id,
+        width: partImageKeys[index].startsWith('step-') ? 800 : 400,
+        height: partImageKeys[index].startsWith('step-') ? 600 : 400,
+      })),
+    );
+    const partImageId = new Map(partImageKeys.map((key, index) => [key, partImageFiles[index].id as string]));
 
     for (let index = 0; index < generatedRecipes.length; index += 1) {
       const recipe = generatedRecipes[index];
@@ -1445,8 +1119,9 @@ export async function seed(knex: Knex): Promise<void> {
       const recipeId = createdRecipe.id;
 
       await trx('recipe_ingredients').insert(
-        recipe.ingredients.map(([name, amount, unit]) => ({
+        recipe.ingredients.map(([name, amount, unit, key]) => ({
           recipe_id: recipeId,
+          cover_img_id: partImageId.get(`ing-${key}`),
           name,
           amount,
           unit,
@@ -1454,16 +1129,18 @@ export async function seed(knex: Knex): Promise<void> {
       );
 
       await trx('recipe_tools').insert(
-        recipe.tools.map(([name, amount]) => ({
+        recipe.tools.map(([name, amount, key]) => ({
           recipe_id: recipeId,
+          cover_img_id: partImageId.get(`tool-${key}`),
           name,
           amount,
         })),
       );
 
       await trx('recipe_steps').insert(
-        recipe.steps.map((description, stepIndex) => ({
+        recipe.steps.map(([description, key], stepIndex) => ({
           recipe_id: recipeId,
+          cover_img_id: partImageId.get(`step-${key}`),
           step_order: stepIndex + 1,
           description,
         })),
@@ -1493,31 +1170,31 @@ export async function seed(knex: Knex): Promise<void> {
       .insert([
         {
           display_name: 'Hoa Sen Bakery Logo',
-          original_name: 'hoasen-logo.png',
-          url: 'https://picsum.photos/seed/hoasen-logo/200/200',
-          content_type: 'image/png',
-          ext_name: 'png',
+          original_name: 'hoasen-logo.jpg',
+          url: seedImage('hoasen-logo'),
+          content_type: 'image/jpeg',
+          ext_name: 'jpg',
         },
         {
           display_name: 'Hoa Sen Bakery Favicon',
-          original_name: 'hoasen-favicon.png',
-          url: 'https://picsum.photos/seed/hoasen-favicon/64/64',
-          content_type: 'image/png',
-          ext_name: 'png',
+          original_name: 'hoasen-favicon.jpg',
+          url: seedImage('hoasen-favicon'),
+          content_type: 'image/jpeg',
+          ext_name: 'jpg',
         },
         {
           display_name: 'Sunrise Patisserie Logo',
-          original_name: 'sunrise-logo.png',
-          url: 'https://picsum.photos/seed/sunrise-logo/200/200',
-          content_type: 'image/png',
-          ext_name: 'png',
+          original_name: 'sunrise-logo.jpg',
+          url: seedImage('sunrise-logo'),
+          content_type: 'image/jpeg',
+          ext_name: 'jpg',
         },
         {
           display_name: 'Sunrise Patisserie Favicon',
-          original_name: 'sunrise-favicon.png',
-          url: 'https://picsum.photos/seed/sunrise-favicon/64/64',
-          content_type: 'image/png',
-          ext_name: 'png',
+          original_name: 'sunrise-favicon.jpg',
+          url: seedImage('sunrise-favicon'),
+          content_type: 'image/jpeg',
+          ext_name: 'jpg',
         },
       ])
       .returning(['id']);
@@ -1592,10 +1269,10 @@ export async function seed(knex: Knex): Promise<void> {
     // Product media files & images
     const productFiles = await trx('files')
       .insert(
-        products.map((p, idx) => ({
+        products.map((p) => ({
           display_name: `${p.title} media`,
-          original_name: `product-${idx + 1}.jpg`,
-          url: `https://picsum.photos/seed/bakers-product-${idx + 1}/600/600`,
+          original_name: `${p.image}.jpg`,
+          url: seedImage(p.image),
           content_type: 'image/jpeg',
           ext_name: 'jpg',
         })),
@@ -1975,8 +1652,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'stretch',
           alignSelfY: 'top',
           mediaType: 'image',
-          desktopMediaUrl:
-            'https://static.vecteezy.com/system/resources/previews/008/660/558/non_2x/organic-food-background-hand-drawn-concept-free-vector.jpg',
+          desktopMediaUrl: seedImage('hero-bakery'),
           mobileMediaUrl: null,
           altText: 'Artisan bakery bread and oven display',
           eyebrow: {
@@ -3354,13 +3030,16 @@ export async function seed(knex: Knex): Promise<void> {
     // 12. SEED VENDOR APPLICATIONS
     // =========================================================================
     for (const application of vendorApplications) {
-      const applicantId = getUserId(application.applicantEmail);
       const created = hoursAgo(trx, application.createdHoursAgo);
       const slug = application.brandName.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase();
 
       const [row] = await trx('vendor_applications')
         .insert({
-          applicant_id: applicantId,
+          // A sign-up: no account until approved; signs in with the seed password once approved
+          applicant_id: null,
+          email: application.email,
+          password_hash: SEED_PASSWORD_HASH,
+          email_verified_at: created,
           business_type: application.businessType,
           brand_name: application.brandName,
           tax_code: application.taxCode,
@@ -3388,7 +3067,7 @@ export async function seed(knex: Knex): Promise<void> {
             (['front', 'back'] as const).map((side) => ({
               display_name: `CCCD mặt ${side === 'front' ? 'trước' : 'sau'}`,
               original_name: `cccd-${side}.jpg`,
-              url: `https://picsum.photos/seed/${slug}-cccd-${side}/856/540`,
+              url: seedImage(`cccd-${side}`),
               content_type: 'image/jpeg',
               ext_name: '.jpg',
               uploaded_at: created,
@@ -3560,6 +3239,21 @@ export async function seed(knex: Knex): Promise<void> {
         await trx('order_ratings').insert({ id: ratingRow.id, order_item_id: itemRows[lineIndex].id });
       }
     }
+    // Ảnh đại diện mẫu
+    for (const [email, avatar] of Object.entries(SEED_AVATARS)) {
+      const [avatarFile] = await trx('files')
+        .insert({
+          display_name: `${avatar} avatar`,
+          original_name: `${avatar}.jpg`,
+          url: seedImage(avatar),
+          content_type: 'image/jpeg',
+          ext_name: 'jpg',
+        })
+        .returning(['id']);
+      await trx('images').insert({ id: avatarFile.id, width: 256, height: 256 });
+      await trx('users').where({ email }).update({ avatar_img_id: avatarFile.id });
+    }
+
     await trx.raw("SELECT set_config('notifications.muted', 'off', true)");
   });
 }

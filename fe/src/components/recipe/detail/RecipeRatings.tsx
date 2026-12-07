@@ -230,7 +230,7 @@ export default function RecipeRatings({ recipeId, ownerId }: { recipeId: string;
             {page.reviews.length === 0 ? <p className='mt-4 text-body-sm text-ink-muted'>Hãy là người đầu tiên đánh giá công thức này.</p>
               : <ul className='mt-4 divide-y divide-line border-y border-line'>
                 {page.reviews.map((review) => <li key={review.id} className='flex gap-4 py-5'>
-                  <Avatar size='sm' label={`Ảnh đại diện ${review.rater.displayName}`} />
+                  <Avatar size='sm' src={review.rater.avatarImgUrl} label={`Ảnh đại diện ${review.rater.displayName}`} />
                   <div className='min-w-0 flex-1'>
                     <div className='flex flex-wrap items-center gap-3'>
                       <Link href={`/users/${review.rater.id}`} className='font-medium hover:underline'>{review.rater.displayName}{review.rater.id === account?.id ? ' (Bạn)' : ''}</Link>

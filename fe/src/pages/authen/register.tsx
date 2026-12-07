@@ -156,6 +156,12 @@ export default function RegisterPage() {
             Đăng nhập
           </Link>
         </p>
+        <p className='-mt-2 text-center text-body-sm text-ink-muted'>
+          Muốn mở tiệm bánh?{' '}
+          <Link href='/authen/register-vendor' className={LINK_CLASSES}>
+            Đăng ký bán hàng
+          </Link>
+        </p>
       </form>
     </AuthShell>
   );

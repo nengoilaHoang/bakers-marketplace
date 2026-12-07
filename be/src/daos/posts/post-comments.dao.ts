@@ -7,6 +7,7 @@ import {
 
 type PostCommentRow = PostComment & {
 	authorDisplayName: string | null;
+	authorAvatarImgUrl: string | null;
 };
 
 class PostCommentDAO {
@@ -72,17 +73,26 @@ class PostCommentDAO {
 
 	private selectWithAuthor() {
 		return this.db.instance(`${this.tableName} as c`)
-			.select('c.*', 'u.displayname as authorDisplayName')
-			.leftJoin('users as u', 'u.id', 'c.userId');
+			.select(
+				'c.*',
+				'u.displayname as authorDisplayName',
+				'author_avatar.url as authorAvatarImgUrl',
+			)
+			.leftJoin('users as u', 'u.id', 'c.userId')
+			.leftJoin('files as author_avatar', 'author_avatar.id', 'u.avatarImgId');
 	}
 
 	private toCommentWithAuthor(row: PostCommentRow): PostCommentWithAuthor {
-		const { authorDisplayName, ...comment } = row;
+		const { authorDisplayName, authorAvatarImgUrl, ...comment } = row;
 
 		return {
 			...new PostComment(comment),
 			author: comment.userId
-				? { id: comment.userId, displayName: authorDisplayName ?? '' }
+				? {
+						id: comment.userId,
+						displayName: authorDisplayName ?? '',
+						avatarImgUrl: authorAvatarImgUrl ?? null,
+					}
 				: null,
 		};
 	}

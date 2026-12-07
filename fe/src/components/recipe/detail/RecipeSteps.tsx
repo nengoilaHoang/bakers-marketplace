@@ -6,9 +6,6 @@ import Icon, { type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import type { RecipeStep } from '@/types/recipe';
 
-// Ảnh mẫu (public/images) để xem trước giao diện ảnh từng bước. Khi BE trả `step.coverImgUrl`
-// (ảnh trên S3) thì dùng ảnh thật; bước không có ảnh thì bỏ hằng này để không hiện ảnh.
-const STEP_SAMPLE_IMAGE = '/images/recipe-step-sample.jpg';
 const STEP_IMAGE_SIZES = '(min-width: 1024px) 860px, 100vw';
 
 type ViewMode = 'all' | 'single';
@@ -53,8 +50,9 @@ function subscribeViewMode(listener: () => void) {
   };
 }
 
+// Ảnh từng bước (S3); bước không có ảnh thì không hiện khung ảnh.
 function stepImage(step: RecipeStep) {
-  return step.coverImgUrl ?? STEP_SAMPLE_IMAGE;
+  return step.coverImgUrl ?? null;
 }
 
 function StepText({ step }: { step: RecipeStep }) {

@@ -29,6 +29,12 @@ router.get('/search', recipeSearchEngineController.search);
 
 router.use('/:id/ratings', recipeRatingsRouter);
 
+router.get(
+  '/:id/suggested-products',
+  optionalAuthenMiddleware,
+  recipeController.getSuggestedProducts,
+);
+
 router.get('/:id', optionalAuthenMiddleware, recipeController.getById);
 
 router.post('/', authenMiddleware, recipeController.create);

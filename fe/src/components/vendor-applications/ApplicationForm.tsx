@@ -1,21 +1,22 @@
 import { useState, type FormEvent } from 'react';
 
+import GoogleOAuthButton from '@/components/authen/GoogleOAuthButton';
 import FileSelect from '@/components/recipe/form/FileSelect';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
 import Icon, { type IconName } from '@/components/ui/Icon';
-import Input, { Textarea } from '@/components/ui/Input';
+import Input, { PasswordInput, Textarea } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import { ApiError } from '@/lib/api';
+import { BRAND } from '@/lib/brand';
 import { cn } from '@/lib/cn';
 import {
-  submitVendorApplication,
-  updateVendorApplication,
+  submitVendorSignup,
   type ApplicationContactInfo,
-  type ApplicationFile,
-  type VendorApplicationDetail,
   type VendorApplicationInput,
+  type VendorGoogleSignup,
+  type VendorSignupResult,
 } from '@/services/vendorApplications';
 import type { CompanyEntityType, VendorBusinessType } from '@/types/user';
 
@@ -62,58 +63,73 @@ type Values = {
   businessWebsiteUrl: string;
 } & ApplicationContactInfo;
 
+// Tài khoản đăng nhập sẽ được tạo khi duyệt (khi không dùng Google)
+type AccountValues = {
+  email: string;
+  password: string;
+  confirmPassword: string;
+};
+
 type FileValues = {
   identityCardFrontDoc: File | null;
   identityCardBackDoc: File | null;
   businessLicenseDoc: File | null;
 };
 
-type Errors = Partial<Record<keyof Values | keyof FileValues, string>>;
+type Errors = Partial<
+  Record<keyof Values | keyof FileValues | keyof AccountValues, string>
+>;
 
-// Lần gửi lại sau khi bị từ chối: điền sẵn phần chữ của đơn trước, tệp phải chọn lại.
-function initialValues(previous: VendorApplicationDetail | null): Values {
-  return {
-    businessType: previous?.businessType ?? 'INDIVIDUAL',
-    brandName: previous?.brandName ?? '',
-    taxCode: previous?.taxCode ?? '',
-    citizenId: previous?.individual?.citizenId ?? '',
-    legalBusinessName: previous?.company?.legalBusinessName ?? '',
-    entityType: previous?.company?.entityType ?? 'LIMITED_LIABILITY_COMPANY',
-    yearOfEstablishment: previous?.company
-      ? String(previous.company.yearOfEstablishment)
-      : '',
-    businessDescription: previous?.company?.businessDescription ?? '',
-    businessWebsiteUrl: previous?.company?.businessWebsiteUrl ?? '',
-    representativeName: previous?.contactInfo.representativeName ?? '',
-    representativeRole: previous?.contactInfo.representativeRole ?? '',
-    businessEmail: previous?.contactInfo.businessEmail ?? '',
-    businessPhone: previous?.contactInfo.businessPhone ?? '',
-    businessAddress: previous?.contactInfo.businessAddress ?? '',
-  };
-}
+/** Phần chữ của form, lưu tạm khi rời trang sang Google (tệp thì phải chọn lại). */
+export type ApplicationDraft = Partial<Values>;
 
-// Tệp đang có của đơn đang sửa; chỉ dùng được khi loại giấy tờ không đổi (cá nhân / công ty).
-type ExistingFiles = Partial<Record<keyof FileValues, ApplicationFile>>;
+const DRAFT_KEY = 'vendor-signup-draft';
 
-function existingFilesOf(
-  editing: VendorApplicationDetail | null,
-): ExistingFiles {
-  if (editing?.individual) {
-    return {
-      identityCardFrontDoc: editing.individual.identityCardFrontDoc,
-      identityCardBackDoc: editing.individual.identityCardBackDoc,
-    };
+/** Đọc rồi xoá nháp form đã lưu trước khi sang Google. Chỉ gọi phía trình duyệt. */
+export function takeApplicationDraft(): ApplicationDraft | null {
+  const raw = sessionStorage.getItem(DRAFT_KEY);
+  sessionStorage.removeItem(DRAFT_KEY);
+  try {
+    return raw ? (JSON.parse(raw) as ApplicationDraft) : null;
+  } catch {
+    return null;
   }
-  if (editing?.company)
-    return { businessLicenseDoc: editing.company.businessLicenseDoc };
-  return {};
 }
 
-function validate(
-  values: Values,
-  files: FileValues,
-  existing: ExistingFiles,
+const EMPTY_VALUES: Values = {
+  businessType: 'INDIVIDUAL',
+  brandName: '',
+  taxCode: '',
+  citizenId: '',
+  legalBusinessName: '',
+  entityType: 'LIMITED_LIABILITY_COMPANY',
+  yearOfEstablishment: '',
+  businessDescription: '',
+  businessWebsiteUrl: '',
+  representativeName: '',
+  representativeRole: '',
+  businessEmail: '',
+  businessPhone: '',
+  businessAddress: '',
+};
+
+function validateAccount(
+  account: AccountValues,
+  google: VendorGoogleSignup | null,
 ): Errors {
+  if (google) return {};
+
+  const errors: Errors = {};
+  if (!EMAIL_PATTERN.test(account.email.trim()))
+    errors.email = 'Email chưa đúng định dạng.';
+  if (account.password.length < 8 || account.password.length > 72)
+    errors.password = 'Mật khẩu từ 8 đến 72 ký tự.';
+  if (account.confirmPassword !== account.password)
+    errors.confirmPassword = 'Mật khẩu nhập lại không khớp.';
+  return errors;
+}
+
+function validate(values: Values, files: FileValues): Errors {
   const errors: Errors = {};
   const required = (field: keyof Values, label: string) => {
     if (!values[field].trim()) errors[field] = `Vui lòng nhập ${label}.`;
@@ -136,10 +152,10 @@ function validate(
   if (isIndividual) {
     if (!/^\d{12}$/.test(values.citizenId.trim()))
       errors.citizenId = 'Số CCCD gồm 12 chữ số.';
-    if (!files.identityCardFrontDoc && !existing.identityCardFrontDoc) {
+    if (!files.identityCardFrontDoc) {
       errors.identityCardFrontDoc = 'Vui lòng chọn ảnh mặt trước.';
     }
-    if (!files.identityCardBackDoc && !existing.identityCardBackDoc) {
+    if (!files.identityCardBackDoc) {
       errors.identityCardBackDoc = 'Vui lòng chọn ảnh mặt sau.';
     }
   } else {
@@ -155,7 +171,7 @@ function validate(
     ) {
       errors.businessWebsiteUrl = 'Website bắt đầu bằng http:// hoặc https://';
     }
-    if (!files.businessLicenseDoc && !existing.businessLicenseDoc) {
+    if (!files.businessLicenseDoc) {
       errors.businessLicenseDoc = 'Vui lòng chọn bản PDF giấy phép.';
     }
   }
@@ -213,17 +229,34 @@ function toInput(values: Values, files: FileValues): VendorApplicationInput {
 function getSubmitError(error: unknown): {
   message: string;
   field?: keyof Errors;
+  // Tài khoản Google đã chọn không dùng được nữa: bỏ chọn để chọn lại
+  dropGoogle?: boolean;
 } {
   if (error instanceof ApiError) {
     switch (error.code) {
-      case 'APPLICATION_PENDING':
-        return {
-          message: 'Bạn đang có một đơn chờ duyệt, không gửi thêm được.',
-        };
-      case 'APPLICATION_NOT_PENDING':
+      case 'EMAIL_TAKEN':
         return {
           message:
-            'Đơn đã được quản trị viên xử lý nên không sửa được nữa. Hãy tải lại trang.',
+            'Email này đã có tài khoản. Hãy dùng một email khác cho tài khoản cửa hàng.',
+          field: 'email',
+          dropGoogle: true,
+        };
+      case 'GOOGLE_ACCOUNT_TAKEN':
+        return {
+          message: 'Tài khoản Google này đã được dùng cho một tài khoản khác.',
+          dropGoogle: true,
+        };
+      case 'GOOGLE_SIGNUP_EXPIRED':
+        return {
+          message:
+            'Phiên chọn tài khoản Google đã hết hạn. Hãy chọn lại tài khoản Google.',
+          dropGoogle: true,
+        };
+      case 'APPLICATION_PENDING':
+        return {
+          message:
+            'Email này đang có một đơn đăng ký chờ duyệt. Bạn sẽ nhận email khi có kết quả.',
+          field: 'email',
         };
       case 'TAX_CODE_TAKEN':
         return {
@@ -246,6 +279,11 @@ function getSubmitError(error: unknown): {
             'Số điện thoại kinh doanh này đã thuộc về một cửa hàng khác.',
           field: 'businessPhone',
         };
+      case 'CITIZEN_ID_TAKEN':
+        return {
+          message: 'Số CCCD này đã thuộc về một cửa hàng khác.',
+          field: 'citizenId',
+        };
       case 'INVALID_APPLICATION_FILE':
       case 'MISSING_APPLICATION_FILE':
         return {
@@ -253,8 +291,6 @@ function getSubmitError(error: unknown): {
             'Giấy tờ chưa đúng: CCCD là ảnh JPG/PNG/WEBP, giấy phép là PDF, mỗi tệp tối đa 10MB.',
         };
     }
-    if (error.status === 403)
-      return { message: 'Chỉ tài khoản khách hàng mới đăng ký bán hàng được.' };
     if (error.status === 400)
       return { message: 'Thông tin chưa hợp lệ, vui lòng kiểm tra lại các ô.' };
   }
@@ -263,12 +299,12 @@ function getSubmitError(error: unknown): {
 }
 
 type ApplicationFormProps = Readonly<{
-  // Đơn bị từ chối / đã huỷ gần nhất: điền sẵn phần chữ để gửi đơn mới
-  previous: VendorApplicationDetail | null;
-  // Có thì form sửa chính đơn này (còn chờ duyệt): tệp không chọn lại thì giữ tệp cũ
-  editing?: VendorApplicationDetail | null;
-  onSubmitted: (application: VendorApplicationDetail) => void;
-  onCancelEdit?: () => void;
+  // Tài khoản Google đã chọn (thay cho email + mật khẩu)
+  google: VendorGoogleSignup | null;
+  onClearGoogle: () => void;
+  // Nháp phần chữ khôi phục sau khi quay về từ Google
+  draft?: ApplicationDraft | null;
+  onSubmitted: (result: VendorSignupResult) => void;
 }>;
 
 function Section({
@@ -287,16 +323,22 @@ function Section({
   );
 }
 
-// Form đăng ký bán hàng: loại hình → thương hiệu → giấy tờ theo loại hình → liên hệ.
+// Form đăng ký bán hàng (chưa có tài khoản): tài khoản → loại hình → thương hiệu → giấy tờ → liên hệ.
 export default function ApplicationForm({
-  previous,
-  editing = null,
+  google,
+  onClearGoogle,
+  draft = null,
   onSubmitted,
-  onCancelEdit,
 }: ApplicationFormProps) {
-  const [values, setValues] = useState<Values>(() =>
-    initialValues(editing ?? previous),
-  );
+  const [values, setValues] = useState<Values>(() => ({
+    ...EMPTY_VALUES,
+    ...draft,
+  }));
+  const [account, setAccount] = useState<AccountValues>({
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
   const [files, setFiles] = useState<FileValues>({
     identityCardFrontDoc: null,
     identityCardBackDoc: null,
@@ -306,14 +348,15 @@ export default function ApplicationForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isIndividual = values.businessType === 'INDIVIDUAL';
-  // Đổi giữa cá nhân và công ty thì giấy tờ cũ không dùng được nữa
-  const existing: ExistingFiles =
-    editing && (editing.businessType === 'INDIVIDUAL') === isIndividual
-      ? existingFilesOf(editing)
-      : {};
 
   function setField(field: keyof Values, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    setSubmitError(null);
+  }
+
+  function setAccountField(field: keyof AccountValues, value: string) {
+    setAccount((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
     setSubmitError(null);
   }
@@ -324,30 +367,43 @@ export default function ApplicationForm({
     setSubmitError(null);
   }
 
+  // Sang Google thì rời trang: giữ phần chữ đã nhập để điền lại khi quay về
+  function saveDraft() {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(values));
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const found = validate(values, files, existing);
+    const found = {
+      ...validateAccount(account, google),
+      ...validate(values, files),
+    };
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setSubmitError('Còn vài ô chưa đúng, xem các dòng báo đỏ phía trên.');
       return;
     }
 
-    // Chỉ gửi tệp đã chọn của đúng loại giấy tờ; khi sửa, tệp không chọn lại thì BE giữ tệp cũ
-
     setIsSubmitting(true);
     setSubmitError(null);
 
     try {
-      const { data } = editing
-        ? await updateVendorApplication(editing.id, toInput(values, files))
-        : await submitVendorApplication(toInput(values, files));
+      const { data } = await submitVendorSignup(
+        google
+          ? { googleSignupToken: google.googleSignupToken }
+          : { email: account.email.trim(), password: account.password },
+        toInput(values, files),
+      );
       onSubmitted(data);
     } catch (error) {
-      const { message, field } = getSubmitError(error);
+      const { message, field, dropGoogle } = getSubmitError(error);
       setSubmitError(message);
-      if (field) setErrors((current) => ({ ...current, [field]: message }));
+      if (dropGoogle && google) {
+        onClearGoogle();
+      } else if (field) {
+        setErrors((current) => ({ ...current, [field]: message }));
+      }
       setIsSubmitting(false);
     }
   }
@@ -397,20 +453,6 @@ export default function ApplicationForm({
         <p className='text-body-sm font-medium text-ink'>
           {label} <span className='text-danger'>*</span>
         </p>
-        {existing[field] && !files[field] && (
-          <p className='text-body-sm text-ink-muted'>
-            Đang dùng:{' '}
-            <a
-              href={existing[field].url}
-              target='_blank'
-              rel='noreferrer'
-              className='text-ink underline'
-            >
-              {existing[field].originalName ?? 'tệp đã gửi'}
-            </a>
-            . Chọn tệp mới bên dưới nếu muốn thay.
-          </p>
-        )}
         <FileSelect
           id={`application-${field}`}
           value={files[field]}
@@ -432,8 +474,109 @@ export default function ApplicationForm({
       noValidate
       className='flex flex-col gap-8'
     >
+      <Section title='Tài khoản đăng nhập'>
+        {google ? (
+          <div className='flex flex-col gap-3 rounded-box border border-line bg-page px-4 py-3 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='flex items-center gap-3'>
+              <Icon name='circle-check' className='size-5 shrink-0 text-success' />
+              <p className='text-body-sm text-ink'>
+                Đăng nhập bằng Google:{' '}
+                <span className='font-medium'>{google.email}</span>
+              </p>
+            </div>
+            <Button
+              type='button'
+              variant='ghost'
+              size='sm'
+              disabled={isSubmitting}
+              onClick={onClearGoogle}
+            >
+              Dùng email và mật khẩu
+            </Button>
+          </div>
+        ) : (
+          <>
+            <p className='text-body-sm font-light text-ink-muted'>
+              Tài khoản cửa hàng chỉ được tạo khi đơn được duyệt. Dùng email
+              chưa có tài khoản trên {BRAND.name}.
+            </p>
+            <div className='grid gap-5 sm:grid-cols-2'>
+              <Field
+                label='Email đăng nhập'
+                htmlFor='application-email'
+                required
+                size='sm'
+                error={errors.email}
+                className='sm:col-span-2'
+              >
+                <Input
+                  id='application-email'
+                  type='email'
+                  autoComplete='email'
+                  maxLength={255}
+                  value={account.email}
+                  aria-invalid={Boolean(errors.email)}
+                  onChange={(event) =>
+                    setAccountField('email', event.target.value)
+                  }
+                />
+              </Field>
+              <Field
+                label='Mật khẩu'
+                htmlFor='application-password'
+                required
+                size='sm'
+                error={errors.password}
+              >
+                <PasswordInput
+                  id='application-password'
+                  autoComplete='new-password'
+                  placeholder='Từ 8 đến 72 ký tự'
+                  maxLength={72}
+                  value={account.password}
+                  aria-invalid={Boolean(errors.password)}
+                  onChange={(event) =>
+                    setAccountField('password', event.target.value)
+                  }
+                />
+              </Field>
+              <Field
+                label='Nhập lại mật khẩu'
+                htmlFor='application-confirm-password'
+                required
+                size='sm'
+                error={errors.confirmPassword}
+              >
+                <PasswordInput
+                  id='application-confirm-password'
+                  autoComplete='new-password'
+                  maxLength={72}
+                  value={account.confirmPassword}
+                  aria-invalid={Boolean(errors.confirmPassword)}
+                  onChange={(event) =>
+                    setAccountField('confirmPassword', event.target.value)
+                  }
+                />
+              </Field>
+            </div>
+            <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
+              <span className='text-caption uppercase text-ink-subtle'>
+                Hoặc
+              </span>
+              <GoogleOAuthButton
+                flow='register'
+                purpose='vendor'
+                action='Đăng ký'
+                onBeforeRedirect={saveDraft}
+                onError={setSubmitError}
+              />
+            </div>
+          </>
+        )}
+      </Section>
+
       <Section title='Loại hình kinh doanh'>
-        <div className='grid gap-3 sm:grid-cols-3'>
+        <div className='grid gap-3'>
           {BUSINESS_TYPES.map((option) => (
             <label
               key={option.value}
@@ -613,31 +756,16 @@ export default function ApplicationForm({
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <p className='text-caption font-light text-ink-muted'>
           Quản trị viên xem đơn và giấy tờ rồi duyệt. Được duyệt thì tài khoản
-          chuyển thành tài khoản cửa hàng.
+          cửa hàng được tạo và bạn nhận email báo kết quả.
         </p>
         <div className='flex shrink-0 flex-wrap gap-3'>
-          {editing && onCancelEdit && (
-            <Button
-              type='button'
-              variant='ghost'
-              size='lg'
-              disabled={isSubmitting}
-              onClick={onCancelEdit}
-            >
-              Thôi, không sửa
-            </Button>
-          )}
           <Button
             type='submit'
             size='lg'
             disabled={isSubmitting}
             className='uppercase'
           >
-            {isSubmitting
-              ? 'Đang gửi...'
-              : editing
-                ? 'Lưu thay đổi'
-                : 'Gửi đơn đăng ký'}
+            {isSubmitting ? 'Đang gửi...' : 'Gửi đơn đăng ký'}
           </Button>
         </div>
       </div>

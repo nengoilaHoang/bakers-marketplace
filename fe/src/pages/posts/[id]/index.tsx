@@ -257,7 +257,11 @@ export default function PostDetailPage() {
           return (
             <li key={comment.id} className={parentId ? 'py-3' : 'py-6'}>
               <div className='flex gap-4'>
-                <Avatar size='sm' label={`Ảnh đại diện ${authorName}`} />
+                <Avatar
+                  size='sm'
+                  src={comment.author?.avatarImgUrl}
+                  label={`Ảnh đại diện ${authorName}`}
+                />
                 <div className='flex min-w-0 flex-1 flex-col gap-2 pt-1'>
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
                     <p className='text-lead font-semibold text-ink'>

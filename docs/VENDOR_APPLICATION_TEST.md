@@ -1,145 +1,136 @@
-# Test module Đăng ký bán hàng (VendorApplication)
+# Test: đăng ký bán hàng (VendorApplication)
 
-> Mật khẩu mọi tài khoản: `Bakers@123`.
-> Làm lần lượt từ kịch bản 1 tới 7. Đổi tài khoản: menu tài khoản góc phải → **Đăng xuất** → đăng nhập lại.
+> Mật khẩu chung của tài khoản seed: `Bakers@123`.
+> Từ 2026-12-06, đăng ký bán hàng là **đăng ký mới từ đầu** ngay ở trang đăng nhập / đăng ký. Người đăng ký **chưa có tài khoản**. Tài khoản cửa hàng (role **VENDOR**) chỉ được tạo khi admin **duyệt** đơn.
 
 ## Chuẩn bị
 
-Không đổi migration (các bảng đơn đã có sẵn), chỉ cần seed lại và build lại container:
+Bản này có thêm migration `20261206000000_vendor_signup`, nên phải migrate rồi seed lại:
 
 ```sh
-cd be && npm run db:seed
-cd .. && docker compose up -d --build backend frontend
+docker compose up -d --build backend frontend
+docker exec bakers_backend npm run db:migrate
+docker exec bakers_backend npm run db:seed
 ```
 
-Tệp tải lên đi thẳng lên S3 (thư mục `vendor-applications/`), nên `be/.env` phải có đủ khoá AWS như phần tải ảnh công thức.
+- Tệp tải lên đi thẳng lên S3 (thư mục `vendors/`). Trang admin mở tệp bằng link CloudFront có chữ ký, sống 1 giờ.
+- Email gửi qua Resend. Nếu Resend còn ở chế độ thử, nó **chỉ gửi tới địa chỉ thử của Resend**, ví dụ `delivered@resend.dev` hoặc `delivered+abc@resend.dev`, và **từ chối mọi địa chỉ `@example.com`**. Muốn đọc thư thật thì dùng email của chính mình, sau khi đã cấu hình domain gửi trên Resend.
 
-| Tài khoản | Là ai |
+| Dữ liệu seed | Là gì |
 |---|---|
-| `thutrang@example.com` | Khách **chưa có đơn nào**, dùng để gửi đơn mới |
-| `quochuy@example.com` | Khách, có đơn **Cá nhân** đang chờ duyệt (*Bếp Nhà Huy*) |
-| `baongoc@example.com` | Khách, có đơn **Doanh nghiệp** đang chờ duyệt (*Ngọc Bakery House*, giấy phép PDF) |
-| `hoangnam@example.com` | Khách, có đơn **Hộ kinh doanh** đã **bị từ chối** (*Bánh Mì Nam Béo*) |
-| `lananh.baker@example.com` | Baker: **không** được gửi đơn |
 | `admin@example.com` | Admin duyệt đơn |
+| Đơn **chờ duyệt** (7 đơn, ví dụ *Bếp Nhà Huy*, *Ngọc Bakery House*, *Yến Bakehouse*) | Email đăng nhập dạng `...owner@example.com`, mật khẩu `Bakers@123`. Chưa có tài khoản. |
+| Đơn **bị từ chối** (4 đơn) | Như trên, có lý do từ chối |
+| Đơn **đã duyệt** (8 đơn) | Đơn của các vendor seed mới. `applicant` là tài khoản đã được tạo. |
 
-**Cách hoạt động:**
-- Chỉ tài khoản **CUSTOMER** gửi được đơn. Mỗi người chỉ có **1 đơn chờ duyệt**. Đơn đang chờ thì người nộp **sửa** hoặc **huỷ** được; bị từ chối hoặc đã huỷ thì gửi đơn mới.
-- **Cá nhân:** số CCCD + 2 ảnh CCCD (JPG/PNG/WEBP). **Hộ kinh doanh / Doanh nghiệp:** thông tin công ty + giấy phép kinh doanh **PDF**. Mỗi tệp tối đa 10MB.
-- **Admin duyệt:** tạo vendor, thương hiệu, ví cho tài khoản đó, tài khoản chuyển thành **VENDOR**. **Từ chối:** bắt buộc ghi lý do.
-- Chưa có thông báo: người nộp vào lại trang **Đăng ký bán hàng** để xem kết quả.
+## Cách hoạt động
+
+- **Một form duy nhất**, gửi khi chưa đăng nhập, ở `/authen/register-vendor`. Có link "Đăng ký bán hàng" dưới trang đăng nhập và trang đăng ký. Nếu đang đăng nhập, vào trang này sẽ bị đưa về trang chủ.
+- **Phần tài khoản** có hai cách:
+  - **Email + mật khẩu.** Đơn được lưu ở trạng thái chưa xác minh và hệ thống gửi email chứa link xác minh (hạn 24 giờ). Admin chỉ thấy đơn sau khi người đăng ký bấm link.
+  - **Google.** Bấm "Đăng ký với Google" và chọn tài khoản. Hệ thống quay lại form với email Google; phần chữ đã nhập được điền lại, còn tệp thì phải chọn lại. Email Google coi như đã xác minh, nên đơn tới admin ngay.
+- **Chặn khi gửi:**
+  - Email đã có tài khoản → `EMAIL_TAKEN`.
+  - Tài khoản Google đã được dùng → `GOOGLE_ACCOUNT_TAKEN`.
+  - Email đã có một đơn chờ duyệt (đã xác minh) → `APPLICATION_PENDING`.
+  - Trùng với một vendor đang có: mã số thuế, tên thương hiệu, email hoặc số điện thoại kinh doanh, số CCCD → `*_TAKEN`.
+  - Gửi lại cùng một email khi đơn trước chưa xác minh: đơn mới **thay** đơn cũ, tệp cũ bị xoá.
+- **Admin duyệt** (trong một transaction):
+  - Tạo user VENDOR với email và mật khẩu của đơn, hoặc liên kết Google (`auth_accounts`). Tên hiển thị = tên thương hiệu.
+  - Tạo vendor kèm phần cá nhân hoặc doanh nghiệp, contact, brand và ví.
+  - Gán `applicant_id`.
+  - Người đăng ký nhận email "đã duyệt" và một thông báo trong app.
+- **Admin từ chối:** bắt buộc ghi lý do. Người đăng ký nhận email kèm lý do và có thể gửi đơn mới. Không có thông báo trong app, vì người này chưa có tài khoản.
+- **Đăng nhập khi đơn còn chờ duyệt:** đúng email và mật khẩu của đơn thì hiện "Đơn đăng ký bán hàng của bạn đang chờ duyệt…". Đăng nhập bằng Google của đơn cũng vậy.
+- **Đăng ký khách hàng thường** bằng email đang có đơn chờ duyệt bị chặn.
+- **Đã bỏ:**
+  - Khách hàng tự gửi đơn, sửa đơn, huỷ đơn.
+  - Trang `/vendor-application` và mục "Đăng ký bán hàng" trong menu tài khoản.
+  - Trạng thái `CANCELLED` chỉ còn ở dữ liệu cũ.
 
 ---
 
-## Kịch bản 1: Gửi đơn Cá nhân → admin duyệt → vào khu cửa hàng
+## Kịch bản 1: Email + mật khẩu → xác minh → admin duyệt → đăng nhập
 
-**Bước 1. Khách gửi đơn** (đăng nhập `thutrang`)
-
-1. Menu tài khoản → **Đăng ký bán hàng**.
-   ✅ Trang có form 4 phần: Loại hình kinh doanh, Thương hiệu, Giấy tờ cá nhân, Liên hệ kinh doanh.
+1. Đăng xuất. Vào `/authen/login`, bấm **Đăng ký bán hàng**.
+   ✅ Form gồm các phần: Tài khoản đăng nhập, Loại hình kinh doanh, Thương hiệu, Giấy tờ, Liên hệ kinh doanh.
 2. Bấm **Gửi đơn đăng ký** khi chưa điền gì.
-   ✅ Các ô báo đỏ, có dòng *"Còn vài ô chưa đúng…"*.
-3. Điền:
-   - Loại hình: **Cá nhân**
-   - Tên thương hiệu `Tiệm Bánh Thu Trang`, mã số thuế `0123456789`
-   - Số CCCD `001200012345`, chọn 2 ảnh bất kỳ cho mặt trước / mặt sau
-   - Người đại diện `Đỗ Thu Trang`, chức vụ `Chủ tiệm`, email `thutrang.shop@example.com`, số điện thoại `0912000111`, địa chỉ tuỳ ý
-4. **Gửi đơn đăng ký**.
-   ✅ Form biến mất, hiện **Đơn đang chờ duyệt** và toàn bộ thông tin vừa khai, kèm 2 ảnh CCCD.
+   ✅ Các ô báo đỏ, kèm dòng "Còn vài ô chưa đúng…".
+3. Điền đầy đủ:
+   - email `delivered+test1@resend.dev`, mật khẩu `Bakers@123` (nhập 2 lần);
+   - loại hình **Cá nhân**;
+   - một tên thương hiệu mới, mã số thuế 10 số chưa dùng, CCCD 12 số chưa dùng, 2 ảnh;
+   - phần liên hệ.
 
-**Bước 2. Admin duyệt** (đăng nhập `admin`)
+   Bấm **Gửi đơn đăng ký**.
+   ✅ Hiện "Kiểm tra email của bạn".
+4. Admin vào `/admin/vendor-applications`.
+   ✅ **Chưa** thấy đơn này, vì email chưa được xác minh.
+5. Lấy link xác minh:
+   - từ hộp thư; hoặc
+   - từ Redis: `docker exec bakers_redis redis-cli --scan --pattern 'vendor-application-verify:*'`. Mã là phần sau dấu `:`.
 
-1. Menu trái **Đơn mở tiệm**.
-   ✅ Danh sách có đơn *Tiệm Bánh Thu Trang* ở trên cùng, trạng thái **Chờ duyệt**, nút **Duyệt**.
-2. Mở đơn.
-   ✅ Thấy đủ thông tin, 2 ảnh CCCD (bấm vào mở ảnh gốc), ô **Duyệt đơn** và ô **Từ chối**.
-3. Bấm **Duyệt đơn**.
-   ✅ Báo *"Đã duyệt. Đỗ Thu Trang giờ là vendor của thương hiệu Tiệm Bánh Thu Trang."*, khung bên phải thành **Kết quả duyệt** (người duyệt, thời gian).
-4. Menu **Vendor**.
-   ✅ Có vendor *Đỗ Thu Trang*, thương hiệu *Tiệm Bánh Thu Trang*, mã số thuế `0123456789`.
+   Mở `/authen/register-vendor/verify/<mã>`.
+   ✅ Hiện "Đơn đã được gửi". Admin nhận thông báo "<email> gửi đơn đăng ký bán hàng…".
+6. Đăng nhập bằng `delivered+test1@resend.dev` / `Bakers@123`.
+   ✅ Hiện "Đơn đăng ký bán hàng của bạn đang chờ duyệt…". Nhập sai mật khẩu thì vẫn là "Email hoặc mật khẩu không đúng."
+7. Admin mở đơn.
+   ✅ Thấy panel "Tài khoản đăng nhập" với email, cách đăng nhập, và dòng "Chưa có tài khoản".
+   Bấm **Duyệt đơn**.
+   ✅ Hiện "Đã duyệt. Tài khoản cửa hàng … đã được tạo…".
+8. Đăng nhập lại bằng email đó.
+   ✅ Vào được khu cửa hàng (`/vendors`). Chuông có thông báo "Chào mừng! Đơn đăng ký bán hàng … đã được duyệt".
 
-**Bước 3. Khách vào khu cửa hàng** (đăng nhập `thutrang`)
+## Kịch bản 2: Từ chối
 
-1. Mở lại **Đăng ký bán hàng** (gõ `/vendor-application` nếu menu đã đổi).
-   ✅ Hiện **Đơn đã được duyệt!** kèm nút **Vào khu cửa hàng**.
-2. Bấm **Vào khu cửa hàng**.
-   ✅ Vào thẳng `/vendors` (không phải đăng nhập lại). Menu tài khoản giờ là **Quản lý cửa hàng**.
+1. Admin mở đơn chờ duyệt *Yến Bakehouse*, nhập lý do, bấm **Từ chối đơn**.
+   ✅ Trạng thái chuyển sang "Bị từ chối". Email kèm lý do được gửi tới email của đơn. Với `@example.com`, Resend thử sẽ từ chối; log backend ghi `Vendor application review email not sent`, còn việc từ chối vẫn được lưu.
+2. Gửi đơn mới với cùng email `yen.bakehouse.owner@example.com`.
+   ✅ Không bị chặn, vì đơn trước đã khép lại.
 
-## Kịch bản 2: Từ chối đơn có sẵn → khách gửi lại
+## Kịch bản 3: Các trường hợp bị chặn
 
-1. `admin` → **Đơn mở tiệm** → mở *Bếp Nhà Huy* → ô **Từ chối**: bấm **Từ chối đơn** khi để trống.
-   ✅ Không gửi được (lý do bắt buộc).
-2. Ghi `Ảnh CCCD bị mờ` → **Từ chối đơn**.
-   ✅ Báo *"Đã từ chối đơn."*, kết quả duyệt có lý do.
-3. `quochuy` → **Đăng ký bán hàng**.
-   ✅ Hộp vàng *"Đơn "Bếp Nhà Huy" bị từ chối"* kèm lý do. Form điền sẵn thông tin cũ (Cá nhân, thương hiệu, MST, CCCD, liên hệ), **ảnh phải chọn lại**. Phía dưới có mục **Đơn trước đây**.
-4. Chọn lại 2 ảnh → **Gửi đơn đăng ký**.
-   ✅ Thành **Đơn đang chờ duyệt**; mục **Đơn trước đây** vẫn còn đơn bị từ chối.
-
-## Kịch bản 3: Sửa và huỷ đơn đang chờ (đăng nhập `quochuy`)
-
-**a) Sửa đơn**
-
-1. **Đăng ký bán hàng**.
-   ✅ Hộp *Đơn đang chờ duyệt* có 2 nút **Sửa đơn** và **Huỷ đơn**.
-2. **Sửa đơn**.
-   ✅ Form điền sẵn thông tin đơn. Ở 2 ô ảnh CCCD có dòng *"Đang dùng: …"* (giữ ảnh cũ nếu không chọn lại).
-3. Đổi tên thương hiệu thành `Bếp Nhà Huy Mới` → **Lưu thay đổi**.
-   ✅ Báo *"Đã lưu thay đổi. Đơn vẫn đang chờ duyệt."*, tên mới hiện ra, dòng ngày có thêm *"Sửa lúc …"*.
-4. **Sửa đơn** lần nữa → chọn **Doanh nghiệp**, điền tên pháp lý, năm thành lập, mô tả → **Lưu thay đổi** khi chưa chọn PDF.
-   ✅ Báo *"Vui lòng chọn bản PDF giấy phép."* (đổi giữa cá nhân và công ty thì giấy tờ cũ không dùng được). Bấm **Thôi, không sửa** để quay lại.
-5. `admin` → **Đơn mở tiệm** → mở *Bếp Nhà Huy Mới*.
-   ✅ Có dòng *"Người nộp đã sửa đơn lúc …"*, nội dung là bản mới.
-
-**b) Huỷ đơn**
-
-1. `quochuy` → **Huỷ đơn** → hộp xác nhận → **Huỷ đơn**.
-   ✅ Báo *"Đã huỷ đơn. Bạn có thể gửi đơn mới bên dưới."*. Form gửi đơn mới hiện ra, điền sẵn thông tin cũ (ảnh phải chọn lại). Mục **Đơn trước đây** có đơn vừa huỷ, nhãn **Đã huỷ**.
-2. `admin` mở lại đơn đó (lọc **Đã huỷ**).
-   ✅ Khung bên phải là *"Người nộp đã huỷ đơn"*, không còn nút duyệt / từ chối.
-3. Đơn đã duyệt / bị từ chối / đã huỷ thì không còn nút **Sửa đơn**, **Huỷ đơn**.
-
-## Kịch bản 4: Đơn Doanh nghiệp có giấy phép PDF
-
-**a) Xem đơn có sẵn**
-
-`admin` → **Đơn mở tiệm** → mở *Ngọc Bakery House*.
-✅ Thấy tên pháp lý, loại hình *Công ty TNHH*, năm thành lập, website, mô tả. Mục **Giấy tờ** là một ô *Giấy phép kinh doanh* (bấm mở tệp PDF ở tab mới).
-
-**b) Gửi mới** (đăng nhập `hoangnam`, đơn cũ đã bị từ chối)
-
-1. Form đã điền sẵn *Hộ kinh doanh*. Đổi tên thương hiệu thành `Bánh Mì Nam Béo 2`.
-2. Thử chọn một tệp ảnh vào ô **Giấy phép kinh doanh (PDF)**: trình chọn tệp chỉ cho chọn PDF. Chọn một tệp PDF bất kỳ → **Gửi đơn đăng ký**.
-   ✅ **Đơn đang chờ duyệt**, mục Giấy tờ có tệp PDF vừa gửi.
-
-## Kịch bản 5: Trùng thông tin với vendor đã có
-
-| Thử (khi gửi đơn) | Kết quả đúng |
+| Thử | Kết quả |
 |---|---|
-| Tên thương hiệu `Hoa Sen Bakery` (hoa thường gì cũng vậy) | Báo *"Tên thương hiệu này đã có người dùng."*, ô thương hiệu báo đỏ |
-| Mã số thuế của một vendor có sẵn: `0312345678` | Báo *"Mã số thuế này đã thuộc về một cửa hàng khác."* |
-| Số điện thoại `abc` | Báo lỗi ngay ở ô, chưa gửi lên server |
+| Email đăng nhập là của một user có sẵn, ví dụ `minhanh@example.com` | "Email này đã có tài khoản…" ở ô email |
+| Email của một đơn đang chờ duyệt, ví dụ `bepnhahuy.owner@example.com` | "Email này đang có một đơn đăng ký chờ duyệt…" |
+| Mã số thuế, tên thương hiệu, email hoặc SĐT kinh doanh, CCCD trùng với một vendor | Báo ở đúng ô |
+| Mật khẩu ngắn hơn 8 ký tự, hoặc nhập lại không khớp | Báo ở ô mật khẩu |
+| Đăng ký khách hàng (`/authen/register`) bằng email đang có đơn chờ duyệt | "Email này đang có một đơn đăng ký bán hàng chờ duyệt." |
+| Duyệt một đơn có email vừa được người khác đăng ký làm tài khoản | Admin thấy "Email đăng nhập của đơn đã thuộc về một tài khoản khác…" |
 
-Lúc admin bấm **Duyệt** cũng kiểm tra lại: hai đơn cùng tên thương hiệu, duyệt đơn thứ nhất xong thì đơn thứ hai báo *"Tên thương hiệu đã có người dùng. Hãy từ chối đơn kèm lý do."* và không tạo gì.
+## Kịch bản 4: Google
 
-## Kịch bản 6: Các trường hợp bị chặn
+> Cần cấu hình `GOOGLE_CLIENT_ID` và `GOOGLE_REDIRECT_URI` / `GOOGLE_REGISTER_REDIRECT_URI`. Luồng này dùng lại callback `/authen/google/callbackRegister`, nên không phải khai thêm redirect URI trên Google Console.
 
-| Thử | Tài khoản | Kết quả đúng |
-|---|---|---|
-| Mở `/vendor-application` | `lananh.baker` | *"Chỉ tài khoản khách hàng mới đăng ký bán hàng được."*, không có form. Menu tài khoản không có mục **Đăng ký bán hàng** |
-| Gửi đơn thứ hai khi đơn trước còn chờ | khách có đơn chờ | Trang chỉ hiện đơn đang chờ, không có form |
-| Mở đơn đã duyệt / đã từ chối | `admin` | Không còn nút duyệt / từ chối, chỉ còn **Kết quả duyệt** |
-| Mở `/vendor-application` | vendor có sẵn (`vendor.hoasen`) | *"Tài khoản này đã là tài khoản cửa hàng."* + nút **Quản lý cửa hàng** |
+1. Ở form đăng ký bán hàng, nhập vài ô (ví dụ tên thương hiệu), rồi bấm **Đăng ký với Google** và chọn tài khoản.
+   ✅ Quay về form. Phần "Tài khoản đăng nhập" hiện "Đăng nhập bằng Google: <email>". Tên thương hiệu đã nhập vẫn còn. Tệp phải chọn lại.
+2. Gửi đơn.
+   ✅ Hiện "Đã gửi đơn đăng ký", không cần xác minh email. Admin thấy đơn ngay, cách đăng nhập "Google".
+3. Đăng nhập bằng Google khi đơn còn chờ duyệt.
+   ✅ Hiện "Đơn đăng ký bán hàng của bạn đang chờ duyệt…".
+4. Admin duyệt, rồi đăng nhập bằng Google.
+   ✅ Vào khu cửa hàng.
 
-## Kịch bản 7: Lọc và tìm (đăng nhập `admin`)
+Phiên Google giữ được 1 giờ. Quá hạn thì báo "Phiên đăng ký bằng Google đã hết hạn" và form quay về phần email + mật khẩu để chọn lại.
 
-**Đơn mở tiệm** → lọc **Chờ duyệt** / **Đã duyệt** / **Bị từ chối** / **Đã huỷ**; tìm theo tên thương hiệu, mã số thuế, tên hoặc email người nộp.
-✅ Danh sách đổi theo bộ lọc, mới nhất ở trên.
+## Đã kiểm tra (2026-12-06)
 
----
-
-## Lưu ý
-
-- Sau khi duyệt, tài khoản thành VENDOR trong DB ngay. Nút **Vào khu cửa hàng** làm mới token để vào khu cửa hàng liền; nếu người dùng không bấm, quá 15 phút (token cũ hết hạn) cũng tự đúng.
-- Ảnh CCCD và giấy phép nằm trên S3 / CloudFront ở đường dẫn công khai (ai có link là mở được), giống ảnh khác của dự án.
-- Vendor mới chưa có storefront; tạo storefront ở mục **Storefront** của khu cửa hàng như vendor khác.
+- **API** trên DB chính, bằng curl. Tất cả đạt:
+  - gửi đơn (cá nhân, doanh nghiệp PDF);
+  - xác minh email, mở link 2 lần, mã sai;
+  - ẩn đơn chưa xác minh; thay đơn chưa xác minh;
+  - chặn trùng email, user có sẵn, CCCD; chặn đăng ký khách hàng;
+  - thông báo đăng nhập khi đơn chờ duyệt;
+  - duyệt: tạo user VENDOR, vendor, brand, ví, thông báo `/vendors`, đăng nhập được;
+  - duyệt lại thì 409;
+  - từ chối: không có thông báo trong app, email chỉ gửi kiểu cố gắng nếu được;
+  - đơn Google: giả lập token trong Redis, duyệt thì tạo `auth_accounts`.
+- **Trình duyệt headless:**
+  - link ở trang đăng nhập;
+  - form trống báo lỗi; gửi đơn thì hiện "Kiểm tra email";
+  - trang xác minh;
+  - thông báo khi đăng nhập lúc đơn chờ duyệt;
+  - danh sách và chi tiết đơn ở admin;
+  - giao diện 390px.
+- **Chưa kiểm tra thật:** bước chọn tài khoản trên Google, vì cần một tài khoản Google thật.

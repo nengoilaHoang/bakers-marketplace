@@ -4,7 +4,10 @@ import type {
 	Paginated,
 	VendorApplication,
 	VendorApplicationDetail,
-	VendorApplicationInput
+	VendorApplicationInput,
+	VendorGoogleSignup,
+	VendorSignupAccount,
+	VendorSignupResult
 } from '@/types/vendorApplication';
 import { extractBlobs } from '@/utils/extractBlobs';
 
@@ -12,35 +15,42 @@ export type * from '@/types/vendorApplication';
 
 type Options = { signal?: AbortSignal };
 
-/** Gửi đơn đăng ký bán hàng (chỉ CUSTOMER): phần chữ trong `data` (JSON), tệp gửi kèm theo tên field. */
-export function submitVendorApplication(
+/**
+ * Đăng ký bán hàng (chưa có tài khoản): `account` + phần chữ của đơn, mỗi khoá là một JSON trong
+ * multipart; tệp gửi kèm theo tên field.
+ */
+export function submitVendorSignup(
+  account: VendorSignupAccount,
   input: VendorApplicationInput,
-): Promise<{ data: VendorApplicationDetail }> {
+): Promise<{ data: VendorSignupResult }> {
   return request('/vendor-applications', {
     method: 'POST',
-    body: toFormData(input),
+    body: toFormData({ ...input, account }),
   });
 }
 
-/** Sửa đơn còn chờ duyệt: gửi lại toàn bộ phần chữ; tệp nào không gửi thì giữ tệp cũ. */
-export function updateVendorApplication(
-  id: string,
-  input: VendorApplicationInput,
-): Promise<{ data: VendorApplicationDetail }> {
-  return request(`/vendor-applications/${id}`, {
-    method: 'PATCH',
-    body: toFormData(input),
+/** Đổi mã Google (callback đăng ký) lấy token giữ tài khoản Google cho form đăng ký bán hàng. */
+export function startVendorGoogleSignup(
+  code: string,
+  redirectUri: string,
+): Promise<{ data: VendorGoogleSignup }> {
+  return request('/vendor-applications/google', {
+    method: 'POST',
+    body: JSON.stringify({ code, redirectUri }),
   });
 }
 
-/** Người nộp tự huỷ đơn còn chờ duyệt; sau đó gửi đơn mới được. */
-export function cancelVendorApplication(
-  id: string,
-): Promise<{ data: VendorApplicationDetail }> {
-  return request(`/vendor-applications/${id}/cancel`, { method: 'POST' });
+/** Liên kết trong email xác minh: đơn được chuyển tới ban quản trị. */
+export function verifyVendorSignupEmail(
+  code: string,
+  { signal }: Options = {},
+): Promise<{ data: { brandName: string; email: string } }> {
+  return request(`/vendor-applications/verify/${encodeURIComponent(code)}`, {
+    signal,
+  });
 }
 
-function toFormData(input: VendorApplicationInput): FormData {
+function toFormData(input: Record<string, unknown>): FormData {
   const formData = new FormData();
   const serialized = extractBlobs(input, formData) as Record<string, unknown>;
   delete serialized.imageFiles;
@@ -50,27 +60,6 @@ function toFormData(input: VendorApplicationInput): FormData {
   }
 
   return formData;
-}
-
-/** Các đơn của tài khoản đang đăng nhập, mới nhất trước. */
-export function getMyVendorApplications({ signal }: Options = {}): Promise<{
-  data: VendorApplicationDetail[];
-}> {
-  return request<{ data: VendorApplicationDetail[] }>(
-    '/vendor-applications/mine',
-    { signal },
-  );
-}
-
-/**
- * Sau khi được duyệt, tài khoản đã là VENDOR trong DB nhưng access token cũ vẫn ghi CUSTOMER.
- * Làm mới token rồi tải lại trang để vào khu cửa hàng ngay, không cần đăng nhập lại.
- */
-export async function enterVendorArea(): Promise<void> {
-  await request('/authen/refresh', { method: 'POST' });
-  // Tải lại cả trang (không dùng router) để phiên đăng nhập được đọc lại với role mới
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign('/vendors');
 }
 
 // ---------- phía admin ----------

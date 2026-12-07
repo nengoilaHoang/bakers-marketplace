@@ -151,10 +151,11 @@ export const templates: Record<string, Template> = {
 
   'vendor_application.reviewed': {
     text: (c) =>
+      // Sent to the account created on approval (a declined applicant has none: told by email)
       c.payload.decision === 'APPROVED'
-        ? `Đơn đăng ký bán hàng "${quote(c.payload.brandName)}" đã được duyệt. Bạn có thể vào khu cửa hàng ngay.`
+        ? `Chào mừng! Đơn đăng ký bán hàng "${quote(c.payload.brandName)}" đã được duyệt, tiệm của bạn đã sẵn sàng.`
         : `Đơn đăng ký bán hàng "${quote(c.payload.brandName)}" bị từ chối${withReason(c.payload.reason)}.`,
-    url: () => '/vendor-application',
+    url: () => '/vendors',
   },
 
   'moderation.post': {
@@ -251,7 +252,8 @@ export const templates: Record<string, Template> = {
   },
   'admin.vendor_application': {
     text: (c) =>
-      `${who(c, 'Một người dùng')} ${APPLICATION_ACTIONS[str(c.payload.action)] ?? 'gửi'} đơn đăng ký bán hàng "${quote(c.payload.brandName)}".`,
+      // New sign-ups have no account yet: the payload carries the login email they asked for
+      `${c.payload.email ? str(c.payload.email) : who(c, 'Một người dùng')} ${APPLICATION_ACTIONS[str(c.payload.action)] ?? 'gửi'} đơn đăng ký bán hàng "${quote(c.payload.brandName)}".`,
     url: ({ targetId }) => `/admin/vendor-applications/${targetId}`,
   },
 };

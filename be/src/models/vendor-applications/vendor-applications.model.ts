@@ -7,7 +7,7 @@ import {
 	VendorBusinessTypeSchema,
 } from '#/models/users/vendors.model.js';
 
-// CANCELLED: withdrawn by the applicant while pending
+// CANCELLED: kept for old applications (an applicant could withdraw one when it came from a customer account)
 export const ApplicationStatusSchema = z.enum([
   'PENDING',
   'APPROVED',
@@ -75,6 +75,25 @@ export const VendorApplicationCreateSchema = z.discriminatedUnion(
   [IndividualApplicationSchema, CompanyApplicationSchema],
 );
 
+/**
+ * How the account created on approval signs in: an email + password (the email is verified by a
+ * link first), or a Google account confirmed just before (`googleSignupToken`, see the Google step).
+ */
+export const VendorSignupAccountSchema = z.union([
+  z.object({
+    email: z.email().trim().toLowerCase().max(255),
+    password: z.string().min(8).max(72),
+  }),
+  z.object({
+    googleSignupToken: z.string().trim().min(1).max(200),
+  }),
+]);
+
+export const VendorGoogleSignupSchema = z.object({
+  code: z.string().trim().min(1),
+  redirectUri: z.url(),
+});
+
 export const AdminVendorApplicationQuerySchema = PageQuerySchema.extend({
   status: ApplicationStatusSchema.optional(),
   keyword: z.string().trim().max(100).optional(),
@@ -94,6 +113,7 @@ export type ApplicationContactInfo = z.infer<
 export type VendorApplicationCreate = z.infer<
   typeof VendorApplicationCreateSchema
 >;
+export type VendorSignupAccount = z.infer<typeof VendorSignupAccountSchema>;
 export type AdminVendorApplicationQuery = z.infer<
   typeof AdminVendorApplicationQuerySchema
 >;
@@ -108,6 +128,10 @@ export type ApplicationFile = {
 
 export type VendorApplicationSummary = {
   id: string;
+  // The login email asked for; the account is created with it on approval
+  email: string;
+  signInMethod: 'PASSWORD' | 'GOOGLE';
+  // The VENDOR account created on approval (null before)
   applicant: (ReportPerson & { email: string }) | null;
   businessType: VendorBusinessType;
   brandName: string;

@@ -27,7 +27,8 @@ export const processMultiform = async (
 ) => {
   try {
     if (req.is(['multipart/form-data'])) {
-      const { body, files } = req;
+      const { body } = req;
+      const files = req.files ?? (req.file ? [req.file] : undefined);
       if (!files) {
         next();
         return;

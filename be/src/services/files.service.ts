@@ -5,6 +5,9 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import s3Service, { S3Service } from './s3.service.js';
 
+// S3 folder of the seed images (see db/seeds/seed.ts).
+const SEED_IMAGE_PREFIX = 'community/seed/';
+
 export class FileService {
   constructor(
     private readonly s3Service: S3Service,
@@ -193,9 +196,10 @@ export class FileService {
     if (fileIds.length === 0) return;
 
     const files = await this.filesDao.getByIds(fileIds);
+    // Seed images (community/seed/) are shared by many rows and by every re-seed: never delete them.
     const keys = files
       .map((file) => this.s3Service.extractKeyFromUrl(file.url))
-      .filter((key): key is string => Boolean(key));
+      .filter((key): key is string => Boolean(key) && !key?.startsWith(SEED_IMAGE_PREFIX));
 
     if (keys.length === 0) return;
     await Promise.allSettled(keys.map((key) => this.s3Service.deleteFile(key)));

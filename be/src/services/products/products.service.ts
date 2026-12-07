@@ -89,8 +89,9 @@ class ProductService {
 
     const parsedPagination = {
       cursor: decodedCursor,
-      page: pagination?.page ? Number(pagination.page) : undefined,
-      limit: pagination?.limit ? Number(pagination.limit) : undefined,
+      // Query params arrive as strings: "0" (or garbage) means "use the default", not 0
+      page: Number(pagination?.page) || undefined,
+      limit: Number(pagination?.limit) || undefined,
     };
 
     const data = await this.productDAO.getAll(

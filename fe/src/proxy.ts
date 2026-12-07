@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 export const AUTH_ROUTES = new Set([
   '/authen/login',
   '/authen/register',
+  '/authen/register-vendor',
   '/authen/forgot-password',
   '/authen/change-email/',
   '/authen/reset-password/',

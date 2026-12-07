@@ -9,6 +9,7 @@ import type {
 	RecipeUpdatePayload,
 } from '#/services/recipes/recipes.service.js';
 import recipeService from '#/services/recipes/recipes.service.js';
+import recipeProductSuggestionService from '#/services/recipes/recipe-product-suggestions.service.js';
 
 import {
 	RecipeCreateSchema,
@@ -81,6 +82,34 @@ class RecipeController {
 
       res.status(200).json({
         data: recipe,
+      });
+    },
+  );
+
+  /** Ingredients and tools on sale that fit the recipe (GET /recipes/:id/suggested-products). */
+  public getSuggestedProducts = asyncHandler(
+    async (
+      req: OptionalAuthenticatedRequest<RecipeIdParams>,
+      res: Response,
+    ): Promise<void> => {
+      res.set('Cache-Control', 'private, no-store');
+      const { id } = RecipeIdParamsSchema.parse(req.params);
+
+      const suggestions = await recipeProductSuggestionService.suggestFor(
+        id,
+        req.user?.id,
+      );
+
+      if (!suggestions) {
+        res.status(404).json({
+          message: 'Không tìm thấy công thức.',
+        });
+
+        return;
+      }
+
+      res.status(200).json({
+        data: suggestions,
       });
     },
   );
