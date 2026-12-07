@@ -16,6 +16,7 @@ import {
 import type { BrandPublicView } from '@/types/brand';
 import type { PageLayout } from '@/types/page-layout';
 import { ThemeSettings } from '@/types/theme-settings';
+import StorefrontHeader from '@/components/storefront/StorefrontHeader';
 import ThemeFonts from '@/components/storefront/ThemeFonts';
 import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import flattenLayout, { type FlattenComponent } from '@/utils/flattenLayout';
@@ -222,6 +223,11 @@ export default function CustomerStorefrontPage({
           style={themeStyle}
           className='min-h-screen w-full overflow-x-clip bg-(--color-background,var(--color-page)) text-(--color-text-primary,var(--color-ink))'
         >
+          <StorefrontHeader
+            brand={brand}
+            basePath={basePath}
+            navPages={navPages}
+          />
           <NodeRenderer component={root} mode={NodeRendererMode.Active} />
         </main>
       </ProductDetailsContextProvider>

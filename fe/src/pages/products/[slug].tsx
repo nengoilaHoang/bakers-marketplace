@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
@@ -122,10 +123,21 @@ export default function ProductDetailPage() {
             <div className='flex flex-col gap-6'>
               <div className='flex flex-col gap-3'>
                 {product.brand && (
-                  <p className='flex items-center gap-2 text-meta font-medium text-ink-muted uppercase'>
-                    <Icon name='store' className='size-4' />
-                    {product.brand.name}
-                  </p>
+                  <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
+                    <p className='flex items-center gap-2 text-meta font-medium text-ink-muted uppercase'>
+                      <Icon name='store' className='size-4' />
+                      {product.brand.name}
+                    </p>
+                    {product.brand.storefrontDomain && (
+                      <Link
+                        href={`/store/${encodeURIComponent(product.brand.storefrontDomain)}`}
+                        className='inline-flex items-center gap-0.5 text-meta font-medium text-primary uppercase hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+                      >
+                        Xem cửa hàng
+                        <Icon name='chevron-right' className='size-4' />
+                      </Link>
+                    )}
+                  </div>
                 )}
                 <h1 className='font-heading text-h1 font-semibold text-ink'>{product.title}</h1>
                 <p className='text-h3 font-semibold text-ink'>

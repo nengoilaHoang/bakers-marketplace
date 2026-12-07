@@ -1,4 +1,5 @@
 import { useOptionalRepeaterItem } from '@/hooks/storefront/RepeaterItemContextProvider';
+import { useOptionalStorefrontRenderContext } from '@/hooks/storefront/useStorefrontRenderContext';
 import { cn } from '@/lib/cn';
 import {
   DYNAMIC_PLACEHOLDER_REGEX,
@@ -14,6 +15,7 @@ import {
   getTextStyle,
 } from '@/utils/layoutClasses';
 import Image from 'next/image';
+import Link from 'next/link';
 import { CSSProperties, useCallback } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../NodeRenderer';
@@ -35,7 +37,13 @@ const ProductCardComponent = ({
   mode,
 }: ProductCardComponentProps) => {
   const repeaterCtx = useOptionalRepeaterItem();
+  const renderCtx = useOptionalStorefrontRenderContext();
   const product = repeaterCtx?.item;
+  // On the live store a card opens the product's page in this storefront.
+  const productHref =
+    mode === NodeRendererMode.Active && renderCtx && product?.slug
+      ? `${renderCtx.basePath}/products/${encodeURIComponent(product.slug)}`
+      : undefined;
   const { config } = component;
   const { thumbnail } = config;
 
@@ -78,7 +86,7 @@ const ProductCardComponent = ({
       // Clip the thumbnail to the card's border radius.
       className='overflow-hidden'
     >
-      <div className='flex flex-col w-full'>
+      <ProductCardBody href={productHref} label={product?.title}>
         {!hasThumbnail ? (
           <div
             style={isAutoRatio ? undefined : { aspectRatio }}
@@ -120,10 +128,31 @@ const ProductCardComponent = ({
           config={config}
           resolver={dynamicPlaceholderResolver}
         />
-      </div>
+      </ProductCardBody>
     </CanvasNodeWrapper>
   );
 };
+
+const ProductCardBody = ({
+  href,
+  label,
+  children,
+}: {
+  href?: string;
+  label?: string;
+  children: React.ReactNode;
+}) =>
+  href ? (
+    <Link
+      href={href}
+      aria-label={label}
+      className='flex flex-col w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)'
+    >
+      {children}
+    </Link>
+  ) : (
+    <div className='flex flex-col w-full'>{children}</div>
+  );
 
 const ProductCardSimpleLayout = ({
   config,

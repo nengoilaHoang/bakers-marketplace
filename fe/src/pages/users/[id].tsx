@@ -3,7 +3,7 @@ import UserHeader from '@/components/profile/UserHeader';
 import UserPostsTab from '@/components/profile/UserPostsTab';
 import UserRecipesTab from '@/components/profile/UserRecipesTab';
 import Alert from '@/components/ui/Alert';
-import Button from '@/components/ui/Button';
+import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
 import PageTitle from '@/components/ui/PageTitle';
 import { useDropdown } from '@/hooks/useDropdown';
@@ -21,6 +21,8 @@ type PublicProfile = {
   followerCount: number;
   followingCount: number;
   following: boolean;
+  /** Vendors only: domain of their public storefront (/store/<domain>). */
+  storefrontDomain?: string | null;
 };
 
 const REPORT_REASONS = [
@@ -258,8 +260,18 @@ export default function UserProfilePage() {
         }
         active={activeTab.id}
         actions={
-          profile
-            ? !isSelf && (
+          profile ? (
+            <>
+              {profile.storefrontDomain && (
+                <ButtonLink
+                  href={`/store/${encodeURIComponent(profile.storefrontDomain)}`}
+                  variant='outline'
+                  size='sm'
+                >
+                  Xem cửa hàng
+                </ButtonLink>
+              )}
+              {!isSelf && (
                 <>
                   <Button
                     type='button'
@@ -302,15 +314,16 @@ export default function UserProfilePage() {
                         type='button'
                         disabled={busy}
                         onClick={openReport}
-                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-control border border-line bg-page px-4 py-3 text-left text-body-sm text-ink shadow-md hover:bg-surface disabled:opacity-50'
+                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-control border border-line bg-page px-4 py-3 text-left text-body-sm text-ink shadow-raised hover:bg-surface disabled:opacity-50'
                       >
                         Báo cáo người dùng
                       </button>
                     )}
                   </div>
                 </>
-              )
-            : undefined
+              )}
+            </>
+          ) : undefined
         }
       />
 
@@ -369,7 +382,7 @@ export default function UserProfilePage() {
           setIsReportOpen(false);
           reportMenuButton.current?.focus();
         }}
-        className='fixed inset-0 m-auto w-[calc(100%-3rem)] max-w-lg rounded-control border border-line bg-page p-6 text-ink shadow-raised backdrop:bg-black/40'
+        className='fixed inset-0 m-auto w-[calc(100%-3rem)] max-w-lg rounded-control border border-line bg-page p-6 text-ink shadow-raised backdrop:bg-ink/40'
       >
         <form onSubmit={submitReport}>
           <h2 id='report-title' className='text-h4 font-semibold text-ink'>

@@ -68,6 +68,8 @@ export const ProductCollectionSummarySchema = z.object({
 export const ProductBrandSummarySchema = z.object({
   id: z.uuidv4(),
   name: z.string().max(100),
+  /** Domain of the shop's public storefront (/store/<domain>); null when it has no active storefront. */
+  storefrontDomain: z.string().max(253).nullable().default(null),
 });
 
 export const ProductSchema = ProductTableSchema.extend({

@@ -37,6 +37,14 @@ class UserSocialDAO {
         db.instance.raw(
           '(SELECT COUNT(*)::int FROM user_follows WHERE follower_id = u.id) AS following_count',
         ),
+      )
+      // A vendor's public storefront, if it has an active release.
+      .select(
+        db.instance.raw(
+          `(SELECT b.domain FROM brands b WHERE b.vendor_id = u.id AND b.domain IS NOT NULL
+             AND EXISTS (SELECT 1 FROM storefronts s JOIN storefront_releases r ON r.storefront_id = s.id AND r.is_active WHERE s.brand_id = b.id)
+           ) AS storefront_domain`,
+        ),
       );
 
     if (viewerId) {

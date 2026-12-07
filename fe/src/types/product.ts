@@ -40,7 +40,8 @@ export type Product = {
 	id: string;
 	brandId: string;
 	// Tiệm (thương hiệu) bán sản phẩm.
-	brand: { id: string; name: string } | null;
+	/** storefrontDomain: the shop's public storefront (/store/<domain>), null when it has none. */
+	brand: { id: string; name: string; storefrontDomain?: string | null } | null;
 	vendorId: string | null;
 	title: string;
 	description: string | null;
