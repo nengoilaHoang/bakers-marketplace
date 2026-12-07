@@ -1,8 +1,10 @@
 // components/storefront/canvas/CanvasStage.tsx
 // components/storefront/canvas/CanvasStage.tsx
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
+import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import { BREAKPOINT_PRESETS } from '@/types/canvas';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import ComponentSearchProvider from './CanvasComponentSearch';
 import { CanvasIframe } from './CanvasIframe';
 import CanvasSelectionOverlay from './CanvasSelectionOverlay';
 
@@ -21,8 +23,11 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
   const panStartRef = useRef({ x: 0, y: 0 });
   const hasDraggedRef = useRef(false);
 
-  const { selectComponent, zoom, setZoom, breakpoint, isResizing, isDragging } =
+  const { selectComponent, zoom, setZoom, breakpoint, isResizing } =
     useStorefrontCanvasContext();
+  const components = Object.values(
+    useStorefrontLayoutContext().state.components,
+  );
   const zoomRef = useRef(zoom);
 
   useEffect(() => {
@@ -195,17 +200,26 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
           isPanning ? 'pointer-events-none' : ''
         }`}
       >
-        <CanvasIframe
-          onArtboardMount={handleArtboardMount}
-          className={`w-full min-h-200 border-0 rounded-md bg-surface shadow-2xl ring-1 ring-border transition-shadow duration-150 ${
-            isResizing ? 'pointer-events-none select-none' : ''
-          }`}
-        >
-          {() => children}
-        </CanvasIframe>
-        {isIframeReady && (
-          <CanvasSelectionOverlay artboardRef={artboardContainerRef} />
-        )}
+        <ComponentSearchProvider>
+          {({ results, currentComponentId }) => (
+            <>
+              <CanvasIframe
+                onArtboardMount={handleArtboardMount}
+                className={`w-full min-h-200 border-0 rounded-md bg-surface shadow-2xl ring-1 ring-border transition-shadow duration-150 ${
+                  isResizing ? 'pointer-events-none select-none' : ''
+                }`}
+              >
+                {() => children}
+              </CanvasIframe>
+              {isIframeReady && (
+                <CanvasSelectionOverlay
+                  defaultView={currentComponentId || undefined}
+                  artboardRef={artboardContainerRef}
+                />
+              )}
+            </>
+          )}
+        </ComponentSearchProvider>
       </div>
     </div>
   );

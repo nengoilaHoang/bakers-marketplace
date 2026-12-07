@@ -29,6 +29,7 @@ type ResizeState = {
 
 type CanvasSelectionOverlayProps = {
   artboardRef: React.RefObject<HTMLElement | null>; // Ref to the board
+  defaultView?: string;
 };
 
 type LayoutMode =
@@ -45,6 +46,7 @@ type LayoutMode =
 
 const CanvasSelectionOverlay = ({
   artboardRef,
+  defaultView,
 }: CanvasSelectionOverlayProps) => {
   const { state, updateComponent: updateConfig } = useStorefrontLayoutContext();
   const { selectComponent, breakpoint } = useStorefrontCanvasContext();
@@ -67,6 +69,26 @@ const CanvasSelectionOverlay = ({
     type: 'freeform',
   });
   const layoutModeRef = useRef<LayoutMode>({ type: 'freeform' });
+
+  useEffect(() => {
+    if (defaultView) {
+      selectComponent(defaultView);
+    }
+  }, [defaultView, selectComponent]);
+
+  useEffect(() => {
+    if (!selectedComponentId) return;
+
+    const target = artboardRef.current?.querySelector<HTMLElement>(
+      `#${CSS.escape(selectedComponentId)}`,
+    );
+
+    target?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+      inline: 'start',
+    });
+  }, [selectedComponentId, artboardRef]);
 
   useEffect(() => {
     const handleWindowResize = () => {
