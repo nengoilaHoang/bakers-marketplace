@@ -1,6 +1,8 @@
+import VendorStorefrontContext from '@/hooks/storefront/VendorStorefrontContext';
 import { cn } from '@/lib/cn';
 import React, {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -113,14 +115,25 @@ const ColorPicker = ({
   isOpen,
   onOpenChange,
 }: ColorPickerProps) => {
+  const vendorCtx = useContext(VendorStorefrontContext);
+  const colorPalette = vendorCtx?.currentRelease?.themeSettings.colorPalette;
+
   const normalizedPresets = useMemo(
     () =>
-      (presets ?? []).map((p) =>
-        typeof p === 'string'
-          ? { value: p, color: p, label: p }
-          : { value: p.value, color: p.color, label: p.label ?? p.value },
-      ),
-    [presets],
+      (presets ?? []).map((p) => {
+        const rawColor = typeof p === 'string' ? p : p.color;
+        const resolved =
+          colorPalette &&
+          rawColor in colorPalette &&
+          typeof colorPalette[rawColor as keyof typeof colorPalette] === 'string'
+            ? (colorPalette[rawColor as keyof typeof colorPalette] as string)
+            : rawColor;
+
+        return typeof p === 'string'
+          ? { value: p, color: resolved, label: p }
+          : { value: p.value, color: resolved, label: p.label ?? p.value };
+      }),
+    [colorPalette, presets],
   );
   const matchedPreset = useMemo(
     () => normalizedPresets.find((p) => p.value === currentValue),
