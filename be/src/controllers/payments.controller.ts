@@ -1,7 +1,7 @@
 import { CreateSavedPaymentMethodSchema } from '#/models/payments/payment-profiles.model.js';
-import paymentService from '#/services/payments.service.js';
-import stripeService from '#/services/stripe.service.js';
-import vnpService from '#/services/vnp.service.js';
+import paymentService from '#/services/payments/payments.service.js';
+import stripeService from '#/services/payments/stripe.service.js';
+import vnpService from '#/services/payments/vnp.service.js';
 import type { AuthenticatedRequest } from '#/types/request.types.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import { BadRequestError } from '#/utils/http-errors.js';

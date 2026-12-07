@@ -1,6 +1,6 @@
 import layoutComponentDao, {
 	LayoutComponentDao,
-} from '#/daos/layouts/layout-components.dao.js';
+} from '#/daos/pages/layout-components.dao.js';
 
 import {
 	BatchLayoutComponentPayload,
@@ -9,7 +9,7 @@ import {
 import { UnprocessableEntityError } from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 import { z } from 'zod';
-import fileService, { FileService } from './files.service.js';
+import fileService, { FileService } from '../files.service.js';
 
 export class LayoutComponentService {
   constructor(

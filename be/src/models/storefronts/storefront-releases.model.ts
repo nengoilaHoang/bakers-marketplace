@@ -17,7 +17,7 @@ export const StorefrontReleaseSchema = z.object({
   version: z.uint32().min(1),
   displayName: z.string().min(3).max(255),
   storefrontId: z.uuidv4(),
-  layouts: z.array(PageLayoutSchema),
+  pages: z.array(PageLayoutSchema),
   themeSettings: ThemeSettingsSchema,
   createdAt: z.date().readonly(),
   updatedAt: z.date(),

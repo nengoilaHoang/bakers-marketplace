@@ -1,9 +1,9 @@
 import storefrontReleaseService, {
 	StorefrontReleaseService,
-} from '#/services/storefront-releases.service.js';
+} from '#/services/storefronts/storefront-releases.service.js';
 import storefrontService, {
 	StorefrontService,
-} from '#/services/storefronts.service.js';
+} from '#/services/storefronts/storefronts.service.js';
 import { AuthenticatedRequest } from '#/types/request.types.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import { Request, Response } from 'express';

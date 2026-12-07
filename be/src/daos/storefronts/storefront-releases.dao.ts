@@ -1,13 +1,13 @@
-import layoutComponentDao from '#/daos/layouts/layout-components.dao.js';
-import pageLayoutDao from '#/daos/layouts/page-layout.dao.js';
+import layoutComponentDao from '#/daos/pages/layout-components.dao.js';
+import pageLayoutDao from '#/daos/pages/page-layout.dao.js';
 import database from '#/db/index.js';
 import {
-  LayoutComponent,
-  PutLayoutComponent,
+	LayoutComponent,
+	PutLayoutComponent,
 } from '#/models/layout-components/layout-components.model.js';
 import {
-  StorefrontRelease,
-  StorefrontReleaseSchema,
+	StorefrontRelease,
+	StorefrontReleaseSchema,
 } from '#/models/storefronts/storefront-releases.model.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 import { Knex } from 'knex';
@@ -101,7 +101,7 @@ export class StorefrontReleaseDao {
 
   public getRelease = async (releaseId: string) => {
     const rawData = await getReleasesQueryBuilder(this.knex, {
-      withLayouts: true,
+      withPages: true,
       withThemeSettings: true,
     })
       .where({ 'sr.id': releaseId })
@@ -155,26 +155,29 @@ export class StorefrontReleaseDao {
           ...typographyFields,
         });
 
-        for (const layout of source.layouts) {
-          if (!layout.root) continue;
-          const clonedRoot = cloneComponentForInsert(
-            layout.root as LayoutComponent,
-          );
-          const [rootComponentId] = await layoutComponentDao.upsertBatch(
-            [clonedRoot],
-            trx,
-          );
-          await pageLayoutDao.createPage(
-            {
-              storefrontReleaseId: newReleaseId,
-              rootComponentId,
-              name: layout.name,
-              slug: layout.slug,
-              type: layout.type,
-            },
-            trx,
-          );
-        }
+        const pagesWithRoots = source.pages.filter((page) => page.root);
+        const clonedRoots = pagesWithRoots.map((page) =>
+          cloneComponentForInsert(page.root as LayoutComponent),
+        );
+        const rootComponentIds = await layoutComponentDao.upsertBatch(
+          clonedRoots,
+          trx,
+        );
+
+        await Promise.all(
+          pagesWithRoots.map((page, index) =>
+            pageLayoutDao.createPage(
+              {
+                storefrontReleaseId: newReleaseId,
+                rootComponentId: rootComponentIds[index],
+                name: page.name,
+                slug: page.slug,
+                type: page.type,
+              },
+              trx,
+            ),
+          ),
+        );
       },
       undefined,
       this.knex,

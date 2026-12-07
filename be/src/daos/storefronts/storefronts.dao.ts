@@ -1,3 +1,4 @@
+import filesDao from '#/daos/files/files.dao.js';
 import database from '#/db/index.js';
 import { BrandPublicViewSchema } from '#/models/storefronts/brands.model.js';
 import { StorefrontReleaseSchema } from '#/models/storefronts/storefront-releases.model.js';
@@ -10,11 +11,10 @@ import {
 	ThemeSettingsSchema,
 	UpdateThemeSettings,
 } from '#/models/storefronts/theme-settings.js';
-import { Knex } from 'knex';
-import { withTransaction } from '#/utils/with-transaction.js';
-import z from 'zod';
-import filesDao from '#/daos/files/files.dao.js';
 import { hydrateLayoutMediaUrls } from '#/utils/layoutMedia.js';
+import { withTransaction } from '#/utils/with-transaction.js';
+import { Knex } from 'knex';
+import z from 'zod';
 import { getReleasesQueryBuilder } from './queryBuiler.js';
 
 export class StorefrontDao {
@@ -129,7 +129,7 @@ export class StorefrontDao {
 
     const releases = await getReleasesQueryBuilder(this.knex, {
       withThemeSettings: true,
-      withLayouts: !simple,
+      withPages: !simple,
     }).where('sr.storefrontId', storefront.id);
 
     const hydratedReleases = simple
@@ -149,7 +149,7 @@ export class StorefrontDao {
 
   public getActiveRelease = async (storeId: string) => {
     const rawData = await getReleasesQueryBuilder(this.knex, {
-      withLayouts: true,
+      withPages: true,
       withThemeSettings: true,
     })
       .where({ 'sr.storefrontId': storeId, 'sr.isActive': true })
@@ -165,7 +165,7 @@ export class StorefrontDao {
 
   public getStorefrontPage = async (domain: string, slug?: string) => {
     const rawData = await getReleasesQueryBuilder(this.knex, {
-      withLayouts: true,
+      withPages: true,
       withThemeSettings: true,
     })
       .leftJoin('storefronts as s', 's.id', 'sr.storefrontId')
@@ -202,16 +202,16 @@ export class StorefrontDao {
     const hydratedData = await hydrateLayoutMediaUrls(rawData, filesDao);
     const release = StorefrontReleaseSchema.parse(hydratedData);
     const brand = BrandPublicViewSchema.parse(rawData.brand);
-    const layout = release.layouts[0] ?? null;
+    const page = release.pages[0] ?? null;
 
-    if (!layout) {
+    if (!page) {
       return null;
     }
 
     return {
       brand,
       themeSettings: release.themeSettings,
-      layout,
+      page,
     };
   };
 }

@@ -1,25 +1,23 @@
 import layoutComponentDao, {
-	LayoutComponentDao,
-} from '#/daos/layouts/layout-components.dao.js';
-import pageLayoutDao, {
-	PageLayoutDao,
-} from '#/daos/layouts/page-layout.dao.js';
+    LayoutComponentDao,
+} from '#/daos/pages/layout-components.dao.js';
+import pageLayoutDao, { PageLayoutDao } from '#/daos/pages/page-layout.dao.js';
 import storefrontDao, {
-	StorefrontDao,
+    StorefrontDao,
 } from '#/daos/storefronts/storefronts.dao.js';
 import {
-	CreatePageLayout,
-	CreatePageLayoutSchema,
+    CreatePageLayout,
+    CreatePageLayoutSchema,
 } from '#/models/storefronts/page-layouts.model.js';
 import { StorefrontRelease } from '#/models/storefronts/storefront-releases.model.js';
 import { StorefrontWithBrandPublicView } from '#/models/storefronts/storefronts.model.js';
 import {
-	ThemeSettings,
-	UpdateThemeSettingsSchema,
+    ThemeSettings,
+    UpdateThemeSettingsSchema,
 } from '#/models/storefronts/theme-settings.js';
 import {
-	NotFoundError,
-	UnprocessableEntityError,
+    NotFoundError,
+    UnprocessableEntityError,
 } from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 

@@ -5,11 +5,11 @@ import shipmentDAO from '#/daos/orders/shipments.dao.js';
 import preOrderDAO from '#/daos/pre-orders/pre-orders.dao.js';
 import db from '#/db/index.js';
 import {
-	TEMP_DELIVERY_FEE,
-	type OrderStatus,
+    TEMP_DELIVERY_FEE,
+    type OrderStatus,
 } from '#/models/orders/orders.model.js';
 import type { PreOrderStatus } from '#/models/pre-orders/pre-orders.model.js';
-import paymentService from '#/services/payments.service.js';
+import paymentService from '#/services/payments/payments.service.js';
 import { calculateItemAmounts } from '#/utils/order-amounts.js';
 
 // How often requests and cycles are checked

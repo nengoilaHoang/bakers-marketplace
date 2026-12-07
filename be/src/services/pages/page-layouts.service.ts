@@ -1,9 +1,7 @@
 import layoutComponentDao, {
     LayoutComponentDao,
-} from '#/daos/layouts/layout-components.dao.js';
-import pageLayoutDao, {
-    PageLayoutDao,
-} from '#/daos/layouts/page-layout.dao.js';
+} from '#/daos/pages/layout-components.dao.js';
+import pageLayoutDao, { PageLayoutDao } from '#/daos/pages/page-layout.dao.js';
 import { PutCompositeComponentSchema } from '#/models/layout-components/composite/composite-components.model.js';
 import { PutLayoutComponent } from '#/models/layout-components/layout-components.model.js';
 import { UnprocessableEntityError } from '#/utils/http-errors.js';

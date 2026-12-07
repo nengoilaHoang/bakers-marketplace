@@ -81,7 +81,7 @@ export async function getStorefrontActiveRelease(
     { signal: abortSignal },
   );
 
-  release.layouts?.forEach((layout) => normalizeComponent(layout.root));
+  release.pages?.forEach((page) => normalizeComponent(page.root));
   return release;
 }
 
@@ -94,7 +94,7 @@ export async function getStorefrontRelease(
     { signal: abortSignal },
   );
 
-  release.layouts?.forEach((layout) => normalizeComponent(layout.root));
+  release.pages?.forEach((page) => normalizeComponent(page.root));
   return release;
 }
 
@@ -114,7 +114,7 @@ export async function copyStorefrontRelease(
     },
   );
 
-  release.layouts?.forEach((layout) => normalizeComponent(layout.root));
+  release.pages?.forEach((page) => normalizeComponent(page.root));
   return release;
 }
 
@@ -150,13 +150,13 @@ export async function getStorefrontReleasePages(
   releaseId: string,
   abortSignal?: AbortSignal,
 ) {
-  const { data: layouts } = await request<{ data: PageLayout[] }>(
+  const { data: pages } = await request<{ data: PageLayout[] }>(
     `/storefronts/releases/${releaseId}/pages`,
     { signal: abortSignal },
   );
 
-  layouts.forEach((layout) => normalizeComponent(layout.root));
-  return layouts;
+  pages.forEach((page) => normalizeComponent(page.root));
+  return pages;
 }
 
 export async function getStorefrontReleaseSummaryPages(
@@ -221,7 +221,7 @@ export async function saveLayoutComponentsBatch(
 export type PublicStorefrontPageResponse = {
   brand: BrandPublicView;
   themeSettings: ThemeSettings;
-  layout: PageLayout;
+  page: PageLayout;
   routeParams?: Record<string, string>;
   navPages?: StorefrontNavPage[];
 };
@@ -237,8 +237,8 @@ export async function getPublicStorefrontPage(
     { signal: abortSignal },
   );
 
-  if (data.layout?.root) {
-    normalizeComponent(data.layout.root);
+  if (data.page?.root) {
+    normalizeComponent(data.page.root);
   }
   return data;
 }

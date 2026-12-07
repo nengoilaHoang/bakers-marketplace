@@ -26,11 +26,11 @@ const StorefrontReleasePreview = ({
 
   // Pick the HOME layout from the currently selected release
   const homeLayout = useMemo(() => {
-    if (!currentRelease.layouts.length) return null;
+    if (!currentRelease.pages.length) return null;
     return (
-      currentRelease.layouts.find((l) => l.name === pageSlug) ??
-      currentRelease.layouts.find((l) => l.type === 'HOME') ??
-      currentRelease.layouts[0]
+      currentRelease.pages.find((l) => l.name === pageSlug) ??
+      currentRelease.pages.find((l) => l.type === 'HOME') ??
+      currentRelease.pages[0]
     );
   }, [currentRelease, pageSlug]);
 

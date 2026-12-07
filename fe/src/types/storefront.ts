@@ -13,7 +13,7 @@ export type StorefrontRelease = {
   id: string;
   version: number;
   displayName: string;
-  layouts: Array<PageLayout>;
+  pages: Array<PageLayout>;
   themeSettings: ThemeSettings;
   createdAt: Date;
   updatedAt: Date;

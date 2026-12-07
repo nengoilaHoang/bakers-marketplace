@@ -115,7 +115,7 @@ const VendorStorefrontContextProvider = ({
     };
   }, [router.isReady, router.pathname, accountId, router, currentReleaseId]);
 
-  // Load and cache release layouts
+  // Load and cache release pages
   useEffect(() => {
     if (!storefront || !currentReleaseId) {
       return;
@@ -129,21 +129,21 @@ const VendorStorefrontContextProvider = ({
       throw new Error('Something went wrong');
     }
 
-    // CACHE HIT: layouts already present in state, exit early to prevent refetching
-    if (release.layouts.length !== 0) {
+    // CACHE HIT: pages already present in state, exit early to prevent refetching
+    if (release.pages.length !== 0) {
       return;
     }
 
     // CACHE MISS: fetch once and store into storefront state
     const controller = new AbortController();
     getStorefrontReleasePages(currentReleaseId, controller.signal)
-      .then((layouts) => {
+      .then((pages) => {
         setStorefront((prev) => {
           if (!prev) return prev;
           return {
             ...prev,
             releases: prev.releases.map((r) => {
-              return r.id === currentReleaseId ? { ...r, layouts } : r;
+              return r.id === currentReleaseId ? { ...r, pages } : r;
             }),
           };
         });
@@ -246,7 +246,7 @@ const VendorStorefrontContextProvider = ({
       return {
         ...prev,
         releases: prev.releases.map((r) =>
-          r.id === currentReleaseId ? { ...r, layouts: pages } : r,
+          r.id === currentReleaseId ? { ...r, pages: pages } : r,
         ),
       };
     });

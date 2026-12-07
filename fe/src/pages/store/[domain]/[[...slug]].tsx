@@ -129,7 +129,7 @@ export const getServerSideProps: GetServerSideProps<
       return { notFound: true };
     }
 
-    const flattened = flattenLayout(data.layout.root);
+    const flattened = flattenLayout(data.page.root);
     const components = Object.fromEntries(flattened.map((c) => [c.id, c]));
 
     // Cache each storefront URL independently
@@ -142,7 +142,7 @@ export const getServerSideProps: GetServerSideProps<
       props: {
         brand: data.brand,
         themeSettings: data.themeSettings,
-        layout: data.layout,
+        layout: data.page,
         components,
         basePath: `/store/${encodeURIComponent(domain)}`,
         pageContext: route.pageContext,

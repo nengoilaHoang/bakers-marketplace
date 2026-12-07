@@ -1,7 +1,7 @@
 import { Knex } from 'knex';
 
 interface ReleaseQueryOptions {
-  withLayouts?: boolean;
+  withPages?: boolean;
   withThemeSettings?: boolean;
 }
 
@@ -22,7 +22,7 @@ export const getReleasesQueryBuilder = (
     .groupBy('sr.id');
 
   if (!options) return query;
-  if (options.withLayouts) {
+  if (options.withPages) {
     query
       .select(
         knex.raw(`
@@ -41,7 +41,7 @@ export const getReleasesQueryBuilder = (
 								)
 							) FILTER (WHERE pl.id IS NOT NULL),
 							'[]'::jsonb
-						) AS layouts
+						) AS pages
 				`),
       )
       .leftJoin('page_layouts as pl', 'pl.storefrontReleaseId', 'sr.id');

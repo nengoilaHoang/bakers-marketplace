@@ -6,7 +6,7 @@ import {
     TEMP_DELIVERY_FEE,
     type OrderStatus,
 } from '#/models/orders/orders.model.js';
-import paymentService from '#/services/payments.service.js';
+import paymentService from '#/services/payments/payments.service.js';
 
 // How often pending orders are checked against their approval deadline
 const CHECK_INTERVAL_MS = 10_000;

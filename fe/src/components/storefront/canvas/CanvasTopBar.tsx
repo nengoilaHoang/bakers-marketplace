@@ -38,7 +38,7 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
 
   const availablePageTypes = useMemo(() => {
     const existingPageTypes = new Set(
-      (currentRelease?.layouts?.map((layout) => layout.type) || []).filter(
+      (currentRelease?.pages?.map((layout) => layout.type) || []).filter(
         (type) => PAGE_TYPE_OPTIONS[type] !== undefined && type !== 'CUSTOM',
       ),
     );
@@ -47,12 +47,10 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
         ([type, _]) => !existingPageTypes.has(type as PageLayoutType),
       ),
     ) as Record<PageLayoutType, string>;
-  }, [currentRelease?.layouts]);
+  }, [currentRelease?.pages]);
 
   const usedSlugs = new Set(
-    (currentRelease?.layouts?.map((layout) => layout.slug) || []).filter(
-      Boolean,
-    ),
+    (currentRelease?.pages?.map((layout) => layout.slug) || []).filter(Boolean),
   );
   if (!currentRelease) return null;
 
@@ -110,8 +108,7 @@ const NewPageModal = ({
   options: Record<PageLayoutType, string>;
   usedSlugs: Set<string>;
 }) => {
-  const { currentRelease, revalidatePages: revalidateLayouts } =
-    useVendorStorefrontContext();
+  const { currentRelease, revalidatePages } = useVendorStorefrontContext();
   const [pageType, setPageType] = useState<PageLayoutType>(
     (Object.keys(options)[0] as PageLayoutType) ?? 'CUSTOM',
   );
@@ -149,7 +146,7 @@ const NewPageModal = ({
         slug: pageSlug.trim(),
         type: pageType,
       });
-      await revalidateLayouts();
+      await revalidatePages();
       resetForm();
       setOpen(false);
       toastStore.addToast({
@@ -305,9 +302,7 @@ const CanvasTopBar = () => {
   const handlePageChange = useCallback(
     (pageId: string) => {
       if (!currentRelease) return;
-      const nextPage = currentRelease.layouts.find(
-        (l) => l.id === pageId,
-      )?.slug;
+      const nextPage = currentRelease.pages.find((l) => l.id === pageId)?.slug;
       if (!nextPage) return;
       void replace(
         {
@@ -336,7 +331,7 @@ const CanvasTopBar = () => {
     window.close();
   }, [replace]);
 
-  const pages: Record<string, string> = (currentRelease?.layouts ?? []).reduce(
+  const pages: Record<string, string> = (currentRelease?.pages ?? []).reduce(
     (acc, page) => ({
       ...acc,
       [page.id]: page.name,
@@ -346,8 +341,8 @@ const CanvasTopBar = () => {
 
   const activePageId =
     (currentPageId && pages[currentPageId] ? currentPageId : null) ??
-    currentRelease?.layouts.find((l) => l.type === 'HOME')?.id ??
-    currentRelease?.layouts[0]?.id ??
+    currentRelease?.pages.find((l) => l.type === 'HOME')?.id ??
+    currentRelease?.pages[0]?.id ??
     '';
 
   if (!currentRelease) return null;

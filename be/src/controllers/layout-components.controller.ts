@@ -1,7 +1,7 @@
 import { BatchLayoutComponentPayload } from '#/models/layout-components/layout-components.model.js';
 import layoutComponentService, {
-	LayoutComponentService,
-} from '#/services/layout-component.service.js';
+    LayoutComponentService,
+} from '#/services/pages/layout-component.service.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import { Request, Response } from 'express';
 

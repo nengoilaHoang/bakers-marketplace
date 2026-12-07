@@ -1,7 +1,7 @@
 import { PutLayoutComponent } from '#/models/layout-components/layout-components.model.js';
 import pageLayoutService, {
-	PageLayoutService,
-} from '#/services/page-layouts.service.js';
+    PageLayoutService,
+} from '#/services/pages/page-layouts.service.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import { Request, Response } from 'express';
 

@@ -10,7 +10,7 @@ import {
     type VendorOrderListItem,
     type VendorOrderQuery,
 } from '#/models/orders/orders.model.js';
-import paymentService from '#/services/payments.service.js';
+import paymentService from '#/services/payments/payments.service.js';
 import { ConflictError, NotFoundError } from '#/utils/http-errors.js';
 
 /**

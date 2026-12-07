@@ -12,13 +12,13 @@ import flattenLayout from '@/utils/flattenLayout';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-function buildLayoutState(layout: PageLayout): LayoutState {
-  const flatComponents = flattenLayout(layout.root);
+function buildLayoutState(page: PageLayout): LayoutState {
+  const flatComponents = flattenLayout(page.root);
 
   return {
-    id: layout.id,
-    type: layout.type,
-    rootId: layout.root.id,
+    id: page.id,
+    type: page.type,
+    rootId: page.root.id,
     components: Object.fromEntries(flatComponents.map((c) => [c.id, c])),
     newComponents: new Set(),
     dirtyComponents: new Set(),
@@ -32,17 +32,16 @@ function StorefrontReleaseEditorSession({
   release: StorefrontRelease;
 }>) {
   const { currentPageId, selectComponent } = useStorefrontCanvasContext();
-  const { revalidatePages: revalidateLayouts, currentRelease } =
-    useVendorStorefrontContext();
+  const { revalidatePages, currentRelease } = useVendorStorefrontContext();
 
-  // Recalculate layoutStates whenever release.layouts is replaced by revalidateLayouts()
+  // Recalculate layoutStates whenever release.pages is replaced by revalidatePages()
   const [layoutStates, setLayoutStates] = useState<Record<string, LayoutState>>(
     () => ({}),
   );
 
   useEffect(() => {
     if (!currentPageId || !currentRelease) return;
-    const page = currentRelease.layouts.find((p) => p.id === currentPageId);
+    const page = currentRelease.pages.find((p) => p.id === currentPageId);
     if (!page) return;
 
     queueMicrotask(() =>
@@ -70,8 +69,8 @@ function StorefrontReleaseEditorSession({
 
   const handleSaved = useCallback(async () => {
     selectComponent(null);
-    await revalidateLayouts();
-  }, [revalidateLayouts, selectComponent]);
+    await revalidatePages();
+  }, [revalidatePages, selectComponent]);
 
   return (
     <div className='size-full flex flex-col flex-1 min-h-0'>
@@ -102,12 +101,12 @@ const StorefrontReleaseEditPage: NextPageWithLayout = () => {
   }, [releaseId, setCurrentReleaseId]);
 
   useEffect(() => {
-    if (!currentRelease || currentRelease.layouts.length === 0) return;
+    if (!currentRelease || currentRelease.pages.length === 0) return;
 
     if (!pageSlug) {
       const defaultLayout =
-        currentRelease.layouts.find((l) => l.type === 'HOME') ??
-        currentRelease.layouts[0];
+        currentRelease.pages.find((l) => l.type === 'HOME') ??
+        currentRelease.pages[0];
       void replace(
         {
           pathname,
@@ -117,7 +116,7 @@ const StorefrontReleaseEditPage: NextPageWithLayout = () => {
         { shallow: true },
       );
     } else {
-      const pageId = currentRelease.layouts.find(
+      const pageId = currentRelease.pages.find(
         (item) => item.slug === pageSlug,
       )?.id;
       if (pageId) {

@@ -3,24 +3,24 @@ import ratingDAO from '#/daos/ratings/ratings.dao.js';
 import db from '#/db/index.js';
 import type { Paginated } from '#/models/admin/admin.model.js';
 import type {
-	OrderCreate,
-	OrderDetail,
-	OrderListItem,
-	OrderQuery,
-	OrderRatingCreate,
-	ReorderResult,
+    OrderCreate,
+    OrderDetail,
+    OrderListItem,
+    OrderQuery,
+    OrderRatingCreate,
+    ReorderResult,
 } from '#/models/orders/orders.model.js';
 import {
-	ORDER_APPROVAL_WINDOW_MINUTES,
-	TEMP_DELIVERY_FEE,
+    ORDER_APPROVAL_WINDOW_MINUTES,
+    TEMP_DELIVERY_FEE,
 } from '#/models/orders/orders.model.js';
 import {
-	BadRequestError,
-	ConflictError,
-	NotFoundError,
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
 } from '#/utils/http-errors.js';
 import { calculateItemAmounts } from '#/utils/order-amounts.js';
-import paymentService from '../payments.service.js';
+import paymentService from '../payments/payments.service.js';
 
 class OrderService {
   private readonly orderDAO = orderDAO;
@@ -276,10 +276,7 @@ class OrderService {
     }
 
     if (item.ratingId) {
-      throw new ConflictError(
-        'Bạn đã đánh giá món này rồi.',
-        'ALREADY_RATED',
-      );
+      throw new ConflictError('Bạn đã đánh giá món này rồi.', 'ALREADY_RATED');
     }
 
     try {
