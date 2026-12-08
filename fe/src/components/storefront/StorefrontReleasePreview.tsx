@@ -85,7 +85,7 @@ const StorefrontReleasePreview = ({
                 <div
                   style={themeStyle}
                   data-storefront-theme
-                  className='min-h-full w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
+                  className='min-h-full w-full bg-(--color-background, var(--color-page)) text-(--color-text-primary, var(--color-ink))'
                 >
                   <NodeRenderer
                     component={root}

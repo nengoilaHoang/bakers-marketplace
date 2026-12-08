@@ -117,8 +117,10 @@ export const HERO_POSITION_CLASSES: Record<
 };
 
 const SURFACE_THEME_MAP: Record<SurfaceTheme, string> = {
-  default: 'bg-(--color-background,white) text-(--color-text-primary,#18181b)',
-  surface: 'bg-(--color-surface,white) text-(--color-text-primary,#18181b)',
+  default:
+    'bg-(--color-background, var(--color-page)) text-(--color-text-primary, var(--color-ink))',
+  surface:
+    'bg-(--color-surface, var(--color-page)) text-(--color-text-primary, var(--color-ink))',
   primary: 'bg-(--color-primary) text-(--color-primary-foreground)',
   secondary: 'bg-(--color-secondary) text-(--color-secondary-foreground)',
   accent: 'bg-(--color-accent) text-(--color-accent-foreground)',
