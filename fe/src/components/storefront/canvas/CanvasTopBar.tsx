@@ -27,6 +27,11 @@ const PAGE_TYPE_OPTIONS: Record<PageLayoutType, string> = {
   CUSTOM: 'Custom',
 };
 
+// Same rule as the API's PageSlugSchema: the slug becomes the page's URL path
+const PAGE_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const INVALID_SLUG_MESSAGE =
+  'Slug may only contain lowercase letters, numbers and single hyphens';
+
 // The API returns a release's pages in no particular order: list them in a fixed one, home first.
 const PAGE_TYPE_ORDER: PageLayoutType[] = [
   'HOME',
@@ -181,6 +186,11 @@ const NewPageModal = ({
     )
       return;
 
+    if (!PAGE_SLUG_PATTERN.test(pageSlug.trim())) {
+      toastStore.addToast({ type: 'warning', message: INVALID_SLUG_MESSAGE });
+      return;
+    }
+
     if (usedSlugs.has(pageSlug.trim())) {
       toastStore.addToast({
         type: 'warning',
@@ -301,6 +311,11 @@ const EditPageModal = ({
     const trimmedName = pageName.trim();
     const trimmedSlug = pageSlug.trim();
     if (!trimmedName || !trimmedSlug || isSaving) return;
+
+    if (trimmedSlug !== page.slug && !PAGE_SLUG_PATTERN.test(trimmedSlug)) {
+      toastStore.addToast({ type: 'warning', message: INVALID_SLUG_MESSAGE });
+      return;
+    }
 
     if (trimmedSlug !== page.slug && usedSlugs.has(trimmedSlug)) {
       toastStore.addToast({

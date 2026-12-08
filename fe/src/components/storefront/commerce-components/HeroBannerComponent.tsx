@@ -422,7 +422,7 @@ const HeroBannerComponent = ({
         {/* Content Layer */}
         <div
           className={cn(
-            'pointer-events-none absolute z-0 flex flex-col w-fit max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl',
+            'pointer-events-none absolute z-0 flex flex-col w-full max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl',
             contentPositionClasses,
           )}
         >

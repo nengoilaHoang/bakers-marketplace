@@ -251,89 +251,90 @@ export async function seed(knex: Knex): Promise<void> {
       const storefrontTheme = STOREFRONT_THEMES[vendor.email];
       if (storefrontTheme) {
         await seedStorefront(trx, brand.id, storefrontTheme, (key) => `${SEED_IMAGE_BASE}/${key}.jpg`);
+      } else {
+        // Stores without a theme get a plain one-page storefront (themed stores already have one)
+        const [storefront] = await trx('storefronts')
+          .insert({
+            brand_id: brand.id,
+          })
+          .returning(['id']);
+
+        const [release] = await trx('storefront_releases')
+          .insert({
+            storefront_id: storefront.id,
+            version: 1,
+            display_name: 'v1.0.0 Initial Release',
+            is_active: true,
+          })
+          .returning(['id']);
+
+        await trx('theme_settings').insert({ id: release.id });
+        await trx('color_palettes').insert({
+          id: release.id,
+          color_background: '#ffffff',
+          color_surface: '#f8fafc',
+          color_border: '#e2e8f0',
+          color_text_primary: '#0f172a',
+          color_text_secondary: '#64748b',
+          color_primary: '#d97706',
+          color_primary_foreground: '#ffffff',
+          color_secondary: '#78350f',
+          color_secondary_foreground: '#ffffff',
+          color_accent: '#f59e0b',
+          color_accent_foreground: '#000000',
+        });
+        await trx('typography').insert({
+          id: release.id,
+          heading_font: 'Playfair Display',
+          body_font: 'Inter',
+          heading_weight: 700,
+          body_weight: 400,
+          heading_line_height: 1.25,
+          body_line_height: 1.6,
+          heading_letter_spacing: -0.02,
+          body_letter_spacing: 0.0,
+        });
+
+        const [homeRootGrid] = await trx('layout_components')
+          .insert({
+            name: `${vendor.brand.name} Home Grid`,
+            description: 'Root container for the storefront homepage',
+            config: JSON.stringify({
+              h: 'auto',
+              w: 'full',
+              alignSelfX: 'center',
+              alignSelfY: 'top',
+              padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
+              surfaceTheme: 'default',
+              layout: 'UNIFORM',
+              rows: { mobile: 1, tablet: 1, desktop: 1 },
+              cols: { mobile: 1, tablet: 1, desktop: 1 },
+              rowHeight: {
+                desktop: { mode: 'auto', minHeightPx: 120 },
+                tablet: { mode: 'auto', minHeightPx: 120 },
+                mobile: { mode: 'auto', minHeightPx: 120 },
+              },
+              densePacking: false,
+              gap: { mobile: 16, tablet: 24, desktop: 32 },
+              border: 'none',
+              borderRadius: 0,
+            }),
+          })
+          .returning(['id']);
+
+        await trx('composite_components').insert({
+          id: homeRootGrid.id,
+          component_type: 'GRID',
+        });
+
+        await trx('page_layouts').insert({
+          storefront_release_id: release.id,
+          type: 'HOME',
+          name: 'Home Page',
+          slug: 'home',
+          root_component_id: homeRootGrid.id,
+        });
       }
-
-      const [storefront] = await trx('storefronts')
-        .insert({
-          brand_id: brand.id,
-        })
-        .returning(['id']);
-
-      const [release] = await trx('storefront_releases')
-        .insert({
-          storefront_id: storefront.id,
-          version: 1,
-          display_name: 'v1.0.0 Initial Release',
-          is_active: true,
-        })
-        .returning(['id']);
-
-      await trx('theme_settings').insert({ id: release.id });
-      await trx('color_palettes').insert({
-        id: release.id,
-        color_background: '#ffffff',
-        color_surface: '#f8fafc',
-        color_border: '#e2e8f0',
-        color_text_primary: '#0f172a',
-        color_text_secondary: '#64748b',
-        color_primary: '#d97706',
-        color_primary_foreground: '#ffffff',
-        color_secondary: '#78350f',
-        color_secondary_foreground: '#ffffff',
-        color_accent: '#f59e0b',
-        color_accent_foreground: '#000000',
-      });
-      await trx('typography').insert({
-        id: release.id,
-        heading_font: 'Playfair Display',
-        body_font: 'Inter',
-        heading_weight: 700,
-        body_weight: 400,
-        heading_line_height: 1.25,
-        body_line_height: 1.6,
-        heading_letter_spacing: -0.02,
-        body_letter_spacing: 0.0,
-      });
-
-      const [homeRootGrid] = await trx('layout_components')
-        .insert({
-          name: `${vendor.brand.name} Home Grid`,
-          description: 'Root container for the storefront homepage',
-          config: JSON.stringify({
-            h: 'auto',
-            w: 'full',
-            alignSelfX: 'center',
-            alignSelfY: 'top',
-            padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-            surfaceTheme: 'default',
-            layout: 'UNIFORM',
-            rows: { mobile: 1, tablet: 1, desktop: 1 },
-            cols: { mobile: 1, tablet: 1, desktop: 1 },
-            rowHeight: {
-              desktop: { mode: 'auto', minHeightPx: 120 },
-              tablet: { mode: 'auto', minHeightPx: 120 },
-              mobile: { mode: 'auto', minHeightPx: 120 },
-            },
-            densePacking: false,
-            gap: { mobile: 16, tablet: 24, desktop: 32 },
-            border: 'none',
-            borderRadius: 0,
-          }),
-        })
-        .returning(['id']);
-
-      await trx('composite_components').insert({
-        id: homeRootGrid.id,
-        component_type: 'GRID',
-      });
-
-      await trx('page_layouts').insert({
-        storefront_release_id: release.id,
-        type: 'HOME',
-        name: 'Home Page',
-        slug: 'home',
-        root_component_id: homeRootGrid.id,
-      });
 
       for (let productIndex = 0; productIndex < vendor.products.length; productIndex += 1) {
         const product = vendor.products[productIndex];

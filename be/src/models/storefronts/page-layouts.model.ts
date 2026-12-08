@@ -14,16 +14,22 @@ export const PageLayoutTypeSchema = z.enum([
   'CUSTOM',
 ]);
 
+// Page slugs become URL paths (/store/<domain>/<slug>): lowercase words joined by single hyphens
+export const PageSlugSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .regex(
+    /^[a-z0-9]+(-[a-z0-9]+)*$/,
+    'Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang',
+  );
+
 export const PageLayoutTableSchema = z.object({
   id: z.uuidv4().readonly(),
   storefrontReleaseId: z.uuidv4().readonly(),
   name: z.string().trim().min(1).max(255),
-  slug: z
-    .string()
-    .trim()
-    .min(1)
-    .max(255)
-    .regex(/^[a-zA-Z0-9]+$/, 'Đường dẫn chỉ chứa chữ cái và số'),
+  slug: PageSlugSchema,
   type: PageLayoutTypeSchema.readonly(),
   rootComponentId: z.uuidv4().nullable(),
 });
@@ -86,6 +92,7 @@ export const CreatePageLayoutSchema = PageLayoutSchema.omit({
   id: true,
   root: true,
 }).extend({
+  slug: PageSlugSchema,
   root: CreateCompositeComponentSchema.nullable()
     .optional()
     .transform((val) => val ?? DEFAULT_ROOT_COMPOSITE_COMPONENT),
@@ -101,7 +108,7 @@ export const UpdatePageLayoutRecordSchema =
 export const UpdatePageMetadataSchema = z
   .object({
     name: z.string().trim().min(1).max(255).optional(),
-    slug: z.string().trim().min(1).max(255).optional(),
+    slug: PageSlugSchema.optional(),
   })
   .refine((data) => data.name !== undefined || data.slug !== undefined, {
     message: 'At least one of name or slug must be provided.',
