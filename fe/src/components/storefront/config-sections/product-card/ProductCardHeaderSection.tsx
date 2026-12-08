@@ -18,9 +18,9 @@ const AddConfigButton = ({
     <button
       type='button'
       onClick={onClick}
-      className='text-[11px] font-medium text-ink-muted hover:text-ink'
+      className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-highlight-soft/70 px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-border hover:bg-surface-soft hover:text-ink cursor-pointer'
     >
-      {text}
+      + {text}
     </button>
   );
 };
@@ -85,6 +85,7 @@ const ProductCardHeaderSection = ({
           currentBp={currentBp}
           onUpdate={onUpdate}
           onActiveSectionChange={onActiveSectionChange}
+          onRemove={() => onUpdate('content.header.subtitle', undefined)}
         />
       ) : (
         <AddConfigButton onClick={handleAddSubtitle} text='Add Subtitle' />
