@@ -716,8 +716,14 @@ class ProductDAO {
 
     const rows: ProductBrandSummary[] = await this.db
       .instance<ProductBrandSummary>('brands')
-      .select('id', 'name')
-      .whereIn('id', brandIds);
+      .select('brands.id', 'brands.name')
+      // Only link to a storefront that buyers can actually open (one with an active release).
+      .select(
+        this.db.instance.raw(
+          'CASE WHEN EXISTS (SELECT 1 FROM storefronts s JOIN storefront_releases r ON r.storefront_id = s.id AND r.is_active WHERE s.brand_id = brands.id) THEN brands.domain END AS storefront_domain',
+        ),
+      )
+      .whereIn('brands.id', brandIds);
 
     return new Map(rows.map((brand) => [brand.id, brand]));
   }

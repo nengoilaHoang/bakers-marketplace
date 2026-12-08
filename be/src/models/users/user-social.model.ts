@@ -20,6 +20,8 @@ export type PublicUserProfile = {
   followerCount: number;
   followingCount: number;
   following: boolean;
+  /** Domain of the vendor's public storefront (/store/<domain>); null for other users. */
+  storefrontDomain: string | null;
 };
 
 export type UserFollowStatus = { following: boolean; followerCount: number };

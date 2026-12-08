@@ -69,6 +69,9 @@ const TypeableSelect = ({
   >({});
   const [selectableOptions, setSelectableOptions] =
     useState<Record<string, string>>(options);
+  // The dropdown height includes the input and the footer: give the options room when there is
+  // a footer, or only two or three of them fit and the rest hide behind a scrollbar-less list.
+  const maxDropdownHeight = footer ? 240 : 150;
 
   const enumKeys = useMemo(
     () => (options ? Object.keys(options) : []),
@@ -179,11 +182,11 @@ const TypeableSelect = ({
     // Measures the real height of the options list instead of hardcoding 180
     const measuredHeight =
       contentRef.current?.scrollHeight || enumValues.length * 22 + inputHeight; // fallback to a rough estimate
-    const contentHeight = Math.min(measuredHeight, 150);
+    const contentHeight = Math.min(measuredHeight, maxDropdownHeight);
     const requiredSpace = contentHeight + 8;
 
     setIsNearBottom(spaceBelow < requiredSpace);
-  }, [enumValues.length, inputHeight]);
+  }, [enumValues.length, inputHeight, maxDropdownHeight]);
 
   // Update the view when the window is resized or scrolled
   useLayoutEffect(() => {
@@ -367,7 +370,7 @@ const TypeableSelect = ({
       </button>
 
       <div
-        className={`grid transition-all duration-200 ease-out absolute ${isNearBottom ? 'bottom-0' : 'top-0'} left-0 w-full min-w-0 max-h-37.5 rounded-md border text-xs text-ink z-10 overflow-hidden scrollbar-none ${
+        className={`grid transition-all duration-200 ease-out absolute ${isNearBottom ? 'bottom-0' : 'top-0'} left-0 w-full min-w-0 ${footer ? 'max-h-60' : 'max-h-37.5'} rounded-md border text-xs text-ink z-10 overflow-hidden scrollbar-none ${
           isOpen
             ? 'grid-rows-[1fr] bg-highlight-soft border-line shadow-lg'
             : 'grid-rows-[0fr] bg-transparent border-transparent shadow-none pointer-events-none'
