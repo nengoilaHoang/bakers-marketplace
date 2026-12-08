@@ -52,8 +52,10 @@ export class StorefrontDao {
   public checkReleaseOwnership = async (
     releaseId: string,
     vendorId: string,
+    trx?: Knex.Transaction,
   ): Promise<boolean> => {
-    const record = await this.knex('storefront_releases as sr')
+    const db = trx ?? this.knex;
+    const record = await db('storefront_releases as sr')
       .join('storefronts as s', 's.id', 'sr.storefrontId')
       .join('brands as b', 'b.id', 's.brandId')
       .select('sr.id')
@@ -69,25 +71,26 @@ export class StorefrontDao {
   public updateThemeSettings = async (
     releaseId: string,
     payload: UpdateThemeSettings,
+    trx?: Knex.Transaction,
   ): Promise<ThemeSettings> => {
     await withTransaction(
-      async (trx) => {
+      async (t) => {
         if (
           payload.colorPalette &&
           Object.keys(payload.colorPalette).length > 0
         ) {
-          await trx('color_palettes')
+          await t('color_palettes')
             .where({ id: releaseId })
             .update(payload.colorPalette);
         }
 
         if (payload.typography && Object.keys(payload.typography).length > 0) {
-          await trx('typography')
+          await t('typography')
             .where({ id: releaseId })
             .update(payload.typography);
         }
       },
-      undefined,
+      trx,
       this.knex,
     );
 

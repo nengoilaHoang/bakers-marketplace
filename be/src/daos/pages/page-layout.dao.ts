@@ -133,11 +133,18 @@ export class PageLayoutDao {
   public updatePageMetadata = async (
     pageId: string,
     payload: { name?: string; slug?: string },
+    trx?: Knex.Transaction,
   ): Promise<PageLayoutSummary> => {
-    const [updated] = await this.knex('page_layouts')
-      .where({ id: pageId })
-      .update(payload)
-      .returning(['id', 'name', 'slug', 'type']);
+    const [updated] = await withTransaction(
+      async (t) => {
+        return await t('page_layouts')
+          .where({ id: pageId })
+          .update(payload)
+          .returning(['id', 'name', 'slug', 'type']);
+      },
+      trx,
+      this.knex,
+    );
 
     return PageLayoutSummarySchema.parse(updated);
   };

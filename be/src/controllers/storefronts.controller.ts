@@ -6,6 +6,7 @@ import storefrontService, {
 } from '#/services/storefronts/storefronts.service.js';
 import { AuthenticatedRequest } from '#/types/request.types.js';
 import asyncHandler from '#/utils/asyncHandler.js';
+import { withTransaction } from '#/utils/with-transaction.js';
 import { Request, Response } from 'express';
 
 export class StorefrontController {
@@ -177,10 +178,16 @@ export class StorefrontController {
       const payload = req.body;
       const vendorId = req.user.id;
 
-      const [, data] = await Promise.all([
-        this.storefrontService.checkReleaseOwnership(releaseId, vendorId),
-        this.storefrontService.createReleasePage(releaseId, payload),
-      ]);
+      const [, data] = await withTransaction(async (trx) => {
+        return await Promise.all([
+          this.storefrontService.checkReleaseOwnership(
+            releaseId,
+            vendorId,
+            trx,
+          ),
+          this.storefrontService.createReleasePage(releaseId, payload, trx),
+        ]);
+      });
 
       return res.status(200).json({
         data,
