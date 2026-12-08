@@ -310,11 +310,60 @@
     display: none; /* Chrome, Safari, Opera */
   }
 
+  [data-storefront-theme] {
+    --text-xs--line-height: var(--font-body-line-height);
+    --text-sm--line-height: var(--font-body-line-height);
+    --text-base--line-height: var(--font-body-line-height);
+    --text-lg--line-height: var(--font-body-line-height);
+    --text-lead--line-height: var(--font-body-line-height);
+    --text-body--line-height: var(--font-body-line-height);
+    --text-body-sm--line-height: var(--font-body-line-height);
+    --text-caption--line-height: var(--font-body-line-height);
+    --text-meta--line-height: var(--font-body-line-height);
+    --text-micro--line-height: var(--font-body-line-height);
+    --text-xl--line-height: var(--font-heading-line-height);
+    --text-2xl--line-height: var(--font-heading-line-height);
+    --text-3xl--line-height: var(--font-heading-line-height);
+    --text-4xl--line-height: var(--font-heading-line-height);
+    --text-5xl--line-height: var(--font-heading-line-height);
+    --text-6xl--line-height: var(--font-heading-line-height);
+    --text-display--line-height: var(--font-heading-line-height);
+    --text-h1--line-height: var(--font-heading-line-height);
+    --text-h2--line-height: var(--font-heading-line-height);
+    --text-h3--line-height: var(--font-heading-line-height);
+    --text-h4--line-height: var(--font-heading-line-height);
+    --text-h5--line-height: var(--font-heading-line-height);
+  }
+
 	[data-storefront-theme] :is(h1, h2, h3, h4, h5, h6) {
     font-family: var(--font-heading);
     font-weight: var(--font-heading-weight);
     line-height: var(--font-heading-line-height);
     letter-spacing: var(--font-heading-letter-spacing);
+  }
+
+  [data-storefront-theme] h1 {
+    font-size: var(--text-h1);
+  }
+
+  [data-storefront-theme] h2 {
+    font-size: var(--text-h2);
+  }
+
+  [data-storefront-theme] h3 {
+    font-size: var(--text-h3);
+  }
+
+  [data-storefront-theme] h4 {
+    font-size: var(--text-h4);
+  }
+
+  .rich-text-content p:has(> span[style*='font-size']) {
+    line-height: 1;
+  }
+
+  .rich-text-content p > span[style*='font-size'] {
+    line-height: var(--font-body-line-height);
   }
 }
 

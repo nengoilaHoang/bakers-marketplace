@@ -1,3 +1,11 @@
+import VendorStorefrontContext from '@/hooks/storefront/VendorStorefrontContext';
+import { cn } from '@/lib/cn';
+import { buildThemeStyle } from '@/utils/buildThemeStyle';
+import { HistoryExtension } from '@lexical/history';
+import { $generateHtmlFromNodes } from '@lexical/html';
+import { ContentEditable } from '@lexical/react/LexicalContentEditable';
+import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
+import { HeadingNode, RichTextExtension } from '@lexical/rich-text';
 import {
   $isTextNode,
   defineExtension,
@@ -11,31 +19,31 @@ import {
   type LexicalEditor,
   type LexicalNode,
 } from 'lexical';
-import { parseAllowedFontSize } from './helpers/styleConfig';
-import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
-import ToolbarPlugin from './plugins/ToolbarPlugin';
-import { ContentEditable } from '@lexical/react/LexicalContentEditable';
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { RichTextExtension } from '@lexical/rich-text';
-import { HistoryExtension } from '@lexical/history';
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { $generateHtmlFromNodes } from '@lexical/html';
+import { parseAllowedColor, parseAllowedFontSize } from './helpers/styleConfig';
 import EditorCapturePlugin from './plugins/EditorCapturePlugin';
 import HtmlInitialPlugin from './plugins/HtmlInitialPlugin';
+import ToolbarPlugin from './plugins/ToolbarPlugin';
 
-const removeStylesExportDOM = (
+const removeClassesExportDOM = (
   editor: LexicalEditor,
   target: LexicalNode,
 ): DOMExportOutput => {
   const output = target.exportDOM(editor);
   if (output && isHTMLElement(output.element)) {
-    // Remove all inline styles and classes when the element is an HTMLElement
     for (const el of [
       output.element,
-      ...output.element.querySelectorAll('[style],[class]'),
+      ...output.element.querySelectorAll('[class]'),
     ]) {
       el.removeAttribute('class');
-      el.removeAttribute('style');
     }
   }
   return output;
@@ -45,23 +53,24 @@ const exportMap: DOMExportOutputMap = new Map<
   Klass<LexicalNode>,
   (editor: LexicalEditor, target: LexicalNode) => DOMExportOutput
 >([
-  [ParagraphNode, removeStylesExportDOM],
-  [TextNode, removeStylesExportDOM],
+  [ParagraphNode, removeClassesExportDOM],
+  [TextNode, removeClassesExportDOM],
+  [HeadingNode, removeClassesExportDOM],
 ]);
 
 const getExtraStyles = (element: HTMLElement): string => {
   let extraStyles = '';
   const fontSize = parseAllowedFontSize(element.style.fontSize);
-  const bgColor = parseAllowedFontSize(element.style.backgroundColor);
-  const color = parseAllowedFontSize(element.style.color);
+  const bgColor = parseAllowedColor(element.style.backgroundColor);
+  const color = parseAllowedColor(element.style.color);
   if (fontSize !== '') {
-    extraStyles += `font-size: ${fontSize}`;
+    extraStyles += `font-size: ${fontSize}; `;
   }
   if (bgColor !== '') {
-    extraStyles += `background-color: ${bgColor}`;
+    extraStyles += `background-color: ${bgColor}; `;
   }
   if (color !== '') {
-    extraStyles += `color: ${color}`;
+    extraStyles += `color: ${color}; `;
   }
   return extraStyles;
 };
@@ -115,7 +124,20 @@ const constructImportMap = (): DOMConversionMap => {
   return importMap;
 };
 
+const baseHeadingClasses = [
+  'font-[family-name:var(--font-heading)]',
+  'font-[number:var(--font-heading-weight)]',
+  'leading-[var(--font-heading-line-height)]',
+  'tracking-[var(--font-heading-letter-spacing)]',
+].join(' ');
+
 const editorTheme = {
+  heading: {
+    h1: `${baseHeadingClasses} text-[length:var(--text-h1)]`,
+    h2: `${baseHeadingClasses} text-[length:var(--text-h2)]`,
+    h3: `${baseHeadingClasses} text-[length:var(--text-h3)]`,
+    h4: `${baseHeadingClasses} text-[length:var(--text-h4)]`,
+  },
   text: {
     bold: 'font-bold',
     italic: 'italic',
@@ -130,21 +152,34 @@ const emptySubscribe = () => () => {};
 const RichTextEditor = ({
   isOpen,
   content,
+  previewClassName,
+  previewStyle,
+  previewWidth,
   onClose,
   onSave,
 }: {
   isOpen: boolean;
   content: string;
+  previewClassName?: string;
+  previewStyle?: CSSProperties;
+  previewWidth?: number;
   onClose: () => void;
   onSave: (content: string) => void;
 }) => {
+  const vendorCtx = useContext(VendorStorefrontContext);
+  const themeSettings = vendorCtx?.currentRelease?.themeSettings;
+  const themeStyle = useMemo(
+    () => buildThemeStyle(themeSettings),
+    [themeSettings],
+  );
+
   const placeholder = useMemo(() => 'Enter some rich text...', []);
   const extension = useMemo(
     () =>
       defineExtension({
         name: 'RichText Editor',
         dependencies: [RichTextExtension, HistoryExtension],
-        nodes: [ParagraphNode, TextNode],
+        nodes: [ParagraphNode, TextNode, HeadingNode],
         theme: editorTheme,
         html: {
           export: exportMap,
@@ -189,6 +224,8 @@ const RichTextEditor = ({
 
   return createPortal(
     <div
+      data-theme='dashboard'
+      data-storefront-view
       className='fixed inset-0 z-50 flex h-screen w-screen items-center justify-center bg-black/50'
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
@@ -198,16 +235,33 @@ const RichTextEditor = ({
         <LexicalExtensionComposer
           extension={extension}
           contentEditable={
-            <div className='relative max-w-full p-3'>
-              <ContentEditable
-                className='outline-none w-[600px] shrink-0 min-h-37.5'
-                aria-placeholder={placeholder}
-                placeholder={
-                  <div className='pointer-events-none absolute top-3 left-3 text-sm text-ink-subtle'>
-                    {placeholder}
-                  </div>
-                }
-              ></ContentEditable>
+            <div
+              data-storefront-theme
+              style={themeStyle}
+              className='flex max-h-[65vh] justify-center overflow-auto bg-(--color-background,white) p-4'
+            >
+              <div
+                className={cn(
+                  'rich-text-content relative max-w-full shrink-0',
+                  previewClassName || 'p-3',
+                )}
+                style={{
+                  ...previewStyle,
+                  width: previewWidth ? `${previewWidth}px` : '600px',
+                  height: 'auto',
+                  minHeight: '150px',
+                }}
+              >
+                <ContentEditable
+                  className='outline-none w-full min-h-37.5 wrap-break-word whitespace-pre-wrap'
+                  aria-placeholder={placeholder}
+                  placeholder={
+                    <div className='pointer-events-none absolute top-3 left-3 text-sm text-ink-subtle'>
+                      {placeholder}
+                    </div>
+                  }
+                ></ContentEditable>
+              </div>
             </div>
           }
         >
