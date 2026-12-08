@@ -298,7 +298,45 @@ const TEXT_VARIANT_STYLES: Record<TextVariant, CSSProperties> = {
   caption: createTypographyVariant('body', '--text-caption'),
 };
 
-export function getTextStyle(style: TextConfig): CSSProperties {
+const TEXT_ALIGN_CLASSES = {
+  mobile: {
+    left: 'text-left',
+    center: 'text-center',
+    right: 'text-right',
+    justify: 'text-justify',
+  },
+  tablet: {
+    left: 'md:text-left',
+    center: 'md:text-center',
+    right: 'md:text-right',
+    justify: 'md:text-justify',
+  },
+  desktop: {
+    left: 'lg:text-left',
+    center: 'lg:text-center',
+    right: 'lg:text-right',
+    justify: 'lg:text-justify',
+  },
+} as const;
+
+export function getTextAlignClasses(
+  textAlign?: TextConfig['textAlign'],
+): string {
+  if (!textAlign) return '';
+  const desktop = textAlign.desktop;
+  const tablet = textAlign.tablet ?? desktop;
+  const mobile = textAlign.mobile ?? tablet;
+
+  return [
+    mobile ? TEXT_ALIGN_CLASSES.mobile[mobile] : '',
+    tablet ? TEXT_ALIGN_CLASSES.tablet[tablet] : '',
+    desktop ? TEXT_ALIGN_CLASSES.desktop[desktop] : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+export function getTextStyle(style: TextConfig): [string, CSSProperties] {
   let textDecoration = 'none';
 
   if (style.decoration === 'strikethrough') {
@@ -312,20 +350,21 @@ export function getTextStyle(style: TextConfig): CSSProperties {
       ? (FONT_WEIGHT_MAP[style.fontWeight] ?? 400)
       : style.fontWeight;
 
-  const resolvedTextAlign = style.textAlign?.desktop;
-
   const variantStyle = style.variant ? TEXT_VARIANT_STYLES[style.variant] : {};
+  const alignClasses = getTextAlignClasses(style.textAlign);
 
-  return {
-    ...variantStyle,
-    color: resolveColorValue(style.textColor),
-    ...(resolvedTextAlign ? { textAlign: resolvedTextAlign } : {}),
-    textDecoration,
-    ...(style.fontStyle ? { fontStyle: style.fontStyle } : {}),
-    ...(resolvedFontWeight !== undefined
-      ? { fontWeight: resolvedFontWeight }
-      : {}),
-  };
+  return [
+    alignClasses,
+    {
+      ...variantStyle,
+      color: resolveColorValue(style.textColor),
+      textDecoration,
+      ...(style.fontStyle ? { fontStyle: style.fontStyle } : {}),
+      ...(resolvedFontWeight !== undefined
+        ? { fontWeight: resolvedFontWeight }
+        : {}),
+    },
+  ];
 }
 
 export function getBaseLayoutClassesAndStyle(

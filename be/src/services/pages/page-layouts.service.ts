@@ -1,17 +1,17 @@
 import layoutComponentDao, {
-    LayoutComponentDao,
+	LayoutComponentDao,
 } from '#/daos/pages/layout-components.dao.js';
 import pageLayoutDao, { PageLayoutDao } from '#/daos/pages/page-layout.dao.js';
 import { PutCompositeComponentSchema } from '#/models/layout-components/composite/composite-components.model.js';
 import { PutLayoutComponent } from '#/models/layout-components/layout-components.model.js';
 import {
-  PageLayoutSummary,
-  UpdatePageMetadataSchema,
+	PageLayoutSummary,
+	UpdatePageMetadataSchema,
 } from '#/models/storefronts/page-layouts.model.js';
 import {
-  ConflictError,
-  NotFoundError,
-  UnprocessableEntityError,
+	ConflictError,
+	NotFoundError,
+	UnprocessableEntityError,
 } from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 
@@ -70,6 +70,11 @@ export class PageLayoutService {
     const existing = await this.pageLayoutDao.getPageSummaryById(pageId);
     if (!existing) {
       throw new NotFoundError(`Page with ${pageId} does not exist.`);
+    }
+
+    if (existing.type === 'HOME') {
+      if (parsed.data.slug && parsed.data.slug !== existing.slug)
+        throw new UnprocessableEntityError('Home page slug cannot be updated.');
     }
 
     if (parsed.data.slug && parsed.data.slug !== existing.slug) {

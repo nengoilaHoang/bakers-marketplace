@@ -503,53 +503,53 @@ const ProductDetailsContentBlock = ({
     ? formatMoney(product.unitPrice, product.currency)
     : Number(product.unitPrice).toLocaleString('vi-VN');
   const expirationLabel = formatDate(product.expirationDate);
+  const [brandAlignClass, brandStyle] = getTextStyle(content.brand.style);
+  const [titleAlignClass, titleStyle] = getTextStyle(content.title);
+  const [, ratingsStyle] = content.ratings.style
+    ? getTextStyle(content.ratings.style)
+    : ['', { color: content.ratings.color }];
+  const [, priceStyle] = content.price.style?.color
+    ? getTextStyle(content.price.style.color)
+    : ['', undefined];
+  const [, unitStyle] = content.price.style?.unitColor
+    ? getTextStyle(content.price.style.unitColor)
+    : ['', undefined];
+  const [expirationAlignClass, expirationStyle] = getTextStyle(
+    content.expirationDate.style,
+  );
+  const [descriptionAlignClass, descriptionStyle] = getTextStyle(
+    content.description.style,
+  );
+  const [notesAlignClass, notesStyle] = getTextStyle(content.notes.style);
 
   return (
     <div className='flex flex-col gap-3'>
       {content.brand.show && product.brand && (
-        <p style={getTextStyle(content.brand.style)}>{product.brand.name}</p>
+        <p className={brandAlignClass} style={brandStyle}>
+          {product.brand.name}
+        </p>
       )}
 
-      <h1 style={getTextStyle(content.title)}>{product.title}</h1>
+      <h1 className={titleAlignClass} style={titleStyle}>
+        {product.title}
+      </h1>
 
       {content.ratings.show && (
         <div className='flex items-center gap-2'>
           {content.ratings.ratingType === 'stars' ? (
             <StarRating rating={ratingValue} color={content.ratings.color} />
           ) : (
-            <span
-              style={
-                content.ratings.style
-                  ? getTextStyle(content.ratings.style)
-                  : { color: content.ratings.color }
-              }
-            >
-              {ratingValue.toFixed(1)} / 5
-            </span>
+            <span style={ratingsStyle}>{ratingValue.toFixed(1)} / 5</span>
           )}
         </div>
       )}
 
       <div className='flex flex-wrap items-baseline gap-1'>
-        <span
-          style={
-            content.price.style?.color
-              ? getTextStyle(content.price.style.color)
-              : undefined
-          }
-          className='text-xl font-semibold'
-        >
+        <span style={priceStyle} className='text-xl font-semibold'>
           {formattedPrice}
         </span>
         {content.price.format.showUnit && product.unit && (
-          <span
-            style={
-              content.price.style?.unitColor
-                ? getTextStyle(content.price.style.unitColor)
-                : undefined
-            }
-            className='text-sm text-ink-muted'
-          >
+          <span style={unitStyle} className='text-sm text-ink-muted'>
             {content.price.format.unitSeparator}
             {product.unit}
           </span>
@@ -566,13 +566,13 @@ const ProductDetailsContentBlock = ({
       )}
 
       {content.expirationDate.show && expirationLabel && (
-        <p style={getTextStyle(content.expirationDate.style)}>
+        <p className={expirationAlignClass} style={expirationStyle}>
           Hạn sử dụng: {expirationLabel}
         </p>
       )}
 
       {content.description.show && product.description && (
-        <p style={getTextStyle(content.description.style)}>
+        <p className={descriptionAlignClass} style={descriptionStyle}>
           {product.description}
         </p>
       )}
@@ -582,8 +582,8 @@ const ProductDetailsContentBlock = ({
           {content.notes.layout === 'accordion' ? (
             <details className='group'>
               <summary
-                style={getTextStyle(content.notes.style)}
-                className='cursor-pointer font-medium'
+                style={notesStyle}
+                className={`cursor-pointer font-medium ${notesAlignClass}`.trim()}
               >
                 {content.notes.heading}
               </summary>
@@ -596,8 +596,8 @@ const ProductDetailsContentBlock = ({
           ) : (
             <div>
               <p
-                style={getTextStyle(content.notes.style)}
-                className='font-medium'
+                style={notesStyle}
+                className={`font-medium ${notesAlignClass}`.trim()}
               >
                 {content.notes.heading}
               </p>

@@ -18,7 +18,7 @@ import {
 } from '@/utils/layoutClasses';
 import Image from 'next/image';
 import Link from 'next/link';
-import { CSSProperties, useCallback } from 'react';
+import { useCallback } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../NodeRenderer';
 import StarRating from './StarRating';
@@ -161,8 +161,13 @@ const ProductCardSimpleLayout = ({
   const renderBodyItem = (item: ProductCardBodyItem, index: number) => {
     switch (item.type) {
       case 'description': {
+        const [alignClass, style] = getTextStyle(item.style);
         return (
-          <p key={index} className='w-full' style={getTextStyle(item.style)}>
+          <p
+            key={index}
+            className={`w-full ${alignClass}`.trim()}
+            style={style}
+          >
             {String(resolver(item.value))}
           </p>
         );
@@ -171,15 +176,18 @@ const ProductCardSimpleLayout = ({
       case 'ratings': {
         const resolvedValue = resolver(item.value);
 
-        return (
-          <div key={index} className='w-full'>
-            {item.ratingType === 'stars' ? (
+        if (item.ratingType === 'stars') {
+          return (
+            <div key={index} className='w-full'>
               <StarRating rating={Number(resolvedValue)} color={item.color} />
-            ) : (
-              <span style={getTextStyle(item.style)}>
-                {String(resolvedValue)}
-              </span>
-            )}
+            </div>
+          );
+        }
+
+        const [alignClass, style] = getTextStyle(item.style);
+        return (
+          <div key={index} className={`w-full ${alignClass}`.trim()}>
+            <span style={style}>{String(resolvedValue)}</span>
           </div>
         );
       }
@@ -187,12 +195,12 @@ const ProductCardSimpleLayout = ({
       case 'priceTag': {
         const priceConfig = item.style?.color;
         const unitConfig = item.style?.unitColor;
-        const priceStyle: CSSProperties | undefined = priceConfig
+        const [priceAlignClass, priceStyle] = priceConfig
           ? getTextStyle(priceConfig)
-          : undefined;
-        const unitStyle: CSSProperties | undefined = unitConfig
+          : ['', undefined];
+        const [, unitStyle] = unitConfig
           ? getTextStyle(unitConfig)
-          : undefined;
+          : ['', undefined];
 
         const rawPrice = resolver(item.value);
         const numericPrice = Number(rawPrice);
@@ -211,7 +219,7 @@ const ProductCardSimpleLayout = ({
         return (
           <div
             key={index}
-            className='flex w-full flex-wrap items-baseline gap-1'
+            className={`flex w-full flex-wrap items-baseline gap-1 ${priceAlignClass}`.trim()}
             style={priceStyle}
           >
             <span>{formattedPrice}</span>
@@ -229,12 +237,19 @@ const ProductCardSimpleLayout = ({
     }
   };
 
+  const [titleAlignClass, titleStyle] = getTextStyle(title);
+  const [subtitleAlignClass, subtitleStyle] = subtitle
+    ? getTextStyle(subtitle)
+    : ['', undefined];
+
   return (
     <>
       <div className='flex flex-col w-full'>
-        <h2 style={getTextStyle(title)}>{String(resolver(title.value))}</h2>
+        <h2 className={titleAlignClass} style={titleStyle}>
+          {String(resolver(title.value))}
+        </h2>
         {subtitle && (
-          <h3 style={getTextStyle(subtitle)}>
+          <h3 className={subtitleAlignClass} style={subtitleStyle}>
             {String(resolver(subtitle.value))}
           </h3>
         )}

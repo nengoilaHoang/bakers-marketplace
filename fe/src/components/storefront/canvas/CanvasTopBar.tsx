@@ -377,6 +377,7 @@ const EditPageModal = ({
             name='slug'
             inputType='text'
             currentValue={pageSlug}
+            disabled={page.type === 'HOME'}
             onValueChange={(val) => setPageSlug(val)}
           />
         </div>
