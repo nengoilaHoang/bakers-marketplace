@@ -83,6 +83,10 @@ const useCollectionDataSource = ({
           pageContext?.kind === 'products_query'
         ) {
           const { sort, ...queryFilters } = renderCtx?.query ?? {};
+          if (typeof queryFilters.tags === 'string') {
+            queryFilters.tags = queryFilters.tags.split(',');
+          }
+
           return {
             filters: { ...queryFilters, ...brandFilter },
             sort: typeof sort === 'string' ? (sort as ProductSort) : undefined,
