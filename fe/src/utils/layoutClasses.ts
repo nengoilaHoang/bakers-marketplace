@@ -60,59 +60,64 @@ export const HERO_POSITION_CLASSES: Record<
   Record<HeroBannerContentPosition, string>
 > = {
   mobile: {
-    'top-left': 'top-0 left-0 translate-x-0 translate-y-0 text-left',
-    'top-center': 'top-0 left-1/2 -translate-x-1/2 translate-y-0 text-center',
-    'top-right': 'top-0 left-full -translate-x-full translate-y-0 text-right',
-    'middle-left': 'top-1/2 left-0 translate-x-0 -translate-y-1/2 text-left',
+    'top-left':
+      'top-0 bottom-auto left-0 right-auto translate-x-0 translate-y-0 text-left',
+    'top-center':
+      'top-0 bottom-auto left-1/2 right-auto -translate-x-1/2 translate-y-0 text-center',
+    'top-right':
+      'top-0 bottom-auto left-auto right-0 translate-x-0 translate-y-0 text-right',
+    'middle-left':
+      'top-1/2 bottom-auto left-0 right-auto translate-x-0 -translate-y-1/2 text-left',
     'middle-center':
-      'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center',
+      'top-1/2 bottom-auto left-1/2 right-auto -translate-x-1/2 -translate-y-1/2 text-center',
     'middle-right':
-      'top-1/2 left-full -translate-x-full -translate-y-1/2 text-right',
-    'bottom-left': 'top-full left-0 translate-x-0 -translate-y-full text-left',
+      'top-1/2 bottom-auto left-auto right-0 translate-x-0 -translate-y-1/2 text-right',
+    'bottom-left':
+      'top-auto bottom-0 left-0 right-auto translate-x-0 translate-y-0 text-left',
     'bottom-center':
-      'top-full left-1/2 -translate-x-1/2 -translate-y-full text-center',
+      'top-auto bottom-0 left-1/2 right-auto -translate-x-1/2 translate-y-0 text-center',
     'bottom-right':
-      'top-full left-full -translate-x-full -translate-y-full text-right',
+      'top-auto bottom-0 left-auto right-0 translate-x-0 translate-y-0 text-right',
   },
   tablet: {
     'top-left':
-      'md:top-0 md:left-0 md:translate-x-0 md:translate-y-0 md:text-left',
+      'md:top-0 md:bottom-auto md:left-0 md:right-auto md:translate-x-0 md:translate-y-0 md:text-left',
     'top-center':
-      'md:top-0 md:left-1/2 md:-translate-x-1/2 md:translate-y-0 md:text-center',
+      'md:top-0 md:bottom-auto md:left-1/2 md:right-auto md:-translate-x-1/2 md:translate-y-0 md:text-center',
     'top-right':
-      'md:top-0 md:left-full md:-translate-x-full md:translate-y-0 md:text-right',
+      'md:top-0 md:bottom-auto md:left-auto md:right-0 md:translate-x-0 md:translate-y-0 md:text-right',
     'middle-left':
-      'md:top-1/2 md:left-0 md:translate-x-0 md:-translate-y-1/2 md:text-left',
+      'md:top-1/2 md:bottom-auto md:left-0 md:right-auto md:translate-x-0 md:-translate-y-1/2 md:text-left',
     'middle-center':
-      'md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:text-center',
+      'md:top-1/2 md:bottom-auto md:left-1/2 md:right-auto md:-translate-x-1/2 md:-translate-y-1/2 md:text-center',
     'middle-right':
-      'md:top-1/2 md:left-full md:-translate-x-full md:-translate-y-1/2 md:text-right',
+      'md:top-1/2 md:bottom-auto md:left-auto md:right-0 md:translate-x-0 md:-translate-y-1/2 md:text-right',
     'bottom-left':
-      'md:top-full md:left-0 md:translate-x-0 md:-translate-y-full md:text-left',
+      'md:top-auto md:bottom-0 md:left-0 md:right-auto md:translate-x-0 md:translate-y-0 md:text-left',
     'bottom-center':
-      'md:top-full md:left-1/2 md:-translate-x-1/2 md:-translate-y-full md:text-center',
+      'md:top-auto md:bottom-0 md:left-1/2 md:right-auto md:-translate-x-1/2 md:translate-y-0 md:text-center',
     'bottom-right':
-      'md:top-full md:left-full md:-translate-x-full md:-translate-y-full md:text-right',
+      'md:top-auto md:bottom-0 md:left-auto md:right-0 md:translate-x-0 md:translate-y-0 md:text-right',
   },
   desktop: {
     'top-left':
-      'lg:top-0 lg:left-0 lg:translate-x-0 lg:translate-y-0 lg:text-left',
+      'lg:top-0 lg:bottom-auto lg:left-0 lg:right-auto lg:translate-x-0 lg:translate-y-0 lg:text-left',
     'top-center':
-      'lg:top-0 lg:left-1/2 lg:-translate-x-1/2 lg:translate-y-0 lg:text-center',
+      'lg:top-0 lg:bottom-auto lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:translate-y-0 lg:text-center',
     'top-right':
-      'lg:top-0 lg:left-full lg:-translate-x-full lg:translate-y-0 lg:text-right',
+      'lg:top-0 lg:bottom-auto lg:left-auto lg:right-0 lg:translate-x-0 lg:translate-y-0 lg:text-right',
     'middle-left':
-      'lg:top-1/2 lg:left-0 lg:translate-x-0 lg:-translate-y-1/2 lg:text-left',
+      'lg:top-1/2 lg:bottom-auto lg:left-0 lg:right-auto lg:translate-x-0 lg:-translate-y-1/2 lg:text-left',
     'middle-center':
-      'lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-center',
+      'lg:top-1/2 lg:bottom-auto lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-center',
     'middle-right':
-      'lg:top-1/2 lg:left-full lg:-translate-x-full lg:-translate-y-1/2 lg:text-right',
+      'lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-0 lg:translate-x-0 lg:-translate-y-1/2 lg:text-right',
     'bottom-left':
-      'lg:top-full lg:left-0 lg:translate-x-0 lg:-translate-y-full lg:text-left',
+      'lg:top-auto lg:bottom-0 lg:left-0 lg:right-auto lg:translate-x-0 lg:translate-y-0 lg:text-left',
     'bottom-center':
-      'lg:top-full lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-full lg:text-center',
+      'lg:top-auto lg:bottom-0 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:translate-y-0 lg:text-center',
     'bottom-right':
-      'lg:top-full lg:left-full lg:-translate-x-full lg:-translate-y-full lg:text-right',
+      'lg:top-auto lg:bottom-0 lg:left-auto lg:right-0 lg:translate-x-0 lg:translate-y-0 lg:text-right',
   },
 };
 
