@@ -12,13 +12,14 @@ import {
 } from '@/types/layout-component/commerce-component';
 import type { Product } from '@/types/product';
 import { formatDate, formatMoney } from '@/utils/format';
-import { toCartItem } from '@/utils/shop';
 import {
   getAspectRatio,
   getBorderRadiusStyle,
+  getCtaColorSchemeClasses,
   getImageScaleClass,
   getTextStyle,
 } from '@/utils/layoutClasses';
+import { toCartItem } from '@/utils/shop';
 import Image from 'next/image';
 import React, {
   CSSProperties,
@@ -452,33 +453,16 @@ const CTA_SIZE_CLASSES = {
   },
 } as const;
 
-const CTA_SOLID_SCHEMES = {
-  primary:
-    'bg-(--color-primary,#18181b) text-(--color-primary-foreground,#ffffff)',
-  secondary:
-    'bg-(--color-secondary,#18181b) text-(--color-secondary-foreground,#ffffff)',
-  accent:
-    'bg-(--color-accent,#18181b) text-(--color-accent-foreground,#ffffff)',
-  neutral: 'bg-(--color-surface,#ffffff) text-(--color-text-primary,#18181b)',
-} as const;
-
-const CTA_TEXT_SCHEMES = {
-  primary: 'text-(--color-primary,#18181b)',
-  secondary: 'text-(--color-secondary,#18181b)',
-  accent: 'text-(--color-accent,#18181b)',
-  neutral: 'text-(--color-text-primary,#18181b)',
-} as const;
-
 function getActionButtonClass(
   button: ProductDetailsActionButtonConfig,
 ): string {
   const sizeDesktop = button.size.desktop ?? 'md';
   const sizeTablet = button.size.tablet ?? sizeDesktop;
   const sizeMobile = button.size.mobile ?? sizeTablet;
-  const schemeClass =
-    button.style === 'solid'
-      ? CTA_SOLID_SCHEMES[button.colorScheme]
-      : CTA_TEXT_SCHEMES[button.colorScheme];
+  const schemeClass = getCtaColorSchemeClasses(
+    button.colorScheme,
+    button.style,
+  );
 
   return cn(
     'inline-flex items-center justify-center rounded-md font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
@@ -651,7 +635,8 @@ const ProductDetailsActions = ({
 }) => {
   const { items } = useCart();
   const stockCount = product.stock?.stock ?? 0;
-  const inCart = items.find((item) => item.productId === product.id)?.quantity ?? 0;
+  const inCart =
+    items.find((item) => item.productId === product.id)?.quantity ?? 0;
   const canAdd = Math.max(stockCount - inCart, 0);
   const maxQty = Math.max(1, canAdd);
   const [quantity, setQuantity] = useState(1);

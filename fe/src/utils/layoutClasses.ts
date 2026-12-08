@@ -19,6 +19,8 @@ import {
 import {
 	HeroBannerContentPosition,
 	HeroBannerContentSize,
+	HeroBannerCtaColorScheme,
+	HeroBannerCtaStyle,
 } from '@/types/layout-component/commerce-component';
 import { CSSProperties } from 'react';
 import { FlattenComponent } from './flattenLayout';
@@ -125,11 +127,42 @@ const SURFACE_THEME_MAP: Record<SurfaceTheme, string> = {
   default:
     'bg-(--color-background,var(--color-page)) text-(--color-text-primary,var(--color-ink))',
   surface:
-    'bg-(--color-surface, var(--color-page)) text-(--color-text-primary, var(--color-ink))',
+    'bg-(--color-surface,var(--color-page)) text-(--color-text-primary,var(--color-ink))',
   primary: 'bg-(--color-primary) text-(--color-primary-foreground)',
   secondary: 'bg-(--color-secondary) text-(--color-secondary-foreground)',
   accent: 'bg-(--color-accent) text-(--color-accent-foreground)',
 };
+
+export const CTA_COLOR_SCHEME_OPTIONS: Record<
+  HeroBannerCtaColorScheme,
+  string
+> = {
+  default: 'Default',
+  surface: 'Surface',
+  primary: 'Primary',
+  secondary: 'Secondary',
+  accent: 'Accent',
+};
+
+const CTA_TEXT_SCHEME_MAP: Record<HeroBannerCtaColorScheme, string> = {
+  default: 'text-(--color-text-primary,#18181b)',
+  surface: 'text-(--color-text-primary,#18181b)',
+  primary: 'text-(--color-primary,#18181b)',
+  secondary: 'text-(--color-secondary,#18181b)',
+  accent: 'text-(--color-accent,#18181b)',
+};
+
+export function getCtaColorSchemeClasses(
+  colorScheme: HeroBannerCtaColorScheme | 'neutral' = 'primary',
+  style: HeroBannerCtaStyle = 'solid',
+): string {
+  const normalizedScheme: HeroBannerCtaColorScheme =
+    colorScheme === 'neutral' ? 'surface' : colorScheme;
+
+  return style === 'solid'
+    ? (SURFACE_THEME_MAP[normalizedScheme] ?? SURFACE_THEME_MAP.primary)
+    : (CTA_TEXT_SCHEME_MAP[normalizedScheme] ?? CTA_TEXT_SCHEME_MAP.primary);
+}
 
 export const PADDING_MAP: Record<
   't' | 'l' | 'r' | 'b',

@@ -1,11 +1,11 @@
 import type { Knex } from 'knex';
 // Load the layout model graph from its entry first (as the app does): the schemas import each
 // other in a cycle, and starting from a leaf module hits it before it is initialised.
-import '../../models/layout-components/layout-components.model.js';
 import { HeroBannerConfigSchema } from '../../models/layout-components/commerce/hero-banner-commerce-components.model.js';
 import { ProductCardConfigSchema } from '../../models/layout-components/commerce/product-card-commerce-components.model.js';
 import { ProductDetailsConfigSchema } from '../../models/layout-components/commerce/product-details-commerce-components.model.js';
 import { GridConfigSchema } from '../../models/layout-components/composite/grid-composite-components.model.js';
+import '../../models/layout-components/layout-components.model.js';
 import { RichTextConfigSchema } from '../../models/layout-components/leaf/rich-text-leaf-components.model.js';
 import { CollectionGridConfigSchema } from '../../models/layout-components/repeater/collection-grid-repeater-components.mode.js';
 
@@ -25,7 +25,12 @@ export type Position =
   | 'bottom-left'
   | 'bottom-center'
   | 'bottom-right';
-export type Surface = 'default' | 'surface' | 'primary' | 'secondary' | 'accent';
+export type Surface =
+  | 'default'
+  | 'surface'
+  | 'primary'
+  | 'secondary'
+  | 'accent';
 
 export type StorefrontPalette = {
   background: string;
@@ -122,7 +127,11 @@ export async function insertComponent(
   return row.id as string;
 }
 
-export async function placeChildren(trx: Trx, compositeId: string, childIds: string[]) {
+export async function placeChildren(
+  trx: Trx,
+  compositeId: string,
+  childIds: string[],
+) {
   await trx('composite_component_children').insert(
     BREAKPOINTS.flatMap((breakpoint) =>
       childIds.map((childId, index) => ({
@@ -140,12 +149,25 @@ export const text = (
   textColor: string,
   fontWeight: number | 'normal' | 'bold' | 'semibold' | 'extrabold' = 400,
   textAlign: 'left' | 'center' | 'right' = 'left',
-) => ({ value, textColor, fontWeight, textAlign, decoration: 'none', fontStyle: 'normal' });
+) => ({
+  value,
+  textColor,
+  fontWeight,
+  textAlign,
+  decoration: 'none',
+  fontStyle: 'normal',
+});
 
 export const style = (
   textColor: string,
   fontWeight: number | 'normal' | 'bold' | 'semibold' | 'extrabold' = 400,
-) => ({ textColor, fontWeight, textAlign: 'left', decoration: 'none', fontStyle: 'normal' });
+) => ({
+  textColor,
+  fontWeight,
+  textAlign: 'left',
+  decoration: 'none',
+  fontStyle: 'normal',
+});
 
 export function grid(name: string, config: Record<string, unknown>) {
   return GridConfigSchema.parse({
@@ -193,13 +215,23 @@ async function productCard(trx: Trx, seed: StorefrontSeed, name: string) {
     padding: { top: 'sm', bottom: 'md', left: 'sm', right: 'sm' },
     surfaceTheme: seed.card.surface,
     borderRadius: seed.card.radius,
-    thumbnail: { url: '{{product.media.0.url}}', ratio: seed.card.ratio, fit: 'cover' },
+    thumbnail: {
+      url: '{{product.media.0.url}}',
+      ratio: seed.card.ratio,
+      fit: 'cover',
+    },
     content: {
       layout: 'simple',
       header: {
         title: text('{{product.title}}', 'colorTextPrimary', 'semibold'),
         ...(seed.card.showSubtitle
-          ? { subtitle: text('{{product.brand.name}}', 'colorTextSecondary', 'normal') }
+          ? {
+              subtitle: text(
+                '{{product.brand.name}}',
+                'colorTextSecondary',
+                'normal',
+              ),
+            }
           : {}),
       },
       body: [
@@ -208,7 +240,11 @@ async function productCard(trx: Trx, seed: StorefrontSeed, name: string) {
           value: '{{product.unitPrice}}',
           currency: '{{product.currency}}',
           unit: '{{product.unit}}',
-          format: { showUnit: true, showCurrency: true, unitSeparator: seed.card.unitSeparator },
+          format: {
+            showUnit: true,
+            showCurrency: true,
+            unitSeparator: seed.card.unitSeparator,
+          },
           style: {
             color: style('colorPrimary', 'bold'),
             unitColor: style('colorTextSecondary', 'normal'),
@@ -225,7 +261,9 @@ async function collectionGrid(
   seed: StorefrontSeed,
   name: string,
   dataSource: Record<string, unknown>,
-  layout: { type: 'pagination'; pageSize: number } | { type: 'infinite_scroll' },
+  layout:
+    | { type: 'pagination'; pageSize: number }
+    | { type: 'infinite_scroll' },
   cols = { desktop: 4, tablet: 3, mobile: 2 },
 ) {
   const templateId = await productCard(trx, seed, `${name} · thẻ sản phẩm`);
@@ -306,9 +344,9 @@ export async function seedHomePage(
 ) {
   const { hero } = seed;
   // Text alignment follows the column of the desktop content position.
-  const align = (
-    { left: 'left', center: 'center', right: 'right' } as const
-  )[hero.position.split('-')[1] as 'left' | 'center' | 'right'];
+  const align = ({ left: 'left', center: 'center', right: 'right' } as const)[
+    hero.position.split('-')[1] as 'left' | 'center' | 'right'
+  ];
   const ctaPosition =
     hero.ctaPosition ?? (`bottom-${hero.position.split('-')[1]}` as Position);
   const heroConfig = HeroBannerConfigSchema.parse({
@@ -327,7 +365,11 @@ export async function seedHomePage(
     eyebrow: text(hero.eyebrow, 'colorAccent', 'semibold', align),
     title: text(hero.title, hero.textColor, 'bold', align),
     subtitle: text(hero.subtitle, hero.textColor, 'normal', align),
-    contentPosition: { desktop: hero.position, tablet: hero.position, mobile: 'top-center' },
+    contentPosition: {
+      desktop: hero.position,
+      tablet: hero.position,
+      mobile: 'top-center',
+    },
     contentSize: hero.contentSize,
     overlay: hero.overlay,
     primaryCta: {
@@ -344,15 +386,25 @@ export async function seedHomePage(
             label: hero.secondaryLabel,
             url: '/about',
             style: 'solid',
-            colorScheme: 'neutral',
+            colorScheme: 'surface',
             size: { desktop: 'lg', tablet: 'md', mobile: 'md' },
             target: '_self',
           },
         }
       : {}),
-    ctaPosition: { desktop: ctaPosition, tablet: ctaPosition, mobile: 'bottom-center' },
+    ctaPosition: {
+      desktop: ctaPosition,
+      tablet: ctaPosition,
+      mobile: 'bottom-center',
+    },
   });
-  const heroId = await insertComponent(trx, 'commerce', 'HERO_BANNER', 'Banner trang chủ', heroConfig);
+  const heroId = await insertComponent(
+    trx,
+    'commerce',
+    'HERO_BANNER',
+    'Banner trang chủ',
+    heroConfig,
+  );
 
   const introId = await richText(trx, 'Lời chào', seed.intro, {
     padding: { top: 'lg', bottom: 'sm', left: 'lg', right: 'lg' },
@@ -400,9 +452,14 @@ export async function seedHomePage(
   );
   await placeChildren(trx, featuresGridId, featureIds);
 
-  const feedTitleId = await richText(trx, 'Tiêu đề sản phẩm nổi bật', `<h2>${seed.homeFeed.title}</h2>`, {
-    padding: { top: 'lg', bottom: 'none', left: 'lg', right: 'lg' },
-  });
+  const feedTitleId = await richText(
+    trx,
+    'Tiêu đề sản phẩm nổi bật',
+    `<h2>${seed.homeFeed.title}</h2>`,
+    {
+      padding: { top: 'lg', bottom: 'none', left: 'lg', right: 'lg' },
+    },
+  );
   const feedId = await collectionGrid(
     trx,
     seed,
@@ -421,7 +478,11 @@ export async function seedHomePage(
       layout: 'UNIFORM',
       padding: { top: 'none', bottom: 'lg', left: 'none', right: 'none' },
       cols: { desktop: 1, tablet: 1, mobile: 1 },
-      rows: { desktop: children.length, tablet: children.length, mobile: children.length },
+      rows: {
+        desktop: children.length,
+        tablet: children.length,
+        mobile: children.length,
+      },
       gap: { desktop: 24, tablet: 20, mobile: 16 },
     }),
   );
@@ -429,12 +490,21 @@ export async function seedHomePage(
   await insertPage(trx, releaseId, 'HOME', 'Trang chủ', 'home', rootId);
 }
 
-export async function seedCollectionPage(trx: Trx, releaseId: string, seed: StorefrontSeed) {
-  const introId = await richText(trx, 'Giới thiệu danh mục', seed.collectionIntro, {
-    surfaceTheme: 'surface',
-    borderRadius: 16,
-    padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
-  });
+export async function seedCollectionPage(
+  trx: Trx,
+  releaseId: string,
+  seed: StorefrontSeed,
+) {
+  const introId = await richText(
+    trx,
+    'Giới thiệu danh mục',
+    seed.collectionIntro,
+    {
+      surfaceTheme: 'surface',
+      borderRadius: 16,
+      padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
+    },
+  );
   const gridId = await collectionGrid(
     trx,
     seed,
@@ -456,10 +526,21 @@ export async function seedCollectionPage(trx: Trx, releaseId: string, seed: Stor
     }),
   );
   await placeChildren(trx, rootId, [introId, gridId]);
-  await insertPage(trx, releaseId, 'COLLECTION', 'Sản phẩm', 'collections', rootId);
+  await insertPage(
+    trx,
+    releaseId,
+    'COLLECTION',
+    'Sản phẩm',
+    'collections',
+    rootId,
+  );
 }
 
-export async function seedProductPage(trx: Trx, releaseId: string, seed: StorefrontSeed) {
+export async function seedProductPage(
+  trx: Trx,
+  releaseId: string,
+  seed: StorefrontSeed,
+) {
   const detailsConfig = ProductDetailsConfigSchema.parse({
     h: 'auto',
     w: 'full',
@@ -476,7 +557,11 @@ export async function seedProductPage(trx: Trx, releaseId: string, seed: Storefr
     gallery: {
       aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
       fit: 'cover',
-      thumbnailPosition: { desktop: 'left', tablet: 'bottom', mobile: 'bottom' },
+      thumbnailPosition: {
+        desktop: 'left',
+        tablet: 'bottom',
+        mobile: 'bottom',
+      },
       enableZoom: true,
       borderRadius: seed.card.radius,
     },
@@ -484,14 +569,26 @@ export async function seedProductPage(trx: Trx, releaseId: string, seed: Storefr
       title: style('colorTextPrimary', 'bold'),
       brand: { show: true, style: style('colorTextSecondary', 'semibold') },
       price: {
-        format: { showUnit: true, showCurrency: true, unitSeparator: seed.card.unitSeparator },
-        style: { color: style('colorPrimary', 'bold'), unitColor: style('colorTextSecondary') },
+        format: {
+          showUnit: true,
+          showCurrency: true,
+          unitSeparator: seed.card.unitSeparator,
+        },
+        style: {
+          color: style('colorPrimary', 'bold'),
+          unitColor: style('colorTextSecondary'),
+        },
       },
       ratings: { show: true, ratingType: 'stars', color: 'colorAccent' },
       stock: { show: true, showExactCount: true },
       expirationDate: { show: true, style: style('colorTextSecondary') },
       description: { show: true, style: style('colorTextPrimary') },
-      notes: { show: true, layout: 'accordion', heading: 'Lưu ý khi dùng', style: style('colorTextPrimary', 'semibold') },
+      notes: {
+        show: true,
+        layout: 'accordion',
+        heading: 'Lưu ý khi dùng',
+        style: style('colorTextPrimary', 'semibold'),
+      },
       showTags: true,
       showCollections: true,
     },
@@ -513,11 +610,22 @@ export async function seedProductPage(trx: Trx, releaseId: string, seed: Storefr
       },
     },
   });
-  const detailsId = await insertComponent(trx, 'commerce', 'PRODUCT_DETAILS', 'Chi tiết sản phẩm', detailsConfig);
+  const detailsId = await insertComponent(
+    trx,
+    'commerce',
+    'PRODUCT_DETAILS',
+    'Chi tiết sản phẩm',
+    detailsConfig,
+  );
 
-  const relatedTitleId = await richText(trx, 'Tiêu đề sản phẩm mới', '<h3>Sản phẩm mới của tiệm</h3>', {
-    padding: { top: 'md', bottom: 'none', left: 'md', right: 'md' },
-  });
+  const relatedTitleId = await richText(
+    trx,
+    'Tiêu đề sản phẩm mới',
+    '<h3>Sản phẩm mới của tiệm</h3>',
+    {
+      padding: { top: 'md', bottom: 'none', left: 'md', right: 'md' },
+    },
+  );
   const relatedId = await collectionGrid(
     trx,
     seed,
@@ -539,10 +647,21 @@ export async function seedProductPage(trx: Trx, releaseId: string, seed: Storefr
     }),
   );
   await placeChildren(trx, rootId, [detailsId, relatedTitleId, relatedId]);
-  await insertPage(trx, releaseId, 'PRODUCT', 'Chi tiết sản phẩm', 'products', rootId);
+  await insertPage(
+    trx,
+    releaseId,
+    'PRODUCT',
+    'Chi tiết sản phẩm',
+    'products',
+    rootId,
+  );
 }
 
-export async function seedAboutPage(trx: Trx, releaseId: string, seed: StorefrontSeed) {
+export async function seedAboutPage(
+  trx: Trx,
+  releaseId: string,
+  seed: StorefrontSeed,
+) {
   const aboutId = await richText(trx, 'Về chúng tôi', seed.about, {
     w: 'lg',
     alignSelfX: 'center',
@@ -573,7 +692,10 @@ export async function seedStorefront(
   imageUrl: (key: string) => string,
 ): Promise<{ storefrontId: string; releaseId: string }> {
   const [storefront] = await trx('storefronts')
-    .insert({ ...(seed.storefrontId ? { id: seed.storefrontId } : {}), brand_id: brandId })
+    .insert({
+      ...(seed.storefrontId ? { id: seed.storefrontId } : {}),
+      brand_id: brandId,
+    })
     .returning(['id']);
   const [release] = await trx('storefront_releases')
     .insert({

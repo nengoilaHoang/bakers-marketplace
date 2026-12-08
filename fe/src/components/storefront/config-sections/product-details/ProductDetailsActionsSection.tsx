@@ -1,11 +1,11 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import {
-  HeroBannerCtaColorScheme,
   HeroBannerCtaSize,
   HeroBannerCtaStyle,
   ProductDetailsActionButtonConfig,
   ProductDetailsConfig,
 } from '@/types/layout-component/commerce-component';
+import { CTA_COLOR_SCHEME_OPTIONS } from '@/utils/layoutClasses';
 import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
@@ -26,13 +26,6 @@ const CTA_STYLE_OPTIONS: Record<HeroBannerCtaStyle, string> = {
   solid: 'Solid',
   outline: 'Outline',
   ghost: 'Ghost',
-};
-
-const CTA_COLOR_SCHEME_OPTIONS: Record<HeroBannerCtaColorScheme, string> = {
-  primary: 'Primary',
-  secondary: 'Secondary',
-  accent: 'Accent',
-  neutral: 'Neutral',
 };
 
 const CTA_SIZE_OPTIONS: Record<HeroBannerCtaSize, string> = {

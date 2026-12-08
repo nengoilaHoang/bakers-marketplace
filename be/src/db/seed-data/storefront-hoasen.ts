@@ -95,7 +95,7 @@ type Cta = {
   label: string;
   url: string;
   style: 'solid' | 'outline' | 'ghost';
-  colorScheme: 'primary' | 'secondary' | 'accent' | 'neutral';
+  colorScheme: 'default' | 'surface' | 'primary' | 'secondary' | 'accent';
   size?: 'sm' | 'md' | 'lg';
 };
 
@@ -479,7 +479,7 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         label: 'Đọc cẩm nang',
         url: '/cam-nang',
         style: 'solid',
-        colorScheme: 'neutral',
+        colorScheme: 'surface',
       },
     },
     imageUrl,
@@ -574,7 +574,7 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         label: 'Bột bánh dẻo',
         url: '/products/bot-banh-deo-hoasen-500g',
         style: 'solid',
-        colorScheme: 'neutral',
+        colorScheme: 'surface',
         size: 'sm',
       },
       borderRadius: 24,

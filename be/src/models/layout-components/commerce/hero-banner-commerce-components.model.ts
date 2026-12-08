@@ -9,6 +9,7 @@ import {
 	BasePlacementConfigSchema,
 	BoxStyleConfigSchema,
 	ResponsiveProp,
+	SurfaceThemeSchema,
 	TextConfigSchema,
 } from '../base-layout-components.model.js';
 import {
@@ -80,12 +81,7 @@ export const HeroBannerContentSchema = z.object({
   contentSize: HeroBannerContentSizeTypeSchema.default('large'),
 });
 
-export const HeroBannerCtaColorSchemeSchema = z.enum([
-  'primary',
-  'secondary',
-  'accent',
-  'neutral', // Resolves to high-contrast surface/text tokens for busy hero media
-]);
+export const HeroBannerCtaColorSchemeSchema = SurfaceThemeSchema;
 
 export const HeroBannerCtaSchema = z.object({
   label: z.string(),
