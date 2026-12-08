@@ -150,7 +150,7 @@ async function hero(trx: Trx, name: string, o: HeroOptions, imageUrl: ImageUrl) 
     mobileMediaUrl: o.mobileImage ? imageUrl(o.mobileImage) : null,
     altText: o.alt,
     ...(o.eyebrow
-      ? { eyebrow: text(o.eyebrow, o.eyebrowColor ?? 'colorAccent', 'semi-bold', column) }
+      ? { eyebrow: text(o.eyebrow, o.eyebrowColor ?? 'colorAccent', 'semibold', column) }
       : {}),
     title: text(o.title, o.textColor, 'bold', column),
     subtitle: text(o.subtitle, o.textColor, 'normal', column),
@@ -204,7 +204,7 @@ async function productCard(trx: Trx, name: string, c: CardStyle) {
     content: {
       layout: 'simple',
       header: {
-        title: text('{{product.title}}', 'colorTextPrimary', 'semi-bold', align),
+        title: text('{{product.title}}', 'colorTextPrimary', 'semibold', align),
         ...(c.subtitle === 'brand'
           ? { subtitle: text('{{product.brand.name}}', 'colorTextSecondary', 'normal', align) }
           : {}),
@@ -394,8 +394,8 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       position: 'middle-left',
       size: 'impact',
       aspect: { desktop: '21:9', tablet: '16:9', mobile: '9:16' },
-      textColor: 'colorBackground',
-      overlay: { type: 'solid', color: 'colorTextPrimary', opacity: 55 },
+      textColor: 'colorPrimaryForeground',
+      overlay: { type: 'solid', color: '#18181b', opacity: 55 },
       primary: { label: 'Mua nguyên liệu', url: '/collections/banh-trung-thu', style: 'solid', colorScheme: 'accent' },
       secondary: { label: 'Đọc cẩm nang', url: '/cam-nang', style: 'solid', colorScheme: 'neutral' },
     },
@@ -469,7 +469,7 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       mobilePosition: 'bottom-left',
       size: 'compact',
       aspect: { desktop: '4:3', tablet: '4:3', mobile: '4:3' },
-      textColor: 'colorBackground',
+      textColor: 'colorPrimaryForeground',
       overlay: { type: 'gradient', color: 'colorSecondary', opacity: 80 },
       primary: { label: 'Bột bánh dẻo', url: '/products/bot-banh-deo-hoasen-500g', style: 'solid', colorScheme: 'neutral', size: 'sm' },
       borderRadius: 24,
@@ -596,8 +596,8 @@ async function midAutumnCollection(trx: Trx, releaseId: string, imageUrl: ImageU
       mobilePosition: 'middle-center',
       size: 'compact',
       aspect: { desktop: '21:9', tablet: '21:9', mobile: '16:9' },
-      textColor: 'colorBackground',
-      overlay: { type: 'solid', color: 'colorTextPrimary', opacity: 55 },
+      textColor: 'colorPrimaryForeground',
+      overlay: { type: 'solid', color: '#18181b', opacity: 55 },
     },
     imageUrl,
   );
@@ -651,11 +651,11 @@ async function midAutumnProduct(trx: Trx, releaseId: string) {
       borderRadius: 28,
     },
     content: {
-      title: style('colorTextPrimary', 'extra-bold'),
+      title: style('colorTextPrimary', 'extrabold'),
       brand: { show: true, style: style('colorSecondary', 'bold') },
       price: {
         format: { showUnit: true, showCurrency: true, unitSeparator: 'per' },
-        style: { color: style('colorPrimary', 'extra-bold'), unitColor: style('colorTextSecondary') },
+        style: { color: style('colorPrimary', 'extrabold'), unitColor: style('colorTextSecondary') },
       },
       // Products have no rating yet: the component would show a made-up 5/5
       ratings: { show: false, ratingType: 'numeral', color: 'colorAccent' },
@@ -729,7 +729,7 @@ async function midAutumnAbout(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       mobilePosition: 'bottom-center',
       size: 'large',
       aspect: { desktop: '16:9', tablet: '4:3', mobile: '4:5' },
-      textColor: 'colorBackground',
+      textColor: 'colorPrimaryForeground',
       eyebrowColor: 'colorAccent',
       overlay: { type: 'gradient', color: 'colorSecondary', opacity: 85 },
       focalPoint: { x: 40, y: 50 },
@@ -899,8 +899,8 @@ async function tetHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
           mobilePosition: 'bottom-left',
           size: 'compact',
           aspect: same('4:5'),
-          textColor: 'colorBackground',
-          overlay: { type: 'gradient', color: 'colorTextPrimary', opacity: 85 },
+          textColor: 'colorPrimaryForeground',
+          overlay: { type: 'gradient', color: '#18181b', opacity: 85 },
           borderRadius: 4,
           padding: pad('md'),
         },
@@ -918,8 +918,8 @@ async function tetHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
           mobilePosition: 'bottom-left',
           size: 'compact',
           aspect: same('4:5'),
-          textColor: 'colorBackground',
-          overlay: { type: 'gradient', color: 'colorTextPrimary', opacity: 85 },
+          textColor: 'colorPrimaryForeground',
+          overlay: { type: 'gradient', color: '#18181b', opacity: 85 },
           borderRadius: 4,
           padding: pad('md'),
         },
@@ -937,8 +937,8 @@ async function tetHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
           mobilePosition: 'bottom-left',
           size: 'compact',
           aspect: same('4:5'),
-          textColor: 'colorBackground',
-          overlay: { type: 'gradient', color: 'colorTextPrimary', opacity: 85 },
+          textColor: 'colorPrimaryForeground',
+          overlay: { type: 'gradient', color: '#18181b', opacity: 85 },
           borderRadius: 4,
           padding: pad('md'),
         },
@@ -1023,7 +1023,7 @@ async function tetProduct(trx: Trx, releaseId: string) {
       stock: { show: true, showExactCount: true },
       expirationDate: { show: false, style: style('colorTextSecondary') },
       description: { show: true, style: style('colorTextPrimary') },
-      notes: { show: true, layout: 'accordion', heading: 'Lưu ý', style: style('colorTextPrimary', 'semi-bold') },
+      notes: { show: true, layout: 'accordion', heading: 'Lưu ý', style: style('colorTextPrimary', 'semibold') },
       showTags: true,
       showCollections: false,
     },

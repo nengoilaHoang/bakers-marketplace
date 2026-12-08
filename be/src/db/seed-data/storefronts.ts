@@ -138,13 +138,13 @@ export async function placeChildren(trx: Trx, compositeId: string, childIds: str
 export const text = (
   value: string,
   textColor: string,
-  fontWeight: number | 'normal' | 'bold' | 'semi-bold' | 'extra-bold' = 400,
+  fontWeight: number | 'normal' | 'bold' | 'semibold' | 'extrabold' = 400,
   textAlign: 'left' | 'center' | 'right' = 'left',
 ) => ({ value, textColor, fontWeight, textAlign, decoration: 'none', fontStyle: 'normal' });
 
 export const style = (
   textColor: string,
-  fontWeight: number | 'normal' | 'bold' | 'semi-bold' | 'extra-bold' = 400,
+  fontWeight: number | 'normal' | 'bold' | 'semibold' | 'extrabold' = 400,
 ) => ({ textColor, fontWeight, textAlign: 'left', decoration: 'none', fontStyle: 'normal' });
 
 export function grid(name: string, config: Record<string, unknown>) {
@@ -197,7 +197,7 @@ async function productCard(trx: Trx, seed: StorefrontSeed, name: string) {
     content: {
       layout: 'simple',
       header: {
-        title: text('{{product.title}}', 'colorTextPrimary', 'semi-bold'),
+        title: text('{{product.title}}', 'colorTextPrimary', 'semibold'),
         ...(seed.card.showSubtitle
           ? { subtitle: text('{{product.brand.name}}', 'colorTextSecondary', 'normal') }
           : {}),
@@ -324,7 +324,7 @@ export async function seedHomePage(
     desktopMediaUrl: imageUrl(hero.image),
     mobileMediaUrl: null,
     altText: hero.alt,
-    eyebrow: text(hero.eyebrow, 'colorAccent', 'semi-bold', align),
+    eyebrow: text(hero.eyebrow, 'colorAccent', 'semibold', align),
     title: text(hero.title, hero.textColor, 'bold', align),
     subtitle: text(hero.subtitle, hero.textColor, 'normal', align),
     contentPosition: { desktop: hero.position, tablet: hero.position, mobile: 'top-center' },
@@ -482,7 +482,7 @@ export async function seedProductPage(trx: Trx, releaseId: string, seed: Storefr
     },
     content: {
       title: style('colorTextPrimary', 'bold'),
-      brand: { show: true, style: style('colorTextSecondary', 'semi-bold') },
+      brand: { show: true, style: style('colorTextSecondary', 'semibold') },
       price: {
         format: { showUnit: true, showCurrency: true, unitSeparator: seed.card.unitSeparator },
         style: { color: style('colorPrimary', 'bold'), unitColor: style('colorTextSecondary') },
@@ -491,7 +491,7 @@ export async function seedProductPage(trx: Trx, releaseId: string, seed: Storefr
       stock: { show: true, showExactCount: true },
       expirationDate: { show: true, style: style('colorTextSecondary') },
       description: { show: true, style: style('colorTextPrimary') },
-      notes: { show: true, layout: 'accordion', heading: 'Lưu ý khi dùng', style: style('colorTextPrimary', 'semi-bold') },
+      notes: { show: true, layout: 'accordion', heading: 'Lưu ý khi dùng', style: style('colorTextPrimary', 'semibold') },
       showTags: true,
       showCollections: true,
     },
