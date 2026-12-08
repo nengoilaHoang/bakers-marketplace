@@ -73,10 +73,6 @@ export class LayoutComponentDao {
       ...batches.insertables.commerce,
       ...batches.updatables.commerce,
     ];
-    const repeaterRows = [
-      ...batches.insertables.repeater,
-      ...batches.updatables.repeater,
-    ];
     const compositeRows = [
       ...batches.insertables.composite,
       ...batches.updatables.composite,
@@ -114,11 +110,13 @@ export class LayoutComponentDao {
         .onConflict('id')
         .merge();
     }
-    if (repeaterRows.length > 0) {
-      await t('repeater_components')
-        .insert(repeaterRows)
-        .onConflict('id')
-        .merge();
+    if (batches.insertables.repeater.length > 0) {
+      await t('repeater_components').insert(batches.insertables.repeater);
+    }
+    if (batches.updatables.repeater.length > 0) {
+      for (const { id, ...fields } of batches.updatables.repeater) {
+        await t('repeater_components').where({ id }).update(fields);
+      }
     }
     if (compositeRows.length > 0) {
       await t('composite_components')
@@ -248,7 +246,7 @@ export class LayoutComponentDao {
         componentBatches.repeater.push({
           id: componentId,
           componentType: component.componentType,
-          itemTemplateId: templateId,
+          ...(templateId !== undefined ? { itemTemplateId: templateId } : {}),
         });
         for (const group of ['insertables', 'updatables'] as const) {
           for (const key of [
