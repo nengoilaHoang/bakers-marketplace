@@ -58,8 +58,9 @@ const useCollectionDataSource = ({
 }: UseCollectionDataSourceProps) => {
   const renderCtx = useOptionalStorefrontRenderContext();
   const pageContext = renderCtx?.pageContext;
+  const brandDomain = renderCtx?.brand?.domain;
 
-  const isMockMode = isEditor || dataSource.type === 'preset';
+  const isMockMode = isEditor;
 
   // Build fetch params unconditionally so useFetchStorefrontProducts is always called in the same order
   const fetchParams: {
@@ -70,19 +71,28 @@ const useCollectionDataSource = ({
   } | null = useMemo(() => {
     if (isMockMode) return null;
 
+    const brandFilter: ProductFilters = brandDomain
+      ? { brand: brandDomain }
+      : {};
+
     switch (dataSource.type) {
       case 'route':
         if (
           dataSource.mode === 'route_query' &&
           pageContext?.kind === 'products_query'
         ) {
-          return { filters: renderCtx?.query, limit, page, cursor };
+          return {
+            filters: { ...renderCtx?.query, ...brandFilter },
+            limit,
+            page,
+            cursor,
+          };
         }
         return null;
 
       case 'collection':
         return {
-          filters: { collection: dataSource.collectionSlug },
+          filters: { collection: dataSource.collectionSlug, ...brandFilter },
           limit,
           page,
           cursor,
@@ -90,14 +100,24 @@ const useCollectionDataSource = ({
 
       case 'query': {
         const { type: _type, ...filters } = dataSource;
-        return { filters, limit, page, cursor };
+        return { filters: { ...filters, ...brandFilter }, limit, page, cursor };
       }
 
+      case 'preset':
+        return {
+          filters: { ...brandFilter },
+          sort: dataSource.preset === 'best_sellers' ? 'popular' : 'newest',
+          limit,
+          page,
+          cursor,
+        };
+
       default:
-        return {};
+        return { filters: brandFilter, limit, page, cursor };
     }
   }, [
     isMockMode,
+    brandDomain,
     dataSource,
     pageContext?.kind,
     limit,

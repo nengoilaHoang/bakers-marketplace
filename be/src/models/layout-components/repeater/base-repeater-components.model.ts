@@ -40,7 +40,7 @@ export const CollectionDataSourceSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('query'),
-    tag: z.string().optional(),
+    tags: z.array(z.string()).optional(),
     minPrice: z.number().nonnegative().optional(),
     maxPrice: z.number().nonnegative().optional(),
     sort: z.enum(['newest', 'price_asc', 'price_desc', 'popular']).optional(),
