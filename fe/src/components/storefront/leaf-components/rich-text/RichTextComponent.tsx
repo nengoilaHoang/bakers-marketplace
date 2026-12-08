@@ -1,6 +1,7 @@
 import { useOptionalStorefrontLayoutContext } from '@/hooks/storefront/useStorefrontLayoutContext';
 import { RichTextLeafComponent } from '@/types/layout-component/leaf-component';
-import { useState } from 'react';
+import { getBaseLayoutClassesAndStyle } from '@/utils/layoutClasses';
+import { useMemo, useRef, useState } from 'react';
 import CanvasNodeWrapper from '../../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../../NodeRenderer';
 import RichTextEditor from './RichTextEditor';
@@ -19,7 +20,15 @@ const RichTextComponent = ({
   mode,
 }: CompositeComponentProps) => {
   const [openEditor, setOpenEditor] = useState(false);
+  const [previewWidth, setPreviewWidth] = useState<number | undefined>(
+    undefined,
+  );
+  const contentRef = useRef<HTMLDivElement>(null);
   const layoutCtx = useOptionalStorefrontLayoutContext();
+  const previewLayout = useMemo(
+    () => getBaseLayoutClassesAndStyle(component.config),
+    [component.config],
+  );
   // const lastClickTime = useRef(0);
   // const THRESHOLD_MS = 400;
   const richTextBody =
@@ -42,6 +51,10 @@ const RichTextComponent = ({
   const isEditor = mode === NodeRendererMode.Editor;
 
   const handleDoubleClick = () => {
+    const parentEl = contentRef.current?.parentElement;
+    if (parentEl) {
+      setPreviewWidth(Math.round(parentEl.getBoundingClientRect().width));
+    }
     setOpenEditor(() => true);
   };
 
@@ -50,7 +63,7 @@ const RichTextComponent = ({
   };
 
   const handleOnSave = (newContent: string) => {
-    layoutCtx?.updateComponent(component.id, 'content.body', newContent);
+    layoutCtx?.updateComponent(component.id, 'config.content.body', newContent);
     setOpenEditor(false);
   };
 
@@ -73,13 +86,17 @@ const RichTextComponent = ({
         <RichTextEditor
           isOpen={openEditor}
           content={richTextBody}
+          previewClassName={previewLayout?.[0]}
+          previewStyle={previewLayout?.[1]}
+          previewWidth={previewWidth}
           onClose={handleOnClose}
           onSave={handleOnSave}
         />
       )}
 
       <div
-        className='max-h-full max-w-full wrap-break-word whitespace-pre-wrap overflow-hidden'
+        ref={contentRef}
+        className='rich-text-content max-h-full max-w-full wrap-break-word whitespace-pre-wrap overflow-hidden'
         dangerouslySetInnerHTML={{
           __html: richTextBody,
         }}

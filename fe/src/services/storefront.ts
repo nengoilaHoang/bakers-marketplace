@@ -146,6 +146,20 @@ export async function updateStorefrontReleaseName(
   return release;
 }
 
+export async function activateStorefrontRelease(
+  releaseId: string,
+): Promise<StorefrontRelease> {
+  const { data: release } = await request<{ data: StorefrontRelease }>(
+    `/storefronts/releases/${releaseId}/activate`,
+    {
+      method: 'POST',
+    },
+  );
+
+  release.pages?.forEach((page) => normalizeComponent(page.root));
+  return release;
+}
+
 export async function getStorefrontReleasePages(
   releaseId: string,
   abortSignal?: AbortSignal,
