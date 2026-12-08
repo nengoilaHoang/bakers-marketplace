@@ -68,15 +68,10 @@ export class LayoutComponentDao {
     batches: BuiltUpsertBatches,
   ): Promise<string[]> => {
     const upsertIds = new Set<string>();
-    const baseRows = [...batches.insertables.base, ...batches.updatables.base];
     const leafRows = [...batches.insertables.leaf, ...batches.updatables.leaf];
     const commerceRows = [
       ...batches.insertables.commerce,
       ...batches.updatables.commerce,
-    ];
-    const repeaterRows = [
-      ...batches.insertables.repeater,
-      ...batches.updatables.repeater,
     ];
     const compositeRows = [
       ...batches.insertables.composite,
@@ -87,42 +82,61 @@ export class LayoutComponentDao {
       ...batches.updatables.children,
     ] as CompositeChildRow[];
 
-    if (baseRows.length > 0) {
+    if (batches.insertables.base.length > 0) {
       const ids = await t('layout_components')
-        .insert(baseRows)
-        .onConflict('id')
-        .merge()
+        .insert(batches.insertables.base)
         .returning('id');
       ids.forEach(({ id }) => upsertIds.add(id));
     }
 
-    await Promise.all([
-      leafRows.length > 0 &&
-        t('leaf_components').insert(leafRows).onConflict('id').merge(),
-      commerceRows.length > 0 &&
-        t('commerce_components').insert(commerceRows).onConflict('id').merge(),
-      repeaterRows.length > 0 &&
-        t('repeater_components').insert(repeaterRows).onConflict('id').merge(),
-      compositeRows.length > 0 &&
-        t('composite_components')
-          .insert(compositeRows)
-          .onConflict('id')
-          .merge(),
-    ]);
+    if (batches.updatables.base.length > 0) {
+      const promises = batches.updatables.base.map(({ id, ...fields }) => {
+        return t('layout_components')
+          .where({ id })
+          .update(fields)
+          .returning('id')
+          .then(([id]) => id);
+      });
+      const updatedIds = await Promise.all(promises);
+      updatedIds.forEach((id) => upsertIds.add(id));
+    }
+
+    if (leafRows.length > 0) {
+      await t('leaf_components').insert(leafRows).onConflict('id').merge();
+    }
+    if (commerceRows.length > 0) {
+      await t('commerce_components')
+        .insert(commerceRows)
+        .onConflict('id')
+        .merge();
+    }
+    if (batches.insertables.repeater.length > 0) {
+      await t('repeater_components').insert(batches.insertables.repeater);
+    }
+    if (batches.updatables.repeater.length > 0) {
+      for (const { id, ...fields } of batches.updatables.repeater) {
+        await t('repeater_components').where({ id }).update(fields);
+      }
+    }
+    if (compositeRows.length > 0) {
+      await t('composite_components')
+        .insert(compositeRows)
+        .onConflict('id')
+        .merge();
+    }
 
     if (childrenRows.length > 0) {
       // Update sortOrder for children already assigned to (compositeId, breakpoint)
-      await Promise.all(
-        childrenRows.map((row) => {
-          return t('composite_component_children')
-            .where({
-              compositeId: row.compositeId,
-              breakpoint: row.breakpoint,
-              childId: row.childId,
-            })
-            .update({ sortOrder: row.sortOrder });
-        }),
-      );
+      const promises = childrenRows.map((row) => {
+        return t('composite_component_children')
+          .where({
+            compositeId: row.compositeId,
+            breakpoint: row.breakpoint,
+            childId: row.childId,
+          })
+          .update({ sortOrder: row.sortOrder });
+      });
+      await Promise.all(promises);
 
       // Insert new assignments using the non-deferrable (composite_id, breakpoint, child_id) unique constraint
       // (Temporary duplicate sort_order values are allowed until COMMIT because the PK is DEFERRABLE)
@@ -141,16 +155,15 @@ export class LayoutComponentDao {
         rowsByScope.set(key, group);
       }
 
-      await Promise.all(
-        Array.from(rowsByScope.values(), (group) => {
-          const { compositeId, breakpoint } = group[0];
-          const validChildIds = group.map((r) => r.childId);
-          return t('composite_component_children')
-            .where({ compositeId, breakpoint })
-            .whereNotIn('childId', validChildIds)
-            .del();
-        }),
-      );
+      const cleanupPromises = [...rowsByScope.values()].map((group) => {
+        const { compositeId, breakpoint } = group[0];
+        const validChildIds = group.map((r) => r.childId);
+        return t('composite_component_children')
+          .where({ compositeId, breakpoint })
+          .whereNotIn('childId', validChildIds)
+          .del();
+      });
+      await Promise.all(cleanupPromises);
     }
 
     return [...upsertIds.keys()];
@@ -233,7 +246,7 @@ export class LayoutComponentDao {
         componentBatches.repeater.push({
           id: componentId,
           componentType: component.componentType,
-          itemTemplateId: templateId,
+          ...(templateId !== undefined ? { itemTemplateId: templateId } : {}),
         });
         for (const group of ['insertables', 'updatables'] as const) {
           for (const key of [

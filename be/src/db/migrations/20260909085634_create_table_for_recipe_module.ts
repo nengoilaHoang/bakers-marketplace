@@ -1994,11 +1994,6 @@ export async function up(knex: Knex): Promise<void> {
         .inTable('composite_components')
         .nullable()
         .onDelete('SET NULL');
-
-      table.unique(['storefront_release_id', 'type'], {
-        indexName: 'idx_page_layout_storefront_release_page_type',
-        useConstraint: true,
-      });
     })
 
     .createTable('theme_settings', (table) => {
@@ -2076,6 +2071,12 @@ export async function up(knex: Knex): Promise<void> {
 
       table.decimal('body_letter_spacing', 4, 3).notNullable().defaultTo(0.0);
     });
+
+  await knex.raw(`
+    CREATE UNIQUE INDEX idx_page_layout_storefront_release_page_type
+    ON page_layouts (storefront_release_id, type)
+    WHERE type <> 'CUSTOM';
+  `);
 
   await knex.schema.createTable('vendor_applications', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
