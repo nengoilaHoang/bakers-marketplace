@@ -23,10 +23,7 @@ export const PageLayoutTableSchema = z.object({
     .trim()
     .min(1)
     .max(255)
-    .regex(
-      /^\/[a-zA-Z0-9]+$$$/,
-      'Đường dẫn phải bắt đầu bằng / và chỉ chứa chữ cái và số',
-    ),
+    .regex(/^[a-zA-Z0-9]+$/, 'Đường dẫn chỉ chứa chữ cái và số'),
   type: PageLayoutTypeSchema.readonly(),
   rootComponentId: z.uuidv4().nullable(),
 });
