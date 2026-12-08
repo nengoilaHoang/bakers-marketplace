@@ -16,6 +16,7 @@ import {
     UpdateThemeSettingsSchema,
 } from '#/models/storefronts/theme-settings.js';
 import {
+    ConflictError,
     NotFoundError,
     UnprocessableEntityError,
 } from '#/utils/http-errors.js';
@@ -143,11 +144,18 @@ export class StorefrontService {
     const parsedPayload = CreatePageLayoutSchema.safeParse(payload);
     if (!parsedPayload.success) {
       throw new UnprocessableEntityError(
-        `Invalid theme settings payload: ${parsedPayload.error}`,
+        `Invalid page payload: ${parsedPayload.error}`,
       );
     }
 
     const data = parsedPayload.data;
+    const slugTaken = await this.pageLayoutDao.checkSlugExistsInRelease(
+      releaseId,
+      data.slug,
+    );
+    if (slugTaken) {
+      throw new ConflictError('A page with this slug already exists.');
+    }
     return withTransaction(async (t) => {
       const [rootId] = await this.layoutComponentDao.upsertBatch(
         [data.root],
