@@ -38,7 +38,7 @@ export const ButtonConfigSchema = BaseLayoutComponentConfigSchema.extend({
   label: z.union([z.string().trim().min(1), InterpolatedStringSchema]),
   url: z.union([
     z.url(),
-    z.string().regex(/^\/[^\s]*$/, 'Invalid URL'),
+    z.string().regex(/^(\/|#)[^\s]*$/, 'Invalid URL'),
     InterpolatedStringSchema,
   ]),
   style: ButtonStyleTypeSchema.default('solid'),
