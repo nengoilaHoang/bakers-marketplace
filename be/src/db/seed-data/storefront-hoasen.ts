@@ -956,7 +956,7 @@ async function midAutumnAbout(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       textColor: 'colorPrimaryForeground',
       eyebrowColor: 'colorAccent',
       overlay: { type: 'gradient', color: 'colorSecondary', opacity: 85 },
-      focalPoint: { x: 40, y: 50 },
+      focalPoint: { x: 0.4, y: 0.5 },
     },
     imageUrl,
   );
