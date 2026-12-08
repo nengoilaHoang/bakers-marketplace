@@ -235,6 +235,14 @@ const GridEditor = ({
       const container = containerRef.current;
       if (!isDragging || !container) return;
 
+      const doc = container.ownerDocument;
+      const hitEl = doc.elementFromPoint(clientX, clientY);
+      const closestGrid = hitEl?.closest('[data-grid-id]');
+      if (closestGrid !== container) {
+        resetHoverExpansion(false);
+        return;
+      }
+
       const rect = container.getBoundingClientRect();
       const { width, height, left, top } = rect;
 
@@ -378,6 +386,7 @@ const GridEditor = ({
       sourceParentId={sourceParentId}
       sourceSlot={sourceSlot}
       style={activeStyle}
+      data-grid-id={component.id}
       className={getGridContainerClassName(isRoot)}
     >
       {slotEntries.map(({ slot, childId }) => (

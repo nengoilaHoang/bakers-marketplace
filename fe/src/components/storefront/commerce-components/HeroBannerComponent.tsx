@@ -6,12 +6,12 @@ import {
   HeroBannerCommerceComponent,
   HeroBannerContentPosition,
   HeroBannerCta,
-  HeroBannerCtaColorScheme,
   HeroBannerCtaSize,
   HeroBannerCtaStyle,
 } from '@/types/layout-component/commerce-component';
 import {
   getAspectRatio,
+  getCtaColorSchemeClasses,
   getDimensionStyle,
   getImageScaleClass,
   getTextStyle,
@@ -70,32 +70,6 @@ const CTA_SIZE_CLASSES: Record<
     md: 'lg:h-11 lg:px-6 lg:text-sm lg:gap-2',
     lg: 'lg:h-13 lg:px-8 lg:text-base lg:gap-2.5',
   },
-};
-
-const CTA_SOLID_SCHEMES: Record<HeroBannerCtaColorScheme, string> = {
-  primary:
-    'bg-(--color-primary,#18181b) text-(--color-primary-foreground,#ffffff)',
-  secondary:
-    'bg-(--color-secondary,#18181b) text-(--color-secondary-foreground,#ffffff)',
-  accent:
-    'bg-(--color-accent,#18181b) text-(--color-accent-foreground,#ffffff)',
-  neutral: 'bg-(--color-surface,#ffffff) text-(--color-text-primary,#18181b)',
-};
-
-const CTA_TEXT_SCHEMES: Record<HeroBannerCtaColorScheme, string> = {
-  primary: 'text-(--color-primary,#ffffff)',
-  secondary: 'text-(--color-secondary,#ffffff)',
-  accent: 'text-(--color-accent,#ffffff)',
-  neutral: 'text-(--color-text-primary,#ffffff)',
-};
-
-const getCtaColorScheme = (
-  colorScheme: HeroBannerCtaColorScheme = 'primary',
-  style: HeroBannerCtaStyle = 'solid',
-): string => {
-  return style === 'solid'
-    ? CTA_SOLID_SCHEMES[colorScheme]
-    : CTA_TEXT_SCHEMES[colorScheme];
 };
 
 type HeroBannerCtaButtonProps = HeroBannerCta & {
@@ -162,7 +136,7 @@ const HeroBannerCtaButton = ({
           ? 'transition-[top,right,bottom,left,opacity,background-color] duration-150 ease-in-out'
           : 'transition-all duration-150 ease-in-out',
         CTA_STYLE_CLASSES[style],
-        getCtaColorScheme(colorScheme, style),
+        getCtaColorSchemeClasses(colorScheme, style),
         ctaSizeClasses,
       )}
     >

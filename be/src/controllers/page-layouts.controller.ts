@@ -1,8 +1,8 @@
-import { AuthenticatedRequest } from '#/middlewares/authen.middleware.js';
 import { PutLayoutComponent } from '#/models/layout-components/layout-components.model.js';
 import pageLayoutService, {
-    PageLayoutService,
+	PageLayoutService,
 } from '#/services/pages/page-layouts.service.js';
+import { AuthenticatedRequest } from '#/types/request.types.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import { Request, Response } from 'express';
 

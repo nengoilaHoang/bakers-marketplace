@@ -1,8 +1,8 @@
 import {
-  BackgroundColorType,
-  BoxStyleConfig,
-  ResponsiveProp,
-  TextConfig,
+	BackgroundColorType,
+	BoxStyleConfig,
+	ResponsiveProp,
+	TextConfig,
 } from '..';
 import { AspectRatioValue, MediaFit, MediaFocalPoint } from '../aspect-ratio';
 import {
@@ -47,10 +47,11 @@ export type HeroBannerCtaStyle = 'solid' | 'outline' | 'ghost';
 export type HeroBannerCtaSize = 'sm' | 'md' | 'lg';
 export type HeroBannerCtaTarget = '_self' | '_blank';
 export type HeroBannerCtaColorScheme =
+  | 'default'
+  | 'surface'
   | 'primary'
   | 'secondary'
-  | 'accent'
-  | 'neutral';
+  | 'accent';
 
 export type HeroBannerCta = {
   label: string;
