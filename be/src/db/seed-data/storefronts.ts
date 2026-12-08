@@ -1,11 +1,11 @@
 import type { Knex } from 'knex';
 // Load the layout model graph from its entry first (as the app does): the schemas import each
 // other in a cycle, and starting from a leaf module hits it before it is initialised.
+import '../../models/layout-components/layout-components.model.js';
 import { HeroBannerConfigSchema } from '../../models/layout-components/commerce/hero-banner-commerce-components.model.js';
 import { ProductCardConfigSchema } from '../../models/layout-components/commerce/product-card-commerce-components.model.js';
 import { ProductDetailsConfigSchema } from '../../models/layout-components/commerce/product-details-commerce-components.model.js';
 import { GridConfigSchema } from '../../models/layout-components/composite/grid-composite-components.model.js';
-import '../../models/layout-components/layout-components.model.js';
 import { RichTextConfigSchema } from '../../models/layout-components/leaf/rich-text-leaf-components.model.js';
 import { CollectionGridConfigSchema } from '../../models/layout-components/repeater/collection-grid-repeater-components.mode.js';
 

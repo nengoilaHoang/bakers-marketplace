@@ -1,3 +1,4 @@
+import '../../models/layout-components/layout-components.model.js';
 import { HeroBannerConfigSchema } from '../../models/layout-components/commerce/hero-banner-commerce-components.model.js';
 import { ProductCardConfigSchema } from '../../models/layout-components/commerce/product-card-commerce-components.model.js';
 import { ProductDetailsConfigSchema } from '../../models/layout-components/commerce/product-details-commerce-components.model.js';
