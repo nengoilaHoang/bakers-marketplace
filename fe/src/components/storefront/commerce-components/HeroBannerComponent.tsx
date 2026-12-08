@@ -267,7 +267,7 @@ const HeroBannerComponent = ({
   const containerClassName = useMemo(
     () =>
       cn(
-        'relative grid grid-cols-1 grid-rows-1 overflow-hidden',
+        '@container relative grid grid-cols-1 grid-rows-1 overflow-hidden',
         'aspect-(--aspect-ratio-mobile) md:aspect-(--aspect-ratio-tablet) lg:aspect-(--aspect-ratio-desktop)',
         'h-(--hero-h-mobile) md:h-(--hero-h-tablet) lg:h-(--hero-h-desktop)',
         !hasMedia && isHeightAuto && isMobileAuto && 'min-h-48',
@@ -456,7 +456,7 @@ const HeroBannerComponent = ({
             {eyebrow?.value && (
               <p
                 className={cn(contentSizeClasses['eyebrow'])}
-                style={getTextStyle(eyebrow)}
+                style={getTextStyle({ ...eyebrow, variant: undefined })}
               >
                 {eyebrow.value}
               </p>
@@ -465,7 +465,7 @@ const HeroBannerComponent = ({
             {title?.value && (
               <h1
                 className={cn(contentSizeClasses['title'])}
-                style={getTextStyle(title)}
+                style={getTextStyle({ ...title, variant: undefined })}
               >
                 {title.value}
               </h1>
@@ -474,7 +474,7 @@ const HeroBannerComponent = ({
             {subtitle?.value && (
               <p
                 className={cn(contentSizeClasses['subtitle'])}
-                style={getTextStyle(subtitle)}
+                style={getTextStyle({ ...subtitle, variant: undefined })}
               >
                 {subtitle.value}
               </p>

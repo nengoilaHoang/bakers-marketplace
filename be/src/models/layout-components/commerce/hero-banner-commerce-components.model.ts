@@ -9,7 +9,7 @@ import {
 	BasePlacementConfigSchema,
 	BoxStyleConfigSchema,
 	ResponsiveProp,
-	TextConfigSchema
+	TextConfigSchema,
 } from '../base-layout-components.model.js';
 import {
 	BaseCommerceComponentSchema,
@@ -63,16 +63,16 @@ export const HeroBannerContentSchema = z.object({
   eyebrow: z
     .object({
       value: z.string(),
-      ...TextConfigSchema.shape,
+      ...TextConfigSchema.omit({ variant: true }).shape,
     })
     .optional(),
   title: z.object({
     value: z.string(),
-    ...TextConfigSchema.shape,
+    ...TextConfigSchema.omit({ variant: true }).shape,
   }),
   subtitle: z.object({
     value: z.string(),
-    ...TextConfigSchema.shape,
+    ...TextConfigSchema.omit({ variant: true }).shape,
   }),
   contentPosition: ResponsiveProp(
     HeroBannerContentPositionTypeSchema.default('middle-center'),

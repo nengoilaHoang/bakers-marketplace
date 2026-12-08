@@ -28,25 +28,25 @@ export const HERO_TYPOGRAPHY_PRESETS: Record<
   { eyebrow: string; title: string; subtitle: string }
 > = {
   compact: {
-    eyebrow: 'text-[10px] sm:text-xs tracking-wider uppercase',
-    title: 'text-lg sm:text-2xl md:text-3xl lg:text-4xl leading-tight',
-    subtitle: 'text-xs sm:text-sm md:text-base text-ink-muted',
+    eyebrow: 'text-[10px] @sm:text-xs tracking-wider uppercase',
+    title: 'text-lg @sm:text-2xl @md:text-3xl @lg:text-4xl leading-tight',
+    subtitle: 'text-xs @sm:text-sm @md:text-base text-ink-muted',
   },
   medium: {
-    eyebrow: 'text-[10px] sm:text-xs md:text-sm tracking-wider uppercase',
-    title: 'text-xl sm:text-3xl md:text-4xl lg:text-5xl leading-tight',
-    subtitle: 'text-xs sm:text-sm md:text-base lg:text-lg text-ink-muted',
+    eyebrow: 'text-[10px] @sm:text-xs @md:text-sm tracking-wider uppercase',
+    title: 'text-xl @sm:text-3xl @md:text-4xl @lg:text-5xl leading-tight',
+    subtitle: 'text-xs @sm:text-sm @md:text-base @lg:text-lg text-ink-muted',
   },
   large: {
-    eyebrow: 'text-xs sm:text-sm tracking-widest uppercase',
-    title: 'text-2xl sm:text-4xl md:text-5xl lg:text-6xl leading-tight',
-    subtitle: 'text-sm sm:text-base md:text-lg lg:text-xl text-ink-muted',
+    eyebrow: 'text-xs @sm:text-sm tracking-widest uppercase',
+    title: 'text-2xl @sm:text-4xl @md:text-5xl @lg:text-6xl leading-tight',
+    subtitle: 'text-sm @sm:text-base @md:text-lg @lg:text-xl text-ink-muted',
   },
   impact: {
-    eyebrow: 'text-xs sm:text-sm md:text-base tracking-widest uppercase',
+    eyebrow: 'text-xs @sm:text-sm @md:text-base tracking-widest uppercase',
     title:
-      'text-3xl sm:text-5xl md:text-6xl lg:text-7xl leading-none tracking-tight',
-    subtitle: 'text-sm sm:text-lg md:text-xl lg:text-2xl text-ink-muted',
+      'text-3xl @sm:text-5xl @md:text-6xl @lg:text-7xl leading-none tracking-tight',
+    subtitle: 'text-sm @sm:text-lg @md:text-xl @lg:text-2xl text-ink-muted',
   },
 };
 
