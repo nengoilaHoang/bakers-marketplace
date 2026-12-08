@@ -24,7 +24,7 @@ export type FlattenGridCompositeComponent = Omit<
   GridCompositeComponent,
   'children'
 > & {
-  children: string[] | undefined;
+  children?: string[] | undefined;
 };
 
 export type NewFlattenGridCompositeComponent = Omit<
@@ -106,8 +106,9 @@ const flattenLayout = (component: LayoutComponent): FlattenComponent[] => {
       const { children, ...rest } = component;
       const composite: FlattenCompositeComponent = {
         ...rest,
-        children:
-          children.length > 0 ? children.map((child) => child.id) : undefined,
+        ...(children.length > 0
+          ? { children: children.map((child) => child.id) }
+          : {}),
       };
       if (!component.slots) {
         flattenComponents.push(composite);

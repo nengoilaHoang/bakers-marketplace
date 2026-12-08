@@ -18,7 +18,12 @@ export const PageLayoutTableSchema = z.object({
   id: z.uuidv4().readonly(),
   storefrontReleaseId: z.uuidv4().readonly(),
   name: z.string().trim().min(1).max(255),
-  slug: z.string().trim().min(1).max(255),
+  slug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .regex(/^[a-zA-Z0-9]+$/, 'Đường dẫn chỉ chứa chữ cái và số'),
   type: PageLayoutTypeSchema.readonly(),
   rootComponentId: z.uuidv4().nullable(),
 });
@@ -72,7 +77,8 @@ export const DEFAULT_ROOT_COMPOSITE_COMPONENT: z.output<
       tablet: 16,
       mobile: 12,
     },
-    borderRadius: undefined,
+    border: 'none',
+    borderRadius: 'none',
   },
 };
 
