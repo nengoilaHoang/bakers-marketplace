@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api';
 import {
+  activateStorefrontRelease,
   copyStorefrontRelease,
   deleteStorefrontRelease,
   getMyStorefront,
@@ -350,6 +351,26 @@ const VendorStorefrontContextProvider = ({
     [],
   );
 
+  const activateRelease = useCallback(async (releaseId: string) => {
+    const activatedRelease = await activateStorefrontRelease(releaseId);
+
+    setStorefront((prev) =>
+      prev
+        ? {
+            ...prev,
+            releases: prev.releases.map((r) => ({
+              ...r,
+              isActive: r.id === releaseId,
+              ...(r.id === releaseId
+                ? { updatedAt: activatedRelease.updatedAt }
+                : {}),
+            })),
+          }
+        : prev,
+    );
+    return activatedRelease;
+  }, []);
+
   const contextValue: VendorStorefrontContextValue = useMemo(
     () => ({
       storefront,
@@ -365,6 +386,7 @@ const VendorStorefrontContextProvider = ({
       copyRelease,
       deleteRelease,
       updateReleaseName,
+      activateRelease,
     }),
     [
       storefront,
@@ -378,6 +400,7 @@ const VendorStorefrontContextProvider = ({
       copyRelease,
       deleteRelease,
       updateReleaseName,
+      activateRelease,
     ],
   );
 

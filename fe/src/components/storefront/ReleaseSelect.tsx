@@ -16,8 +16,10 @@ const ReleaseSelect = () => {
     copyRelease,
     deleteRelease,
     updateReleaseName,
+    activateRelease,
   } = useVendorStorefrontContext();
   const [isOpen, setIsOpen] = useState(false);
+  const [isActivating, setIsActivating] = useState(false);
   const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [isCopying, setIsCopying] = useState(false);
@@ -167,6 +169,29 @@ const ReleaseSelect = () => {
     }
   };
 
+  const handleActivate = async () => {
+    if (!currentRelease || currentRelease.isActive || isActivating) return;
+    setIsActivating(true);
+    try {
+      const activated = await activateRelease(currentRelease.id);
+      toastStore.addToast({
+        type: 'success',
+        message: `Activated release v${activated.version} - ${activated.displayName}.`,
+      });
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Failed to activate release. Please try again.';
+      toastStore.addToast({
+        type: 'error',
+        message,
+      });
+    } finally {
+      setIsActivating(false);
+    }
+  };
+
   const releaseOptions = useMemo(
     () =>
       Object.fromEntries(
@@ -214,6 +239,34 @@ const ReleaseSelect = () => {
             </button>
           )}
         ></TypeableSelect>
+        <button
+          type='button'
+          onClick={() => void handleActivate()}
+          disabled={currentRelease.isActive || isActivating}
+          title={
+            currentRelease.isActive
+              ? 'This release is currently live'
+              : 'Set as active storefront release'
+          }
+          aria-label={
+            currentRelease.isActive
+              ? 'Active release'
+              : 'Activate current release'
+          }
+          className='inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-border hover:bg-highlight-soft hover:text-ink disabled:pointer-events-none disabled:opacity-75'
+        >
+          <Icon
+            name='circle-check'
+            className={`size-3.5 ${currentRelease.isActive ? 'text-success' : ''}`}
+          />
+          <span>
+            {currentRelease.isActive
+              ? 'Active'
+              : isActivating
+                ? 'Activating...'
+                : 'Activate'}
+          </span>
+        </button>
         <button
           type='button'
           onClick={openCopyModal}

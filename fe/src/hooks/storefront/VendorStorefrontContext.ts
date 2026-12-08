@@ -27,6 +27,7 @@ export type VendorStorefrontContextValue = {
     releaseId: string,
     displayName: string,
   ) => Promise<StorefrontRelease>;
+  activateRelease: (releaseId: string) => Promise<StorefrontRelease>;
 };
 
 const VendorStorefrontContext =
