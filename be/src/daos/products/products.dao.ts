@@ -4,18 +4,18 @@ import db from '#/db/index.js';
 import type { Image } from '#/models/files/images.model.js';
 import { CollectionRow } from '#/models/products/collections.model.js';
 import type {
-	Product,
-	ProductBrandSummary,
-	ProductCollectionSummary,
-	ProductCursor,
-	ProductFilters,
-	ProductNoteRow,
-	ProductRow,
-	ProductSort,
-	ProductStock,
-	ProductStockRow,
-	ProductTagRow,
-	StockAlertRow,
+  Product,
+  ProductBrandSummary,
+  ProductCollectionSummary,
+  ProductCursor,
+  ProductFilters,
+  ProductNoteRow,
+  ProductRow,
+  ProductSort,
+  ProductStock,
+  ProductStockRow,
+  ProductTagRow,
+  StockAlertRow,
 } from '#/models/products/products.model.js';
 import { BrandRow } from '#/models/storefronts/brands.model.js';
 

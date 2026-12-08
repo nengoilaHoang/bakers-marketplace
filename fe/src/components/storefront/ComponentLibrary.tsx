@@ -494,9 +494,10 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
           >
             <div
               ref={contentRef}
+              data-storefront-view
               data-storefront-theme
               style={themeStyle}
-              className='w-full origin-top text-(--color-text-primary,#18181b)'
+              className='w-full origin-top bg-(--color-background,var(--color-page)) text-(--color-text-primary,var(--color-ink))'
             >
               <NodeRenderer component={c} mode={NodeRendererMode.Preview} />
             </div>

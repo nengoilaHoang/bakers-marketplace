@@ -1,5 +1,3 @@
-import layoutComponentDao from '#/daos/pages/layout-components.dao.js';
-import pageLayoutDao from '#/daos/pages/page-layout.dao.js';
 import database from '#/db/index.js';
 import {
 	LayoutComponent,
@@ -11,6 +9,10 @@ import {
 } from '#/models/storefronts/storefront-releases.model.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 import { Knex } from 'knex';
+import layoutComponentDao, {
+	LayoutComponentDao,
+} from '../pages/layout-components.dao.js';
+import pageLayoutDao, { PageLayoutDao } from '../pages/page-layout.dao.js';
 import { getReleasesQueryBuilder } from './queryBuiler.js';
 
 function cloneComponentForInsert(node: LayoutComponent): PutLayoutComponent {
@@ -67,7 +69,11 @@ function cloneComponentForInsert(node: LayoutComponent): PutLayoutComponent {
 }
 
 export class StorefrontReleaseDao {
-  constructor(private readonly knex: Knex) {}
+  constructor(
+    private readonly knex: Knex,
+    private readonly pageLayoutDao: PageLayoutDao,
+    private readonly layoutComponentDao: LayoutComponentDao,
+  ) {}
 
   public checkIfExists = async (releaseId: string, storeId?: string) => {
     const rawRecord = await this.knex
@@ -155,29 +161,32 @@ export class StorefrontReleaseDao {
           ...typographyFields,
         });
 
-        const pagesWithRoots = source.pages.filter((page) => page.root);
-        const clonedRoots = pagesWithRoots.map((page) =>
-          cloneComponentForInsert(page.root as LayoutComponent),
-        );
-        const rootComponentIds = await layoutComponentDao.upsertBatch(
-          clonedRoots,
-          trx,
-        );
-
-        await Promise.all(
-          pagesWithRoots.map((page, index) =>
-            pageLayoutDao.createPage(
-              {
-                storefrontReleaseId: newReleaseId,
-                rootComponentId: rootComponentIds[index],
-                name: page.name,
-                slug: page.slug,
-                type: page.type,
-              },
+        const promises = source.pages.map(async (page) => {
+          let rootComponentId: string | null = null;
+          if (page.root) {
+            const clonedRoot = cloneComponentForInsert(
+              page.root as LayoutComponent,
+            );
+            const [rootId] = await this.layoutComponentDao.upsertBatch(
+              [clonedRoot],
               trx,
-            ),
-          ),
-        );
+            );
+            rootComponentId = rootId;
+          }
+
+          await this.pageLayoutDao.createPage(
+            {
+              storefrontReleaseId: newReleaseId,
+              rootComponentId,
+              name: page.name,
+              slug: page.slug,
+              type: page.type,
+            },
+            trx,
+          );
+        });
+
+        await Promise.all(promises);
       },
       undefined,
       this.knex,
@@ -251,5 +260,9 @@ export class StorefrontReleaseDao {
   };
 }
 
-const storefrontReleaseDao = new StorefrontReleaseDao(database.instance);
+const storefrontReleaseDao = new StorefrontReleaseDao(
+  database.instance,
+  pageLayoutDao,
+  layoutComponentDao,
+);
 export default storefrontReleaseDao;

@@ -139,18 +139,20 @@ const TextConfigGroup = ({
       )}
 
       {/* 2. Text Variant */}
-      <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Variant' forId={`${fieldPrefix}-variant`} />
-        <ConfigInput
-          id={`${fieldPrefix}-variant`}
-          name={`${fieldPrefix}.variant`}
-          inputType='select'
-          selectOptions={TEXT_VARIANT_OPTIONS}
-          currentValue={item.variant ?? 'body'}
-          onValueChange={(val) => onUpdate(`${fieldPrefix}.variant`, val)}
-          onOpenStateChange={onActiveSectionChange}
-        />
-      </div>
+      {item.variant && (
+        <div className='flex flex-col gap-1.5'>
+          <ConfigLabel label='Variant' forId={`${fieldPrefix}-variant`} />
+          <ConfigInput
+            id={`${fieldPrefix}-variant`}
+            name={`${fieldPrefix}.variant`}
+            inputType='select'
+            selectOptions={TEXT_VARIANT_OPTIONS}
+            currentValue={item.variant ?? 'body'}
+            onValueChange={(val) => onUpdate(`${fieldPrefix}.variant`, val)}
+            onOpenStateChange={onActiveSectionChange}
+          />
+        </div>
+      )}
 
       {/* 3. Text Color */}
       <div className='flex flex-col gap-1.5'>

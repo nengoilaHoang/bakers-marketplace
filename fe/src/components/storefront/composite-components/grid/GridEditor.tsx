@@ -72,7 +72,7 @@ const GridEditor = ({
   } = useGridBase(component);
 
   const isDragging = canvasCtx?.isDragging;
-  const updateConfig = layoutCtx?.updateComponent;
+  const updateComponent = layoutCtx?.updateComponent;
   const containerRef = useRef<HTMLDivElement>(null);
 
   const slotEntries = useMemo(() => {
@@ -149,18 +149,28 @@ const GridEditor = ({
       if (!pending) return;
 
       if (pending.expandedRows) {
-        updateConfig?.(component.id, 'rows', pending.baselineRows, currentBp);
+        updateComponent?.(
+          component.id,
+          'config.rows',
+          pending.baselineRows,
+          currentBp,
+        );
         pending.expandedRows = false;
       }
       if (pending.expandedCols) {
-        updateConfig?.(component.id, 'cols', pending.baselineCols, currentBp);
+        updateComponent?.(
+          component.id,
+          'config.cols',
+          pending.baselineCols,
+          currentBp,
+        );
         pending.expandedCols = false;
       }
       if (clearBaseline) {
         hoverExpandRef.current = null;
       }
     },
-    [component.id, currentBp, updateConfig],
+    [component.id, currentBp, updateComponent],
   );
 
   useEffect(() => {
@@ -193,10 +203,20 @@ const GridEditor = ({
       Math.ceil(highestSlot / currentCols) > effectiveBaselineRows;
 
     if (pending.expandedRows && !usedAddedRow) {
-      updateConfig?.(component.id, 'rows', pending.baselineRows, currentBp);
+      updateComponent?.(
+        component.id,
+        'config.rows',
+        pending.baselineRows,
+        currentBp,
+      );
     }
     if (pending.expandedCols && !usedAddedCol) {
-      updateConfig?.(component.id, 'cols', pending.baselineCols, currentBp);
+      updateComponent?.(
+        component.id,
+        'config.cols',
+        pending.baselineCols,
+        currentBp,
+      );
     }
     hoverExpandRef.current = null;
   }, [
@@ -207,7 +227,7 @@ const GridEditor = ({
     currentCols,
     isDragging,
     slotEntries.length,
-    updateConfig,
+    updateComponent,
   ]);
 
   const handleContainerMouseMove = useCallback(
@@ -253,18 +273,18 @@ const GridEditor = ({
           mouseY > (height * (totalRows - 1)) / totalRows - edgeThreshold;
 
         if (existing.expandedCols && !nearRight && !inAddedCol) {
-          updateConfig?.(
+          updateComponent?.(
             component.id,
-            'cols',
+            'config.cols',
             existing.baselineCols,
             currentBp,
           );
           existing.expandedCols = false;
         }
         if (existing.expandedRows && !nearBottom && !inAddedRow) {
-          updateConfig?.(
+          updateComponent?.(
             component.id,
-            'rows',
+            'config.rows',
             existing.baselineRows,
             currentBp,
           );
@@ -292,13 +312,23 @@ const GridEditor = ({
           Math.ceil(slotEntries.length / state.baselineCols),
         );
         state.expandedRows = true;
-        updateConfig?.(component.id, 'rows', effectiveRows + 1, currentBp);
+        updateComponent?.(
+          component.id,
+          'config.rows',
+          effectiveRows + 1,
+          currentBp,
+        );
       }
 
       // Right edge -> add 1 column once
       if (nearRight && !state.expandedCols) {
         state.expandedCols = true;
-        updateConfig?.(component.id, 'cols', state.baselineCols + 1, currentBp);
+        updateComponent?.(
+          component.id,
+          'config.cols',
+          state.baselineCols + 1,
+          currentBp,
+        );
       }
     },
     [
@@ -309,7 +339,7 @@ const GridEditor = ({
       isDragging,
       resetHoverExpansion,
       slotEntries.length,
-      updateConfig,
+      updateComponent,
     ],
   );
 

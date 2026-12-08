@@ -195,7 +195,7 @@ const StorefrontEditorContent = ({
         <div
           style={themeStyle}
           data-storefront-theme
-          className='min-h-screen w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
+          className='min-h-screen w-full bg-(--color-background,var(--color-page)) text-(--color-text-primary,var(--color-ink))'
         >
           <NodeRenderer component={root} mode={NodeRendererMode.Editor} />
         </div>
