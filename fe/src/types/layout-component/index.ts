@@ -88,7 +88,6 @@ export type TextColorTokenType =
   | 'colorAccentForeground';
 export type BackgroundColorType = BackgroundColorTokenType | (string & {});
 export type TextColorType = TextColorTokenType | (string & {});
-export type ImageScaleType = 'none' | 'fill' | 'contain' | 'cover';
 export type TextAlignmentType = 'center' | 'justify' | 'left' | 'right';
 export type DimensionType = number | 'auto' | 'full' | 'lg' | 'md' | 'sm';
 export type PaddingType = number | 'lg' | 'md' | 'none' | 'sm';

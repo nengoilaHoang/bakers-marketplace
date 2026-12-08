@@ -1,10 +1,9 @@
 import {
 	BoxStyleConfig,
 	ColorType,
-	ImageScaleType,
 	TextConfig
 } from '..';
-import { AspectRatioValue } from '../aspect-ratio';
+import { AspectRatioValue, MediaFit } from '../aspect-ratio';
 import {
 	BaseCommerceComponent,
 	CreateBaseCommerceComponent,
@@ -60,7 +59,7 @@ export type ProductCardConfig = {
   thumbnail: {
     url: string;
     ratio: ProductCardThumbnailRatio;
-    fit: ImageScaleType;
+    fit: MediaFit;
   };
   content: ProductCardContent;
 } & BoxStyleConfig;
