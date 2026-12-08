@@ -20,6 +20,7 @@ import {
     UnprocessableEntityError,
 } from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
+import { Knex } from 'knex';
 
 export class StorefrontService {
   constructor(
@@ -114,10 +115,12 @@ export class StorefrontService {
   public checkReleaseOwnership = async (
     releaseId: string,
     vendorId: string,
+    trx?: Knex.Transaction,
   ) => {
     const isOwner = await this.storefrontDao.checkReleaseOwnership(
       releaseId,
       vendorId,
+      trx,
     );
     if (!isOwner) {
       throw new NotFoundError(`Release with ${releaseId} does not exist.`);
@@ -135,6 +138,7 @@ export class StorefrontService {
   public createReleasePage = async (
     releaseId: string,
     payload: CreatePageLayout,
+    trx?: Knex.Transaction,
   ) => {
     const parsedPayload = CreatePageLayoutSchema.safeParse(payload);
     if (!parsedPayload.success) {
@@ -145,7 +149,10 @@ export class StorefrontService {
 
     const data = parsedPayload.data;
     return withTransaction(async (t) => {
-      const [rootId] = await this.layoutComponentDao.upsertBatch([data.root]);
+      const [rootId] = await this.layoutComponentDao.upsertBatch(
+        [data.root],
+        t,
+      );
       return await this.pageLayoutDao.createPage(
         {
           storefrontReleaseId: releaseId,
@@ -156,7 +163,7 @@ export class StorefrontService {
         },
         t,
       );
-    });
+    }, trx);
   };
 }
 

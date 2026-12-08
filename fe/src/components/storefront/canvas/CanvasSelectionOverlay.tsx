@@ -30,6 +30,7 @@ type ResizeState = {
 type CanvasSelectionOverlayProps = {
   artboardRef: React.RefObject<HTMLElement | null>; // Ref to the board
   defaultView?: string;
+  onEnsureVisible?: (target: HTMLElement) => void;
 };
 
 type LayoutMode =
@@ -47,6 +48,7 @@ type LayoutMode =
 const CanvasSelectionOverlay = ({
   artboardRef,
   defaultView,
+  onEnsureVisible,
 }: CanvasSelectionOverlayProps) => {
   const { state, updateComponent: updateConfig } = useStorefrontLayoutContext();
   const { selectComponent, breakpoint } = useStorefrontCanvasContext();
@@ -61,6 +63,8 @@ const CanvasSelectionOverlay = ({
   const windowResizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+
+  const parentRef = useRef<HTMLDivElement>(null);
 
   const resizeStateRef = useRef<ResizeState | null>(null); // Track the resize state during resizing for the final update after releasing
   const [resizeRect, setResizeRect] = useState<OverlayRect | null>(null); // Show the future size while holding
@@ -83,12 +87,17 @@ const CanvasSelectionOverlay = ({
       `#${CSS.escape(selectedComponentId)}`,
     );
 
-    target?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-      inline: 'start',
-    });
-  }, [selectedComponentId, artboardRef]);
+    if (target) {
+      const parentId = target.dataset.sourceParentId;
+      if (parentId) {
+        parentRef.current =
+          artboardRef.current?.querySelector<HTMLDivElement>(
+            `#${CSS.escape(parentId)}`,
+          ) || null;
+      }
+      onEnsureVisible?.(target);
+    }
+  }, [selectedComponentId, artboardRef, onEnsureVisible]);
 
   useEffect(() => {
     const handleWindowResize = () => {
@@ -291,12 +300,31 @@ const CanvasSelectionOverlay = ({
 
       const bp = breakpoint === 'fluid' ? 'desktop' : breakpoint;
       if (activeMode.type === 'bento_grid') {
-        updateConfig(selectedComponentId, 'colSpan', activeMode.colSpan, bp);
-        updateConfig(selectedComponentId, 'rowSpan', activeMode.rowSpan, bp);
+        updateConfig(
+          selectedComponentId,
+          'config.colSpan',
+          activeMode.colSpan,
+          bp,
+        );
+        updateConfig(
+          selectedComponentId,
+          'config.rowSpan',
+          activeMode.rowSpan,
+          bp,
+        );
       }
+      // Update the size (always executes)
       if (finalRect) {
-        updateConfig(selectedComponentId, 'w', finalRect.width);
-        updateConfig(selectedComponentId, 'h', finalRect.height);
+        updateConfig(
+          selectedComponentId,
+          'config.w',
+          Math.round(finalRect.width),
+        );
+        updateConfig(
+          selectedComponentId,
+          'config.h',
+          Math.round(finalRect.height),
+        );
         setOverlayRect(finalRect);
       }
 
@@ -349,8 +377,7 @@ const CanvasSelectionOverlay = ({
     }
 
     const parentId = componentEl.dataset.sourceParentId;
-    const sourceSlot = componentEl.dataset.sourceSlot;
-    if (!parentId || !sourceSlot) {
+    if (!parentId) {
       resetToFreeForm();
       return;
     }
@@ -378,89 +405,112 @@ const CanvasSelectionOverlay = ({
     }
 
     const gridBounds = parentEl.getBoundingClientRect();
-    const computedStyle = window.getComputedStyle(parentEl);
+    const computedStyle =
+      parentEl.ownerDocument.defaultView?.getComputedStyle(parentEl) ??
+      window.getComputedStyle(parentEl);
 
-    // take padding and border width into account for cell origin
     const paddingTop = Number.parseFloat(computedStyle.paddingTop) || 0;
     const paddingLeft = Number.parseFloat(computedStyle.paddingLeft) || 0;
     const borderTop = Number.parseFloat(computedStyle.borderTopWidth) || 0;
     const borderLeft = Number.parseFloat(computedStyle.borderLeftWidth) || 0;
 
-    const rowTracks = computedStyle.gridTemplateRows.split(/\s+/);
-    const colTracks = computedStyle.gridTemplateColumns.split(/\s+/);
+    const colTracks = computedStyle.gridTemplateColumns
+      .split(/\s+/)
+      .map(Number.parseFloat)
+      .filter((n) => Number.isFinite(n) && n > 0);
+    const rowTracks = computedStyle.gridTemplateRows
+      .split(/\s+/)
+      .map(Number.parseFloat)
+      .filter((n) => Number.isFinite(n) && n > 0);
 
-    const rowCount = rowTracks.length;
     const colCount = colTracks.length;
+    if (colCount === 0) {
+      resetToFreeForm();
+      return;
+    }
 
-    const slotIndex = Number.parseInt(sourceSlot) - 1;
-    const rowStart = Math.floor(slotIndex / colCount) + 1;
-    const colStart = (slotIndex % colCount) + 1;
+    const colGap = Number.parseFloat(computedStyle.columnGap) || 0;
+    const rowGap = Number.parseFloat(computedStyle.rowGap) || 0;
 
     const artboardBounds = artboard.getBoundingClientRect();
-
-    const gridLeft =
-      gridBounds.left - artboardBounds.left + artboard.scrollLeft;
-    const gridTop = gridBounds.top - artboardBounds.top + artboard.scrollTop;
-
-    const currentColHeightPx = Number.parseFloat(colTracks[colStart - 1]);
-    const currentRowHeightPx = Number.parseFloat(rowTracks[rowStart - 1]);
-
-    const currentGap = Number.parseFloat(computedStyle.gap) || 0;
-    const currentCellHeight = currentRowHeightPx;
-    const currentCellWidth = currentColHeightPx;
-
-    // Slot origin relative to artboard
-    const slotLeft =
-      gridLeft +
+    const gridContentLeft =
+      gridBounds.left -
+      artboardBounds.left +
+      artboard.scrollLeft +
       paddingLeft +
-      borderLeft +
-      (colStart - 1) * (currentCellWidth + currentGap);
-    const slotTop =
-      gridTop +
-      borderTop +
+      borderLeft;
+    const gridContentTop =
+      gridBounds.top -
+      artboardBounds.top +
+      artboard.scrollTop +
       paddingTop +
-      (rowStart - 1) * (currentCellHeight + currentGap);
+      borderTop;
 
-    const calculateSpan = (
-      currentSize: number,
-      cellSize: number,
+    const defaultColWidth = colTracks[0];
+    const defaultRowHeight = rowTracks.at(-1) || overlayRect.height;
+
+    // Infer actual start column/row from the item's rendered position (Bento auto-flows)
+    let actualColIndex = 0;
+    let cursorX = gridContentLeft;
+    for (let i = 0; i < colTracks.length; i++) {
+      if (overlayRect.left <= cursorX + colTracks[i] / 2) {
+        actualColIndex = i;
+        break;
+      }
+      cursorX += colTracks[i] + colGap;
+      actualColIndex = Math.min(colCount - 1, i + 1);
+    }
+
+    let actualRowIndex = 0;
+    let cursorY = gridContentTop;
+    for (let i = 0; i < rowTracks.length; i++) {
+      if (overlayRect.top <= cursorY + rowTracks[i] / 2) {
+        actualRowIndex = i;
+        break;
+      }
+      cursorY += rowTracks[i] + rowGap;
+      actualRowIndex = i + 1;
+    }
+
+    const calculateSpanAndSize = (
+      targetSize: number,
+      tracksFromStart: number[],
+      fallbackTrackSize: number,
       gap: number,
-    ): number => {
-      if (currentSize <= cellSize) return 1;
-      return Math.max(2, Math.ceil(currentSize / (cellSize + gap)));
+      maxSpan: number,
+    ): { span: number; snappedSize: number } => {
+      let span = 0;
+      let total = 0;
+
+      while (span < maxSpan) {
+        const track = tracksFromStart[span] ?? fallbackTrackSize;
+        const nextTotal = total + track + (span > 0 ? gap : 0);
+        span += 1;
+        total = nextTotal;
+        if (total >= targetSize - 1) break;
+      }
+
+      return { span: Math.max(1, span), snappedSize: total };
     };
 
-    // Calculate effective span from the slot start to the resized edge
-    const effectiveWidth = Math.max(
-      resizeState.currentRect.width,
-      resizeState.currentRect.left + resizeState.currentRect.width - slotLeft,
-    );
+    const maxColSpan = Math.max(1, colCount - actualColIndex);
+    const { span: nextColSpan, snappedSize: snappedWidth } =
+      calculateSpanAndSize(
+        resizeState.currentRect.width,
+        colTracks.slice(actualColIndex),
+        defaultColWidth,
+        colGap,
+        maxColSpan,
+      );
 
-    const effectiveHeight = Math.max(
-      resizeState.currentRect.height,
-      resizeState.currentRect.top + resizeState.currentRect.height - slotTop,
-    );
-
-    const nextColSpan = Math.max(
-      1,
-      Math.min(
-        calculateSpan(effectiveWidth, currentCellWidth, currentGap),
-        colCount - colStart + 1,
-      ),
-    );
-    const nextRowSpan = Math.max(
-      1,
-      Math.min(
-        calculateSpan(effectiveHeight, currentCellHeight, currentGap),
-        rowCount - rowStart + 1,
-      ),
-    );
-
-    const snappedWidth =
-      nextColSpan * currentCellWidth + (nextColSpan - 1) * currentGap;
-
-    const snappedHeight =
-      nextRowSpan * currentCellHeight + (nextRowSpan - 1) * currentGap;
+    const { span: nextRowSpan, snappedSize: snappedHeight } =
+      calculateSpanAndSize(
+        resizeState.currentRect.height,
+        rowTracks.slice(actualRowIndex),
+        defaultRowHeight,
+        rowGap,
+        50,
+      );
 
     const mode: LayoutMode = {
       type: 'bento_grid',
@@ -468,8 +518,8 @@ const CanvasSelectionOverlay = ({
       rowSpan: nextRowSpan,
       snappedWidth,
       snappedHeight,
-      slotOffsetX: slotLeft - overlayRect.left,
-      slotOffsetY: slotTop - overlayRect.top,
+      slotOffsetX: 0,
+      slotOffsetY: 0,
     };
     layoutModeRef.current = mode;
     setLayoutMode(mode);

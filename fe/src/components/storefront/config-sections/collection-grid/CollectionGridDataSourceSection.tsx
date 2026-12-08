@@ -1,4 +1,5 @@
 import { CollectionDataSource } from '@/types/layout-component/repeater-component';
+import { useState } from 'react';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -46,6 +47,9 @@ const CollectionGridDataSourceSection = ({
   zIndex,
 }: CollectionGridDataSourceSectionProps) => {
   const id: SectionId = 'collection-grid-data-source';
+  const [tagsText, setTagsText] = useState(
+    dataSource.type === 'query' ? (dataSource.tags ?? []).join(', ') : '',
+  );
 
   const handleTypeChange = (nextType: string | number) => {
     switch (nextType) {
@@ -135,15 +139,20 @@ const CollectionGridDataSourceSection = ({
         {dataSource.type === 'query' && (
           <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3'>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Tag' forId='cg-query-tag' />
+              <ConfigLabel label='Tags' forId='cg-query-tags' />
               <ConfigInput
-                id='cg-query-tag'
-                name='dataSource.tag'
+                id='cg-query-tags'
+                name='dataSource.tags'
                 inputType='text'
-                currentValue={dataSource.tag ?? ''}
-                onValueChange={(val) =>
-                  onUpdate('dataSource.tag', val || undefined)
-                }
+                currentValue={tagsText}
+                onValueChange={(val) => {
+                  setTagsText(val);
+                  const parsed = val
+                    .split(',')
+                    .map((t) => t.trim())
+                    .filter(Boolean);
+                  onUpdate('dataSource.tags', parsed.length ? parsed : undefined);
+                }}
               />
             </div>
 

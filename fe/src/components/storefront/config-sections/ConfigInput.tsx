@@ -1,8 +1,6 @@
-import { useOptionalStorefrontLayoutContext } from '@/hooks/storefront/useStorefrontLayoutContext';
-import VendorStorefrontContext from '@/hooks/storefront/VendorStorefrontContext';
 import { useDropdown } from '@/hooks/useDropdown';
 import { cn } from '@/lib/cn';
-import { useContext, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import ColorPicker, { type ColorPreset } from './inputs/ColorPicker';
 import FilePicker from './inputs/FilePicker';
 import NumberInput from './inputs/NumberInput';
@@ -122,42 +120,15 @@ const ConfigInput = (props: ConfigInputProps) => {
   const suffix = 'suffix' in props ? props.suffix : undefined;
   const footer = 'footer' in props ? props.footer : undefined;
   const { ref, isOpen, toggle } = useDropdown();
-  const vendorCtx = useContext(VendorStorefrontContext);
-  const layoutCtx = useOptionalStorefrontLayoutContext();
 
   const mergedColorPresets = useMemo<
     ReadonlyArray<ColorPreset> | undefined
   >(() => {
     const explicit = presets as ReadonlyArray<ColorPreset> | undefined;
-    if (!layoutCtx) return explicit;
-
-    const palette = vendorCtx?.currentRelease?.themeSettings?.colorPalette;
-    if (!palette) return explicit;
-
-    const paletteTokens = [
-      'colorPrimary',
-      'colorSecondary',
-      'colorAccent',
-      'colorBackground',
-      'colorSurface',
-      'colorTextPrimary',
-      'colorTextSecondary',
-      'colorBorder',
-    ] as const;
-
-    const palettePresets: ColorPreset[] = paletteTokens
-      .filter((key) => Boolean(palette[key]))
-      .map((key) => ({
-        value: key,
-        color: palette[key],
-        label: key,
-      }));
-
-    console.log(palettePresets);
 
     const seen = new Set<string>();
     const combined: ColorPreset[] = [];
-    for (const item of [...palettePresets, ...(explicit ?? [])]) {
+    for (const item of explicit ?? []) {
       const key = typeof item === 'string' ? item.toUpperCase() : item.value;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -165,11 +136,7 @@ const ConfigInput = (props: ConfigInputProps) => {
     }
 
     return combined.length > 0 ? combined : undefined;
-  }, [
-    layoutCtx,
-    presets,
-    vendorCtx?.currentRelease?.themeSettings?.colorPalette,
-  ]);
+  }, [presets]);
 
   const handleOpenChange = (state: boolean) => {
     toggle();
@@ -356,7 +323,7 @@ const ConfigInput = (props: ConfigInputProps) => {
                 name={name}
                 disabled={disabled}
                 min={min ?? 0}
-                max={max ?? 0}
+                max={max}
                 step={step ?? 1}
                 currentValue={currentValue ?? 0}
                 suffix={suffix}

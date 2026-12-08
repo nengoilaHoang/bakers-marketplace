@@ -1,3 +1,4 @@
+import { DeviceBreakpoint } from '@/types/canvas';
 import { SectionId } from '../../ComponentInspector';
 import ConfigSectionWrapper from '../ConfigSectionWrapper';
 import TextConfigGroup, {
@@ -17,9 +18,9 @@ const AddConfigButton = ({
     <button
       type='button'
       onClick={onClick}
-      className='text-[11px] font-medium text-ink-muted hover:text-ink'
+      className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-highlight-soft/70 px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-border hover:bg-surface-soft hover:text-ink cursor-pointer'
     >
-      {text}
+      + {text}
     </button>
   );
 };
@@ -29,7 +30,8 @@ type ProductCardHeaderSectionProps = {
   toggleSection: () => void;
   title: TextConfigItem;
   subtitle?: TextConfigItem;
-  onUpdate: (pathname: string, value: unknown) => void;
+  currentBp: DeviceBreakpoint;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
 };
@@ -39,6 +41,7 @@ const ProductCardHeaderSection = ({
   toggleSection,
   title,
   subtitle,
+  currentBp,
   onUpdate,
   onActiveSectionChange,
   zIndex,
@@ -69,6 +72,7 @@ const ProductCardHeaderSection = ({
         item={title}
         defaultColor='#71717A'
         dataSource={SAMPLE_PRODUCT_SOURCE}
+        currentBp={currentBp}
         onUpdate={onUpdate}
         onActiveSectionChange={onActiveSectionChange}
       />
@@ -78,8 +82,10 @@ const ProductCardHeaderSection = ({
           fieldPrefix='content.header.subtitle'
           item={subtitle}
           dataSource={SAMPLE_PRODUCT_SOURCE}
+          currentBp={currentBp}
           onUpdate={onUpdate}
           onActiveSectionChange={onActiveSectionChange}
+          onRemove={() => onUpdate('content.header.subtitle', undefined)}
         />
       ) : (
         <AddConfigButton onClick={handleAddSubtitle} text='Add Subtitle' />

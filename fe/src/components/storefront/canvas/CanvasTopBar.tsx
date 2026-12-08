@@ -5,9 +5,12 @@ import { useOptionalStorefrontLayoutContext } from '@/hooks/storefront/useStoref
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { toastStore } from '@/hooks/toastStore';
 import { useDropdown } from '@/hooks/useDropdown';
-import { createStorefrontReleasePage } from '@/services/storefront';
+import {
+  createStorefrontReleasePage,
+  updateStorefrontPageMetadata,
+} from '@/services/storefront';
 import { BREAKPOINT_PRESETS, DeviceBreakpointWithFluid } from '@/types/canvas';
-import { PageLayoutType } from '@/types/page-layout';
+import { PageLayout, PageLayoutType } from '@/types/page-layout';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ConfigInput from '../config-sections/ConfigInput';
@@ -24,6 +27,21 @@ const PAGE_TYPE_OPTIONS: Record<PageLayoutType, string> = {
   CUSTOM: 'Custom',
 };
 
+// The API returns a release's pages in no particular order: list them in a fixed one, home first.
+const PAGE_TYPE_ORDER: PageLayoutType[] = [
+  'HOME',
+  'COLLECTION',
+  'PRODUCT',
+  'ABOUT_US',
+  'COLLECTION_LIST',
+  'SEARCH',
+  'CUSTOM',
+];
+const pageTypeRank = (type: PageLayoutType) => {
+  const rank = PAGE_TYPE_ORDER.indexOf(type);
+  return rank === -1 ? PAGE_TYPE_ORDER.length : rank;
+};
+
 type PageSelectProps = {
   pages: Record<string, string>;
   value: string;
@@ -32,6 +50,7 @@ type PageSelectProps = {
 
 const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingPage, setEditingPage] = useState<PageLayout | null>(null);
 
   const { ref, isOpen, toggle, close } = useDropdown();
   const { currentRelease } = useVendorStorefrontContext();
@@ -67,10 +86,30 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
         currentValue={value}
         options={pages}
         onOpenChange={(nextOpen) => {
-          if (nextOpen !== isOpen) toggle();
+          // Picking a page calls close() and then onOpenChange(false) in the same event:
+          // a toggle() here would read the stale isOpen and open the list again.
+          if (!nextOpen) close();
+          else if (!isOpen) toggle();
         }}
         isTypeable={false}
         showKey={false}
+        renderOptionAction={(pageId, label) => (
+          <button
+            type='button'
+            onClick={(e) => {
+              e.stopPropagation();
+              const target = currentRelease.pages.find((p) => p.id === pageId);
+              if (!target) return;
+              close();
+              setEditingPage(target);
+            }}
+            title={`Edit ${label}`}
+            aria-label={`Edit ${label}`}
+            className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
+          >
+            <Icon name='edit' className='size-3.5' />
+          </button>
+        )}
         footer={
           <button
             type='button'
@@ -93,6 +132,16 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
         open={modalOpen}
         setOpen={setModalOpen}
       />
+
+      {editingPage && (
+        <EditPageModal
+          key={editingPage.id}
+          page={editingPage}
+          usedSlugs={usedSlugs}
+          open={Boolean(editingPage)}
+          onClose={() => setEditingPage(null)}
+        />
+      )}
     </div>
   );
 };
@@ -231,6 +280,130 @@ const NewPageModal = ({
   );
 };
 
+const EditPageModal = ({
+  page,
+  usedSlugs,
+  open,
+  onClose,
+}: {
+  page: PageLayout;
+  usedSlugs: Set<string>;
+  open: boolean;
+  onClose: () => void;
+}) => {
+  const router = useRouter();
+  const { revalidatePages } = useVendorStorefrontContext();
+  const [pageName, setPageName] = useState(page.name);
+  const [pageSlug, setPageSlug] = useState(page.slug);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSave = async () => {
+    const trimmedName = pageName.trim();
+    const trimmedSlug = pageSlug.trim();
+    if (!trimmedName || !trimmedSlug || isSaving) return;
+
+    if (trimmedSlug !== page.slug && usedSlugs.has(trimmedSlug)) {
+      toastStore.addToast({
+        type: 'warning',
+        message: 'Slug already exists',
+      });
+      return;
+    }
+
+    if (trimmedName === page.name && trimmedSlug === page.slug) {
+      onClose();
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await updateStorefrontPageMetadata(page.id, {
+        name: trimmedName,
+        slug: trimmedSlug,
+      });
+      await revalidatePages();
+
+      if (trimmedSlug !== page.slug && router.query.page === page.slug) {
+        void router.replace(
+          {
+            pathname: router.pathname,
+            query: { ...router.query, page: trimmedSlug },
+          },
+          undefined,
+          { shallow: true },
+        );
+      }
+
+      onClose();
+      toastStore.addToast({
+        type: 'success',
+        message: 'Page updated successfully',
+      });
+    } catch (err) {
+      toastStore.addToast({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to update page',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={() => {
+        if (!isSaving) onClose();
+      }}
+      title='Edit Page'
+      size='content'
+    >
+      <div className='flex flex-col gap-4'>
+        <div className='flex flex-col gap-1.5'>
+          <ConfigLabel label='Page Name' forId='edit-page-name' size='md' />
+          <ConfigInput
+            id='edit-page-name'
+            name='name'
+            inputType='text'
+            currentValue={pageName}
+            onValueChange={(val) => setPageName(val)}
+          />
+        </div>
+
+        <div className='flex flex-col gap-1.5'>
+          <ConfigLabel label='Page Slug' forId='edit-page-slug' size='md' />
+          <ConfigInput
+            id='edit-page-slug'
+            name='slug'
+            inputType='text'
+            currentValue={pageSlug}
+            onValueChange={(val) => setPageSlug(val)}
+          />
+        </div>
+
+        <div className='flex justify-end gap-2 pt-1'>
+          <button
+            type='button'
+            onClick={onClose}
+            disabled={isSaving}
+            className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
+          >
+            Cancel
+          </button>
+          <button
+            type='button'
+            disabled={!pageName.trim() || !pageSlug.trim() || isSaving}
+            onClick={() => void handleSave()}
+            className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
+          >
+            {isSaving ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
 const CanvasTopBar = () => {
   const canvasCtx = useStorefrontCanvasContext();
   const layoutCtx = useOptionalStorefrontLayoutContext();
@@ -331,13 +504,19 @@ const CanvasTopBar = () => {
     window.close();
   }, [replace]);
 
-  const pages: Record<string, string> = (currentRelease?.pages ?? []).reduce(
-    (acc, page) => ({
-      ...acc,
-      [page.id]: page.name,
-    }),
-    {} as Record<string, string>,
-  );
+  const pages: Record<string, string> = [...(currentRelease?.pages ?? [])]
+    .sort(
+      (a, b) =>
+        pageTypeRank(a.type) - pageTypeRank(b.type) ||
+        a.name.localeCompare(b.name, 'vi'),
+    )
+    .reduce(
+      (acc, page) => ({
+        ...acc,
+        [page.id]: page.name,
+      }),
+      {} as Record<string, string>,
+    );
 
   const activePageId =
     (currentPageId && pages[currentPageId] ? currentPageId : null) ??

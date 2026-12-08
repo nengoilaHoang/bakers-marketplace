@@ -1,5 +1,6 @@
 // components/storefront/ConfigSidebar.tsx
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
+import { DeviceBreakpoint } from '@/types/canvas';
 import { FlattenComponent } from '@/utils/flattenLayout';
 import { useMemo, useState } from 'react';
 import Icon from '../ui/Icon';
@@ -17,6 +18,7 @@ export type SectionId =
   | 'alignment'
   | 'padding'
   | 'theme'
+  | 'border'
   | 'bento'
   | HeroBannerSectionId
   | GridSectionId
@@ -28,7 +30,7 @@ type ComponentInspectorProps = {
   isOpen: boolean;
   toggleConfig: () => void;
   component: FlattenComponent;
-  onUpdate: (pathname: string, value: unknown) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
 };
 
 const ComponentInspector = ({
@@ -47,6 +49,7 @@ const ComponentInspector = ({
     alignment: true,
     padding: true,
     theme: true,
+    border: true,
     ...(component.componentType === 'HERO_BANNER' && {
       'hero-overlay': true,
       'hero-content': true,
@@ -111,6 +114,7 @@ const ComponentInspector = ({
         'alignment',
         'padding',
         'theme',
+        'border',
         'hero-banner-image',
         'hero-overlay',
         'hero-content',
@@ -140,8 +144,12 @@ const ComponentInspector = ({
   // Lookup custom inspector for componentType
   const SpecificInspector = COMPONENT_INSPECTORS[component.componentType];
 
-  const updateConfig = (pathname: string, value: unknown) => {
-    onUpdate(`config.${pathname}`, value);
+  const updateConfig = (
+    pathname: string,
+    value: unknown,
+    bp?: DeviceBreakpoint,
+  ) => {
+    onUpdate(`config.${pathname}`, value, bp);
   };
 
   return (
@@ -261,7 +269,7 @@ const ComponentInspector = ({
         </div>
 
         <InspectorFilterContext.Provider value={normalizedQuery}>
-          <div className='flex flex-col h-full min-h-0 gap-3 flex-1 divide-y'>
+          <div className='flex flex-col gap-3 pb-16 divide-y'>
             {/* 1. Component-Specific Inspector */}
             {SpecificInspector && (
               <SpecificInspector

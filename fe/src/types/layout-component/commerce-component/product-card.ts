@@ -1,11 +1,9 @@
 import {
 	BoxStyleConfig,
 	ColorType,
-	ImageScaleType,
-	TextAlignmentType,
-	TextConfig,
+	TextConfig
 } from '..';
-import { AspectRatioValue } from '../aspect-ratio';
+import { AspectRatioValue, MediaFit } from '../aspect-ratio';
 import {
 	BaseCommerceComponent,
 	CreateBaseCommerceComponent,
@@ -42,20 +40,8 @@ export type ProductCardBodyItem =
       };
       style?:
         | {
-            color: {
-              textAlign: TextAlignmentType;
-              decoration: 'strikethrough' | 'underline';
-              textColor: string;
-              fontWeight: number | 'bold' | 'extra-bold' | 'semi-bold';
-              fontStyle: 'italic' | 'normal' | 'oblique';
-            };
-            unitColor: {
-              textAlign: TextAlignmentType;
-              decoration: 'strikethrough' | 'underline';
-              textColor: string;
-              fontWeight: number | 'bold' | 'extra-bold' | 'semi-bold';
-              fontStyle: 'italic' | 'normal' | 'oblique';
-            };
+            color: TextConfig;
+            unitColor: TextConfig;
           }
         | undefined;
     };
@@ -73,7 +59,7 @@ export type ProductCardConfig = {
   thumbnail: {
     url: string;
     ratio: ProductCardThumbnailRatio;
-    fit: ImageScaleType;
+    fit: MediaFit;
   };
   content: ProductCardContent;
 } & BoxStyleConfig;

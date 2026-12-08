@@ -1,16 +1,18 @@
-import { TextConfig } from '@/types/layout-component';
+import { DeviceBreakpoint } from '@/types/canvas';
 import { ProductDetailsContent } from '@/types/layout-component/commerce-component';
 import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
 import ConfigSectionWrapper from '../ConfigSectionWrapper';
+import TextConfigGroup from '../TextConfigGroup';
 
 type ProductDetailsContentSectionProps = {
   isOpen: boolean;
   toggleSection: () => void;
   content: ProductDetailsContent;
-  onUpdate: (pathname: string, value: unknown) => void;
+  currentBp: DeviceBreakpoint;
+  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex?: number;
 };
@@ -31,61 +33,11 @@ const NOTES_LAYOUT_OPTIONS = {
   list: 'List',
 } as const;
 
-const FONT_WEIGHT_OPTIONS = {
-  400: 'Normal (400)',
-  500: 'Medium (500)',
-  600: 'Semi Bold (600)',
-  700: 'Bold (700)',
-} as const;
-
-function TextStyleRow({
-  label,
-  fieldPrefix,
-  style,
-  onUpdate,
-  onActiveSectionChange,
-}: Readonly<{
-  label: string;
-  fieldPrefix: string;
-  style: TextConfig;
-  onUpdate: (pathname: string, value: unknown) => void;
-  onActiveSectionChange: (isActive: boolean) => void;
-}>) {
-  return (
-    <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
-      <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
-        {label}
-      </span>
-      <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Color' forId={`${fieldPrefix}-color`} />
-        <ConfigInput
-          id={`${fieldPrefix}-color`}
-          name={`${fieldPrefix}.textColor`}
-          inputType='color'
-          currentValue={style.textColor}
-          onValueChange={(val) => onUpdate(`${fieldPrefix}.textColor`, val)}
-        />
-      </div>
-      <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Weight' forId={`${fieldPrefix}-weight`} />
-        <ConfigInput
-          id={`${fieldPrefix}-weight`}
-          name={`${fieldPrefix}.fontWeight`}
-          inputType='select'
-          currentValue={style.fontWeight}
-          selectOptions={FONT_WEIGHT_OPTIONS}
-          onValueChange={(val) => onUpdate(`${fieldPrefix}.fontWeight`, val)}
-          onOpenStateChange={onActiveSectionChange}
-        />
-      </div>
-    </div>
-  );
-}
-
 const ProductDetailsContentSection = ({
   isOpen,
   toggleSection,
   content,
+  currentBp,
   onUpdate,
   onActiveSectionChange,
   zIndex,
@@ -100,10 +52,12 @@ const ProductDetailsContentSection = ({
       zIndex={zIndex}
     >
       <div className='flex flex-col gap-3'>
-        <TextStyleRow
+        <TextConfigGroup
           label='Title Style'
           fieldPrefix='content.title'
-          style={content.title}
+          item={content.title}
+          defaultColor='colorTextPrimary'
+          currentBp={currentBp}
           onUpdate={onUpdate}
           onActiveSectionChange={onActiveSectionChange}
         />

@@ -9,7 +9,7 @@ import TextConfigGroup, { TextConfigItem } from '../TextConfigGroup';
 
 const DEFAULT_TEXT_ITEM: TextConfigItem = {
   value: '',
-  textAlign: 'left',
+  textAlign: { desktop: 'left' },
   decoration: 'none',
   textColor: '#71717A',
   fontWeight: 400,
@@ -45,7 +45,7 @@ type HeroContentSectionProps = {
   isOpen: boolean;
   toggleSection: () => void;
   content: HeroBannerContent;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
   currentBp: DeviceBreakpoint;
@@ -106,6 +106,7 @@ const HeroContentSection = ({
             fieldPrefix='eyebrow'
             item={content.eyebrow}
             defaultColor='#71717A'
+            currentBp={currentBp}
             onUpdate={onUpdate}
             onActiveSectionChange={onActiveSectionChange}
           />
@@ -123,6 +124,7 @@ const HeroContentSection = ({
             fieldPrefix='title'
             item={content.title}
             defaultColor='#000000'
+            currentBp={currentBp}
             onUpdate={onUpdate}
             onActiveSectionChange={onActiveSectionChange}
           />
@@ -135,6 +137,7 @@ const HeroContentSection = ({
             fieldPrefix='subtitle'
             item={content.subtitle}
             defaultColor='#71717A'
+            currentBp={currentBp}
             onUpdate={onUpdate}
             onActiveSectionChange={onActiveSectionChange}
           />

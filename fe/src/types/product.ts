@@ -40,7 +40,8 @@ export type Product = {
 	id: string;
 	brandId: string;
 	// Tiệm (thương hiệu) bán sản phẩm.
-	brand: { id: string; name: string } | null;
+	/** storefrontDomain: the shop's public storefront (/store/<domain>), null when it has none. */
+	brand: { id: string; name: string; storefrontDomain?: string | null } | null;
 	vendorId: string | null;
 	title: string;
 	description: string | null;
@@ -76,7 +77,7 @@ export type ProductInput = {
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'popular';
 
 export type ProductFilters = {
-	tag?: string;
+	tags?: string[];
 	minPrice?: number;
 	maxPrice?: number;
 	inStockOnly?: boolean;

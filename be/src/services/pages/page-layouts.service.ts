@@ -4,7 +4,15 @@ import layoutComponentDao, {
 import pageLayoutDao, { PageLayoutDao } from '#/daos/pages/page-layout.dao.js';
 import { PutCompositeComponentSchema } from '#/models/layout-components/composite/composite-components.model.js';
 import { PutLayoutComponent } from '#/models/layout-components/layout-components.model.js';
-import { UnprocessableEntityError } from '#/utils/http-errors.js';
+import {
+  PageLayoutSummary,
+  UpdatePageMetadataSchema,
+} from '#/models/storefronts/page-layouts.model.js';
+import {
+  ConflictError,
+  NotFoundError,
+  UnprocessableEntityError,
+} from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 
 export class PageLayoutService {
@@ -40,6 +48,42 @@ export class PageLayoutService {
         t,
       );
     });
+  };
+
+  public updatePageMetadata = async (
+    pageId: string,
+    vendorId: string,
+    payload: unknown,
+  ): Promise<PageLayoutSummary> => {
+    const parsed = UpdatePageMetadataSchema.safeParse(payload ?? {});
+    if (!parsed.success) {
+      throw new UnprocessableEntityError(
+        `Invalid page update payload: ${parsed.error}`,
+      );
+    }
+
+    const isOwner = await this.pageLayoutDao.checkOwnership(pageId, vendorId);
+    if (!isOwner) {
+      throw new NotFoundError(`Page with ${pageId} does not exist.`);
+    }
+
+    const existing = await this.pageLayoutDao.getPageSummaryById(pageId);
+    if (!existing) {
+      throw new NotFoundError(`Page with ${pageId} does not exist.`);
+    }
+
+    if (parsed.data.slug && parsed.data.slug !== existing.slug) {
+      const slugTaken = await this.pageLayoutDao.checkSlugExistsInRelease(
+        existing.storefrontReleaseId,
+        parsed.data.slug,
+        pageId,
+      );
+      if (slugTaken) {
+        throw new ConflictError('A page with this slug already exists.');
+      }
+    }
+
+    return await this.pageLayoutDao.updatePageMetadata(pageId, parsed.data);
   };
 }
 

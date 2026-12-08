@@ -114,7 +114,7 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
     eyebrow: {
       value: 'HANDCRAFTED DAILY',
       textColor: '#FDE68A',
-      textAlign: 'center',
+      textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
       fontWeight: 'semi-bold',
       fontStyle: 'normal',
       decoration: 'none',
@@ -122,7 +122,7 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
     title: {
       value: 'Artisan Bakery',
       textColor: '#FFFFFF',
-      textAlign: 'center',
+      textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
       fontWeight: 'bold',
       fontStyle: 'normal',
       decoration: 'none',
@@ -131,7 +131,7 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
       value:
         'Freshly baked sourdough and pastries made with local ingredients.',
       textColor: '#E4E4E7',
-      textAlign: 'center',
+      textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
       fontWeight: 400,
       fontStyle: 'normal',
       decoration: 'none',
@@ -162,7 +162,7 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
         title: {
           value: 'Classic Butter Croissant',
           textColor: '#18181B',
-          textAlign: 'left',
+          textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
           fontWeight: 'bold',
           fontStyle: 'normal',
           decoration: 'none',
@@ -170,7 +170,7 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
         subtitle: {
           value: 'Flaky layers with French butter',
           textColor: '#71717A',
-          textAlign: 'left',
+          textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
           fontWeight: 400,
           fontStyle: 'normal',
           decoration: 'none',
@@ -273,7 +273,7 @@ export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
       content: {
         title: {
           textColor: '#18181b',
-          textAlign: 'left',
+          textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
           fontWeight: 700,
           fontStyle: 'normal',
           decoration: 'none',
@@ -282,7 +282,7 @@ export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
           show: true,
           style: {
             textColor: '#71717a',
-            textAlign: 'left',
+            textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
             fontWeight: 500,
             fontStyle: 'normal',
             decoration: 'none',
@@ -308,7 +308,7 @@ export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
           show: true,
           style: {
             textColor: '#71717a',
-            textAlign: 'left',
+            textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
             fontWeight: 400,
             fontStyle: 'normal',
             decoration: 'none',
@@ -318,7 +318,7 @@ export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
           show: true,
           style: {
             textColor: '#3f3f46',
-            textAlign: 'left',
+            textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
             fontWeight: 400,
             fontStyle: 'normal',
             decoration: 'none',
@@ -330,7 +330,7 @@ export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
           heading: 'Notes',
           style: {
             textColor: '#18181b',
-            textAlign: 'left',
+            textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
             fontWeight: 500,
             fontStyle: 'normal',
             decoration: 'none',
@@ -494,6 +494,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
           >
             <div
               ref={contentRef}
+              data-storefront-theme
               style={themeStyle}
               className='w-full origin-top text-(--color-text-primary,#18181b)'
             >

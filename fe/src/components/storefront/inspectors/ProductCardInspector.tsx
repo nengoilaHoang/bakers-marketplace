@@ -18,6 +18,7 @@ const ProductCardInspector = ({
   onUpdate,
   onActiveSectionChange,
   getSectionZIndex,
+  currentBp,
 }: ProductCardInspectorProps) => {
   const { config } = component;
   const { header, body } = config.content;
@@ -43,6 +44,7 @@ const ProductCardInspector = ({
         toggleSection={() => toggleSection('product-card-header')}
         title={header.title}
         subtitle={header.subtitle}
+        currentBp={currentBp}
         onUpdate={onUpdate}
         onActiveSectionChange={(active) =>
           onActiveSectionChange(active ? 'product-card-header' : null)
@@ -53,6 +55,7 @@ const ProductCardInspector = ({
         isOpen={Boolean(openSections['product-card-body'])}
         toggleSection={() => toggleSection('product-card-body')}
         body={body}
+        currentBp={currentBp}
         onUpdate={onUpdate}
         onActiveSectionChange={(active) =>
           onActiveSectionChange(active ? 'product-card-body' : null)

@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import {
+	MediaFitSchema,
+	StandardAspectRatioSchema,
+} from '../aspect-ratio.model.js';
+import {
 	BaseLayoutComponentConfigSchema,
 	BoxStyleConfigSchema,
 	ColorSchema,
@@ -14,13 +18,7 @@ import {
 } from './base-commerce-components.model.js';
 
 export const ProductCardContentLayoutSchema = z.enum(['simple', 'custom']);
-export const ProductCardThumbnailRatioSchema = z.enum(['16:9', '4:3', '1:1']);
-export const ProductCardThumbnailScaleSchema = z.enum([
-  'none', // no scaling
-  'fill', // scale to fill
-  'contain', // scale down while preserving ratio
-  'cover', // scale up to fill while preserving ratio
-]);
+export const ProductCardThumbnailRatioSchema = StandardAspectRatioSchema;
 
 export const ProductCardBodyItemSchema = z.union([
   z.object({
@@ -95,7 +93,7 @@ export const ProductCardConfigSchema = BaseLayoutComponentConfigSchema.extend({
   thumbnail: z.object({
     url: z.union([z.url(), InterpolatedStringSchema]),
     ratio: ProductCardThumbnailRatioSchema,
-    fit: ProductCardThumbnailScaleSchema,
+    fit: MediaFitSchema,
   }),
   content: ProductCardBodySchema,
 });

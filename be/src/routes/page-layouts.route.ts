@@ -10,5 +10,6 @@ const router = e.Router();
 router.use(authenMiddleware, validateRole(['VENDOR']));
 
 router.put('/:id', pageLayoutController.update);
+router.patch('/:id', pageLayoutController.updateMetadata);
 
 export default router;

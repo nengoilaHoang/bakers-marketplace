@@ -24,7 +24,7 @@ export function buildTemplateRows(
 ): string {
   const tracks = rowCount ?? 'auto-fill';
   if (rowCfg.mode === 'fixed') {
-    return `repeat(${tracks}, minmax(${rowCfg.baseHeightPx}px, auto))`;
+    return `repeat(${tracks}, ${rowCfg.baseHeightPx}px)`;
   }
   if (rowCfg.mode === 'auto') {
     return `repeat(${tracks}, minmax(${rowCfg.minHeightPx}px, auto))`;
@@ -151,10 +151,16 @@ export function useGridItemLayout(
     ],
   );
 
+  const hasFixedRow =
+    parentComponent.config.rowHeight?.desktop?.mode === 'fixed' ||
+    parentComponent.config.rowHeight?.tablet?.mode === 'fixed' ||
+    parentComponent.config.rowHeight?.mobile?.mode === 'fixed';
+
   const containerClassName = cn(
-    'min-w-0',
+    'min-w-0 min-h-0',
+    hasFixedRow && 'overflow-hidden',
     isBento
-      ? 'col-span-(--col-span-mobile) md:col-span-(--col-span-tablet) lg:col-span-(--col-span-desktop) [row-span-(--row-span-mobile) md:row-span-(--row-span-tablet) lg:row-span-(--row-span-desktop)]'
+      ? 'col-(--col-span-mobile) md:col-(--col-span-tablet) lg:col-(--col-span-desktop) row-(--row-span-mobile) md:row-(--row-span-tablet) lg:row-(--row-span-desktop)'
       : 'col-start-(--col-start-mobile) md:col-start-(--col-start-tablet) lg:col-start-(--col-start-desktop) row-start-(--row-start-mobile) md:row-start-(--row-start-tablet) lg:row-start-(--row-start-desktop)',
   );
 
@@ -176,7 +182,7 @@ export function useGridBase(component: FlattenCompositeComponent) {
 
     const updateBreakpoint = () => {
       const width = window.innerWidth;
-      if (width >= 1280) {
+      if (width >= 1024) {
         setViewportBp('desktop');
       } else if (width >= 768) {
         setViewportBp('tablet');
@@ -225,16 +231,22 @@ export function useGridBase(component: FlattenCompositeComponent) {
         '--grid-rows-desktop': buildTemplateRows(desktopRowCfg, rows?.desktop),
         '--grid-auto-rows-mobile':
           mobileRowCfg.mode === 'fixed'
-            ? `minmax(${mobileRowCfg.baseHeightPx}px, auto)`
-            : 'auto',
+            ? `${mobileRowCfg.baseHeightPx}px`
+            : mobileRowCfg.mode === 'auto'
+              ? `minmax(${mobileRowCfg.minHeightPx}px, auto)`
+              : 'auto',
         '--grid-auto-rows-tablet':
           tabletRowCfg.mode === 'fixed'
-            ? `minmax(${tabletRowCfg.baseHeightPx}px, auto)`
-            : 'auto',
+            ? `${tabletRowCfg.baseHeightPx}px`
+            : tabletRowCfg.mode === 'auto'
+              ? `minmax(${tabletRowCfg.minHeightPx}px, auto)`
+              : 'auto',
         '--grid-auto-rows-desktop':
           desktopRowCfg.mode === 'fixed'
-            ? `minmax(${desktopRowCfg.baseHeightPx}px, auto)`
-            : 'auto',
+            ? `${desktopRowCfg.baseHeightPx}px`
+            : desktopRowCfg.mode === 'auto'
+              ? `minmax(${desktopRowCfg.minHeightPx}px, auto)`
+              : 'auto',
         '--grid-gap-mobile': `${mobileGap}px`,
         '--grid-gap-tablet': `${tabletGap}px`,
         '--grid-gap-desktop': `${desktopGap}px`,

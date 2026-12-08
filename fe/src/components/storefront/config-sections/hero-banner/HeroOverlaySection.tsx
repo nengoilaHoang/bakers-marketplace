@@ -1,3 +1,4 @@
+import { BACKGROUND_COLOR_TOKENS } from '@/types/layout-component';
 import { HeroBannerOverlay } from '@/types/layout-component/commerce-component';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
@@ -18,16 +19,6 @@ const OVERLAY_OPTIONS = {
   solid: 'Solid',
   gradient: 'Gradient',
 } as const;
-
-// Common quick-pick shades for overlays
-const QUICK_PALETTE = [
-  '#000000',
-  '#18181B',
-  '#27272A',
-  '#FFFFFF',
-  '#0F172A',
-  '#450A0A',
-];
 
 const HeroOverlaySection = ({
   isOpen,
@@ -83,7 +74,7 @@ const HeroOverlaySection = ({
                 id='overlay-color'
                 name='overlay.color'
                 inputType='color'
-                presets={QUICK_PALETTE}
+                presets={BACKGROUND_COLOR_TOKENS}
                 currentValue={colorValue}
                 onValueChange={(val) => onUpdate('overlay.color', val)}
                 onOpenStateChange={onActiveSectionChange}

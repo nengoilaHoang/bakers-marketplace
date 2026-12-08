@@ -1,4 +1,10 @@
-import { BaseLayoutComponent, BaseLayoutComponentConfig } from '.';
+import {
+  BackgroundColorType,
+  BaseLayoutComponent,
+  BaseLayoutComponentConfig,
+  ResponsiveProp,
+  TextColorType,
+} from '.';
 
 export type LeafComponentType =
   | 'CARD'
@@ -52,8 +58,49 @@ export interface CreateRichTextLeafComponent extends CreateBaseLeafComponent<Ric
   componentType: 'RICH_TEXT';
 }
 
-export type LeafComponent = RichTextLeafComponent;
+export type ButtonStyle = 'solid' | 'outline' | 'ghost';
+export type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonTarget = '_self' | '_blank';
 
-export type UpdateLeafComponent = UpdateRichTextLeafComponent;
+export type ButtonColorConfig = {
+  background: BackgroundColorType;
+  foreground?: TextColorType;
+};
 
-export type CreateLeafComponent = CreateRichTextLeafComponent;
+export type ButtonConfig = {
+  label: string;
+  url: string;
+  style: ButtonStyle;
+  color: ButtonColorConfig;
+  size: ResponsiveProp<ButtonSize>;
+  target: ButtonTarget;
+};
+
+export interface ButtonLeafComponent extends BaseLayoutComponent<
+  Omit<BaseLayoutComponentConfig<ButtonConfig>, 'surfaceTheme'>
+> {
+  type: 'LEAF';
+  componentType: 'BUTTON';
+}
+
+export interface UpdateButtonLeafComponent extends UpdateBaseLeafComponent<
+  Omit<BaseLayoutComponentConfig<ButtonConfig>, 'surfaceTheme'>
+> {
+  componentType: 'BUTTON';
+}
+
+export interface CreateButtonLeafComponent extends CreateBaseLeafComponent<
+  Omit<BaseLayoutComponentConfig<ButtonConfig>, 'surfaceTheme'>
+> {
+  componentType: 'BUTTON';
+}
+
+export type LeafComponent = RichTextLeafComponent | ButtonLeafComponent;
+
+export type UpdateLeafComponent =
+  | UpdateRichTextLeafComponent
+  | UpdateButtonLeafComponent;
+
+export type CreateLeafComponent =
+  | CreateRichTextLeafComponent
+  | CreateButtonLeafComponent;

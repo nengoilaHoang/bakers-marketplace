@@ -1,9 +1,13 @@
 import {
+	BoxBorderType,
+	ColorType,
 	DimensionType,
 	HorizontalAlignType,
 	PaddingType,
+	PaletteColorTokenType,
 	SurfaceTheme,
 	TextConfig,
+	TextVariant,
 	VerticalAlignType,
 } from '@/types/layout-component';
 import {
@@ -236,12 +240,58 @@ function getAlignYClass(alignY?: VerticalAlignType): string {
   }
 }
 
+const PALETTE_COLOR_VARS: Record<PaletteColorTokenType, string> = {
+  colorBackground: 'var(--color-background)',
+  colorSurface: 'var(--color-surface)',
+  colorBorder: 'var(--color-border)',
+  colorTextPrimary: 'var(--color-text-primary)',
+  colorTextSecondary: 'var(--color-text-secondary)',
+  colorPrimary: 'var(--color-primary)',
+  colorPrimaryForeground: 'var(--color-primary-foreground)',
+  colorSecondary: 'var(--color-secondary)',
+  colorSecondaryForeground: 'var(--color-secondary-foreground)',
+  colorAccent: 'var(--color-accent)',
+  colorAccentForeground: 'var(--color-accent-foreground)',
+};
+
+export function resolveColorValue(color?: ColorType): string | undefined {
+  if (!color) return undefined;
+  return color in PALETTE_COLOR_VARS
+    ? PALETTE_COLOR_VARS[color as PaletteColorTokenType]
+    : color;
+}
+
+const FONT_WEIGHT_MAP: Record<string, number> = {
+  normal: 400,
+  medium: 500,
+  semibold: 600,
+  'semi-bold': 600,
+  bold: 700,
+  extrabold: 800,
+  'extra-bold': 800,
+};
+
+const createTypographyVariant = (
+  kind: 'heading' | 'body',
+  fontSizeVar: string,
+): CSSProperties => ({
+  fontFamily: `var(--font-${kind})`,
+  fontSize: `var(${fontSizeVar})`,
+  lineHeight: `var(--font-${kind}-line-height)`,
+  letterSpacing: `var(--font-${kind}-letter-spacing)`,
+  fontWeight: `var(--font-${kind}-weight)` as CSSProperties['fontWeight'],
+});
+
+const TEXT_VARIANT_STYLES: Record<TextVariant, CSSProperties> = {
+  h1: createTypographyVariant('heading', '--text-h1'),
+  h2: createTypographyVariant('heading', '--text-h2'),
+  h3: createTypographyVariant('heading', '--text-h3'),
+  h4: createTypographyVariant('heading', '--text-h4'),
+  body: createTypographyVariant('body', '--text-body'),
+  caption: createTypographyVariant('body', '--text-caption'),
+};
+
 export function getTextStyle(style: TextConfig): CSSProperties {
-  const fontWeight = {
-    'semi-bold': 600,
-    bold: 700,
-    'extra-bold': 800,
-  };
   let textDecoration = 'none';
 
   if (style.decoration === 'strikethrough') {
@@ -250,15 +300,24 @@ export function getTextStyle(style: TextConfig): CSSProperties {
     textDecoration = 'underline';
   }
 
+  const resolvedFontWeight =
+    typeof style.fontWeight === 'string'
+      ? (FONT_WEIGHT_MAP[style.fontWeight] ?? 400)
+      : style.fontWeight;
+
+  const resolvedTextAlign = style.textAlign?.desktop;
+
+  const variantStyle = style.variant ? TEXT_VARIANT_STYLES[style.variant] : {};
+
   return {
-    color: style.textColor,
-    ...(style.textAlign ? { textAlign: style.textAlign } : {}),
+    ...variantStyle,
+    color: resolveColorValue(style.textColor),
+    ...(resolvedTextAlign ? { textAlign: resolvedTextAlign } : {}),
     textDecoration,
-    fontStyle: style.fontStyle,
-    fontWeight:
-      typeof style.fontWeight === 'string'
-        ? (fontWeight[style.fontWeight] ?? 400)
-        : style.fontWeight,
+    ...(style.fontStyle ? { fontStyle: style.fontStyle } : {}),
+    ...(resolvedFontWeight !== undefined
+      ? { fontWeight: resolvedFontWeight }
+      : {}),
   };
 }
 
@@ -275,6 +334,8 @@ export function getBaseLayoutClassesAndStyle(
   const paddingConfig = 'padding' in config ? config.padding : undefined;
   const surfaceThemeConfig =
     'surfaceTheme' in config ? config.surfaceTheme : undefined;
+  const borderConfig = 'border' in config ? config.border : undefined;
+
   const borderRadiusConfig =
     'borderRadius' in config ? config.borderRadius : undefined;
   const alignXConfig = 'alignSelfX' in config ? config.alignSelfX : undefined;
@@ -299,10 +360,13 @@ export function getBaseLayoutClassesAndStyle(
     surfaceThemeConfig && getSurfaceThemeClass(surfaceThemeConfig),
 
     // Border radius
-    borderRadiusConfig !== undefined && getBorderRadiusStyle(borderRadiusConfig),
+    borderRadiusConfig && getBorderRadiusStyle(borderRadiusConfig),
+    // Border
+    borderConfig && getBorderStyle(borderConfig),
     Boolean(borderRadiusConfig) &&
       borderRadiusConfig !== 0 &&
       borderRadiusConfig !== '0%' &&
+      borderRadiusConfig !== 'none' &&
       'overflow-hidden',
   ];
 
@@ -330,15 +394,33 @@ export function getImageScaleClass(scale: MediaFit): string {
   return IMAGE_SCALE_CLASSES[scale] ?? '';
 }
 
+const BORDER_RADIUS_PRESETS: Record<string, string> = {
+  none: '0px',
+  sm: '0.25rem',
+  md: '0.375rem',
+  lg: '0.5rem',
+  full: '9999px',
+};
+
 export function getBorderRadiusStyle(
   borderRadius?: number | string,
 ): CSSProperties {
   if (typeof borderRadius === 'string') {
     const trimmed = borderRadius.trim();
-    return trimmed ? { borderRadius: trimmed } : {};
+    if (!trimmed) return {};
+    return {
+      borderRadius: BORDER_RADIUS_PRESETS[trimmed] ?? trimmed,
+    };
   }
   if (borderRadius === undefined || !Number.isFinite(borderRadius)) {
     return {};
   }
   return { borderRadius: `${Math.max(0, borderRadius)}px` };
+}
+
+export function getBorderStyle(border?: BoxBorderType): CSSProperties {
+  if (border === 'none' || border === undefined) {
+    return { border: 'none' };
+  }
+  return { border: `1px solid ${resolveColorValue('colorBorder')}` };
 }

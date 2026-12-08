@@ -50,7 +50,7 @@ export type CollectionDataSource =
   | {
       // Static merchandising query (1:1 with UrlPicker filter params)
       type: 'query';
-      tag?: string;
+      tags?: string[];
       minPrice?: number;
       maxPrice?: number;
       sort?: 'newest' | 'price_asc' | 'price_desc' | 'popular';

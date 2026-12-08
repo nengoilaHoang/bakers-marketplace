@@ -1,4 +1,6 @@
+import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
 import { useOptionalRepeaterItem } from '@/hooks/storefront/RepeaterItemContextProvider';
+import { useOptionalStorefrontRenderContext } from '@/hooks/storefront/useStorefrontRenderContext';
 import { cn } from '@/lib/cn';
 import {
   DYNAMIC_PLACEHOLDER_REGEX,
@@ -8,16 +10,17 @@ import {
   ProductCardBodyItem,
   ProductCardCommerceComponent,
 } from '@/types/layout-component/commerce-component';
+import { formatMoney } from '@/utils/format';
 import {
   getAspectRatio,
   getImageScaleClass,
   getTextStyle,
 } from '@/utils/layoutClasses';
 import Image from 'next/image';
+import Link from 'next/link';
 import { CSSProperties, useCallback } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../NodeRenderer';
-import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
 import StarRating from './StarRating';
 
 type ProductCardComponentProps = {
@@ -34,9 +37,15 @@ const ProductCardComponent = ({
   mode,
 }: ProductCardComponentProps) => {
   const repeaterCtx = useOptionalRepeaterItem();
+  const renderCtx = useOptionalStorefrontRenderContext();
   const product = repeaterCtx?.item;
   const { config } = component;
   const { thumbnail } = config;
+  const isActive = mode === NodeRendererMode.Active;
+  const productHref =
+    isActive && renderCtx?.basePath && product?.slug
+      ? `${renderCtx.basePath}/products/${encodeURIComponent(product.slug)}`
+      : null;
 
   const dynamicPlaceholderResolver = useCallback(
     (value: string) => {
@@ -71,6 +80,52 @@ const ProductCardComponent = ({
   // Sản phẩm chưa có ảnh (hoặc token chưa thay được) thì hiện khung giữ chỗ thay vì ảnh hỏng.
   const hasThumbnail = /^(https?:\/\/|\/)/.test(resolvedThumbnailUrl);
 
+  const cardBody = (
+    <div className='flex flex-col w-full'>
+      {!hasThumbnail ? (
+        <div
+          style={isAutoRatio ? undefined : { aspectRatio }}
+          className={cn('w-full shrink-0', isAutoRatio && 'aspect-square')}
+        >
+          <ImagePlaceholder label='Ảnh sản phẩm' className='size-full' />
+        </div>
+      ) : isAutoRatio ? (
+        <Image
+          unoptimized={true}
+          src={resolvedThumbnailUrl}
+          alt='Thumbnail Image'
+          width={600}
+          height={400}
+          preload
+          sizes='100vw'
+          className={cn(
+            'w-full h-auto shrink-0',
+            getImageScaleClass(thumbnail.fit),
+          )}
+        />
+      ) : (
+        <div
+          style={{ aspectRatio }}
+          className='relative w-full shrink-0 overflow-hidden'
+        >
+          <Image
+            unoptimized={true}
+            src={resolvedThumbnailUrl}
+            alt='Thumbnail Image'
+            fill
+            preload
+            sizes='100vw'
+            className={cn('size-full', getImageScaleClass(thumbnail.fit))}
+          />
+        </div>
+      )}
+      <ProductCardSimpleLayout
+        config={config}
+        resolver={dynamicPlaceholderResolver}
+      />
+    </div>
+  );
+
   return (
     <CanvasNodeWrapper
       mode={mode}
@@ -78,49 +133,16 @@ const ProductCardComponent = ({
       sourceParentId={sourceParentId}
       sourceSlot={sourceSlot}
     >
-      <div className='flex flex-col w-full'>
-        {!hasThumbnail ? (
-          <div
-            style={isAutoRatio ? undefined : { aspectRatio }}
-            className={cn('w-full shrink-0', isAutoRatio && 'aspect-square')}
-          >
-            <ImagePlaceholder label='Ảnh sản phẩm' className='size-full' />
-          </div>
-        ) : isAutoRatio ? (
-          <Image
-            unoptimized={true}
-            src={resolvedThumbnailUrl}
-            alt='Thumbnail Image'
-            width={600}
-            height={400}
-            preload
-            sizes='100vw'
-            className={cn(
-              'w-full h-auto shrink-0',
-              getImageScaleClass(thumbnail.fit),
-            )}
-          />
-        ) : (
-          <div
-            style={{ aspectRatio }}
-            className='relative w-full shrink-0 overflow-hidden'
-          >
-            <Image
-              unoptimized={true}
-              src={resolvedThumbnailUrl}
-              alt='Thumbnail Image'
-              fill
-              preload
-              sizes='100vw'
-              className={cn('size-full', getImageScaleClass(thumbnail.fit))}
-            />
-          </div>
-        )}
-        <ProductCardSimpleLayout
-          config={config}
-          resolver={dynamicPlaceholderResolver}
-        />
-      </div>
+      {productHref ? (
+        <Link
+          href={productHref}
+          className='block w-full cursor-pointer transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink'
+        >
+          {cardBody}
+        </Link>
+      ) : (
+        cardBody
+      )}
     </CanvasNodeWrapper>
   );
 };
@@ -172,21 +194,30 @@ const ProductCardSimpleLayout = ({
           ? getTextStyle(unitConfig)
           : undefined;
 
+        const rawPrice = resolver(item.value);
+        const numericPrice = Number(rawPrice);
+        const resolvedCurrency = String(resolver(item.currency) || 'VND');
+        const formattedPrice = Number.isFinite(numericPrice)
+          ? item.format.showCurrency
+            ? formatMoney(numericPrice, resolvedCurrency)
+            : numericPrice.toLocaleString('vi-VN')
+          : `${item.format.showCurrency ? `${resolvedCurrency} ` : ''}${String(rawPrice)}`;
+
         const separator =
           item.format.unitSeparator === 'per'
-            ? ' per '
+            ? 'per'
             : item.format.unitSeparator;
 
         return (
-          <div key={index} className='w-full' style={priceStyle}>
-            <span>
-              {item.format.showCurrency && String(resolver(item.currency))}
-              {String(resolver(item.value))}
-            </span>
+          <div
+            key={index}
+            className='flex w-full flex-wrap items-baseline gap-1'
+            style={priceStyle}
+          >
+            <span>{formattedPrice}</span>
             {item.format.showUnit && item.unit && (
               <span style={unitStyle}>
-                {separator}
-                {String(resolver(item.unit))}
+                {separator} {String(resolver(item.unit))}
               </span>
             )}
           </div>

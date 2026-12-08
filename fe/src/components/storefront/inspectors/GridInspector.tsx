@@ -23,6 +23,8 @@ const GridInspector = ({
       <GridLayoutSection
         isOpen={Boolean(openSections['grid-layout'])}
         toggleSection={() => toggleSection('grid-layout')}
+        gridId={component.id}
+        childIds={component.children ?? []}
         layout={config.layout ?? 'UNIFORM'}
         cols={config.cols ?? { desktop: 2, tablet: 2, mobile: 1 }}
         rows={config.rows}

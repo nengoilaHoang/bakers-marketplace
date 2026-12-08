@@ -9,7 +9,7 @@ import { NewFlattenComponent } from '@/utils/flattenLayout';
 import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { DragDropProvider, DragOverlay, PointerSensor } from '@dnd-kit/react';
 import { useMemo, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import Icon from '../ui/Icon';
 import CanvasStage from './canvas/CanvasStage';
 import ComponentInspectorContainer from './ComponentInspectorContainer';
@@ -17,6 +17,7 @@ import { COMPONENT_PREVIEWS } from './ComponentLibrary';
 import ComponentLibraryContainer from './ComponentLibraryContainer';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 import SaveButton from './SaveButton';
+import ThemeFonts from './ThemeFonts';
 
 type StorefrontEditorProps = {
   layoutState: LayoutState | null;
@@ -179,13 +180,21 @@ const StorefrontEditorContent = ({
 
   return (
     <DndContainer>
-      <div className='fixed bottom-5 right-6 z-40 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'>
-        <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
-      </div>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            data-theme='dashboard'
+            className='fixed bottom-5 right-6 z-60 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'
+          >
+            <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
+          </div>,
+          document.body,
+        )}
       <ComponentLibraryContainer />
       <CanvasStage>
         <div
           style={themeStyle}
+          data-storefront-theme
           className='min-h-screen w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
         >
           <NodeRenderer component={root} mode={NodeRendererMode.Editor} />
@@ -211,7 +220,10 @@ const StorefrontEditor = ({
   return (
     <StorefrontLayoutProvider initialState={layoutState} onSaved={onSaved}>
       {({ root }) => (
-        <StorefrontEditorContent root={root} themeStyle={themeStyle} />
+        <>
+          <ThemeFonts themeSettings={themeSettings} />
+          <StorefrontEditorContent root={root} themeStyle={themeStyle} />
+        </>
       )}
     </StorefrontLayoutProvider>
   );

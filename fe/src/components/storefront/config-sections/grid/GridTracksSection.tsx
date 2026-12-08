@@ -12,7 +12,7 @@ type GridTracksSectionProps = {
   toggleSection: () => void;
   rowHeight: ResponsiveProp<RowHeightMode>;
   gap: ResponsiveProp<number>;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
   currentBp: DeviceBreakpoint;
@@ -104,44 +104,36 @@ const GridTrackSection = ({
               }
               forId='grid-row-height-px'
             />
-            <div className='relative flex items-center'>
-              <ConfigInput
-                id='grid-row-height-px'
-                name='rowHeight'
-                inputType='number'
-                min={0}
-                step={4}
-                currentValue={activeHeightPx}
-                onValueChange={handleRowHeightPxChange}
-                onOpenStateChange={onActiveSectionChange}
-              />
-              <span className='pointer-events-none absolute right-2.5 text-[11px] text-ink-subtle'>
-                px
-              </span>
-            </div>
+            <ConfigInput
+              id='grid-row-height-px'
+              name='rowHeight'
+              inputType='number'
+              min={0}
+              step={4}
+              suffix='px'
+              currentValue={activeHeightPx}
+              onValueChange={handleRowHeightPxChange}
+              onOpenStateChange={onActiveSectionChange}
+            />
           </div>
         </BreakpointContainer>
 
         {/* Gap */}
         <div className='flex flex-row justify-between items-center gap-1.5'>
           <ConfigLabel label='Gap' forId='grid-gap' breakpoint={currentBp} />
-          <div className='relative flex items-center'>
-            <ConfigInput
-              id='grid-gap'
-              name='gap'
-              inputType='number'
-              min={0}
-              step={2}
-              currentValue={activeGap}
-              onValueChange={(val) =>
-                onUpdate('gap', clampPx(val, activeGap), currentBp)
-              }
-              onOpenStateChange={onActiveSectionChange}
-            />
-            <span className='pointer-events-none absolute right-2.5 text-[11px] text-ink-subtle'>
-              px
-            </span>
-          </div>
+          <ConfigInput
+            id='grid-gap'
+            name='gap'
+            inputType='number'
+            min={0}
+            step={2}
+            suffix='px'
+            currentValue={activeGap}
+            onValueChange={(val) =>
+              onUpdate('gap', clampPx(val, activeGap), currentBp)
+            }
+            onOpenStateChange={onActiveSectionChange}
+          />
         </div>
       </div>
     </ConfigSectionWrapper>

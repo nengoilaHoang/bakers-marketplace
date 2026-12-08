@@ -215,17 +215,33 @@ export class StorefrontReleaseDao {
     return updated;
   };
 
-  public deleteRelease = async (releaseId: string): Promise<void> => {
-    await this.knex('storefront_releases').where({ id: releaseId }).del();
+  public deleteRelease = async (
+    releaseId: string,
+    trx?: Knex.Transaction,
+  ): Promise<void> => {
+    await withTransaction(
+      async (t) => {
+        await t('storefront_releases').where({ id: releaseId }).del();
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public updateReleaseName = async (
     releaseId: string,
     displayName: string,
+    trx?: Knex.Transaction,
   ): Promise<StorefrontRelease> => {
-    await this.knex('storefront_releases')
-      .where({ id: releaseId })
-      .update({ displayName, updatedAt: this.knex.fn.now() });
+    await withTransaction(
+      async (t) => {
+        await t('storefront_releases')
+          .where({ id: releaseId })
+          .update({ displayName, updatedAt: t.fn.now() });
+      },
+      trx,
+      this.knex,
+    );
 
     const updated = await this.getRelease(releaseId);
     if (!updated) {
