@@ -213,6 +213,7 @@ export default function CustomerStorefrontPage({
 
         <main
           data-storefront-view
+          data-storefront-theme
           style={themeStyle}
           className='min-h-screen w-full overflow-x-clip bg-white text-zinc-900'
         >

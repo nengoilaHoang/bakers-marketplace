@@ -10,6 +10,7 @@ import { StorefrontRelease } from '@/types/storefront';
 import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import flattenLayout from '@/utils/flattenLayout';
 import { useMemo, useRef } from 'react';
+import ThemeFonts from './ThemeFonts';
 
 const DESKTOP_HEIGHT = 1280;
 
@@ -76,12 +77,14 @@ const StorefrontReleasePreview = ({
         }}
         className='pointer-events-none overflow-hidden'
       >
+        <ThemeFonts themeSettings={currentRelease.themeSettings} />
         <StorefrontCanvasProvider initialBreakpoint='desktop' initialZoom={1}>
           <StorefrontRenderProvider value={renderValue}>
             <CanvasIframe className='h-full w-full border-0'>
               {() => (
                 <div
                   style={themeStyle}
+                  data-storefront-theme
                   className='min-h-full w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
                 >
                   <NodeRenderer

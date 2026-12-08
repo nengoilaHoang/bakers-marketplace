@@ -17,6 +17,7 @@ import { COMPONENT_PREVIEWS } from './ComponentLibrary';
 import ComponentLibraryContainer from './ComponentLibraryContainer';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 import SaveButton from './SaveButton';
+import ThemeFonts from './ThemeFonts';
 
 type StorefrontEditorProps = {
   layoutState: LayoutState | null;
@@ -193,6 +194,7 @@ const StorefrontEditorContent = ({
       <CanvasStage>
         <div
           style={themeStyle}
+          data-storefront-theme
           className='min-h-screen w-full bg-(--color-background,white) text-(--color-text-primary,#18181b)'
         >
           <NodeRenderer component={root} mode={NodeRendererMode.Editor} />
@@ -218,7 +220,10 @@ const StorefrontEditor = ({
   return (
     <StorefrontLayoutProvider initialState={layoutState} onSaved={onSaved}>
       {({ root }) => (
-        <StorefrontEditorContent root={root} themeStyle={themeStyle} />
+        <>
+          <ThemeFonts themeSettings={themeSettings} />
+          <StorefrontEditorContent root={root} themeStyle={themeStyle} />
+        </>
       )}
     </StorefrontLayoutProvider>
   );

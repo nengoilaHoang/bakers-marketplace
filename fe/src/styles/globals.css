@@ -309,6 +309,13 @@
   html:has([data-storefront-view])::-webkit-scrollbar {
     display: none; /* Chrome, Safari, Opera */
   }
+
+	[data-storefront-theme] :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-heading);
+    font-weight: var(--font-heading-weight);
+    line-height: var(--font-heading-line-height);
+    letter-spacing: var(--font-heading-letter-spacing);
+  }
 }
 
 @utility animate-scrolling-text {
