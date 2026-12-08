@@ -215,10 +215,9 @@ export default function CustomerStorefrontPage({
         </Head>
 
         <main
-          data-storefront-view
           data-storefront-theme
           style={themeStyle}
-          className='min-h-screen w-full overflow-x-clip bg-(--color-background, var(--color-page)) text-(--color-text-primary, var(--color-ink))'
+          className='min-h-screen w-full overflow-x-clip bg-(--color-background,var(--color-page)) text-(--color-text-primary,var(--color-ink))'
         >
           <StorefrontHeader
             brand={brand}

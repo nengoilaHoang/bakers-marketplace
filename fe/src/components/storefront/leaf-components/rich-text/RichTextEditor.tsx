@@ -238,7 +238,7 @@ const RichTextEditor = ({
             <div
               data-storefront-theme
               style={themeStyle}
-              className='flex max-h-[65vh] justify-center overflow-auto bg-(--color-background, var(--color-page)) text-(--color-text-primary, var(--color-ink)) p-4'
+              className='flex max-h-[65vh] justify-center overflow-auto bg-(--color-background,var(--color-page)) text-(--color-text-primary,var(--color-ink)) p-4'
             >
               <div
                 className={cn(
