@@ -77,7 +77,8 @@ export const DEFAULT_ROOT_COMPOSITE_COMPONENT: z.output<
       tablet: 16,
       mobile: 12,
     },
-    borderRadius: undefined,
+    border: 'none',
+    borderRadius: 'none',
   },
 };
 
