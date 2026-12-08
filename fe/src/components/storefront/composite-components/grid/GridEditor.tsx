@@ -246,7 +246,9 @@ const GridEditor = ({
       const rect = container.getBoundingClientRect();
       const { width, height, left, top } = rect;
 
+      /** Mouse position relative to the canvas board */
       const mouseX = clientX - left;
+      /** Mouse position relative to the canvas board */
       const mouseY = clientY - top;
 
       if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) {

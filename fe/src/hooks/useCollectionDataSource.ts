@@ -82,8 +82,10 @@ const useCollectionDataSource = ({
           dataSource.mode === 'route_query' &&
           pageContext?.kind === 'products_query'
         ) {
+          const { sort, ...queryFilters } = renderCtx?.query ?? {};
           return {
-            filters: { ...renderCtx?.query, ...brandFilter },
+            filters: { ...queryFilters, ...brandFilter },
+            sort: typeof sort === 'string' ? (sort as ProductSort) : undefined,
             limit,
             page,
             cursor,
