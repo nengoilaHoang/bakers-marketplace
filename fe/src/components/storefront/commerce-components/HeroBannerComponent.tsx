@@ -453,32 +453,53 @@ const HeroBannerComponent = ({
           )}
         >
           <div className='w-full pointer-events-auto space-y-2'>
-            {eyebrow?.value && (
-              <p
-                className={cn(contentSizeClasses['eyebrow'])}
-                style={getTextStyle({ ...eyebrow, variant: undefined })}
-              >
-                {eyebrow.value}
-              </p>
-            )}
+            {eyebrow?.value &&
+              (() => {
+                const [alignClass, style] = getTextStyle({
+                  ...eyebrow,
+                  variant: undefined,
+                });
+                return (
+                  <p
+                    className={cn(contentSizeClasses['eyebrow'], alignClass)}
+                    style={style}
+                  >
+                    {eyebrow.value}
+                  </p>
+                );
+              })()}
 
-            {title?.value && (
-              <h1
-                className={cn(contentSizeClasses['title'])}
-                style={getTextStyle({ ...title, variant: undefined })}
-              >
-                {title.value}
-              </h1>
-            )}
+            {title?.value &&
+              (() => {
+                const [alignClass, style] = getTextStyle({
+                  ...title,
+                  variant: undefined,
+                });
+                return (
+                  <h1
+                    className={cn(contentSizeClasses['title'], alignClass)}
+                    style={style}
+                  >
+                    {title.value}
+                  </h1>
+                );
+              })()}
 
-            {subtitle?.value && (
-              <p
-                className={cn(contentSizeClasses['subtitle'])}
-                style={getTextStyle({ ...subtitle, variant: undefined })}
-              >
-                {subtitle.value}
-              </p>
-            )}
+            {subtitle?.value &&
+              (() => {
+                const [alignClass, style] = getTextStyle({
+                  ...subtitle,
+                  variant: undefined,
+                });
+                return (
+                  <p
+                    className={cn(contentSizeClasses['subtitle'], alignClass)}
+                    style={style}
+                  >
+                    {subtitle.value}
+                  </p>
+                );
+              })()}
           </div>
         </div>
         {/* CTAs */}
