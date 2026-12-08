@@ -1,6 +1,8 @@
 import NodeRenderer, {
   NodeRendererMode,
 } from '@/components/storefront/NodeRenderer';
+import StorefrontHeader from '@/components/storefront/StorefrontHeader';
+import ThemeFonts from '@/components/storefront/ThemeFonts';
 import { ProductDetailsContextProvider } from '@/hooks/storefront/ProductDetailsContextProvider';
 import {
   StorefrontNavPage,
@@ -15,7 +17,6 @@ import {
 } from '@/services/storefront';
 import type { BrandPublicView } from '@/types/brand';
 import type { PageLayout } from '@/types/page-layout';
-import StorefrontHeader from '@/components/storefront/StorefrontHeader';
 import { ThemeSettings } from '@/types/theme-settings';
 import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import flattenLayout, { type FlattenComponent } from '@/utils/flattenLayout';
@@ -207,6 +208,7 @@ export default function CustomerStorefrontPage({
   return (
     <StorefrontRenderProvider key={layout.id} value={providerValue}>
       <ProductDetailsContextProvider slug={productSlug}>
+        <ThemeFonts themeSettings={themeSettings} />
         <Head>
           <title>{`${layout.name} | ${brand.name}`}</title>
           {brand.faviconUrl && <link rel='icon' href={brand.faviconUrl} />}
