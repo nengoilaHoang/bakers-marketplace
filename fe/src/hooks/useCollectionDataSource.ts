@@ -1,6 +1,6 @@
 import { ProductFilters } from '@/services/products';
 import { CollectionDataSource } from '@/types/layout-component/repeater-component';
-import type { Product } from '@/types/product';
+import type { Product, ProductSort } from '@/types/product';
 import { useMemo } from 'react';
 import { useOptionalStorefrontRenderContext } from './storefront/useStorefrontRenderContext';
 import useFetchStorefrontProducts from './useFetchStorefrontProduct';
@@ -65,6 +65,7 @@ const useCollectionDataSource = ({
   // Build fetch params unconditionally so useFetchStorefrontProducts is always called in the same order
   const fetchParams: {
     filters?: ProductFilters;
+    sort?: ProductSort;
     limit?: number;
     page?: number;
     cursor?: string;
@@ -99,8 +100,14 @@ const useCollectionDataSource = ({
         };
 
       case 'query': {
-        const { type: _type, ...filters } = dataSource;
-        return { filters: { ...filters, ...brandFilter }, limit, page, cursor };
+        const { type: _type, sort, ...filters } = dataSource;
+        return {
+          filters: { ...filters, ...brandFilter },
+          sort,
+          limit,
+          page,
+          cursor,
+        };
       }
 
       case 'preset':

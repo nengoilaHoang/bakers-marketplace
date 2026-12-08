@@ -47,9 +47,23 @@ const CollectionGridDataSourceSection = ({
   zIndex,
 }: CollectionGridDataSourceSectionProps) => {
   const id: SectionId = 'collection-grid-data-source';
-  const [tagsText, setTagsText] = useState(
-    dataSource.type === 'query' ? (dataSource.tags ?? []).join(', ') : '',
-  );
+  const [tagInput, setTagInput] = useState('');
+  const tags = dataSource.type === 'query' ? (dataSource.tags ?? []) : [];
+
+  const handleAddTag = () => {
+    const trimmed = tagInput.trim();
+    if (!trimmed) return;
+    if (!tags.includes(trimmed)) {
+      const formattedTag = trimmed.split(' ').join('-');
+      onUpdate('dataSource.tags', [...tags, formattedTag]);
+    }
+    setTagInput('');
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    const next = tags.filter((t) => t !== tagToRemove);
+    onUpdate('dataSource.tags', next.length > 0 ? next : undefined);
+  };
 
   const handleTypeChange = (nextType: string | number) => {
     switch (nextType) {
@@ -139,21 +153,53 @@ const CollectionGridDataSourceSection = ({
         {dataSource.type === 'query' && (
           <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3'>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Tags' forId='cg-query-tags' />
-              <ConfigInput
-                id='cg-query-tags'
-                name='dataSource.tags'
-                inputType='text'
-                currentValue={tagsText}
-                onValueChange={(val) => {
-                  setTagsText(val);
-                  const parsed = val
-                    .split(',')
-                    .map((t) => t.trim())
-                    .filter(Boolean);
-                  onUpdate('dataSource.tags', parsed.length ? parsed : undefined);
-                }}
-              />
+              <ConfigLabel label='Tags' forId='cg-query-tag-input' />
+              <div className='flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface p-2'>
+                {tags.length > 0 ? (
+                  tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className='inline-flex items-center gap-1 rounded-full bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink'
+                    >
+                      <span>{tag}</span>
+                      <button
+                        type='button'
+                        onClick={() => handleRemoveTag(tag)}
+                        aria-label={`Remove ${tag}`}
+                        className='rounded-full text-ink-muted hover:text-ink'
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))
+                ) : (
+                  <span className='text-xs text-ink-subtle'>No tags added</span>
+                )}
+              </div>
+              <div className='flex items-center gap-1.5'>
+                <input
+                  id='cg-query-tag-input'
+                  type='text'
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddTag();
+                    }
+                  }}
+                  placeholder='Add tag...'
+                  className='min-w-0 flex-1 rounded-md border border-border bg-field px-2.5 py-1.5 text-xs text-ink placeholder:text-placeholder focus:border-ink focus:outline-none'
+                />
+                <button
+                  type='button'
+                  onClick={handleAddTag}
+                  disabled={!tagInput.trim()}
+                  className='shrink-0 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-surface-soft disabled:opacity-40 disabled:pointer-events-none'
+                >
+                  Add
+                </button>
+              </div>
             </div>
 
             <div className='flex flex-col gap-1.5'>
@@ -180,10 +226,7 @@ const CollectionGridDataSourceSection = ({
                   step={1000}
                   currentValue={dataSource.minPrice ?? 0}
                   onValueChange={(val) =>
-                    onUpdate(
-                      'dataSource.minPrice',
-                      val > 0 ? val : undefined,
-                    )
+                    onUpdate('dataSource.minPrice', val > 0 ? val : undefined)
                   }
                 />
               </div>
@@ -198,10 +241,7 @@ const CollectionGridDataSourceSection = ({
                   step={1000}
                   currentValue={dataSource.maxPrice ?? 0}
                   onValueChange={(val) =>
-                    onUpdate(
-                      'dataSource.maxPrice',
-                      val > 0 ? val : undefined,
-                    )
+                    onUpdate('dataSource.maxPrice', val > 0 ? val : undefined)
                   }
                 />
               </div>
