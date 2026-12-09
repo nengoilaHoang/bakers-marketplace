@@ -1,4 +1,5 @@
 FROM node:20-alpine AS base
+ARG NEXT_PUBLIC_API_URL
 ENV NODE_ENV=development
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 RUN apk add --no-cache libc6-compat
@@ -19,8 +20,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 RUN chown -R node:node /app
 USER node
-COPY --chown=node:node package*.json ./
-RUN npm ci --omit=dev
-COPY --chown=node:node --from=builder /app/dist ./dist
-EXPOSE 4000
-CMD ["node", "dist/index.js"]
+COPY --chown=node:node --from=builder /app/.next/standalone ./
+COPY --chown=node:node --from=builder /app/.next/static ./.next/static
+COPY --chown=node:node --from=builder /app/public ./public
+EXPOSE 3000
+CMD ["node", "server.js"]
