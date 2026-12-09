@@ -345,13 +345,13 @@ export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
           show: true,
           placeholder: 'Ghi chú cho món hàng…',
         },
-        addToCartCta: {
+        addToCartButton: {
           label: 'Thêm vào giỏ hàng',
           style: 'solid',
           colorScheme: 'primary',
           size: { desktop: 'md', tablet: 'md', mobile: 'md' },
         },
-        preOrderCta: {
+        preOrderButton: {
           show: false,
           label: 'Đặt trước',
           style: 'outline',

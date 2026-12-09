@@ -305,7 +305,7 @@ export async function seed(knex: Knex): Promise<void> {
               alignSelfX: 'center',
               alignSelfY: 'top',
               padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-              surfaceTheme: 'default',
+              surfaceTheme: {},
               layout: 'UNIFORM',
               rows: { mobile: 1, tablet: 1, desktop: 1 },
               cols: { mobile: 1, tablet: 1, desktop: 1 },

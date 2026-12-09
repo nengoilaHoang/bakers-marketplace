@@ -133,6 +133,7 @@ const TextConfigGroup = ({
               inputType='text'
               currentValue={item.value}
               onValueChange={(val) => onUpdate(`${fieldPrefix}.value`, val)}
+              onOpenStateChange={onActiveSectionChange}
             />
           )}
         </div>

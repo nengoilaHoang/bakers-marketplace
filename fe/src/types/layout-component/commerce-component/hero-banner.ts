@@ -5,6 +5,7 @@ import {
 	TextConfig,
 } from '..';
 import { AspectRatioValue, MediaFit, MediaFocalPoint } from '../aspect-ratio';
+import { ButtonBaseConfig } from '../leaf-component';
 import {
 	BaseCommerceComponent,
 	CreateBaseCommerceComponent,
@@ -43,24 +44,7 @@ export type HeroBannerOverlay =
       opacity?: number | undefined;
     };
 
-export type HeroBannerCtaStyle = 'solid' | 'outline' | 'ghost';
-export type HeroBannerCtaSize = 'sm' | 'md' | 'lg';
-export type HeroBannerCtaTarget = '_self' | '_blank';
-export type HeroBannerCtaColorScheme =
-  | 'default'
-  | 'surface'
-  | 'primary'
-  | 'secondary'
-  | 'accent';
-
-export type HeroBannerCta = {
-  label: string;
-  url: string;
-  style: HeroBannerCtaStyle;
-  size: ResponsiveProp<HeroBannerCtaSize>;
-  target: HeroBannerCtaTarget;
-  colorScheme: HeroBannerCtaColorScheme;
-};
+export type HeroBannerCta = ButtonBaseConfig;
 
 export type HeroBannerContentSize = 'compact' | 'medium' | 'large' | 'impact';
 

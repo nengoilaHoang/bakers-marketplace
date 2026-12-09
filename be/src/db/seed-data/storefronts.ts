@@ -25,12 +25,23 @@ export type Position =
   | 'bottom-left'
   | 'bottom-center'
   | 'bottom-right';
-export type Surface =
-  | 'default'
-  | 'surface'
-  | 'primary'
-  | 'secondary'
-  | 'accent';
+export type Surface = {
+  backgroundColor?:
+    | 'colorBackground'
+    | 'colorSurface'
+    | 'colorPrimary'
+    | 'colorSecondary'
+    | 'colorAccent';
+  foregroundColor?:
+    | 'colorTextPrimary'
+    | 'colorTextSecondary'
+    | 'colorPrimary'
+    | 'colorSecondary'
+    | 'colorAccent'
+    | 'colorPrimaryForeground'
+    | 'colorSecondaryForeground'
+    | 'colorAccentForeground';
+};
 
 export type StorefrontPalette = {
   background: string;
@@ -131,6 +142,9 @@ export async function placeChildren(
   trx: Trx,
   compositeId: string,
   childIds: string[],
+  slotsByBreakpoint?: Partial<
+    Record<(typeof BREAKPOINTS)[number], number[]>
+  >,
 ) {
   await trx('composite_component_children').insert(
     BREAKPOINTS.flatMap((breakpoint) =>
@@ -138,7 +152,7 @@ export async function placeChildren(
         composite_id: compositeId,
         child_id: childId,
         breakpoint,
-        sort_order: index + 1,
+        sort_order: slotsByBreakpoint?.[breakpoint]?.[index] ?? index + 1,
       })),
     ),
   );
@@ -175,7 +189,7 @@ export function grid(name: string, config: Record<string, unknown>) {
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'top',
-    surfaceTheme: 'default',
+    surfaceTheme: {},
     densePacking: false,
     borderRadius: 0,
     rowHeight: {
@@ -199,7 +213,7 @@ export async function richText(
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-    surfaceTheme: 'default',
+    surfaceTheme: {},
     content: { body, format: 'html' },
     ...extra,
   });
@@ -273,7 +287,7 @@ async function collectionGrid(
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: { top: 'none', bottom: 'md', left: 'md', right: 'md' },
-    surfaceTheme: 'default',
+    surfaceTheme: {},
     cols,
     gap: { desktop: 20, tablet: 16, mobile: 12 },
     dataSource,
@@ -355,7 +369,7 @@ export async function seedHomePage(
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
-    surfaceTheme: 'default',
+    surfaceTheme: {},
     aspect: { desktop: hero.aspect, tablet: '16:9', mobile: '4:5' },
     fit: 'cover',
     mediaType: 'image',
@@ -376,7 +390,10 @@ export async function seedHomePage(
       label: hero.primaryLabel,
       url: '/products',
       style: 'solid',
-      colorScheme: 'primary',
+      surfaceTheme: { backgroundColor: 'colorPrimary' },
+      padding: { top: 'sm', bottom: 'sm', left: 'lg', right: 'lg' },
+      border: 'none',
+      borderRadius: 'md',
       size: { desktop: 'lg', tablet: 'md', mobile: 'md' },
       target: '_self',
     },
@@ -386,7 +403,10 @@ export async function seedHomePage(
             label: hero.secondaryLabel,
             url: '/about',
             style: 'solid',
-            colorScheme: 'surface',
+            surfaceTheme: { backgroundColor: 'colorSurface' },
+            padding: { top: 'sm', bottom: 'sm', left: 'lg', right: 'lg' },
+            border: 'none',
+            borderRadius: 'md',
             size: { desktop: 'lg', tablet: 'md', mobile: 'md' },
             target: '_self',
           },
@@ -450,7 +470,50 @@ export async function seedHomePage(
       gap: { desktop: 20, tablet: 16, mobile: 12 },
     }),
   );
-  await placeChildren(trx, featuresGridId, featureIds);
+  const bentoSlots = isBento
+    ? (() => {
+        const computeSlots = (colCount: number) => {
+          const occupied = new Set<string>();
+          return seed.features.map((feature) => {
+            const cSpan = Math.min(colCount, Math.max(1, feature.colSpan ?? 1));
+            const rSpan = Math.max(1, feature.rowSpan ?? 1);
+            let placedRow = 1;
+            let placedCol = 1;
+            outer: for (let r = 1; ; r += 1) {
+              for (let c = 1; c <= colCount - cSpan + 1; c += 1) {
+                let fits = true;
+                for (let dr = 0; dr < rSpan && fits; dr += 1) {
+                  for (let dc = 0; dc < cSpan; dc += 1) {
+                    if (occupied.has(`${r + dr},${c + dc}`)) {
+                      fits = false;
+                      break;
+                    }
+                  }
+                }
+                if (fits) {
+                  placedRow = r;
+                  placedCol = c;
+                  break outer;
+                }
+              }
+            }
+            for (let dr = 0; dr < rSpan; dr += 1) {
+              for (let dc = 0; dc < cSpan; dc += 1) {
+                occupied.add(`${placedRow + dr},${placedCol + dc}`);
+              }
+            }
+            return (placedRow - 1) * colCount + placedCol;
+          });
+        };
+        return {
+          desktop: computeSlots(4),
+          tablet: computeSlots(2),
+          mobile: computeSlots(1),
+        };
+      })()
+    : undefined;
+
+  await placeChildren(trx, featuresGridId, featureIds, bentoSlots);
 
   const feedTitleId = await richText(
     trx,
@@ -500,7 +563,7 @@ export async function seedCollectionPage(
     'Giới thiệu danh mục',
     seed.collectionIntro,
     {
-      surfaceTheme: 'surface',
+      surfaceTheme: { backgroundColor: 'colorSurface' },
       borderRadius: 16,
       padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
     },
@@ -547,7 +610,7 @@ export async function seedProductPage(
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-    surfaceTheme: 'default',
+    surfaceTheme: {},
     borderRadius: 16,
     layout: { desktop: 'split', tablet: 'split', mobile: 'stacked' },
     mediaPosition: 'left',
@@ -595,17 +658,13 @@ export async function seedProductPage(
     actions: {
       showQuantitySelector: true,
       itemNote: { show: true, placeholder: 'Ghi chú cho món hàng…' },
-      addToCartCta: {
+      addToCartButton: {
         label: 'Thêm vào giỏ hàng',
         style: 'solid',
-        colorScheme: 'primary',
-        size: { desktop: 'lg', tablet: 'md', mobile: 'md' },
-      },
-      preOrderCta: {
-        show: false, // the storefront Pre-order button has no action yet
-        label: 'Đặt định kỳ',
-        style: 'outline',
-        colorScheme: 'secondary',
+        surfaceTheme: { backgroundColor: 'colorPrimary' },
+        padding: { top: 'sm', bottom: 'sm', left: 'lg', right: 'lg' },
+        border: 'none',
+        borderRadius: 'md',
         size: { desktop: 'lg', tablet: 'md', mobile: 'md' },
       },
     },

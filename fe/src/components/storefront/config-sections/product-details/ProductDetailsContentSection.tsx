@@ -12,7 +12,7 @@ type ProductDetailsContentSectionProps = {
   toggleSection: () => void;
   content: ProductDetailsContent;
   currentBp: DeviceBreakpoint;
-  onUpdate: (pathname: string, value: unknown, bp?: string) => void;
+  onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex?: number;
 };
@@ -286,7 +286,9 @@ const ProductDetailsContentSection = ({
           </div>
         )}
 
-        {(!content.ratings.show || !content.stock.show || !content.notes.show) && (
+        {(!content.ratings.show ||
+          !content.stock.show ||
+          !content.notes.show) && (
           <div className='flex flex-wrap gap-3 pt-1'>
             {!content.ratings.show && (
               <button

@@ -16,9 +16,7 @@ import { COMPONENT_INSPECTORS } from './inspectors/registry';
 export type SectionId =
   | 'dimensions'
   | 'alignment'
-  | 'padding'
-  | 'theme'
-  | 'border'
+  | 'box-style'
   | 'bento'
   | HeroBannerSectionId
   | GridSectionId
@@ -47,9 +45,7 @@ const ComponentInspector = ({
   const [sections, setSections] = useState<Record<SectionId, boolean>>({
     dimensions: true,
     alignment: true,
-    padding: true,
-    theme: true,
-    border: true,
+    'box-style': true,
     ...(component.componentType === 'HERO_BANNER' && {
       'hero-overlay': true,
       'hero-content': true,
@@ -112,9 +108,7 @@ const ComponentInspector = ({
       [
         'dimensions',
         'alignment',
-        'padding',
-        'theme',
-        'border',
+        'box-style',
         'hero-banner-image',
         'hero-overlay',
         'hero-content',

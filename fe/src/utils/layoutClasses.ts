@@ -19,8 +19,6 @@ import {
 import {
 	HeroBannerContentPosition,
 	HeroBannerContentSize,
-	HeroBannerCtaColorScheme,
-	HeroBannerCtaStyle,
 } from '@/types/layout-component/commerce-component';
 import { CSSProperties } from 'react';
 import { FlattenComponent } from './flattenLayout';
@@ -123,46 +121,25 @@ export const HERO_POSITION_CLASSES: Record<
   },
 };
 
-const SURFACE_THEME_MAP: Record<SurfaceTheme, string> = {
-  default:
+const SURFACE_THEME_MAP: Record<SurfaceTheme['backgroundColor'], string> = {
+  transparent: 'bg-transparent text-(--color-text-primary,var(--color-ink))',
+  colorBackground:
     'bg-(--color-background,var(--color-page)) text-(--color-text-primary,var(--color-ink))',
-  surface:
+  colorSurface:
     'bg-(--color-surface,var(--color-page)) text-(--color-text-primary,var(--color-ink))',
-  primary: 'bg-(--color-primary) text-(--color-primary-foreground)',
-  secondary: 'bg-(--color-secondary) text-(--color-secondary-foreground)',
-  accent: 'bg-(--color-accent) text-(--color-accent-foreground)',
+  colorPrimary: 'bg-(--color-primary) text-(--color-primary-foreground)',
+  colorSecondary: 'bg-(--color-secondary) text-(--color-secondary-foreground)',
+  colorAccent: 'bg-(--color-accent) text-(--color-accent-foreground)',
 };
 
-export const CTA_COLOR_SCHEME_OPTIONS: Record<
-  HeroBannerCtaColorScheme,
-  string
-> = {
-  default: 'Default',
-  surface: 'Surface',
-  primary: 'Primary',
-  secondary: 'Secondary',
-  accent: 'Accent',
+const SURFACE_THEME_BG_MAP: Record<SurfaceTheme['backgroundColor'], string> = {
+  transparent: 'bg-transparent',
+  colorBackground: 'bg-(--color-background,var(--color-page))',
+  colorSurface: 'bg-(--color-surface,var(--color-page))',
+  colorPrimary: 'bg-(--color-primary)',
+  colorSecondary: 'bg-(--color-secondary)',
+  colorAccent: 'bg-(--color-accent)',
 };
-
-const CTA_TEXT_SCHEME_MAP: Record<HeroBannerCtaColorScheme, string> = {
-  default: 'text-(--color-text-primary,#18181b)',
-  surface: 'text-(--color-text-primary,#18181b)',
-  primary: 'text-(--color-primary,#18181b)',
-  secondary: 'text-(--color-secondary,#18181b)',
-  accent: 'text-(--color-accent,#18181b)',
-};
-
-export function getCtaColorSchemeClasses(
-  colorScheme: HeroBannerCtaColorScheme | 'neutral' = 'primary',
-  style: HeroBannerCtaStyle = 'solid',
-): string {
-  const normalizedScheme: HeroBannerCtaColorScheme =
-    colorScheme === 'neutral' ? 'surface' : colorScheme;
-
-  return style === 'solid'
-    ? (SURFACE_THEME_MAP[normalizedScheme] ?? SURFACE_THEME_MAP.primary)
-    : (CTA_TEXT_SCHEME_MAP[normalizedScheme] ?? CTA_TEXT_SCHEME_MAP.primary);
-}
 
 export const PADDING_MAP: Record<
   't' | 'l' | 'r' | 'b',
@@ -245,9 +222,27 @@ export const getDimensionStyle = (
   return { width: DIMENSION_MAP[prefix][value] };
 };
 
-export function getSurfaceThemeClass(theme?: SurfaceTheme): string {
-  if (!theme) return '';
-  return SURFACE_THEME_MAP[theme] ?? 'bg-page text-ink';
+export function getSurfaceThemeClass(
+  theme?: SurfaceTheme,
+): [string, CSSProperties] {
+  if (!theme) return ['', {}];
+  if (!theme.foregroundColor) {
+    const bgClass = SURFACE_THEME_MAP[theme.backgroundColor];
+    return bgClass
+      ? [bgClass, {}]
+      : ['', { backgroundColor: resolveColorValue(theme.backgroundColor) }];
+  }
+  const bgClass = SURFACE_THEME_BG_MAP[theme.backgroundColor];
+
+  return [
+    bgClass ?? '',
+    {
+      ...(!bgClass && {
+        backgroundColor: resolveColorValue(theme.backgroundColor),
+      }),
+      color: resolveColorValue(theme.foregroundColor),
+    },
+  ];
 }
 
 function getAlignXClass(alignX?: HorizontalAlignType): string {
@@ -436,7 +431,7 @@ export function getBaseLayoutClassesAndStyle(
     paddingConfig && getPaddingClass('r', paddingConfig.right),
 
     // Theme token mapping
-    surfaceThemeConfig && getSurfaceThemeClass(surfaceThemeConfig),
+    ...(surfaceThemeConfig ? getSurfaceThemeClass(surfaceThemeConfig) : []),
 
     // Border radius
     borderRadiusConfig && getBorderRadiusStyle(borderRadiusConfig),

@@ -140,6 +140,8 @@ export const getServerSideProps: GetServerSideProps<
       'public, s-maxage=60, stale-while-revalidate=300',
     );
 
+    const { domain: _domain, slug: _slug, ...searchQuery } = query;
+
     return {
       props: {
         brand: data.brand,
@@ -149,7 +151,7 @@ export const getServerSideProps: GetServerSideProps<
         basePath: `/store/${encodeURIComponent(domain)}`,
         pageContext: route.pageContext,
         query: {
-          ...query,
+          ...searchQuery,
           ...(segments[0] === 'collections' && segments[1]
             ? { collection: segments[1] }
             : {}),

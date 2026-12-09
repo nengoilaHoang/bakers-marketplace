@@ -1,13 +1,11 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import {
-  HeroBannerCtaSize,
-  HeroBannerCtaStyle,
   ProductDetailsActionButtonConfig,
   ProductDetailsConfig,
 } from '@/types/layout-component/commerce-component';
-import { CTA_COLOR_SCHEME_OPTIONS } from '@/utils/layoutClasses';
 import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
+import ButtonSection from '../ButtonSection';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
 import ConfigSectionWrapper from '../ConfigSectionWrapper';
@@ -22,18 +20,6 @@ type ProductDetailsActionsSectionProps = {
   zIndex?: number;
 };
 
-const CTA_STYLE_OPTIONS: Record<HeroBannerCtaStyle, string> = {
-  solid: 'Solid',
-  outline: 'Outline',
-  ghost: 'Ghost',
-};
-
-const CTA_SIZE_OPTIONS: Record<HeroBannerCtaSize, string> = {
-  sm: 'Small',
-  md: 'Medium',
-  lg: 'Large',
-};
-
 function ActionButtonGroup({
   title,
   fieldPrefix,
@@ -44,15 +30,13 @@ function ActionButtonGroup({
   onRemove,
 }: Readonly<{
   title: string;
-  fieldPrefix: 'actions.addToCartCta' | 'actions.preOrderCta';
+  fieldPrefix: 'actions.addToCartButton' | 'actions.preOrderButton';
   button: ProductDetailsActionButtonConfig;
   currentBp: DeviceBreakpoint;
   onUpdate: (pathname: string, value: unknown, bp?: DeviceBreakpoint) => void;
   onActiveSectionChange: (isActive: boolean) => void;
   onRemove?: () => void;
 }>) {
-  const currentSize = button.size[currentBp] ?? button.size.desktop ?? 'md';
-
   return (
     <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
       <div className='flex items-center justify-between'>
@@ -72,62 +56,27 @@ function ActionButtonGroup({
         )}
       </div>
 
-      <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Label' forId={`${fieldPrefix}-label`} />
-        <ConfigInput
-          id={`${fieldPrefix}-label`}
-          name={`${fieldPrefix}.label`}
-          inputType='text'
-          currentValue={button.label}
-          onValueChange={(val) => onUpdate(`${fieldPrefix}.label`, val)}
-          onOpenStateChange={onActiveSectionChange}
-        />
-      </div>
-
-      <div className='grid grid-cols-2 gap-2'>
-        <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Style' forId={`${fieldPrefix}-style`} />
-          <ConfigInput
-            id={`${fieldPrefix}-style`}
-            name={`${fieldPrefix}.style`}
-            inputType='select'
-            currentValue={button.style}
-            selectOptions={CTA_STYLE_OPTIONS}
-            onValueChange={(val) => onUpdate(`${fieldPrefix}.style`, val)}
-            onOpenStateChange={onActiveSectionChange}
-          />
-        </div>
-        <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Color' forId={`${fieldPrefix}-color`} />
-          <ConfigInput
-            id={`${fieldPrefix}-color`}
-            name={`${fieldPrefix}.colorScheme`}
-            inputType='select'
-            currentValue={button.colorScheme}
-            selectOptions={CTA_COLOR_SCHEME_OPTIONS}
-            onValueChange={(val) => onUpdate(`${fieldPrefix}.colorScheme`, val)}
-            onOpenStateChange={onActiveSectionChange}
-          />
-        </div>
-      </div>
-
-      <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Size' forId={`${fieldPrefix}-size`} />
-        <ConfigInput
-          id={`${fieldPrefix}-size`}
-          name={`${fieldPrefix}.size`}
-          inputType='select'
-          currentValue={currentSize}
-          selectOptions={CTA_SIZE_OPTIONS}
-          onValueChange={(val) =>
-            onUpdate(`${fieldPrefix}.size`, val, currentBp)
-          }
-          onOpenStateChange={onActiveSectionChange}
-        />
-      </div>
+      <ButtonSection
+        {...button}
+        fieldPrefix={fieldPrefix}
+        breakpoint={currentBp}
+        onUpdate={onUpdate}
+        onActiveSectionChange={onActiveSectionChange}
+      />
     </div>
   );
 }
+
+const DEFAULT_PRE_ORDER_BUTTON: ProductDetailsActionButtonConfig = {
+  label: 'Đặt trước',
+  style: 'outline',
+  size: { desktop: 'md' },
+  padding: { top: 'sm', bottom: 'sm', left: 'md', right: 'md' },
+  surfaceTheme: {
+    backgroundColor: 'transparent',
+    foregroundColor: '#18181B',
+  },
+};
 
 const ProductDetailsActionsSection = ({
   isOpen,
@@ -138,13 +87,7 @@ const ProductDetailsActionsSection = ({
   onActiveSectionChange,
   zIndex,
 }: ProductDetailsActionsSectionProps) => {
-  const preOrder = actions.preOrderCta ?? {
-    show: false,
-    label: 'Đặt trước',
-    style: 'outline' as const,
-    colorScheme: 'secondary' as const,
-    size: { desktop: 'md' as const },
-  };
+  const preOrder = actions.preOrderButton;
 
   return (
     <ConfigSectionWrapper
@@ -207,28 +150,26 @@ const ProductDetailsActionsSection = ({
 
         <ActionButtonGroup
           title='Add to Cart Button'
-          fieldPrefix='actions.addToCartCta'
-          button={actions.addToCartCta}
+          fieldPrefix='actions.addToCartButton'
+          button={actions.addToCartButton}
           currentBp={currentBp}
           onUpdate={onUpdate}
           onActiveSectionChange={onActiveSectionChange}
         />
 
-        {preOrder.show && (
+        {preOrder && (
           <ActionButtonGroup
             title='Pre-order Button'
-            fieldPrefix='actions.preOrderCta'
+            fieldPrefix='actions.preOrderButton'
             button={preOrder}
             currentBp={currentBp}
             onUpdate={onUpdate}
             onActiveSectionChange={onActiveSectionChange}
-            onRemove={() =>
-              onUpdate('actions.preOrderCta', { ...preOrder, show: false })
-            }
+            onRemove={() => onUpdate('actions.preOrderButton', undefined)}
           />
         )}
 
-        {(!actions.itemNote.show || !preOrder.show) && (
+        {(!actions.itemNote.show || !preOrder) && (
           <div className='flex flex-wrap gap-3 pt-1'>
             {!actions.itemNote.show && (
               <button
@@ -239,11 +180,11 @@ const ProductDetailsActionsSection = ({
                 Add Item Note
               </button>
             )}
-            {!preOrder.show && (
+            {!preOrder && (
               <button
                 type='button'
                 onClick={() =>
-                  onUpdate('actions.preOrderCta', { ...preOrder, show: true })
+                  onUpdate('actions.preOrderButton', DEFAULT_PRE_ORDER_BUTTON)
                 }
                 className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >

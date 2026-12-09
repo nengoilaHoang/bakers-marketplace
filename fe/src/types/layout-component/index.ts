@@ -93,12 +93,10 @@ export type DimensionType = number | 'auto' | 'full' | 'lg' | 'md' | 'sm';
 export type PaddingType = number | 'lg' | 'md' | 'none' | 'sm';
 export type HorizontalAlignType = 'center' | 'left' | 'right' | 'stretch';
 export type VerticalAlignType = 'bottom' | 'center' | 'stretch' | 'top';
-export type SurfaceTheme =
-  | 'default'
-  | 'surface'
-  | 'primary'
-  | 'secondary'
-  | 'accent';
+export type SurfaceTheme = {
+  backgroundColor: BackgroundColorType | 'transparent';
+  foregroundColor?: TextColorType | undefined;
+};
 export type FontWeightType =
   | number
   | 'normal'

@@ -1,11 +1,8 @@
 import { z } from 'zod';
 import {
-	BackgroundColorSchema,
-	BaseLayoutComponentConfigSchema,
 	BoxStyleConfigSchema,
 	InterpolatedStringSchema,
-	ResponsiveProp,
-	TextColorSchema,
+	ResponsiveProp
 } from '../base-layout-components.model.js';
 import {
 	BaseLeafComponentSchema,
@@ -23,18 +20,8 @@ export type ButtonSizeType = z.infer<typeof ButtonSizeTypeSchema>;
 export const ButtonTargetTypeSchema = z.enum(['_self', '_blank']);
 export type ButtonTargetType = z.infer<typeof ButtonTargetTypeSchema>;
 
-export const ButtonColorConfigSchema = z
-  .object({
-    background: BackgroundColorSchema.default('colorPrimary'),
-    foreground: TextColorSchema.optional(),
-  })
-  .default({
-    background: 'colorPrimary',
-  });
-export type ButtonColorConfig = z.infer<typeof ButtonColorConfigSchema>;
-
-export const ButtonConfigSchema = BaseLayoutComponentConfigSchema.extend({
-  ...BoxStyleConfigSchema.omit({ surfaceTheme: true }).shape,
+export const ButtonBaseConfigSchema = z.object({
+  ...BoxStyleConfigSchema.shape,
   label: z.union([z.string().trim().min(1), InterpolatedStringSchema]),
   url: z.union([
     z.url(),
@@ -42,10 +29,11 @@ export const ButtonConfigSchema = BaseLayoutComponentConfigSchema.extend({
     InterpolatedStringSchema,
   ]),
   style: ButtonStyleTypeSchema.default('solid'),
-  color: ButtonColorConfigSchema,
   size: ResponsiveProp(ButtonSizeTypeSchema.default('md')),
   target: ButtonTargetTypeSchema.default('_self'),
 });
+
+export const ButtonConfigSchema = ButtonBaseConfigSchema;
 export type ButtonConfig = z.infer<typeof ButtonConfigSchema>;
 
 export const ButtonLeafComponentSchema = BaseLeafComponentSchema.extend({

@@ -3,7 +3,6 @@ import { useOptionalProductDetails } from '@/hooks/storefront/ProductDetailsCont
 import { addToCart, useCart } from '@/hooks/useCart';
 import { cn } from '@/lib/cn';
 import {
-  ProductDetailsActionButtonConfig,
   ProductDetailsCommerceComponent,
   ProductDetailsConfig,
   ProductDetailsContent,
@@ -15,7 +14,6 @@ import { formatDate, formatMoney } from '@/utils/format';
 import {
   getAspectRatio,
   getBorderRadiusStyle,
-  getCtaColorSchemeClasses,
   getImageScaleClass,
   getTextStyle,
 } from '@/utils/layoutClasses';
@@ -30,6 +28,7 @@ import React, {
 } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import { SAMPLE_PRODUCT_SOURCE } from '../config-sections/product-card/sampleProductSource';
+import { ButtonBase } from '../leaf-components/button/ButtonComponent';
 import { NodeRendererMode } from '../NodeRenderer';
 import StarRating from './StarRating';
 
@@ -426,54 +425,6 @@ const ProductDetailsGallery = ({
   );
 };
 
-const CTA_STYLE_CLASSES = {
-  solid:
-    'border border-transparent shadow-xs hover:opacity-90 active:opacity-85',
-  outline:
-    'border border-current bg-transparent hover:bg-black/5 active:bg-black/10',
-  ghost:
-    'border border-transparent bg-transparent underline-offset-4 hover:bg-black/5 hover:underline active:bg-black/10',
-} as const;
-
-const CTA_SIZE_CLASSES = {
-  mobile: {
-    sm: 'h-8 px-3 text-xs gap-1.5',
-    md: 'h-9 px-4 text-sm gap-1.5',
-    lg: 'h-10 px-5 text-sm gap-2',
-  },
-  tablet: {
-    sm: 'md:h-8 md:px-3.5 md:text-xs md:gap-1.5',
-    md: 'md:h-10 md:px-5 md:text-sm md:gap-2',
-    lg: 'md:h-11 md:px-6 md:text-base md:gap-2',
-  },
-  desktop: {
-    sm: 'lg:h-9 lg:px-4 lg:text-xs lg:gap-1.5',
-    md: 'lg:h-11 lg:px-6 lg:text-sm lg:gap-2',
-    lg: 'lg:h-12 lg:px-8 lg:text-base lg:gap-2.5',
-  },
-} as const;
-
-function getActionButtonClass(
-  button: ProductDetailsActionButtonConfig,
-): string {
-  const sizeDesktop = button.size.desktop ?? 'md';
-  const sizeTablet = button.size.tablet ?? sizeDesktop;
-  const sizeMobile = button.size.mobile ?? sizeTablet;
-  const schemeClass = getCtaColorSchemeClasses(
-    button.colorScheme,
-    button.style,
-  );
-
-  return cn(
-    'inline-flex items-center justify-center rounded-md font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
-    CTA_STYLE_CLASSES[button.style],
-    schemeClass,
-    CTA_SIZE_CLASSES.mobile[sizeMobile],
-    CTA_SIZE_CLASSES.tablet[sizeTablet],
-    CTA_SIZE_CLASSES.desktop[sizeDesktop],
-  );
-}
-
 const ProductDetailsContentBlock = ({
   product,
   content,
@@ -704,23 +655,19 @@ const ProductDetailsActions = ({
       )}
 
       <div className='flex flex-wrap gap-3'>
-        <button
-          type='button'
+        <ButtonBase
+          config={actions.addToCartButton}
+          mode={mode}
           disabled={isEditMode || (isActiveMode && canAdd <= 0)}
           onClick={handleAddToCart}
-          className={getActionButtonClass(actions.addToCartCta)}
-        >
-          {actions.addToCartCta.label}
-        </button>
+        />
 
-        {actions.preOrderCta?.show && (
-          <button
-            type='button'
+        {actions.preOrderButton && (
+          <ButtonBase
+            config={actions.preOrderButton}
+            mode={mode}
             disabled={isEditMode}
-            className={getActionButtonClass(actions.preOrderCta)}
-          >
-            {actions.preOrderCta.label}
-          </button>
+          />
         )}
       </div>
 

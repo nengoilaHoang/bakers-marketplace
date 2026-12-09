@@ -8,21 +8,38 @@ import {
 	BoxStyleConfigSchema,
 	ColorSchema,
 	ResponsiveProp,
+	SurfaceThemeSchema,
 	TextConfigSchema,
 } from '../base-layout-components.model.js';
+import { ButtonBaseConfigSchema } from '../leaf/button-leaf-components.model.js';
 import {
 	BaseCommerceComponentSchema,
 	CommerceComponentTypeSchema,
 	CreateBaseCommerceComponentSchema,
 	UpdateBaseCommerceComponentSchema,
 } from './base-commerce-components.model.js';
-import { HeroBannerCtaColorSchemeSchema } from './hero-banner-commerce-components.model.js';
 
-const ActionButtonConfigSchema = z.object({
-  label: z.string().min(1),
-  style: z.enum(['solid', 'outline', 'ghost']).default('solid'),
-  colorScheme: HeroBannerCtaColorSchemeSchema.default('primary'),
-  size: ResponsiveProp(z.enum(['sm', 'md', 'lg']).default('md')),
+const ActionButtonConfigSchema = ButtonBaseConfigSchema.omit({
+  url: true,
+  target: true,
+});
+
+const AddToCartButtonConfigSchema = ActionButtonConfigSchema.omit({
+  surfaceTheme: true,
+}).extend({
+  surfaceTheme: SurfaceThemeSchema.optional().default({
+    backgroundColor: 'colorPrimary',
+    foregroundColor: undefined,
+  }),
+});
+
+const BuyNowButtonConfigSchema = ActionButtonConfigSchema.omit({
+  surfaceTheme: true,
+}).extend({
+  surfaceTheme: SurfaceThemeSchema.optional().default({
+    backgroundColor: 'colorSecondary',
+    foregroundColor: undefined,
+  }),
 });
 
 const ProductDetailsContentSchema = z.object({
@@ -112,11 +129,9 @@ export const ProductDetailsConfigSchema =
         show: z.boolean().default(true),
         placeholder: z.string().optional(),
       }),
-      addToCartCta: ActionButtonConfigSchema,
-      preOrderCta: ActionButtonConfigSchema.extend({
-        show: z.boolean().default(false),
-        colorScheme: HeroBannerCtaColorSchemeSchema.default('secondary'),
-      }).optional(),
+      addToCartButton: AddToCartButtonConfigSchema,
+      buyNowButton: BuyNowButtonConfigSchema.optional(),
+      preOrderButton: ActionButtonConfigSchema.optional(),
     }),
   });
 
