@@ -46,7 +46,9 @@ const GridTrackSection = ({
   const activeHeightPx =
     activeRowCfg.mode === 'fixed'
       ? activeRowCfg.baseHeightPx
-      : activeRowCfg.minHeightPx;
+      : activeRowCfg.mode === 'auto'
+        ? activeRowCfg.minHeightPx
+        : 96;
 
   const handleRowModeChange = (nextMode: string | number) => {
     if (nextMode !== 'fixed' && nextMode !== 'auto') return;

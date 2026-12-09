@@ -8,9 +8,5 @@ type PublicLayoutProps = Readonly<{
 
 // Khung cho khách (landing): header có nút Đăng nhập / Đăng ký.
 export default function PublicLayout({ children }: PublicLayoutProps) {
-  return (
-    <SiteLayout headerVariant='guest'>
-      {children}
-    </SiteLayout>
-  );
+  return <SiteLayout>{children}</SiteLayout>;
 }

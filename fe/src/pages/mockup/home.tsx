@@ -12,7 +12,7 @@ import SiteLayout from '@/components/ui/SiteLayout';
 // Mockup: Homepage (Figma node 1:1110)
 export default function MockupHomePage() {
   return (
-    <SiteLayout title='Trang chủ' headerVariant='guest' activeHref='/mockup/home'>
+    <SiteLayout title='Trang chủ' activeHref='/mockup/home'>
       <HomeHero />
 
       <Container as='section' className='pt-20 lg:pt-24'>
