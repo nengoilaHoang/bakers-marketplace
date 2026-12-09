@@ -384,11 +384,11 @@ export default function MockupIndexPage() {
             <div className='flex flex-col gap-3'>
               <p className='text-meta font-medium text-ink-subtle uppercase'>SiteHeader — khách (chưa đăng nhập)</p>
               <div className='rounded-box border border-border-soft'>
-                <SiteHeader variant='guest' />
+                <SiteHeader />
               </div>
               <p className='mt-3 text-meta font-medium text-ink-subtle uppercase'>SiteHeader — thành viên (đã đăng nhập)</p>
               <div className='rounded-box border border-border-soft'>
-                <SiteHeader variant='member' />
+                <SiteHeader />
               </div>
               <p className='text-caption text-ink-muted'>SiteFooter: xem cuối trang này.</p>
               <p className='mt-3 text-meta font-medium text-ink-subtle uppercase'>
@@ -465,7 +465,7 @@ export default function MockupIndexPage() {
             </Demo>
             <Demo label='Checkbox / Switch / RatingInput'>
               <Checkbox label='Bạn đã làm thử món này?' />
-              <Switch label='Chế độ nấu ăn' />
+              <Switch />
               <RatingInput name='demo-rating' label='Chấm điểm' defaultValue={3} />
             </Demo>
             <Demo label='Trạng thái — disabled'>

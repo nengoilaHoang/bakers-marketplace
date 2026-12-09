@@ -135,7 +135,7 @@ export default function MockupRecipePage() {
         <div className='mt-12 flex flex-col items-end gap-0.5'>
           <div className='flex items-center gap-2'>
             <span className='text-body-sm font-light text-ink'>Chế độ nấu ăn</span>
-            <Switch label='Chế độ nấu ăn' />
+            <Switch />
           </div>
           <p className='text-meta text-ink'>(Giữ màn hình luôn sáng)</p>
         </div>
