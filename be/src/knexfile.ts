@@ -41,7 +41,7 @@ const development: Knex.Config = {
 		loadExtensions: [`.${ext}`],
 	},
 	seeds: {
-		directory: './db/seeds',
+		directory: path.resolve(__dirname, 'db/seeds'),
 		extension: ext,
 		loadExtensions: [`.${ext}`],
 	},
