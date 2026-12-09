@@ -47,11 +47,8 @@ services:
 
   # Backend
   backend:
+    image: nengoilahoang/bakers-marketplace-be:latest
     container_name: bakers_backend
-    build:
-      context: ./be
-      dockerfile: Dockerfile
-      target: base # GIỮ LẠI DEV DEPENDENCIES
     restart: always
     networks:
       - bakers_network
@@ -71,25 +68,11 @@ services:
         condition: service_started
       redis:
         condition: service_started
-    command: npm run dev:docker
-    develop:
-      watch:
-        - action: sync+restart
-          path: ./be/src
-          target: /app/src
-          initial_sync: true
-        - action: rebuild
-          path: ./be/package.json
-        - action: rebuild
-          path: ./be/package-lock.json
 
-  #fe
+  # Frontend
   frontend:
+    image: nengoilahoang/bakers-marketplace-fe:latest
     container_name: bakers_frontend
-    build:
-      context: ./fe
-      dockerfile: Dockerfile
-      target: base
     restart: always
     env_file:
       - path: ./fe/.env.${ENV:-development}
@@ -98,22 +81,10 @@ services:
       - bakers_network
     ports:
       - "3000:3000"
-    command: npm run dev
-    develop:
-      watch:
-        - action: sync
-          path: ./fe
-          target: /app
-          initial_sync: true
-          ignore:
-            - node_modules/
-            - .next/
-            - package.json
-            - package-lock.json
-        - action: rebuild
-          path: ./fe/package.json
-        - action: rebuild
-          path: ./fe/package-lock.json
+    depends_on:
+      backend:
+        condition: service_started
+
 volumes:
   pg_data:
   redis_data:
