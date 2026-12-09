@@ -12,6 +12,7 @@ import {
 	SurfaceThemeSchema,
 	TextConfigSchema,
 } from '../base-layout-components.model.js';
+import { ButtonBaseConfigSchema } from '../leaf/button-leaf-components.model.js';
 import {
 	BaseCommerceComponentSchema,
 	CommerceComponentTypeSchema,
@@ -20,8 +21,6 @@ import {
 } from './base-commerce-components.model.js';
 
 const HeroBannerMediaTypeSchema = z.enum(['image', 'video']);
-const HeroBannerCtaTargetTypeSchema = z.enum(['_self', '_blank']);
-const HeroBannerCtaStyleTypeSchema = z.enum(['solid', 'outline', 'ghost']);
 const HeroBannerContentPositionTypeSchema = z.enum([
   'top-left',
   'top-center',
@@ -33,7 +32,6 @@ const HeroBannerContentPositionTypeSchema = z.enum([
   'bottom-center',
   'bottom-right',
 ]);
-const HeroBannerCtaSizeTypeSchema = z.enum(['sm', 'md', 'lg']);
 
 export const HeroBannerOverlaySchema = z.discriminatedUnion('type', [
   z.object({
@@ -81,15 +79,24 @@ export const HeroBannerContentSchema = z.object({
   contentSize: HeroBannerContentSizeTypeSchema.default('large'),
 });
 
-export const HeroBannerCtaColorSchemeSchema = SurfaceThemeSchema;
+export const HeroBannerCtaSchema = ButtonBaseConfigSchema;
 
-export const HeroBannerCtaSchema = z.object({
-  label: z.string(),
-  url: z.union([z.url(), z.string().regex(/^(\/|#)[^\s]*$/, 'Invalid URL')]),
-  style: HeroBannerCtaStyleTypeSchema,
-  colorScheme: HeroBannerCtaColorSchemeSchema.default('primary'),
-  size: ResponsiveProp(HeroBannerCtaSizeTypeSchema.default('md')),
-  target: HeroBannerCtaTargetTypeSchema,
+const HeroBannerPrimaryCtaSchema = HeroBannerCtaSchema.omit({
+  surfaceTheme: true,
+}).extend({
+  surfaceTheme: SurfaceThemeSchema.optional().default({
+    backgroundColor: 'colorPrimary',
+    foregroundColor: undefined,
+  }),
+});
+
+const HeroBannerSecondaryCtaSchema = HeroBannerCtaSchema.omit({
+  surfaceTheme: true,
+}).extend({
+  surfaceTheme: SurfaceThemeSchema.optional().default({
+    backgroundColor: 'colorSecondary',
+    foregroundColor: undefined,
+  }),
 });
 
 export const BaseHeroBannerConfigSchema = BasePlacementConfigSchema.extend({
@@ -106,12 +113,8 @@ export const BaseHeroBannerConfigSchema = BasePlacementConfigSchema.extend({
 
   ...HeroBannerContentSchema.shape,
 
-  primaryCta: HeroBannerCtaSchema.extend({
-    colorScheme: HeroBannerCtaColorSchemeSchema.default('primary'),
-  }).optional(),
-  secondaryCta: HeroBannerCtaSchema.extend({
-    colorScheme: HeroBannerCtaColorSchemeSchema.default('secondary'),
-  }).optional(),
+  primaryCta: HeroBannerPrimaryCtaSchema.optional(),
+  secondaryCta: HeroBannerSecondaryCtaSchema.optional(),
   ctaPosition: ResponsiveProp(
     HeroBannerContentPositionTypeSchema.default('middle-center'),
   ).optional(),

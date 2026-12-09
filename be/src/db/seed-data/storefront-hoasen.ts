@@ -1,7 +1,7 @@
-import '../../models/layout-components/layout-components.model.js';
 import { HeroBannerConfigSchema } from '../../models/layout-components/commerce/hero-banner-commerce-components.model.js';
 import { ProductCardConfigSchema } from '../../models/layout-components/commerce/product-card-commerce-components.model.js';
 import { ProductDetailsConfigSchema } from '../../models/layout-components/commerce/product-details-commerce-components.model.js';
+import '../../models/layout-components/layout-components.model.js';
 import { CollectionGridConfigSchema } from '../../models/layout-components/repeater/collection-grid-repeater-components.mode.js';
 import {
 	grid,
@@ -96,7 +96,7 @@ type Cta = {
   label: string;
   url: string;
   style: 'solid' | 'outline' | 'ghost';
-  colorScheme: 'default' | 'surface' | 'primary' | 'secondary' | 'accent';
+  surfaceTheme: Surface;
   size?: 'sm' | 'md' | 'lg';
 };
 
@@ -104,7 +104,10 @@ const cta = (c: Cta) => ({
   label: c.label,
   url: c.url,
   style: c.style,
-  colorScheme: c.colorScheme,
+  surfaceTheme: c.surfaceTheme,
+  padding: c.size === 'sm' ? pad('sm', 'sm') : pad('sm', 'lg'),
+  border: c.style === 'outline' ? ('default' as const) : ('none' as const),
+  borderRadius: 'md' as const,
   size:
     c.size === 'sm'
       ? { desktop: 'sm', tablet: 'sm', mobile: 'sm' }
@@ -145,15 +148,19 @@ async function hero(
 ) {
   // Text follows the column of the desktop position; the buttons sit at the bottom of the same
   // column, so they never cover the title.
-  const column = o.position.split('-')[1] as 'left' | 'center' | 'right';
-  const ctaPosition = o.ctaPosition ?? (`bottom-${column}` as Position);
+  const [row, column] = o.position.split('-') as [
+    'top' | 'middle' | 'bottom',
+    'left' | 'center' | 'right',
+  ];
+  const ctaPosition =
+    o.ctaPosition ?? (`${row === 'bottom' ? 'top' : 'bottom'}-${column}` as Position);
   const config = HeroBannerConfigSchema.parse({
     h: 'auto',
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: o.padding ?? pad('lg'),
-    surfaceTheme: 'default',
+    surfaceTheme: {},
     ...(o.borderRadius !== undefined ? { borderRadius: o.borderRadius } : {}),
     aspect: o.aspect,
     fit: 'cover',
@@ -301,7 +308,7 @@ async function productGrid(
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: box.padding ?? pad('none', 'lg', 'md'),
-    surfaceTheme: box.surface ?? 'default',
+    surfaceTheme: box.surface ?? {},
     ...(box.radius !== undefined ? { borderRadius: box.radius } : {}),
     cols,
     gap: { desktop: 24, tablet: 16, mobile: 12 },
@@ -345,6 +352,9 @@ type GridOptions = {
   dense?: boolean;
   /** Extra placement keys (w, alignSelfX, colSpan…) */
   extra?: Record<string, unknown>;
+  slotsByBreakpoint?: Partial<
+    Record<'desktop' | 'tablet' | 'mobile', number[]>
+  >;
 };
 
 async function gridOf(
@@ -365,13 +375,13 @@ async function gridOf(
       gap: o.gap ?? { desktop: 24, tablet: 20, mobile: 16 },
       ...(o.rowHeight ? { rowHeight: o.rowHeight } : {}),
       padding: o.padding ?? pad('none'),
-      surfaceTheme: o.surface ?? 'default',
+      surfaceTheme: o.surface ?? {},
       borderRadius: o.radius ?? 0,
       densePacking: o.dense ?? false,
       ...o.extra,
     }),
   );
-  await placeChildren(trx, id, childIds);
+  await placeChildren(trx, id, childIds, o.slotsByBreakpoint);
   return id;
 }
 
@@ -420,13 +430,13 @@ const heading = (
 const CARD_CLASSIC: CardStyle = {
   ratio: '4:5',
   radius: 18,
-  surface: 'surface',
+  surface: { backgroundColor: 'colorSurface' },
   separator: '/',
 };
 const CARD_STORY: CardStyle = {
   ratio: '3:2',
   radius: 14,
-  surface: 'default',
+  surface: {},
   padding: pad('none', 'none', 'md'),
   description: true,
   separator: 'per',
@@ -435,7 +445,7 @@ const CARD_MINI: CardStyle = {
   ratio: '1:1',
   fit: 'cover',
   radius: 24,
-  surface: 'default',
+  surface: {},
   padding: pad('sm'),
   titleAlign: 'center',
   separator: '/',
@@ -451,7 +461,10 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
     trx,
     'Dải thông báo',
     '<p style="text-align: center;"><strong>Mùa Trung Thu 2026</strong> · Miễn phí giao hàng cho đơn từ 500.000đ · Nhận đặt khuôn in chữ theo yêu cầu đến 20/9</p>',
-    { surfaceTheme: 'secondary', padding: pad('sm', 'md') },
+    {
+      surfaceTheme: { backgroundColor: 'colorSecondary' },
+      padding: pad('sm', 'md'),
+    },
   );
 
   const banner = await hero(
@@ -474,13 +487,13 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         label: 'Mua nguyên liệu',
         url: '/collections/banh-trung-thu',
         style: 'solid',
-        colorScheme: 'accent',
+        surfaceTheme: { backgroundColor: 'colorAccent' },
       },
       secondary: {
         label: 'Đọc cẩm nang',
         url: '/cam-nang',
         style: 'solid',
-        colorScheme: 'surface',
+        surfaceTheme: { backgroundColor: 'colorSurface' },
       },
     },
     imageUrl,
@@ -493,7 +506,7 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       'Ô lớn: nguyên liệu tuyển chọn',
       '<h2>Nguyên liệu tuyển chọn từng mẻ</h2><p>Đậu xanh cà vỏ, hạt sen thông tim, lòng đỏ muối hút chân không – chúng tôi dùng đúng những thứ này cho lò bánh của mình mỗi mùa trăng.</p>',
       tile(
-        'primary',
+        { backgroundColor: 'colorPrimary' },
         24,
         bento(
           { desktop: 2, tablet: 2, mobile: 1 },
@@ -505,20 +518,20 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       trx,
       'Ô: giao nhanh',
       '<h3>Giao trong 2 giờ</h3><p>Nội thành TP.HCM, đơn trước 15:00.</p>',
-      tile('accent', 24, bento(same(1), same(1))),
+      tile({ backgroundColor: 'colorAccent' }, 24, bento(same(1), same(1))),
     ),
     await richText(
       trx,
       'Ô: khuôn bảo hành',
       '<h3>Khuôn bảo hành 12 tháng</h3><p>Lò xo gãy, đổi khuôn mới.</p>',
-      tile('surface', 24, bento(same(1), same(1))),
+      tile({ backgroundColor: 'colorSurface' }, 24, bento(same(1), same(1))),
     ),
     await richText(
       trx,
       'Ô rộng: lớp học',
       '<h3>Lớp làm bánh cuối tuần</h3><p>Mỗi thứ Bảy tháng 8 và 9, học làm bánh dẻo và bánh nướng cùng thợ của tiệm. Mua từ 300.000đ được tặng một suất.</p>',
       tile(
-        'secondary',
+        { backgroundColor: 'colorSecondary' },
         24,
         bento({ desktop: 2, tablet: 2, mobile: 1 }, same(1)),
       ),
@@ -536,6 +549,11 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
     dense: true,
     gap: { desktop: 20, tablet: 16, mobile: 12 },
     padding: pad('none', 'lg'),
+    slotsByBreakpoint: {
+      desktop: [1, 3, 4, 7],
+      tablet: [1, 3, 4, 5],
+      mobile: [1, 2, 3, 4],
+    },
   });
 
   // Mooncake collection, classic tall cards
@@ -575,7 +593,7 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         label: 'Bột bánh dẻo',
         url: '/products/bot-banh-deo-hoasen-500g',
         style: 'solid',
-        colorScheme: 'surface',
+        surfaceTheme: { backgroundColor: 'colorSurface' },
         size: 'sm',
       },
       borderRadius: 24,
@@ -587,7 +605,10 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
     trx,
     'Công thức bánh dẻo',
     '<p><strong>CÔNG THỨC CỦA TIỆM</strong></p><h2>Bánh dẻo hạt sen 6 bước</h2><p>Nấu nước đường với lá dứa, nhào bột bánh dẻo khi nước còn ấm, bọc nhân hạt sen sên nhuyễn rồi nén khuôn. Để bánh nghỉ một đêm cho vỏ ráo mặt.</p><p><em>Mẹo: phủ một lớp bột áo mỏng vào khuôn để bánh ra khuôn sắc nét.</em></p>',
-    tile('surface', 24, { alignSelfY: 'center', padding: pad('lg') }),
+    tile({ backgroundColor: 'colorSurface' }, 24, {
+      alignSelfY: 'center',
+      padding: pad('lg'),
+    }),
   );
   const promo = await gridOf(
     trx,
@@ -607,7 +628,10 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
     trx,
     'Tiêu đề dụng cụ',
     '<h2 style="text-align: center;">Dụng cụ cho mẻ bánh đẹp</h2><p style="text-align: center;">Khuôn lò xo nhiều cỡ, cọ silicone quét trứng – bền, dễ rửa.</p>',
-    { surfaceTheme: 'surface', padding: pad('lg', 'lg', 'none') },
+    {
+      surfaceTheme: { backgroundColor: 'colorSurface' },
+      padding: pad('lg', 'lg', 'none'),
+    },
   );
   const toolsGrid = await productGrid(
     trx,
@@ -616,14 +640,17 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
     { type: 'query', tags: ['dung-cu'], sort: 'price_asc' },
     { type: 'pagination', pageSize: 3 },
     { desktop: 3, tablet: 2, mobile: 1 },
-    { surface: 'surface', padding: pad('md', 'lg', 'lg') },
+    {
+      surface: { backgroundColor: 'colorSurface' },
+      padding: pad('md', 'lg', 'lg'),
+    },
   );
   const toolsBand = await gridOf(trx, 'Dải dụng cụ', [toolsTitle, toolsGrid], {
     cols: same(1),
     rows: same(2),
     rowHeight: AUTO_ROWS,
     gap: same(0),
-    surface: 'surface',
+    surface: { backgroundColor: 'colorSurface' },
   });
 
   // Small-price picks: round thumbnails, 6 per row
@@ -652,7 +679,7 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
   const bestGrid = await productGrid(
     trx,
     'Bán chạy',
-    { ...CARD_CLASSIC, ratio: '1:1', surface: 'default', subtitle: undefined },
+    { ...CARD_CLASSIC, ratio: '1:1', surface: {}, subtitle: undefined },
     { type: 'preset', preset: 'best_sellers' },
     { type: 'pagination', pageSize: 4 },
     { desktop: 4, tablet: 2, mobile: 2 },
@@ -684,7 +711,9 @@ async function midAutumnHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         trx,
         `Hỏi đáp ${index + 1}`,
         `<h4>${question}</h4><p>${answer}</p>`,
-        tile('surface', 16, { padding: pad('md', 'lg') }),
+        tile({ backgroundColor: 'colorSurface' }, 16, {
+          padding: pad('md', 'lg'),
+        }),
       ),
     );
   }
@@ -757,19 +786,19 @@ async function midAutumnCollection(
         trx,
         'Gợi ý: nguyên liệu',
         '<h4>Nguyên liệu</h4><p>Bột, nhân, nước đường, trứng muối.</p>',
-        tile('surface', 16, { padding: pad('md') }),
+        tile({ backgroundColor: 'colorSurface' }, 16, { padding: pad('md') }),
       ),
       await richText(
         trx,
         'Gợi ý: dụng cụ',
         '<h4>Dụng cụ</h4><p>Khuôn lò xo, cọ quét silicone.</p>',
-        tile('accent', 16, { padding: pad('md') }),
+        tile({ backgroundColor: 'colorAccent' }, 16, { padding: pad('md') }),
       ),
       await richText(
         trx,
         'Gợi ý: hàng mới',
         '<h4>Hàng mới về</h4><p>Mè trắng rang, lá dứa tươi mỗi sáng.</p>',
-        tile('secondary', 16, { padding: pad('md') }),
+        tile({ backgroundColor: 'colorSecondary' }, 16, { padding: pad('md') }),
       ),
     ],
     {
@@ -810,7 +839,7 @@ async function midAutumnProduct(trx: Trx, releaseId: string) {
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: pad('lg'),
-    surfaceTheme: 'default',
+    surfaceTheme: {},
     borderRadius: 0,
     layout: { desktop: 'split', tablet: 'stacked', mobile: 'stacked' },
     mediaPosition: 'right',
@@ -855,18 +884,14 @@ async function midAutumnProduct(trx: Trx, releaseId: string) {
     actions: {
       showQuantitySelector: true,
       itemNote: { show: false, placeholder: 'Ghi chú cho món hàng…' },
-      addToCartCta: {
+      addToCartButton: {
         label: 'Cho vào giỏ',
         style: 'solid',
-        colorScheme: 'accent',
+        surfaceTheme: { backgroundColor: 'colorAccent' },
+        padding: pad('sm', 'lg'),
+        border: 'none',
+        borderRadius: 'md',
         size: { desktop: 'lg', tablet: 'lg', mobile: 'md' },
-      },
-      preOrderCta: {
-        show: false, // the storefront Pre-order button has no action yet
-        label: 'Đặt định kỳ',
-        style: 'outline',
-        colorScheme: 'secondary',
-        size: { desktop: 'lg', tablet: 'md', mobile: 'md' },
       },
     },
   });
@@ -886,19 +911,19 @@ async function midAutumnProduct(trx: Trx, releaseId: string) {
         trx,
         'Cam kết: đổi trả',
         '<h4>Đổi trả 7 ngày</h4><p>Hàng lỗi, sai mẫu được đổi miễn phí.</p>',
-        tile('surface', 16, { padding: pad('md') }),
+        tile({ backgroundColor: 'colorSurface' }, 16, { padding: pad('md') }),
       ),
       await richText(
         trx,
         'Cam kết: đóng gói',
         '<h4>Đóng gói chống ẩm</h4><p>Đồ khô hút ẩm, đồ lạnh có túi đá gel.</p>',
-        tile('surface', 16, { padding: pad('md') }),
+        tile({ backgroundColor: 'colorSurface' }, 16, { padding: pad('md') }),
       ),
       await richText(
         trx,
         'Cam kết: tư vấn',
         '<h4>Hỏi thợ bánh</h4><p>Nhắn tin cho tiệm để được gợi ý công thức.</p>',
-        tile('surface', 16, { padding: pad('md') }),
+        tile({ backgroundColor: 'colorSurface' }, 16, { padding: pad('md') }),
       ),
     ],
     {
@@ -976,7 +1001,7 @@ async function midAutumnAbout(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         'Cột mốc 2012',
         '<h3>2012</h3><p>Mẻ bánh dẻo đầu tiên bán cho hàng xóm.</p>',
         tile(
-          'surface',
+          { backgroundColor: 'colorSurface' },
           20,
           bento({ desktop: 1, tablet: 1, mobile: 1 }, same(1)),
         ),
@@ -986,7 +1011,7 @@ async function midAutumnAbout(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         'Cột mốc 2018',
         '<h3>2018</h3><p>Mở góc nguyên liệu: bột, nhân, nước đường tự nấu.</p>',
         tile(
-          'accent',
+          { backgroundColor: 'colorAccent' },
           20,
           bento({ desktop: 1, tablet: 1, mobile: 1 }, same(1)),
         ),
@@ -996,7 +1021,7 @@ async function midAutumnAbout(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         'Cột mốc 2024',
         '<h2>2024</h2><p>Lên Bakers Marketplace, giao nguyên liệu khắp cả nước và mở lớp làm bánh cuối tuần.</p>',
         tile(
-          'primary',
+          { backgroundColor: 'colorPrimary' },
           20,
           bento(
             { desktop: 2, tablet: 2, mobile: 1 },
@@ -1009,7 +1034,7 @@ async function midAutumnAbout(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         'Cột mốc 2026',
         '<h3>2026</h3><p>Ra mắt khuôn lò xo mang thương hiệu Hoa Sen.</p>',
         tile(
-          'secondary',
+          { backgroundColor: 'colorSecondary' },
           20,
           bento({ desktop: 2, tablet: 2, mobile: 1 }, same(1)),
         ),
@@ -1027,6 +1052,11 @@ async function midAutumnAbout(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       dense: true,
       gap: { desktop: 16, tablet: 12, mobile: 12 },
       padding: pad('none', 'lg'),
+      slotsByBreakpoint: {
+        desktop: [1, 2, 3, 5],
+        tablet: [1, 2, 3, 5],
+        mobile: [1, 2, 3, 4],
+      },
     },
   );
   const contact = await richText(
@@ -1034,7 +1064,7 @@ async function midAutumnAbout(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
     'Liên hệ',
     '<h3 style="text-align: center;">Ghé tiệm</h3><p style="text-align: center;">Mở cửa 7:00 – 21:00 mỗi ngày · Lấy hàng tại tiệm hoặc giao tận nơi</p><p style="text-align: center;"><strong>Nhắn tin cho tiệm ngay trên Bakers Marketplace</strong></p>',
     {
-      surfaceTheme: 'accent',
+      surfaceTheme: { backgroundColor: 'colorAccent' },
       borderRadius: 24,
       padding: pad('lg'),
       w: 'md',
@@ -1070,15 +1100,15 @@ async function midAutumnGuide(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       overlay: { type: 'solid', color: 'colorBackground', opacity: 60 },
       primary: {
         label: 'Mua đủ bộ',
-        url: '/products?tag=trung-thu',
+        url: '/products?tags=trung-thu',
         style: 'solid',
-        colorScheme: 'primary',
+        surfaceTheme: { backgroundColor: 'colorPrimary' },
       },
       secondary: {
         label: 'Xem dụng cụ',
-        url: '/products?tag=dung-cu',
+        url: '/products?tags=dung-cu',
         style: 'ghost',
-        colorScheme: 'secondary',
+        surfaceTheme: { backgroundColor: 'colorSecondary' },
       },
       ctaPosition: 'bottom-center',
     },
@@ -1092,25 +1122,25 @@ async function midAutumnGuide(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         trx,
         'Bước 1',
         '<h1>01</h1><h4>Ủ vỏ đủ 4 giờ</h4><p>Nước đường, nước tro tàu và dầu trộn đều rồi mới cho bột, ủ kín để vỏ mềm dẻo.</p>',
-        tile('surface', 20),
+        tile({ backgroundColor: 'colorSurface' }, 20),
       ),
       await richText(
         trx,
         'Bước 2',
         '<h1>02</h1><h4>Nhân khô vừa</h4><p>Nhân đậu xanh sên đến khi vo viên không dính tay.</p>',
-        tile('surface', 20),
+        tile({ backgroundColor: 'colorSurface' }, 20),
       ),
       await richText(
         trx,
         'Bước 3',
         '<h1>03</h1><h4>Phun sương trước khi nướng</h4><p>Giúp bánh không nứt khi vào lò lần đầu.</p>',
-        tile('surface', 20),
+        tile({ backgroundColor: 'colorSurface' }, 20),
       ),
       await richText(
         trx,
         'Bước 4',
         '<h1>04</h1><h4>Quét trứng mỏng</h4><p>Dùng cọ silicone, quét hai lần mỏng thay vì một lần dày.</p>',
-        tile('primary', 20),
+        tile({ backgroundColor: 'colorPrimary' }, 20),
       ),
     ],
     {
@@ -1129,13 +1159,13 @@ async function midAutumnGuide(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         trx,
         'Nhân đậu xanh',
         '<h3>Nhân đậu xanh cổ truyền</h3><p>500g đậu xanh cà vỏ, 250g đường, 100ml dầu ăn không mùi, 50g bột bánh dẻo. Sên lửa nhỏ khoảng 40 phút.</p>',
-        tile('default', 0, { padding: pad('md', 'lg') }),
+        tile({}, 0, { padding: pad('md', 'lg') }),
       ),
       await richText(
         trx,
         'Nhân hạt sen',
         '<h3>Nhân hạt sen trứng muối</h3><p>300g hạt sen khô, 150g đường, 4 lòng đỏ muối nướng sơ. Hạt sen ninh mềm rồi xay mịn trước khi sên.</p>',
-        tile('default', 0, { padding: pad('md', 'lg') }),
+        tile({}, 0, { padding: pad('md', 'lg') }),
       ),
     ],
     {
@@ -1143,7 +1173,7 @@ async function midAutumnGuide(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
       rows: { desktop: 1, tablet: 1, mobile: 2 },
       rowHeight: AUTO_ROWS,
       gap: { desktop: 24, tablet: 16, mobile: 0 },
-      surface: 'surface',
+      surface: { backgroundColor: 'colorSurface' },
       radius: 24,
       padding: pad('md'),
       extra: { w: 'lg', alignSelfX: 'center' },
@@ -1207,13 +1237,13 @@ async function tetHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
         label: 'Sắm Tết',
         url: '/products',
         style: 'solid',
-        colorScheme: 'accent',
+        surfaceTheme: { backgroundColor: 'colorAccent' },
       },
       secondary: {
         label: 'Về tiệm',
         url: '/about',
         style: 'outline',
-        colorScheme: 'accent',
+        surfaceTheme: { backgroundColor: 'colorAccent' },
       },
     },
     imageUrl,
@@ -1292,7 +1322,7 @@ async function tetHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
     trx,
     'Lời chúc',
     '<h2 style="text-align: center;"><em>“Bánh ngọt nhà làm, Tết thêm tròn vị”</em></h2>',
-    { surfaceTheme: 'primary', padding: pad('lg') },
+    { surfaceTheme: { backgroundColor: 'colorPrimary' }, padding: pad('lg') },
   );
   const allTitle = await heading(
     trx,
@@ -1307,7 +1337,7 @@ async function tetHome(trx: Trx, releaseId: string, imageUrl: ImageUrl) {
     {
       ratio: '4:3',
       radius: 4,
-      surface: 'surface',
+      surface: { backgroundColor: 'colorSurface' },
       titleAlign: 'center',
       separator: '/',
     },
@@ -1338,7 +1368,7 @@ async function tetCollection(trx: Trx, releaseId: string) {
     {
       ratio: '4:3',
       radius: 4,
-      surface: 'surface',
+      surface: { backgroundColor: 'colorSurface' },
       titleAlign: 'center',
       separator: '/',
     },
@@ -1364,7 +1394,7 @@ async function tetProduct(trx: Trx, releaseId: string) {
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: pad('lg'),
-    surfaceTheme: 'surface',
+    surfaceTheme: { backgroundColor: 'colorSurface' },
     borderRadius: 4,
     layout: { desktop: 'split', tablet: 'split', mobile: 'stacked' },
     mediaPosition: 'left',
@@ -1404,18 +1434,14 @@ async function tetProduct(trx: Trx, releaseId: string) {
     actions: {
       showQuantitySelector: true,
       itemNote: { show: true, placeholder: 'Ví dụ: gói quà Tết' },
-      addToCartCta: {
+      addToCartButton: {
         label: 'Thêm vào giỏ Tết',
         style: 'solid',
-        colorScheme: 'primary',
+        surfaceTheme: { backgroundColor: 'colorPrimary' },
+        padding: pad('sm', 'lg'),
+        border: 'none',
+        borderRadius: 'md',
         size: same('lg'),
-      },
-      preOrderCta: {
-        show: false, // the storefront Pre-order button has no action yet
-        label: 'Đặt định kỳ',
-        style: 'outline',
-        colorScheme: 'secondary',
-        size: same('md'),
       },
     },
   });
@@ -1450,7 +1476,7 @@ async function tetAbout(trx: Trx, releaseId: string) {
     {
       w: 'lg',
       alignSelfX: 'center',
-      surfaceTheme: 'surface',
+      surfaceTheme: { backgroundColor: 'colorSurface' },
       borderRadius: 4,
       padding: pad('lg'),
     },

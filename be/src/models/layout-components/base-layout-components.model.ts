@@ -186,13 +186,47 @@ export const ComponentTypeSchema = z.enum([
 ]);
 export type ComponentType = z.infer<typeof ComponentTypeSchema>;
 
-export const SurfaceThemeSchema = z.enum([
-  'default', // Transparent: inherits parent surface context
-  'surface',
-  'primary',
-  'secondary',
-  'accent',
-]);
+export const SurfaceThemeSchema = z
+  .object({
+    backgroundColor: z
+      .union([BackgroundColorSchema, z.literal('transparent')])
+      .default('transparent'),
+    foregroundColor: TextColorSchema.optional(),
+  })
+  .default({
+    backgroundColor: 'transparent',
+  })
+  .transform(({ backgroundColor, foregroundColor }) => {
+    if (!foregroundColor) {
+      switch (backgroundColor) {
+        case 'colorPrimary':
+          return {
+            backgroundColor,
+            foregroundColor: 'colorPrimaryForeground',
+          };
+        case 'colorSecondary':
+          return {
+            backgroundColor,
+            foregroundColor: 'colorSecondaryForeground',
+          };
+        case 'colorAccent':
+          return {
+            backgroundColor,
+            foregroundColor: 'colorAccentForeground',
+          };
+        default:
+          return {
+            backgroundColor,
+            foregroundColor,
+          };
+      }
+    }
+    return {
+      backgroundColor,
+      foregroundColor,
+    };
+  });
+
 export type SurfaceTheme = z.infer<typeof SurfaceThemeSchema>;
 
 export const BentoCellConfig = z.object({
@@ -246,7 +280,7 @@ export type BoxBorder = z.infer<typeof BoxBorderSchema>;
  */
 export const BoxStyleConfigSchema = z.object({
   padding: PaddingSchema,
-  surfaceTheme: SurfaceThemeSchema.default('default'),
+  surfaceTheme: SurfaceThemeSchema,
   border: BoxBorderSchema.default('none'), // automatically set to border: 1px solid var(--color-border) when 'default'
   borderRadius: BorderRadiusSchema.default('none'),
 });

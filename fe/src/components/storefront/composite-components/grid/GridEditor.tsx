@@ -80,53 +80,64 @@ const GridEditor = ({
       .map(([slotKey, childId]) => ({ slot: Number(slotKey), childId }))
       .filter(
         ({ slot, childId }) =>
-          !Number.isNaN(slot) && Boolean(components[childId]),
+          !Number.isNaN(slot) && slot >= 1 && Boolean(components[childId]),
       );
 
-    const highestOccupiedSlot = occupiedEntries.reduce(
-      (max, entry) => Math.max(max, entry.slot),
-      0,
+    const occupiedBySlot = new Map(
+      occupiedEntries.map((entry) => [entry.slot, entry.childId]),
     );
+
     const isBento = component.config.layout === 'BENTO';
-    const extraSpannedCells = isBento
-      ? occupiedEntries.reduce((sum, { childId }) => {
-          const child = components[childId];
-          const cSpan = Math.max(
+    const coveredSlots = new Set<number>();
+    let maxRow = Math.max(1, currentRows ?? 1);
+
+    for (const { slot, childId } of occupiedEntries) {
+      const rowStart = Math.floor((slot - 1) / currentCols) + 1;
+      const colStart = ((slot - 1) % currentCols) + 1;
+
+      const child = components[childId];
+      const cSpan = isBento
+        ? Math.max(
             1,
             Number(
               child?.config.colSpan?.[currentBp] ??
                 child?.config.colSpan?.desktop,
             ) || 1,
-          );
-          const rSpan = Math.max(
+          )
+        : 1;
+      const rSpan = isBento
+        ? Math.max(
             1,
             Number(
               child?.config.rowSpan?.[currentBp] ??
                 child?.config.rowSpan?.desktop,
             ) || 1,
-          );
-          return sum + (cSpan * rSpan - 1);
-        }, 0)
-      : 0;
+          )
+        : 1;
 
-    const minSlots =
-      currentRows && currentRows > 0 ? currentRows * currentCols : currentCols;
-    const adjustedMinSlots = Math.max(
-      occupiedEntries.length,
-      minSlots - extraSpannedCells,
-    );
-    const totalSlots = Math.max(adjustedMinSlots, highestOccupiedSlot);
-    const occupiedBySlot = new Map(
-      occupiedEntries.map((entry) => [entry.slot, entry.childId]),
-    );
+      maxRow = Math.max(maxRow, rowStart + rSpan - 1);
 
-    return Array.from({ length: totalSlots }, (_, idx) => {
-      const slot = idx + 1;
-      return {
-        slot,
-        childId: occupiedBySlot.get(slot),
-      };
-    });
+      const endCol = Math.min(currentCols, colStart + cSpan - 1);
+      for (let r = rowStart; r <= rowStart + rSpan - 1; r += 1) {
+        for (let c = colStart; c <= endCol; c += 1) {
+          const cellSlot = (r - 1) * currentCols + c;
+          if (cellSlot !== slot) {
+            coveredSlots.add(cellSlot);
+          }
+        }
+      }
+    }
+
+    const totalCells = maxRow * currentCols;
+    const entries: Array<{ slot: number; childId?: string }> = [];
+
+    for (let slot = 1; slot <= totalCells; slot += 1) {
+      const childId = occupiedBySlot.get(slot);
+      if (!childId && coveredSlots.has(slot)) continue;
+      entries.push({ slot, childId });
+    }
+
+    return entries;
   }, [
     component.config.layout,
     component.slots,
@@ -154,6 +165,7 @@ const GridEditor = ({
           'config.rows',
           pending.baselineRows,
           currentBp,
+          false,
         );
         pending.expandedRows = false;
       }
@@ -163,6 +175,7 @@ const GridEditor = ({
           'config.cols',
           pending.baselineCols,
           currentBp,
+          false,
         );
         pending.expandedCols = false;
       }
@@ -208,6 +221,7 @@ const GridEditor = ({
         'config.rows',
         pending.baselineRows,
         currentBp,
+        false,
       );
     }
     if (pending.expandedCols && !usedAddedCol) {
@@ -216,6 +230,7 @@ const GridEditor = ({
         'config.cols',
         pending.baselineCols,
         currentBp,
+        false,
       );
     }
     hoverExpandRef.current = null;
@@ -288,6 +303,7 @@ const GridEditor = ({
             'config.cols',
             existing.baselineCols,
             currentBp,
+            false,
           );
           existing.expandedCols = false;
         }
@@ -297,6 +313,7 @@ const GridEditor = ({
             'config.rows',
             existing.baselineRows,
             currentBp,
+            false,
           );
           existing.expandedRows = false;
         }
@@ -327,6 +344,7 @@ const GridEditor = ({
           'config.rows',
           effectiveRows + 1,
           currentBp,
+          false,
         );
       }
 
@@ -338,6 +356,7 @@ const GridEditor = ({
           'config.cols',
           state.baselineCols + 1,
           currentBp,
+          false,
         );
       }
     },

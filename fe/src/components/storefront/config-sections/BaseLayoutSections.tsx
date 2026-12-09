@@ -4,10 +4,8 @@ import { BaseLayoutComponentConfig } from '@/types/layout-component';
 import { SectionId } from '../ComponentInspector';
 import AlignmentSection from './AlignmentSection';
 import BentoSection from './BentoSection';
-import BorderSection from './BorderSection';
+import BoxStyleConfigSection from './BoxStyleConfigSection';
 import DimensionSection from './DimensionSection';
-import PaddingSection from './PaddingSection';
-import ThemeSection from './ThemeSection';
 
 type BaseLayoutSectionsProps = {
   config: BaseLayoutComponentConfig<unknown>;
@@ -31,8 +29,11 @@ const BaseLayoutSections = ({
   const hasPadding = 'padding' in config && config.padding !== undefined;
   const hasSurfaceTheme =
     'surfaceTheme' in config && config.surfaceTheme !== undefined;
-  const hasBorderConfig =
-    hasPadding || 'border' in config || 'borderRadius' in config;
+  const hasBoxStyle =
+    hasPadding ||
+    hasSurfaceTheme ||
+    'border' in config ||
+    'borderRadius' in config;
   const colSpan = config.colSpan?.[currentBp];
   const rowSpan = config.rowSpan?.[currentBp];
   const hasBentoConfig = colSpan !== undefined && rowSpan !== undefined;
@@ -65,45 +66,21 @@ const BaseLayoutSections = ({
         zIndex={getSectionZIndex('alignment')}
       />
 
-      {hasPadding && (
-        <PaddingSection
-          isOpen={Boolean(openSections.padding)}
-          toggleSection={() => toggleSection('padding')}
-          paddings={config.padding!}
-          onUpdate={onUpdate}
-          onActiveSectionChange={(active) =>
-            onActiveSectionChange(active ? 'padding' : null)
-          }
-          zIndex={getSectionZIndex('padding')}
-        />
-      )}
-
-      {hasSurfaceTheme && (
-        <ThemeSection
-          isOpen={Boolean(openSections['theme'])}
-          toggleSection={() => toggleSection('theme')}
-          surfaceTheme={config.surfaceTheme!}
-          onUpdate={onUpdate}
-          onActiveSectionChange={(active) =>
-            onActiveSectionChange(active ? 'theme' : null)
-          }
-          zIndex={getSectionZIndex('theme')}
-        />
-      )}
-
-      {hasBorderConfig && (
-        <BorderSection
-          isOpen={Boolean(openSections.border)}
-          toggleSection={() => toggleSection('border')}
+      {hasBoxStyle && (
+        <BoxStyleConfigSection
+          isOpen={Boolean(openSections['box-style'])}
+          toggleSection={() => toggleSection('box-style')}
+          padding={hasPadding ? config.padding : undefined}
+          surfaceTheme={hasSurfaceTheme ? config.surfaceTheme : undefined}
           border={'border' in config ? config.border : undefined}
           borderRadius={
             'borderRadius' in config ? config.borderRadius : undefined
           }
           onUpdate={onUpdate}
           onActiveSectionChange={(active) =>
-            onActiveSectionChange(active ? 'border' : null)
+            onActiveSectionChange(active ? 'box-style' : null)
           }
-          zIndex={getSectionZIndex('border')}
+          zIndex={getSectionZIndex('box-style')}
         />
       )}
 

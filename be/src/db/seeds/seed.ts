@@ -1433,7 +1433,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'center',
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-          surfaceTheme: 'default',
+          surfaceTheme: {},
           layout: 'UNIFORM',
           rows: { mobile: 2, tablet: 2, desktop: 2 },
           cols: { mobile: 1, tablet: 1, desktop: 1 },
@@ -1464,7 +1464,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'center',
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-          surfaceTheme: 'surface',
+          surfaceTheme: { backgroundColor: 'colorSurface' },
           borderRadius: 8,
           content: {
             body: '<h2>Our Artisanal Collection</h2><p>Every loaf and pastry at Hoa Sen Bakery is made with authentic ingredients and artisanal precision.</p>',
@@ -1489,7 +1489,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'left',
           alignSelfY: 'top',
           padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
-          surfaceTheme: 'surface',
+          surfaceTheme: { backgroundColor: 'colorSurface' },
           borderRadius: 12,
           thumbnail: {
             url: '{{ product.media.0.url }}',
@@ -1561,7 +1561,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'center',
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'md', left: 'none', right: 'none' },
-          surfaceTheme: 'default',
+          surfaceTheme: {},
           borderRadius: 0,
           cols: { desktop: 4, tablet: 2, mobile: 1 },
           gap: { desktop: 16, tablet: 16, mobile: 12 },
@@ -1619,7 +1619,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'stretch',
           alignSelfY: 'top',
           padding: { top: 'none', bottom: 'lg', left: 'none', right: 'none' },
-          surfaceTheme: 'default',
+          surfaceTheme: {},
           layout: 'UNIFORM',
           rows: { mobile: 2, tablet: 2, desktop: 2 },
           cols: { mobile: 1, tablet: 1, desktop: 1 },
@@ -1647,7 +1647,7 @@ export async function seed(knex: Knex): Promise<void> {
         config: JSON.stringify({
           w: 'full',
           padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
-          surfaceTheme: 'default',
+          surfaceTheme: {},
           border: 'none',
           borderRadius: 0,
           // Taller on phones so the text and the button both fit.
@@ -1705,7 +1705,10 @@ export async function seed(knex: Knex): Promise<void> {
             label: 'Explore Our Collection',
             url: '/products',
             style: 'solid',
-            colorScheme: 'primary',
+            surfaceTheme: { backgroundColor: 'colorPrimary' },
+            padding: { top: 'sm', bottom: 'sm', left: 'lg', right: 'lg' },
+            border: 'none',
+            borderRadius: 'md',
             size: 'lg',
             target: '_self',
           },
@@ -1728,7 +1731,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'center',
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'md', left: 'lg', right: 'lg' },
-          surfaceTheme: 'surface',
+          surfaceTheme: { backgroundColor: 'colorSurface' },
           layout: 'UNIFORM',
           rows: { mobile: 3, tablet: 1, desktop: 1 },
           cols: { mobile: 1, tablet: 3, desktop: 3 },
@@ -1776,7 +1779,7 @@ export async function seed(knex: Knex): Promise<void> {
             alignSelfX: 'left',
             alignSelfY: 'top',
             padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-            surfaceTheme: 'surface',
+            surfaceTheme: { backgroundColor: 'colorSurface' },
             borderRadius: 8,
             content: {
               body: card.body,
@@ -1842,7 +1845,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'stretch',
           alignSelfY: 'top',
           padding: { top: 'lg', bottom: 'lg', left: 'md', right: 'md' },
-          surfaceTheme: 'default',
+          surfaceTheme: {},
           layout: 'UNIFORM',
           cols: { desktop: 1, tablet: 1, mobile: 1 },
           rows: { desktop: 1, tablet: 1, mobile: 1 },
@@ -1873,7 +1876,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'stretch',
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-          surfaceTheme: 'surface',
+          surfaceTheme: { backgroundColor: 'colorSurface' },
           borderRadius: 12,
           colSpan: { desktop: 1, tablet: 1, mobile: 1 },
           rowSpan: { desktop: 1, tablet: 1, mobile: 1 },
@@ -1968,17 +1971,13 @@ export async function seed(knex: Knex): Promise<void> {
               show: true,
               placeholder: 'Ghi chú cho món hàng…',
             },
-            addToCartCta: {
+            addToCartButton: {
               label: 'Thêm vào giỏ hàng',
               style: 'solid',
-              colorScheme: 'primary',
-              size: { desktop: 'md', tablet: 'md', mobile: 'md' },
-            },
-            preOrderCta: {
-              show: false,
-              label: 'Đặt trước',
-              style: 'outline',
-              colorScheme: 'secondary',
+              surfaceTheme: { backgroundColor: 'colorPrimary' },
+              padding: { top: 'sm', bottom: 'sm', left: 'md', right: 'md' },
+              border: 'none',
+              borderRadius: 'md',
               size: { desktop: 'md', tablet: 'md', mobile: 'md' },
             },
           },
@@ -2069,7 +2068,7 @@ export async function seed(knex: Knex): Promise<void> {
           alignSelfX: 'stretch',
           alignSelfY: 'top',
           padding: { top: 'md', bottom: 'lg', left: 'md', right: 'md' },
-          surfaceTheme: 'default',
+          surfaceTheme: {},
           layout: 'BENTO',
           rows: { mobile: 4, tablet: 3, desktop: 2 },
           cols: { mobile: 1, tablet: 2, desktop: 4 },
@@ -2103,7 +2102,7 @@ export async function seed(knex: Knex): Promise<void> {
           colSpan: 2,
           rowSpan: 2,
           padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
-          surfaceTheme: 'accent',
+          surfaceTheme: { backgroundColor: 'colorAccent' },
           borderRadius: 12,
           content: {
             body: '<h2>Fresh Morning Bakes</h2><p>Crispy French butter croissants baked fresh at dawn every single day.</p>',
@@ -2131,7 +2130,7 @@ export async function seed(knex: Knex): Promise<void> {
           colSpan: 2,
           rowSpan: 1,
           padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-          surfaceTheme: 'surface',
+          surfaceTheme: { backgroundColor: 'colorSurface' },
           borderRadius: 12,
           content: {
             body: '<h3>Weekend Special: 20% Off Pastry Sets</h3><p>Use code <strong>SUNRISE20</strong> at checkout.</p>',
@@ -2159,7 +2158,7 @@ export async function seed(knex: Knex): Promise<void> {
           colSpan: 1,
           rowSpan: 1,
           padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
-          surfaceTheme: 'surface',
+          surfaceTheme: { backgroundColor: 'colorSurface' },
           borderRadius: 12,
           content: {
             body: '<h4>100% AOP Butter</h4><p>Imported Normandy butter for flaky lamination.</p>',
@@ -2187,7 +2186,7 @@ export async function seed(knex: Knex): Promise<void> {
           colSpan: 1,
           rowSpan: 1,
           padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
-          surfaceTheme: 'surface',
+          surfaceTheme: { backgroundColor: 'colorSurface' },
           borderRadius: 12,
           content: {
             body: '<h4>Open Daily</h4><p>From 06:30 to 21:00 every single day.</p>',
@@ -2209,13 +2208,19 @@ export async function seed(knex: Knex): Promise<void> {
       bentoFeature2.id,
     ];
 
+    const bentoSlots: Record<(typeof BREAKPOINTS)[number], number[]> = {
+      desktop: [1, 3, 7, 8],
+      tablet: [1, 5, 7, 8],
+      mobile: [1, 3, 4, 5],
+    };
+
     await trx('composite_component_children').insert(
       BREAKPOINTS.flatMap((breakpoint) =>
         bentoChildren.map((childId, index) => ({
           composite_id: mattroiHomeBentoGrid.id,
           child_id: childId,
           breakpoint,
-          sort_order: index + 1,
+          sort_order: bentoSlots[breakpoint][index],
         })),
       ),
     );

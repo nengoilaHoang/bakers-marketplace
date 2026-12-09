@@ -65,7 +65,10 @@ export const DEFAULT_ROOT_COMPOSITE_COMPONENT: z.output<
       left: 'none',
       right: 'none',
     },
-    surfaceTheme: 'default',
+    surfaceTheme: {
+      backgroundColor: 'transparent',
+      foregroundColor: undefined,
+    },
     layout: 'UNIFORM',
     cols: {
       desktop: 1,

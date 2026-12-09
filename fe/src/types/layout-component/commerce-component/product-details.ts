@@ -1,22 +1,16 @@
 import { BoxStyleConfig, ColorType, ResponsiveProp, TextConfig } from '..';
 import { AspectRatioValue, MediaFit } from '../aspect-ratio';
+import { ButtonBaseConfig } from '../leaf-component';
 import {
 	BaseCommerceComponent,
 	CreateBaseCommerceComponent,
 	UpdateBaseCommerceComponent,
 } from './commerce-component';
-import {
-	HeroBannerCtaColorScheme,
-	HeroBannerCtaSize,
-	HeroBannerCtaStyle,
-} from './hero-banner';
 
-export type ProductDetailsActionButtonConfig = {
-  label: string;
-  style: HeroBannerCtaStyle;
-  colorScheme: HeroBannerCtaColorScheme;
-  size: ResponsiveProp<HeroBannerCtaSize>;
-};
+export type ProductDetailsActionButtonConfig = Omit<
+  ButtonBaseConfig,
+  'url' | 'target'
+>;
 
 export type ProductDetailsContent = {
   title: TextConfig;
@@ -90,10 +84,9 @@ export type ProductDetailsConfig = {
       show: boolean;
       placeholder?: string;
     };
-    addToCartCta: ProductDetailsActionButtonConfig;
-    preOrderCta?: ProductDetailsActionButtonConfig & {
-      show: boolean;
-    };
+    addToCartButton: ProductDetailsActionButtonConfig;
+    buyNowButton?: ProductDetailsActionButtonConfig;
+    preOrderButton?: ProductDetailsActionButtonConfig;
   };
 } & BoxStyleConfig;
 

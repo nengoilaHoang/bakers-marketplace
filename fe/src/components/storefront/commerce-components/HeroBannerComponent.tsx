@@ -1,17 +1,11 @@
-import { useOptionalStorefrontRenderContext } from '@/hooks/storefront/useStorefrontRenderContext';
 import { cn } from '@/lib/cn';
-import { DeviceBreakpoint } from '@/types/canvas';
 import { ResponsiveProp } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
   HeroBannerContentPosition,
-  HeroBannerCta,
-  HeroBannerCtaSize,
-  HeroBannerCtaStyle,
 } from '@/types/layout-component/commerce-component';
 import {
   getAspectRatio,
-  getCtaColorSchemeClasses,
   getDimensionStyle,
   getImageScaleClass,
   getTextStyle,
@@ -20,10 +14,10 @@ import {
   resolveColorValue,
 } from '@/utils/layoutClasses';
 import Image from 'next/image';
-import Link from 'next/link';
-import { CSSProperties, useCallback, useMemo } from 'react';
+import { CSSProperties, useMemo } from 'react';
 import { NodeRendererMode } from '../NodeRenderer';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
+import { ButtonBase } from '../leaf-components/button/ButtonComponent';
 
 const getFocalPointStyle = (focalPoint: {
   x: number;
@@ -40,109 +34,6 @@ type HeroBannerProps = {
   sourceParentId?: string;
   sourceSlot?: number;
   mode: NodeRendererMode;
-};
-
-const CTA_STYLE_CLASSES: Record<HeroBannerCtaStyle, string> = {
-  solid:
-    'border border-transparent shadow-xs hover:opacity-90 active:opacity-85',
-  outline:
-    'border border-current bg-transparent hover:bg-white/15 active:bg-white/20',
-  ghost:
-    'border border-transparent bg-transparent underline-offset-4 hover:bg-white/15 hover:underline active:bg-white/20',
-};
-
-const CTA_SIZE_CLASSES: Record<
-  DeviceBreakpoint,
-  Record<HeroBannerCtaSize, string>
-> = {
-  mobile: {
-    sm: 'h-7 px-3 text-[11px] gap-1',
-    md: 'h-8 px-4 text-xs gap-1.5',
-    lg: 'h-9 px-5 text-sm gap-2',
-  },
-  tablet: {
-    sm: 'md:h-8 md:px-3.5 md:text-xs md:gap-1.5',
-    md: 'md:h-9 md:px-5 md:text-sm md:gap-1.5',
-    lg: 'md:h-11 md:px-6 md:text-sm md:gap-2',
-  },
-  desktop: {
-    sm: 'lg:h-9 lg:px-4 lg:text-xs lg:gap-1.5',
-    md: 'lg:h-11 lg:px-6 lg:text-sm lg:gap-2',
-    lg: 'lg:h-13 lg:px-8 lg:text-base lg:gap-2.5',
-  },
-};
-
-type HeroBannerCtaButtonProps = HeroBannerCta & {
-  isEditor?: boolean;
-};
-
-const HeroBannerCtaButton = ({
-  label,
-  target,
-  style,
-  colorScheme = 'primary',
-  url,
-  size,
-  isEditor = false,
-}: HeroBannerCtaButtonProps) => {
-  const renderCtx = useOptionalStorefrontRenderContext();
-
-  const resolvedHref = useMemo(() => {
-    if (!url) return '#';
-    if (url.startsWith('/') && renderCtx?.basePath) {
-      return url === '/' ? renderCtx.basePath : `${renderCtx.basePath}${url}`;
-    }
-    return url;
-  }, [renderCtx?.basePath, url]);
-
-  const handleClickCapture = useCallback(
-    (e: React.MouseEvent<HTMLAnchorElement>) => {
-      if (!isEditor) return;
-
-      const isMod = e.ctrlKey || e.metaKey || e.altKey;
-      if (!isMod) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    },
-    [isEditor],
-  );
-
-  const ctaSizeClasses = useMemo(() => {
-    const desktopSize = size?.desktop ?? 'md';
-    const tabletSize = size?.tablet ?? desktopSize;
-    const mobileSize = size?.mobile ?? tabletSize;
-    return [
-      CTA_SIZE_CLASSES.mobile[mobileSize],
-      CTA_SIZE_CLASSES.tablet[tabletSize],
-      CTA_SIZE_CLASSES.desktop[desktopSize],
-    ].join(' ');
-  }, [size]);
-
-  if (!label?.trim()) return null;
-
-  return (
-    <Link
-      href={resolvedHref}
-      target={target}
-      rel={target === '_blank' ? 'noopener noreferrer' : undefined}
-      tabIndex={isEditor ? -1 : undefined}
-      onClickCapture={handleClickCapture}
-      onAuxClickCapture={handleClickCapture}
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap select-none',
-        'outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900',
-        isEditor
-          ? 'transition-[top,right,bottom,left,opacity,background-color] duration-150 ease-in-out'
-          : 'transition-all duration-150 ease-in-out',
-        CTA_STYLE_CLASSES[style],
-        getCtaColorSchemeClasses(colorScheme, style),
-        ctaSizeClasses,
-      )}
-    >
-      {label}
-    </Link>
-  );
 };
 
 const HeroBannerComponent = ({
@@ -486,18 +377,10 @@ const HeroBannerComponent = ({
           >
             <div className='pointer-events-auto flex flex-wrap items-center gap-3'>
               {primaryCta?.label && (
-                <HeroBannerCtaButton
-                  key='primary'
-                  {...primaryCta}
-                  isEditor={isEditor}
-                />
+                <ButtonBase key='primary' config={primaryCta} mode={mode} />
               )}
               {secondaryCta?.label && (
-                <HeroBannerCtaButton
-                  key='secondary'
-                  {...secondaryCta}
-                  isEditor={isEditor}
-                />
+                <ButtonBase key='secondary' config={secondaryCta} mode={mode} />
               )}
             </div>
           </div>

@@ -69,11 +69,13 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
         }
 
         setIsDraggingPreview(false);
-        const { componentId } = source.data as {
+        const { componentId, sourceParentId, sourceSlot } = source.data as {
           componentId: string;
           sourceParentId?: string;
           sourceSlot?: number;
         };
+        console.log(componentId, sourceParentId, sourceSlot);
+
         if (selectedComponentId !== componentId) {
           selectComponent(componentId);
         }
