@@ -1,42 +1,62 @@
 import { Router } from 'express';
 
+import recipeSearchEngineController from '#/controllers/recipe-search-engine.controller.js';
 import recipeController from '#/controllers/recipes.controller.js';
+import {
+	authenMiddleware,
+	optionalAuthenMiddleware,
+} from '#/middlewares/authen.middleware.js';
+import {
+	availableFilters,
+	handleUploadsByPatterns,
+} from '#/middlewares/multer.middleware.js';
+import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
+import recipeRatingsRouter from '#/routes/recipe-ratings.route.js';
 
 const router = Router();
 
-router.get(
-  '/',
-  recipeController.getAll,
-);
+router.get('/', recipeController.getRecipes);
 
-router.post(
-  '/snapshot',
-  recipeController.createSnapshot,
-);
+router.get('/mine', authenMiddleware, recipeController.getMine);
 
 router.get(
-  '/user/:userId',
+  '/users/:userId',
+  optionalAuthenMiddleware,
   recipeController.getByUserId,
 );
 
+router.get('/search', recipeSearchEngineController.search);
+
+router.use('/:id/ratings', recipeRatingsRouter);
+
 router.get(
-  '/:id',
-  recipeController.getById,
+  '/:id/suggested-products',
+  optionalAuthenMiddleware,
+  recipeController.getSuggestedProducts,
 );
 
-router.post(
-  '/',
-  recipeController.create,
-);
+router.get('/:id', optionalAuthenMiddleware, recipeController.getById);
+
+router.post('/', authenMiddleware, recipeController.create);
 
 router.patch(
-  '/',
+  ['/', '/:id'],
+  authenMiddleware,
+  handleUploadsByPatterns([
+    {
+      pattern:
+        /^(recipeIngredients|recipeTools|steps)\.(create|update)\.\d+\.coverFile$/,
+      options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
+    },
+    {
+      pattern: /^(coverFile)$/,
+      options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
+    },
+  ]),
+  processMultiform,
   recipeController.update,
 );
 
-router.delete(
-  '/:id',
-  recipeController.delete,
-);
+router.delete('/:id', authenMiddleware, recipeController.delete);
 
 export default router;

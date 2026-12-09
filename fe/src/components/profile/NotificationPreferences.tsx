@@ -1,0 +1,202 @@
+import Alert from '@/components/ui/Alert';
+import Button from '@/components/ui/Button';
+import Switch from '@/components/ui/Switch';
+import request from '@/lib/api';
+import { useEffect, useRef, useState } from 'react';
+
+type Preference = {
+  type: string;
+  label: string;
+  group: string;
+  sortOrder: number;
+  channel: 'in_app';
+  available: boolean;
+  enabled: boolean;
+  effectiveEnabled: boolean;
+};
+type Result = { data: { items: Preference[] } };
+const endpoint = '/users/me/notification-preferences';
+
+export default function NotificationPreferences() {
+  const [items, setItems] = useState<Preference[]>([]);
+  const [changes, setChanges] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const dirty = Object.keys(changes).length > 0;
+  const editing = useRef(false);
+  useEffect(() => {
+    editing.current = dirty;
+  }, [dirty]);
+  const lifetime = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    let pending = false;
+    async function reload() {
+      if (editing.current || pending) return;
+      pending = true;
+      setBusy(true);
+      setError('');
+      try {
+        const { data } = await request<Result>(endpoint, {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setItems(data.items);
+          setLoadFailed(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setError('Không tải được tùy chọn.');
+          setLoadFailed(true);
+        }
+      } finally {
+        pending = false;
+        if (!controller.signal.aborted) setBusy(false);
+      }
+    }
+    void reload();
+    window.addEventListener('focus', reload);
+    return () => {
+      controller.abort('hook cleanup');
+      window.removeEventListener('focus', reload);
+    };
+  }, [attempt]);
+  async function save() {
+    const signal = lifetime.current?.signal;
+    if (!dirty || busy || !signal || signal.aborted) return;
+    setBusy(true);
+    setError('');
+    setSaved(false);
+    try {
+      const result = await request<Result>(endpoint, {
+        method: 'PATCH',
+        signal,
+        body: JSON.stringify({
+          items: Object.entries(changes).map(([type, enabled]) => ({
+            type,
+            enabled,
+            channel: 'in_app',
+          })),
+        }),
+      });
+      if (!signal.aborted) {
+        setItems(result.data.items);
+        setChanges({});
+        setSaved(true);
+      }
+    } catch {
+      if (!signal.aborted)
+        setError('Chưa lưu được tùy chọn. Bạn có thể thử lại.');
+    } finally {
+      if (!signal.aborted) setBusy(false);
+    }
+  }
+  const groups = [...new Set(items.map((item) => item.group))];
+  return (
+    <section
+      id='notifications'
+      aria-labelledby='notifications-title'
+      className='flex scroll-mt-4 flex-col gap-5 rounded-panel border border-line bg-page px-5 py-6 sm:px-8'
+    >
+      <div className='flex flex-col gap-1'>
+        <h2 id='notifications-title' className='text-h3 text-ink'>
+          Thông báo
+        </h2>
+        <p className='text-body-sm text-ink-muted'>
+          Chọn những loại thông báo bạn muốn nhận ở chuông trên đầu trang. Bấm
+          “Lưu tùy chọn” để áp dụng.
+        </p>
+      </div>
+      {error && (
+        <Alert
+          tone='danger'
+          action={
+            loadFailed && (
+              <button onClick={() => setAttempt((i) => i + 1)}>Thử lại</button>
+            )
+          }
+        >
+          {error}
+        </Alert>
+      )}
+      {saved && <Alert tone='success'>Đã lưu tùy chọn nhận thông báo.</Alert>}
+      {busy && (
+        <output className='text-body-sm text-ink-muted'>Đang xử lý…</output>
+      )}
+      {!busy && !error && !items.length && (
+        <p className='text-body-sm text-ink-muted'>
+          Chưa có tùy chọn nhận thông báo.
+        </p>
+      )}
+      {groups.map((group) => (
+        <fieldset
+          key={group}
+          disabled={busy || loadFailed}
+          className='flex flex-col'
+        >
+          <legend className='mb-1 text-lead font-medium text-ink'>
+            {group}
+          </legend>
+          <ul className='divide-y divide-line'>
+            {items
+              .filter((row) => row.group === group)
+              .map((item) => {
+                const checked = changes[item.type] ?? item.enabled;
+                return (
+                  <li
+                    key={item.type}
+                    className='flex items-center justify-between gap-4 py-3'
+                  >
+                    <label className='text-body-sm text-ink'>
+                      {item.label}
+                      {!item.available && (
+                        <small className='block text-meta text-ink-muted'>
+                          Chưa hỗ trợ bình luận công thức độc lập.
+                        </small>
+                      )}
+                    </label>
+                    <Switch
+                      checked={item.available && checked}
+                      disabled={!item.available || busy || loadFailed}
+                      onChange={(next) => {
+                        setSaved(false);
+                        setChanges((old) => {
+                          const draft = { ...old };
+                          if (next === item.enabled) delete draft[item.type];
+                          else draft[item.type] = next;
+                          return draft;
+                        });
+                      }}
+                    />
+                  </li>
+                );
+              })}
+          </ul>
+        </fieldset>
+      ))}
+      <div className='flex flex-wrap gap-3'>
+        <Button
+          disabled={!dirty || busy || loadFailed}
+          onClick={() => void save()}
+        >
+          Lưu tùy chọn
+        </Button>
+        <Button
+          variant='outline'
+          disabled={!dirty || busy}
+          onClick={() => {
+            setChanges({});
+            setError('');
+            setSaved(false);
+          }}
+        >
+          Hủy thay đổi
+        </Button>
+      </div>
+    </section>
+  );
+}

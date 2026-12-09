@@ -1,0 +1,460 @@
+import AppLayout from '@/components/layout/AppLayout';
+import UserHeader from '@/components/profile/UserHeader';
+import UserPostsTab from '@/components/profile/UserPostsTab';
+import UserRecipesTab from '@/components/profile/UserRecipesTab';
+import Alert from '@/components/ui/Alert';
+import Button, { ButtonLink } from '@/components/ui/Button';
+import Container from '@/components/ui/Container';
+import PageTitle from '@/components/ui/PageTitle';
+import { useDropdown } from '@/hooks/useDropdown';
+import useAuth from '@/hooks/user/useAuthContext';
+import request, { ApiError } from '@/lib/api';
+import type { UserReportReceipt } from '@/types/report';
+import { useRouter } from 'next/router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+
+type PublicProfile = {
+  id: string;
+  displayName: string;
+  avatarImgUrl?: string | null;
+  createdAt: string;
+  followerCount: number;
+  followingCount: number;
+  following: boolean;
+  /** Vendors only: domain of their public storefront (/store/<domain>). */
+  storefrontDomain?: string | null;
+};
+
+const REPORT_REASONS = [
+  ['SPAM', 'Spam'],
+  ['HARASSMENT', 'Quấy rối'],
+  ['INAPPROPRIATE_CONTENT', 'Nội dung không phù hợp'],
+  ['IMPERSONATION', 'Mạo danh'],
+  ['OTHER', 'Lý do khác'],
+];
+
+const TABS = [
+  { id: 'posts', title: 'Bài viết của tôi', Content: UserPostsTab },
+  { id: 'recipes', title: 'Công thức của tôi', Content: UserRecipesTab },
+] as const;
+
+export default function UserProfilePage() {
+  const router = useRouter();
+  const { account, isAuthenticating } = useAuth();
+  const id = typeof router.query.id === 'string' ? router.query.id : '';
+  const activeTab = TABS.find((tab) => tab.id === router.query.tab) ?? TABS[0];
+  const { Content } = activeTab;
+  const profileKey = `${id}:${account?.id ?? 'guest'}`;
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    attempt: number;
+    profile: PublicProfile | null;
+    error: string;
+  } | null>(null);
+  const [action, setAction] = useState({
+    key: '',
+    busy: '',
+    error: '',
+    success: '',
+  });
+  const [reason, setReason] = useState('SPAM');
+  const [details, setDetails] = useState('');
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const reportMenuButton = useRef<HTMLButtonElement>(null);
+  const {
+    ref: reportMenuRef,
+    isOpen: isReportMenuOpen,
+    toggle: toggleReportMenu,
+    close: closeReportMenu,
+  } = useDropdown();
+  const mutation = useRef<AbortController | null>(null);
+  const profile =
+    loaded?.key === profileKey && loaded.attempt === attempt
+      ? loaded.profile
+      : null;
+  const loadError =
+    loaded?.key === profileKey && loaded.attempt === attempt
+      ? loaded.error
+      : '';
+  const currentAction = action.key === profileKey ? action : null;
+  const busy = Boolean(currentAction?.busy);
+  const isSelf = account?.id === profile?.id;
+
+  useEffect(() => {
+    if (!router.isReady || !id || isAuthenticating) return;
+    let cancelled = false;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void request<{ data: PublicProfile }>(
+        `/users/${encodeURIComponent(id)}`,
+        { signal: controller.signal },
+      )
+        .then(({ data }) => {
+          if (!cancelled && !controller.signal.aborted) {
+            setLoaded({ key: profileKey, attempt, profile: data, error: '' });
+            setAction({ key: profileKey, busy: '', error: '', success: '' });
+          }
+        })
+        .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === 'AbortError')
+            return;
+          if (!cancelled && !controller.signal.aborted) {
+            setLoaded({
+              key: profileKey,
+              attempt,
+              profile: null,
+              error:
+                error instanceof ApiError &&
+                (error.status === 404 || error.status === 400)
+                  ? 'Không tìm thấy người dùng.'
+                  : 'Không thể tải hồ sơ. Vui lòng thử lại.',
+            });
+          }
+        });
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort('cleanup');
+    };
+  }, [router.isReady, id, isAuthenticating, profileKey, attempt]);
+
+  useEffect(() => {
+    dialog.current?.close();
+    closeReportMenu();
+    return () => {
+      mutation.current?.abort('cleanup');
+      mutation.current = null;
+    };
+  }, [profileKey, closeReportMenu]);
+
+  function requireLogin() {
+    void router.push({
+      pathname: '/authen/login',
+      query: { next: `/users/${id}` },
+    });
+  }
+
+  async function toggleFollow() {
+    if (!profile || mutation.current) return;
+    if (!account) {
+      requireLogin();
+      return;
+    }
+    const controller = new AbortController();
+    mutation.current = controller;
+    setAction({ key: profileKey, busy: 'follow', error: '', success: '' });
+    try {
+      const { data } = await request<{
+        data: { following: boolean; followerCount: number };
+      }>(`/users/${profile.id}/follow`, {
+        method: profile.following ? 'DELETE' : 'POST',
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setLoaded((current) =>
+        current?.key === profileKey && current.profile
+          ? { ...current, profile: { ...current.profile, ...data } }
+          : current,
+      );
+      setAction({
+        key: profileKey,
+        busy: '',
+        error: '',
+        success: data.following ? 'Đã theo dõi người dùng.' : 'Đã bỏ theo dõi.',
+      });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) requireLogin();
+      setAction({
+        key: profileKey,
+        busy: '',
+        error:
+          error instanceof ApiError
+            ? error.message
+            : 'Không thể cập nhật theo dõi. Vui lòng thử lại.',
+        success: '',
+      });
+    } finally {
+      if (mutation.current === controller) mutation.current = null;
+    }
+  }
+
+  function openReport() {
+    closeReportMenu();
+    if (!account) {
+      requireLogin();
+      return;
+    }
+    if (mutation.current) return;
+    setAction({ key: profileKey, busy: '', error: '', success: '' });
+    setReason('SPAM');
+    setDetails('');
+    setIsReportOpen(true);
+    dialog.current?.showModal();
+  }
+
+  async function submitReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!profile || mutation.current) return;
+    if (!account) {
+      requireLogin();
+      return;
+    }
+    const reasonLabel =
+      REPORT_REASONS.find(([value]) => value === reason)?.[1] ?? reason;
+    const trimmedDetails = details.trim();
+    const submittedReason = trimmedDetails
+      ? `${reasonLabel}: ${trimmedDetails}`
+      : reasonLabel;
+    const controller = new AbortController();
+    mutation.current = controller;
+    setAction({ key: profileKey, busy: 'report', error: '', success: '' });
+    try {
+      await request<{ data: UserReportReceipt }>(
+        `/users/${profile.id}/reports`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason: submittedReason }),
+          signal: controller.signal,
+        },
+      );
+      if (controller.signal.aborted) return;
+      dialog.current?.close();
+      setAction({
+        key: profileKey,
+        busy: '',
+        error: '',
+        success: 'Đã ghi nhận báo cáo của bạn.',
+      });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) requireLogin();
+      setAction({
+        key: profileKey,
+        busy: '',
+        error:
+          error instanceof ApiError
+            ? error.message
+            : 'Không thể gửi báo cáo. Vui lòng thử lại.',
+        success: '',
+      });
+    } finally {
+      if (mutation.current === controller) mutation.current = null;
+    }
+  }
+
+  return (
+    <>
+      <PageTitle
+        title={profile ? `${profile.displayName} · Hồ sơ` : 'Hồ sơ người dùng'}
+      />
+      <UserHeader
+        title='Hồ sơ người dùng'
+        profile={profile}
+        loading={!profile && !loadError}
+        tabsFilter={(tabs) =>
+          tabs.filter((t) => t.id === 'posts' || t.id === 'recipes')
+        }
+        active={activeTab.id}
+        actions={
+          profile ? (
+            <>
+              {profile.storefrontDomain && (
+                <ButtonLink
+                  href={`/store/${encodeURIComponent(profile.storefrontDomain)}`}
+                  variant='outline'
+                  size='sm'
+                >
+                  Xem cửa hàng
+                </ButtonLink>
+              )}
+              {!isSelf && (
+                <>
+                  <Button
+                    type='button'
+                    variant={profile.following ? 'outline' : 'primary'}
+                    size='sm'
+                    disabled={busy}
+                    aria-pressed={profile.following}
+                    onClick={() => void toggleFollow()}
+                  >
+                    {currentAction?.busy === 'follow'
+                      ? 'Đang cập nhật…'
+                      : profile.following
+                        ? 'Following'
+                        : 'Follow'}
+                  </Button>
+                  <div
+                    ref={reportMenuRef}
+                    className='relative'
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape')
+                        reportMenuButton.current?.focus();
+                    }}
+                  >
+                    <Button
+                      ref={reportMenuButton}
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={busy}
+                      onClick={toggleReportMenu}
+                      aria-label='Thao tác với người dùng'
+                      aria-expanded={isReportMenuOpen}
+                      aria-controls='profile-report-menu'
+                    >
+                      …
+                    </Button>
+                    {isReportMenuOpen && (
+                      <button
+                        id='profile-report-menu'
+                        type='button'
+                        disabled={busy}
+                        onClick={openReport}
+                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-control border border-line bg-page px-4 py-3 text-left text-body-sm text-ink shadow-raised hover:bg-surface disabled:opacity-50'
+                      >
+                        Báo cáo người dùng
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          ) : undefined
+        }
+      />
+
+      <Container
+        size='narrow'
+        className='py-12'
+        aria-busy={!profile && !loadError}
+      >
+        {loadError && (
+          <div>
+            <Alert tone='danger'>{loadError}</Alert>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              onClick={() => setAttempt((value) => value + 1)}
+              className='mt-4'
+            >
+              Thử lại
+            </Button>
+          </div>
+        )}
+        {profile && (
+          <>
+            {currentAction?.success && (
+              <Alert tone='success' className='mb-6'>
+                {currentAction.success}
+              </Alert>
+            )}
+            {currentAction?.error && !isReportOpen && (
+              <Alert tone='danger' className='mb-6'>
+                {currentAction.error}
+              </Alert>
+            )}
+            {!account && (
+              <p className='text-body-sm text-ink-muted'>
+                Đăng nhập để theo dõi hoặc báo cáo người dùng.
+              </p>
+            )}
+            <h2 className='text-h3 text-ink'>{activeTab.title}</h2>
+            <div className='mt-6'>
+              {router.isReady && <Content userId={profile?.id} />}
+            </div>
+          </>
+        )}
+      </Container>
+
+      <dialog
+        ref={dialog}
+        aria-labelledby='report-title'
+        aria-describedby='report-help'
+        onCancel={(event) => {
+          if (mutation.current) event.preventDefault();
+        }}
+        onClose={() => {
+          setIsReportOpen(false);
+          reportMenuButton.current?.focus();
+        }}
+        className='fixed inset-0 m-auto w-[calc(100%-3rem)] max-w-lg rounded-control border border-line bg-page p-6 text-ink shadow-raised backdrop:bg-ink/40'
+      >
+        <form onSubmit={submitReport}>
+          <h2 id='report-title' className='text-h4 font-semibold text-ink'>
+            Báo cáo người dùng
+          </h2>
+          <p id='report-help' className='mt-2 text-body-sm text-ink-muted'>
+            Chọn lý do báo cáo {profile?.displayName}.
+          </p>
+          {currentAction?.error && (
+            <Alert tone='danger' className='mt-4'>
+              {currentAction.error}
+            </Alert>
+          )}
+          <label
+            htmlFor='report-reason'
+            className='mt-6 block text-body-sm font-medium text-ink'
+          >
+            Lý do
+          </label>
+          <select
+            id='report-reason'
+            required
+            autoFocus
+            disabled={busy}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            className='mt-2 w-full rounded-control border border-line bg-page p-3 text-body-sm text-ink'
+          >
+            {REPORT_REASONS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <label
+            htmlFor='report-details'
+            className='mt-4 block text-body-sm font-medium text-ink'
+          >
+            Mô tả thêm (tùy chọn)
+          </label>
+          <textarea
+            id='report-details'
+            rows={3}
+            maxLength={450}
+            disabled={busy}
+            value={details}
+            onChange={(event) => setDetails(event.target.value)}
+            className='mt-2 w-full rounded-control border border-line bg-page p-3 text-body-sm text-ink'
+          />
+          <p className='mt-1 text-right text-caption text-ink-muted'>
+            {details.length}/450
+          </p>
+          <div className='mt-6 flex justify-end gap-3'>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={busy}
+              onClick={() => dialog.current?.close()}
+            >
+              Hủy
+            </Button>
+            <Button type='submit' size='sm' disabled={busy}>
+              {currentAction?.busy === 'report' ? 'Đang gửi…' : 'Gửi báo cáo'}
+            </Button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
+UserProfilePage.getLayout = function getLayout(page: React.ReactElement) {
+  return <AppLayout>{page}</AppLayout>;
+};

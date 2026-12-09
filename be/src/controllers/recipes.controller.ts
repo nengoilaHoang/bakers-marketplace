@@ -1,15 +1,27 @@
-import type {
-  Request,
-  Response,
-  NextFunction,
-} from 'express';
+import type { Request, Response } from 'express';
 
-import recipeService from '#/services/recipes.service.js';
+import asyncHandler from '#/utils/asyncHandler.js';
+import { BadRequestError, ForbiddenError } from '#/utils/http-errors.js';
+
+import stepsService from '#/services/recipes/recipe-steps.service.js';
+import type {
+	RecipeCreatePayload,
+	RecipeUpdatePayload,
+} from '#/services/recipes/recipes.service.js';
+import recipeService from '#/services/recipes/recipes.service.js';
+import recipeProductSuggestionService from '#/services/recipes/recipe-product-suggestions.service.js';
+
 import {
-    Recipe,
-    RecipeCreateSchema,
-    RecipeUpdateSchema,
-} from '#/models/recipes.model.js';
+	RecipeCreateSchema,
+	RecipeIdParamsSchema,
+	RecipeUpdatePayloadSchema,
+	RecipeUserParamsSchema,
+	type RecipeCursor,
+} from '#/models/recipes/recipes.model.js';
+import {
+	AuthenticatedRequest,
+	OptionalAuthenticatedRequest,
+} from '#/types/request.types.js';
 
 type RecipeIdParams = {
   id: string;
@@ -19,170 +31,202 @@ type RecipeUserIdParams = {
 };
 
 class RecipeController {
-    private recipeService = recipeService;
-    public getAll = async (
-        req: Request,
-        res: Response,
-        next: NextFunction,
+  private readonly recipeService = recipeService;
+  private readonly stepsService = stepsService;
+  public getAll = asyncHandler(
+    async (req: Request, res: Response): Promise<void> => {
+      const recipes = await this.recipeService.getAll();
+
+      res.status(200).json({
+        data: recipes,
+      });
+    },
+  );
+
+  public getRecipes = asyncHandler(
+    async (req: Request, res: Response): Promise<void> => {
+      const { createdAt, id } = req.query;
+      let recipes;
+      if (typeof createdAt !== 'string' || typeof id !== 'string') {
+        recipes = await this.recipeService.getRecipes();
+      } else {
+        const recipeCursor: RecipeCursor = {
+          createdAt: new Date(createdAt),
+          id,
+        };
+        recipes = await this.recipeService.getRecipes(recipeCursor);
+      }
+      res.status(200).json({
+        data: recipes,
+      });
+    },
+  );
+
+  public getById = asyncHandler(
+    async (
+      req: OptionalAuthenticatedRequest<RecipeIdParams>,
+      res: Response,
     ): Promise<void> => {
-        try {
-        const recipes = await this.recipeService.getAll();
+      res.set('Cache-Control', 'private, no-store');
+      const { id } = RecipeIdParamsSchema.parse(req.params);
 
-        res.status(200).json({
-            data: recipes,
+      const recipe = await recipeService.getVisibleById(id, req.user?.id);
+
+      if (!recipe) {
+        res.status(404).json({
+          message: 'Không tìm thấy công thức.',
         });
-        } catch (error) {  
-        next(error);
-        }
-    };
 
-    public getById = async (
-        req: Request<RecipeIdParams>,
-        res: Response,
-        next: NextFunction,
+        return;
+      }
+
+      res.status(200).json({
+        data: recipe,
+      });
+    },
+  );
+
+  /** Ingredients and tools on sale that fit the recipe (GET /recipes/:id/suggested-products). */
+  public getSuggestedProducts = asyncHandler(
+    async (
+      req: OptionalAuthenticatedRequest<RecipeIdParams>,
+      res: Response,
     ): Promise<void> => {
-        try {
-        const { id } = req.params;
+      res.set('Cache-Control', 'private, no-store');
+      const { id } = RecipeIdParamsSchema.parse(req.params);
 
-        const recipe = await recipeService.getById(id);
+      const suggestions = await recipeProductSuggestionService.suggestFor(
+        id,
+        req.user?.id,
+      );
 
-        if (!recipe) {
-            res.status(404).json({
-            message: 'Recipe not found',
-            });
-
-            return;
-        }
-
-        res.status(200).json({
-            data: recipe,
+      if (!suggestions) {
+        res.status(404).json({
+          message: 'Không tìm thấy công thức.',
         });
-        } catch (error) {
-        next(error);
-        }
-    };
 
-    public getByUserId = async (
-        req: Request<RecipeUserIdParams>,
-        res: Response,
-        next: NextFunction,
+        return;
+      }
+
+      res.status(200).json({
+        data: suggestions,
+      });
+    },
+  );
+
+  public getByUserId = asyncHandler(
+    async (
+      req: OptionalAuthenticatedRequest<RecipeUserIdParams>,
+      res: Response,
     ): Promise<void> => {
-        try {
-        const { userId } = req.params;
+      const { userId } = RecipeUserParamsSchema.parse(req.params);
 
-        const recipes =
-            await recipeService.getByUserId(userId);
+      const recipes = await recipeService.getByUserId(userId, req.user?.id);
 
-        res.status(200).json({
-            data: recipes,
-        });
-        } catch (error) {
-        next(error);
-        }
-    };
+      res.set('Cache-Control', 'private, no-store');
+      res.status(200).json({
+        data: recipes,
+      });
+    },
+  );
 
-    public create = async (
-        req: Request,
-        res: Response,
-        next: NextFunction,
+  public getMine = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const recipes = await recipeService.getByUserId(req.user.id, req.user.id);
+
+      res.set('Cache-Control', 'private, no-store');
+      res.status(200).json({
+        data: recipes,
+      });
+    },
+  );
+
+  public create = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const parsedRecipe = RecipeCreateSchema.parse(req.body);
+      const recipe = {
+        ...parsedRecipe,
+        ...req.body,
+      } as RecipeCreatePayload;
+      recipe.isSnapshot = false;
+      const createdRecipe = await recipeService.set(req.user.id, recipe);
+
+      res.status(201).json({
+        data: createdRecipe,
+      });
+    },
+  );
+
+  public update = asyncHandler(
+    async (
+      req: AuthenticatedRequest<RecipeIdParams>,
+      res: Response,
     ): Promise<void> => {
-        try {
-        const recipe = new Recipe(RecipeCreateSchema.parse(req.body));
-        //hard code userId
-        const userId = "11111111-1111-4111-8111-111111111111";
-        if (!userId) {
-            throw new Error('userId is required');
-        }
-        recipe.isSnapshot = false;
-        const createdRecipe =
-            await recipeService.create(userId, recipe);
-
-        res.status(201).json({
-            data: createdRecipe,
+      const recipe = RecipeUpdatePayloadSchema.parse(
+        req.body,
+      ) as RecipeUpdatePayload & { id: string };
+      const recipeId = req.params.id || recipe.id;
+      if (!recipeId) {
+        throw new BadRequestError('Thiếu mã công thức.');
+      }
+      const isOwner = await this.recipeService.checkRecipeOwner(
+        req.user.id,
+        recipeId,
+      );
+      if (!isOwner) {
+        throw new ForbiddenError('Bạn không có quyền sửa công thức này.');
+      }
+      if (await this.recipeService.isSnapshot(recipeId)) {
+        throw new BadRequestError(
+          'Công thức đã gắn vào bài viết thì không sửa riêng được.',
+        );
+      }
+      // Only the post flow creates snapshots
+      delete recipe.isSnapshot;
+      const updatedRecipe = await recipeService.update(recipeId, recipe);
+      if (!updatedRecipe) {
+        res.status(404).json({
+          message: 'Không tìm thấy công thức.',
         });
-        } catch (error) {
-        next(error);
-        }
-    };
 
-    public createSnapshot = async (
-        req: Request,
-        res: Response,
-        next: NextFunction,
+        return;
+      }
+      res.status(200).json({
+        data: updatedRecipe,
+      });
+    },
+  );
+
+  public delete = asyncHandler(
+    async (
+      req: AuthenticatedRequest<RecipeIdParams>,
+      res: Response,
     ): Promise<void> => {
-        try {
-        const recipe = new Recipe(RecipeCreateSchema.parse(req.body));
-        const userId = "11111111-1111-4111-8111-111111111111";
-        recipe.isSnapshot = true;
-        recipe.isPublic = true;
-        const createdRecipe =
-            await recipeService.create(userId, recipe);
-
-        res.status(201).json({
-            data: createdRecipe,
+      const { id } = req.params;
+      const isOwner = await this.recipeService.checkRecipeOwner(
+        req.user.id,
+        id,
+      );
+      if (!isOwner) {
+        throw new Error('you dont have permission');
+      }
+      if (await this.recipeService.isSnapshot(id)) {
+        throw new BadRequestError(
+          'Công thức đã gắn vào bài viết sẽ được xoá cùng bài viết.',
+        );
+      }
+      const deletedRecipe = await recipeService.delete(id);
+      if (!deletedRecipe) {
+        res.status(404).json({
+          message: 'Không tìm thấy công thức.',
         });
-        } catch (error) {
-        next(error);
-        }
-    };
-
-    public update = async (
-        req: Request<RecipeIdParams>,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> => {
-        try {
-        const recipe = new Recipe(RecipeUpdateSchema.parse(req.body));
-        if (!recipe.id) {
-            throw new Error('recipe id is required');
-        }
-        const id:string = recipe.id;
-        const updatedRecipe =
-            await recipeService.update(
-                id,
-                recipe,
-            );
-        if (!updatedRecipe) {
-            res.status(404).json({
-            message: 'Recipe not found',
-            });
-
-            return;
-        }
-        res.status(200).json({
-            data: updatedRecipe,
-        });
-        } catch (error) {
-        next(error);
-        }
-    };
-
-    public delete = async (
-        req: Request<RecipeIdParams>,
-        res: Response,
-        next: NextFunction,
-    ): Promise<void> => {
-        try {
-        const { id } = req.params;
-
-        const deletedRecipe =
-            await recipeService.delete(id);
-
-        if (!deletedRecipe) {
-            res.status(404).json({
-            message: 'Recipe not found',
-            });
-
-            return;
-        }
-
-        res.status(200).json({
-            data: deletedRecipe,
-        });
-        } catch (error) {
-        next(error);
-        }
-    };
+        return;
+      }
+      res.status(200).json({
+        data: deletedRecipe,
+      });
+    },
+  );
 }
 
 export default new RecipeController();

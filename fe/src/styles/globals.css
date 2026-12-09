@@ -1,26 +1,386 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* ==========================================================================
+     BẢNG MÀU — mỗi màu có 11 bậc 50→950, bậc 500 là màu gốc.
+     Dùng: bg-plum-100, text-rose-700, border-neutral-300, bg-success-50…
+     Đổi màu: sửa mã hex ở đây (cả 11 bậc của màu đó để thang đều nhau).
+     ========================================================================== */
+  /* plum — primary */
+  --color-plum-50: #f2eff0;
+  --color-plum-100: #e3dde0;
+  --color-plum-200: #c9bec3;
+  --color-plum-300: #aa9ca2;
+  --color-plum-400: #89787f;
+  --color-plum-500: #69585f;
+  --color-plum-600: #56464c;
+  --color-plum-700: #42353a;
+  --color-plum-800: #302529;
+  --color-plum-900: #1e1619;
+  --color-plum-950: #100a0c;
+  /* rose — accent (CTA) */
+  --color-rose-50: #fff2f2;
+  --color-rose-100: #ffe6e8;
+  --color-rose-200: #ffd2d5;
+  --color-rose-300: #ffbdc2;
+  --color-rose-400: #faa8ae;
+  --color-rose-500: #ef959d;
+  --color-rose-600: #c8767e;
+  --color-rose-700: #a05a61;
+  --color-rose-800: #784046;
+  --color-rose-900: #53282d;
+  --color-rose-950: #341619;
+  /* sage — secondary */
+  --color-sage-50: #f4f9f4;
+  --color-sage-100: #ecf6ed;
+  --color-sage-200: #dff1e0;
+  --color-sage-300: #d1e9d3;
+  --color-sage-400: #c4e1c5;
+  --color-sage-500: #b8d8ba;
+  --color-sage-600: #94b196;
+  --color-sage-700: #738c74;
+  --color-sage-800: #536855;
+  --color-sage-900: #364537;
+  --color-sage-950: #1f2a20;
+  /* khaki — surface */
+  --color-khaki-50: #f8f8f4;
+  --color-khaki-100: #f5f5ec;
+  --color-khaki-200: #eff0df;
+  --color-khaki-300: #e8ead2;
+  --color-khaki-400: #e0e2c6;
+  --color-khaki-500: #d9dbbc;
+  --color-khaki-600: #b1b397;
+  --color-khaki-700: #8b8d74;
+  --color-khaki-800: #676855;
+  --color-khaki-900: #454637;
+  --color-khaki-950: #2a2a20;
+  /* peach — highlight */
+  --color-peach-50: #fdf8f3;
+  --color-peach-100: #fef5eb;
+  --color-peach-200: #ffefdd;
+  --color-peach-300: #ffe9d0;
+  --color-peach-400: #ffe3c5;
+  --color-peach-500: #fcddbc;
+  --color-peach-600: #d0b496;
+  --color-peach-700: #a58d73;
+  --color-peach-800: #7c6853;
+  --color-peach-900: #544536;
+  --color-peach-950: #342a1f;
+  /* success — thành công */
+  --color-success-50: #eaf7ed;
+  --color-success-100: #d5eedc;
+  --color-success-200: #afdfbd;
+  --color-success-300: #89ca9e;
+  --color-success-400: #62b27f;
+  --color-success-500: #3e9b63;
+  --color-success-600: #25804c;
+  --color-success-700: #126438;
+  --color-success-800: #034a26;
+  --color-success-900: #003116;
+  --color-success-950: #001c09;
+  /* warning — cảnh báo */
+  --color-warning-50: #fef4e6;
+  --color-warning-100: #feebcf;
+  --color-warning-200: #fed9a5;
+  --color-warning-300: #f7c67e;
+  --color-warning-400: #edb257;
+  --color-warning-500: #e0a030;
+  --color-warning-600: #bb8001;
+  --color-warning-700: #956300;
+  --color-warning-800: #704700;
+  --color-warning-900: #4d2e00;
+  --color-warning-950: #301a00;
+  /* danger — lỗi */
+  --color-danger-50: #ffece9;
+  --color-danger-100: #ffd8d4;
+  --color-danger-200: #ffb5ae;
+  --color-danger-300: #ff9089;
+  --color-danger-400: #ed6a65;
+  --color-danger-500: #d64545;
+  --color-danger-600: #b52d30;
+  --color-danger-700: #921a20;
+  --color-danger-800: #6e0a13;
+  --color-danger-900: #4c0107;
+  --color-danger-950: #300002;
+  /* info — thông tin */
+  --color-info-50: #eaf4fe;
+  --color-info-100: #d6e8fd;
+  --color-info-200: #b2d4f9;
+  --color-info-300: #8ebbed;
+  --color-info-400: #6aa0da;
+  --color-info-500: #4a86c5;
+  --color-info-600: #346ca6;
+  --color-info-700: #235486;
+  --color-info-800: #143d65;
+  --color-info-900: #082745;
+  --color-info-950: #02152b;
+  /* neutral — xám ấm (chữ, viền, nền) */
+  --color-neutral-50: #fbf9fa;
+  --color-neutral-100: #f6f3f4;
+  --color-neutral-200: #e7e4e5;
+  --color-neutral-300: #d7d3d4;
+  --color-neutral-400: #a49fa1;
+  --color-neutral-500: #777274;
+  --color-neutral-600: #555153;
+  --color-neutral-700: #433e40;
+  --color-neutral-800: #292526;
+  --color-neutral-900: #191617;
+  --color-neutral-950: #0b090a;
+  /* white — nền trang, chữ trên nền đậm */
+  --color-white: #ffffff;
+
+  /* --- Vai trò màu (semantic) — component dùng các tên này ---------------- */
+  /* primary: nền section đậm, nhấn thương hiệu. Chữ trắng đặt lên được. */
+  --color-primary: var(--color-plum-500);
+  --color-primary-strong: var(--color-plum-700);
+  --color-primary-deep: var(--color-plum-900);
+  --color-primary-soft: var(--color-plum-300);
+  --color-primary-tint: var(--color-plum-50);
+  --color-on-primary: var(--color-white);
+
+  /* accent: nút hành động chính (CTA). Luôn dùng chữ tối (text-on-accent). */
+  --color-accent: var(--color-rose-500);
+  --color-accent-strong: var(--color-rose-600);
+  --color-accent-soft: var(--color-rose-100);
+  --color-on-accent: var(--color-neutral-900);
+
+  /* secondary: badge, tag, trạng thái được chọn. Chữ tối. */
+  --color-secondary: var(--color-sage-500);
+  --color-secondary-soft: var(--color-sage-200);
+  --color-on-secondary: var(--color-neutral-900);
+
+  /* surface: nền form / panel lớn. Chữ tối. */
+  --color-surface: var(--color-khaki-500);
+  --color-surface-soft: var(--color-khaki-200);
+
+  /* highlight: hộp thông tin nhấn nhẹ (thời gian nấu, thanh chia sẻ). */
+  --color-highlight: var(--color-peach-500);
+  --color-highlight-soft: var(--color-peach-200);
+
+  /* media: nền placeholder ảnh (khaki pha chút plum). */
+  --color-media: #c7c6ad;
+
+  /* Trạng thái: màu chính, nền nhạt, viền, chữ đậm trên nền sáng. */
+  --color-success: var(--color-success-500);
+  --color-success-soft: var(--color-success-50);
+  --color-success-border: var(--color-success-200);
+  --color-success-strong: var(--color-success-700);
+  --color-warning: var(--color-warning-500);
+  --color-warning-soft: var(--color-warning-50);
+  --color-warning-border: var(--color-warning-200);
+  --color-warning-strong: var(--color-warning-700);
+  --color-danger: var(--color-danger-500);
+  --color-danger-soft: var(--color-danger-50);
+  --color-danger-border: var(--color-danger-200);
+  --color-danger-strong: var(--color-danger-700);
+  --color-info: var(--color-info-500);
+  --color-info-soft: var(--color-info-50);
+  --color-info-border: var(--color-info-200);
+  --color-info-strong: var(--color-info-700);
+
+  /* Chữ, nền, viền trung tính — lấy từ thang neutral. */
+  --color-page: var(--color-white);
+  --color-field: var(--color-neutral-50);
+  --color-ink: var(--color-neutral-900);
+  --color-ink-muted: var(--color-neutral-700);
+  --color-ink-subtle: var(--color-neutral-500);
+  --color-placeholder: var(--color-neutral-400);
+  --color-line: var(--color-neutral-200);
+  --color-border: var(--color-neutral-400);
+  --color-border-soft: var(--color-neutral-300);
+
+  /* --- Font (biến CSS do next/font tạo trong src/styles/fonts.ts) --------- */
+  --font-body: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-playfair-display), ui-serif, Georgia, serif;
+  --font-brand: var(--font-play), var(--font-be-vietnam-pro), sans-serif;
+
+  /* --- Thang chữ (Figma 1920px quy đổi ×0.75, co giãn trên mobile) -------- */
+  --text-display: clamp(2.25rem, 1.6rem + 2vw, 3rem);
+  --text-display--line-height: 1.15;
+  --text-h1: clamp(1.875rem, 1.45rem + 1.3vw, 2.5rem);
+  --text-h1--line-height: 1.2;
+  --text-h2: clamp(1.5rem, 1.25rem + 0.8vw, 1.875rem);
+  --text-h2--line-height: 1.25;
+  --text-h3: clamp(1.375rem, 1.2rem + 0.55vw, 1.6875rem);
+  --text-h3--line-height: 1.3;
+  --text-h4: clamp(1.25rem, 1.1rem + 0.45vw, 1.5rem);
+  --text-h4--line-height: 1.35;
+  --text-h5: 1.25rem;
+  --text-h5--line-height: 1.4;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.55;
+  --text-body: 1rem;
+  --text-body--line-height: 1.75;
+  --text-body-sm: 0.9375rem;
+  --text-body-sm--line-height: 1.6;
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.5;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.4;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.35;
+
+  /* --- Bo góc ------------------------------------------------------------- */
+  --radius-tick: 0.1875rem;
+  --radius-media: 0.375rem;
+  --radius-control: 0.5rem;
+  --radius-field: 0.875rem;
+  --radius-box: 0.75rem;
+  --radius-panel: 1rem;
+  --radius-modal: 1.25rem;
+
+  /* --- Đổ bóng ------------------------------------------------------------ */
+  --shadow-card:
+    -3px -3px 7px 0 rgb(0 0 0 / 0.25), 3px 3px 7px 0 rgb(0 0 0 / 0.25);
+  --shadow-header: 0 3px 2px 0 rgb(0 0 0 / 0.25);
+  --shadow-raised:
+    0 -3px 7px 0 rgb(0 0 0 / 0.25), 0 8px 4px 0 rgb(0 0 0 / 0.25);
+  --shadow-soft: 0 2px 4px 0 rgb(0 0 0 / 0.25);
+
+  /* --- Độ rộng nội dung --------------------------------------------------- */
+  --container-page: 76rem;
+  --container-content: 66.5rem;
+  --container-narrow: 62rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+/* Mặc định cho mọi trang, kể cả trang chưa bọc SiteLayout/ThemeRoot.
+   Biến font (--font-be-vietnam-pro…) được khai báo ở :root trong pages/_app.tsx. */
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: light;
+  }
+
+  /* Khu quản lý (vendor, admin; DashboardLayout): tông trung tính, nhưng mọi màu vẫn lấy từ
+     bảng màu của design system. Màu trạng thái (success/warning/danger/info)
+     và chữ trên nền primary/accent giữ nguyên như trang người dùng. */
+  [data-theme='dashboard'] {
+    /* Nền: trang xám ấm rất nhạt, thẻ/ô nhập trắng */
+    --color-page: var(--color-neutral-50);
+    --color-surface: var(--color-white);
+    --color-surface-soft: var(--color-neutral-100);
+    --color-field: var(--color-white);
+
+    /* Tiêu đề dùng font chữ thân (không serif) cho giao diện quản trị */
+    --font-heading: var(--font-body);
+
+    /* Chữ */
+    --color-ink: var(--color-neutral-900);
+    --color-ink-muted: var(--color-neutral-600);
+    --color-ink-subtle: var(--color-neutral-400);
+    --color-placeholder: var(--color-neutral-400);
+
+    /* Đường kẻ, viền */
+    --color-line: var(--color-neutral-200);
+    --color-border: var(--color-neutral-300);
+    --color-border-soft: var(--color-neutral-200);
+
+    /* Primary: plum đậm */
+    --color-primary: var(--color-plum-700);
+    --color-primary-strong: var(--color-plum-900);
+    --color-primary-soft: var(--color-plum-100);
+
+    /* Accent (nút hành động chính): giữ rose như trang người dùng */
+    --color-accent: var(--color-rose-500);
+    --color-accent-strong: var(--color-rose-600);
+    --color-accent-soft: var(--color-rose-100);
+
+    /* Secondary: mục đang chọn ở sidebar, nhãn */
+    --color-secondary: var(--color-plum-100);
+    --color-secondary-soft: var(--color-plum-50);
+    --color-on-secondary: var(--color-neutral-900);
+
+    --color-highlight: var(--color-neutral-100);
+    --color-highlight-soft: var(--color-neutral-50);
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+	/* Hide root scrollbar on public storefront pages */
+  html:has([data-storefront-view]) {
+    overflow-x: hidden;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE / Edge */
+  }
+
+  html:has([data-storefront-view])::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
+
+  [data-storefront-theme] {
+    --text-xs--line-height: var(--font-body-line-height);
+    --text-sm--line-height: var(--font-body-line-height);
+    --text-base--line-height: var(--font-body-line-height);
+    --text-lg--line-height: var(--font-body-line-height);
+    --text-lead--line-height: var(--font-body-line-height);
+    --text-body--line-height: var(--font-body-line-height);
+    --text-body-sm--line-height: var(--font-body-line-height);
+    --text-caption--line-height: var(--font-body-line-height);
+    --text-meta--line-height: var(--font-body-line-height);
+    --text-micro--line-height: var(--font-body-line-height);
+    --text-xl--line-height: var(--font-heading-line-height);
+    --text-2xl--line-height: var(--font-heading-line-height);
+    --text-3xl--line-height: var(--font-heading-line-height);
+    --text-4xl--line-height: var(--font-heading-line-height);
+    --text-5xl--line-height: var(--font-heading-line-height);
+    --text-6xl--line-height: var(--font-heading-line-height);
+    --text-display--line-height: var(--font-heading-line-height);
+    --text-h1--line-height: var(--font-heading-line-height);
+    --text-h2--line-height: var(--font-heading-line-height);
+    --text-h3--line-height: var(--font-heading-line-height);
+    --text-h4--line-height: var(--font-heading-line-height);
+    --text-h5--line-height: var(--font-heading-line-height);
+  }
+
+	[data-storefront-theme] :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-heading);
+    font-weight: var(--font-heading-weight);
+    line-height: var(--font-heading-line-height);
+    letter-spacing: var(--font-heading-letter-spacing);
+  }
+
+  [data-storefront-theme] h1 {
+    font-size: var(--text-h1);
+  }
+
+  [data-storefront-theme] h2 {
+    font-size: var(--text-h2);
+  }
+
+  [data-storefront-theme] h3 {
+    font-size: var(--text-h3);
+  }
+
+  [data-storefront-theme] h4 {
+    font-size: var(--text-h4);
+  }
+
+  .rich-text-content p:has(> span[style*='font-size']) {
+    line-height: 1;
+  }
+
+  .rich-text-content p > span[style*='font-size'] {
+    line-height: var(--font-body-line-height);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility animate-scrolling-text {
+  animation: scrolling-text var(--tw-duration, 2.5s) ease-in-out infinite alternate;
+}
+
+@keyframes scrolling-text {
+  0%, 15% {
+    transform: translateX(0);
+  }
+  85%, 100% {
+    transform: translateX(var(--scroll-offset, 0px));
+  }
+}
+
+@utility clip-triangle-up {
+  --clip-triangle-up: polygon(0 100%, 50% 0, 100% 100%);
+  clip-path: var(--clip-triangle-up);
 }
