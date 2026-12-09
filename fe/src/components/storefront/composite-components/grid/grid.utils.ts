@@ -5,8 +5,8 @@ import { cn } from '@/lib/cn';
 import { DeviceBreakpoint } from '@/types/canvas';
 import { RowHeightMode } from '@/types/layout-component/composite-component';
 import {
-	FlattenComponent,
-	FlattenCompositeComponent,
+  FlattenComponent,
+  FlattenCompositeComponent,
 } from '@/utils/flattenLayout';
 import { CSSProperties, useEffect, useMemo, useState } from 'react';
 import { NodeRendererMode } from '../../NodeRenderer';
@@ -119,12 +119,18 @@ export function useGridItemLayout(
     () =>
       isBento
         ? ({
-            '--col-span-mobile': `span ${colSpanMobile} / span ${colSpanMobile}`,
-            '--col-span-tablet': `span ${colSpanTablet} / span ${colSpanTablet}`,
-            '--col-span-desktop': `span ${colSpanDesktop} / span ${colSpanDesktop}`,
-            '--row-span-mobile': `span ${rowSpanMobile} / span ${rowSpanMobile}`,
-            '--row-span-tablet': `span ${rowSpanTablet} / span ${rowSpanTablet}`,
-            '--row-span-desktop': `span ${rowSpanDesktop} / span ${rowSpanDesktop}`,
+            '--col-start-mobile': mobilePos.colStart,
+            '--row-start-mobile': mobilePos.rowStart,
+            '--col-start-tablet': tabletPos.colStart,
+            '--row-start-tablet': tabletPos.rowStart,
+            '--col-start-desktop': desktopPos.colStart,
+            '--row-start-desktop': desktopPos.rowStart,
+            '--col-span-mobile': `span ${colSpanMobile}`,
+            '--col-span-tablet': `span ${colSpanTablet}`,
+            '--col-span-desktop': `span ${colSpanDesktop}`,
+            '--row-span-mobile': `span ${rowSpanMobile}`,
+            '--row-span-tablet': `span ${rowSpanTablet}`,
+            '--row-span-desktop': `span ${rowSpanDesktop}`,
           } as CSSProperties)
         : ({
             '--col-start-mobile': mobilePos.colStart,
@@ -159,9 +165,10 @@ export function useGridItemLayout(
   const containerClassName = cn(
     'min-w-0 min-h-0',
     hasFixedRow && 'overflow-hidden',
-    isBento
-      ? 'col-(--col-span-mobile) md:col-(--col-span-tablet) lg:col-(--col-span-desktop) row-(--row-span-mobile) md:row-(--row-span-tablet) lg:row-(--row-span-desktop)'
-      : 'col-start-(--col-start-mobile) md:col-start-(--col-start-tablet) lg:col-start-(--col-start-desktop) row-start-(--row-start-mobile) md:row-start-(--row-start-tablet) lg:row-start-(--row-start-desktop)',
+    'col-start-(--col-start-mobile) md:col-start-(--col-start-tablet) lg:col-start-(--col-start-desktop)',
+    'row-start-(--row-start-mobile) md:row-start-(--row-start-tablet) lg:row-start-(--row-start-desktop)',
+    isBento &&
+      'col-end-(--col-span-mobile) md:col-end-(--col-span-tablet) lg:col-end-(--col-span-desktop) row-end-(--row-span-mobile) md:row-end-(--row-span-tablet) lg:row-end-(--row-span-desktop)',
   );
 
   return { itemStyle, containerClassName };

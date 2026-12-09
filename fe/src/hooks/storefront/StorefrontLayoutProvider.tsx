@@ -125,10 +125,11 @@ const StorefrontLayoutProvider = ({
       pathname: string,
       value: unknown,
       bp?: string,
+      recordHistory?: boolean,
     ) => {
       dispatch({
         type: 'UPDATE_COMPONENT',
-        payload: { targetComponentId, pathname, value, bp },
+        payload: { targetComponentId, pathname, value, bp, recordHistory },
       });
     },
     [dispatch],

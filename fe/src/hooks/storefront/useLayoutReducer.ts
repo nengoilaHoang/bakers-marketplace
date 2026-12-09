@@ -25,6 +25,7 @@ type LayoutAction =
         pathname: string;
         value: unknown;
         bp?: string;
+        recordHistory?: boolean;
       };
     }
   | {
@@ -842,6 +843,15 @@ const historyLayoutReducer = (
     default: {
       const nextPresent = layoutReducer(history.present, action);
       if (nextPresent === history.present) return history;
+      if (
+        action.type === 'UPDATE_COMPONENT' &&
+        action.payload.recordHistory === false
+      ) {
+        return {
+          ...history,
+          present: nextPresent,
+        };
+      }
       return {
         past: [
           ...history.past.slice(-(MAX_HISTORY_STEPS - 1)),

@@ -19,6 +19,7 @@ export interface StorefrontLayoutContextValue {
     pathname: string,
     value: unknown,
     bp?: string,
+    recordHistory?: boolean,
   ) => void;
   moveComponent: (
     breakpoint: DeviceBreakpoint,
