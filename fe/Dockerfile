@@ -9,7 +9,7 @@ COPY . .
 EXPOSE 3000
 CMD ["npm", "start"]
 
-FROM node:20-alpine AS builer
+FROM node:20-alpine AS builder
 WORKDIR /app
 COPY --from=base /app /app
 RUN npm run build
