@@ -27,9 +27,9 @@ jobs:
         id: config
         run: |
           if [ "${{ inputs.environment }}" = "prod" ]; then
-            echo "COMPOSE_FILE=docker-compose-prod.yml" >> $GITHUB_OUTPUT
+            echo "COMPOSE_FILE=docker-compose.prod.yml" >> $GITHUB_OUTPUT
           else
-            echo "COMPOSE_FILE=docker-compose-dev.yml" >> $GITHUB_OUTPUT
+            echo "COMPOSE_FILE=docker-compose.dev.yml" >> $GITHUB_OUTPUT
           fi
 
       - name: Đăng nhập vào Docker Hub
