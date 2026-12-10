@@ -40,8 +40,6 @@ services:
     restart: always
     networks:
       - bakers_network
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
 
@@ -52,10 +50,8 @@ services:
     restart: always
     networks:
       - bakers_network
-    ports:
-      - "4000:4000"
     env_file:
-      - path: ./be/.env.${ENV:-development}
+      - path: ./be/.env.development
         required: true
     environment:
       VENDORS_CF_SIGNING_PRIVATE_KEY: /run/secrets/vendors_cf_signing_private_key
@@ -74,8 +70,10 @@ services:
     image: nengoilahoang/bakers-marketplace-fe:latest
     container_name: bakers_frontend
     restart: always
+    environment:
+      NEXT_PUBLIC_API_URL: http://backend:4000/api
     env_file:
-      - path: ./fe/.env.${ENV:-development}
+      - path: ./fe/.env.development
         required: true
     networks:
       - bakers_network

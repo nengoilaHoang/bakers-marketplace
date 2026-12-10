@@ -1,7 +1,7 @@
 FROM node:20-alpine AS base
 ARG NEXT_PUBLIC_API_URL
 ENV NODE_ENV=development
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://backend:4000/api}
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY package*.json ./

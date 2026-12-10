@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://backend:4000/api';
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   env: {
     GOOGLE_CLIENT_ID: process.env.NEXT_GOOGLE_CLIENT_ID ?? '',
+    NEXT_PUBLIC_API_URL: BASE_URL,
   },
   images: {
     remotePatterns: [

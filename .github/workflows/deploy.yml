@@ -53,6 +53,8 @@ jobs:
           file: ./fe/Dockerfile
           push: true
           tags: nengoilahoang/bakers-marketplace-fe:latest
+          build-args: |
+            NEXT_PUBLIC_API_URL=http://backend:4000/api
 
   # JOB 2: Deploy lên Server qua SSH
   deploy-to-server:
