@@ -91,6 +91,8 @@ services:
       dockerfile: Dockerfile
       target: base
     restart: always
+    environment:
+      NEXT_PUBLIC_API_URL: http://backend:4000/api
     env_file:
       - path: ./fe/.env.${ENV:-development}
         required: true

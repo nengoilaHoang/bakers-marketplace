@@ -79,7 +79,9 @@ export default function VnpayReturnPage() {
                 </ButtonLink>
               }
             >
-              Thanh toán VNPAY không thành công (mã lỗi: {result.responseCode}).
+              {result.responseCode === '24'
+                ? 'Bạn đã hủy thanh toán VNPAY.'
+                : `Thanh toán VNPAY không thành công (mã lỗi: ${result.responseCode}).`}
             </Alert>
           )}
         </div>

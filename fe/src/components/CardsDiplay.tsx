@@ -339,7 +339,7 @@ const CardsDisplay = ({
             <span className='text-body-sm font-medium text-ink'>
               {selectedDcMethod
                 ? 'Thẻ nội địa đã chọn'
-                : 'Thanh toán qua VNPAY (Thẻ nội địa)'}
+                : 'Thanh toán qua VNPAY'}
             </span>
             {!selectedDcMethod && (
               <span className='rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary'>
