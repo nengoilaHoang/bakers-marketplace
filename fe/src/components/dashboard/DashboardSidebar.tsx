@@ -26,8 +26,8 @@ function SidebarItem({
   item,
   pathname,
 }: Readonly<{ item: DashboardNavItem; pathname: string }>) {
-  const active = isActive(pathname, item);
   const inners = item.inners ?? [];
+  const active = isActive(pathname, item) || inners.some((inner) => inner.href === pathname);
   const submenuId = useId();
   const [open, setOpen] = useState(active);
 

@@ -54,6 +54,20 @@ export class StorefrontController {
     },
   );
 
+  public getMyBrand = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response) => {
+      const data = await this.storefrontService.getVendorBrand(req.user.id);
+      return res.set('Cache-Control', 'no-store').json({ data });
+    },
+  );
+
+  public updateMyBrand = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response) => {
+      const data = await this.storefrontService.updateVendorBrand(req.user.id, req.body);
+      return res.json({ data });
+    },
+  );
+
   public getActiveRelease = asyncHandler(
     async (req: AuthenticatedRequest<{ id: string }>, res: Response) => {
       const { id: storefrontId } = req.params;

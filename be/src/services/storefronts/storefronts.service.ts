@@ -10,6 +10,8 @@ import {
     CreatePageLayoutSchema,
 } from '#/models/storefronts/page-layouts.model.js';
 import { StorefrontRelease } from '#/models/storefronts/storefront-releases.model.js';
+import { UpdateBrandSchema } from '#/models/storefronts/brands.model.js';
+import fileService from '#/services/files.service.js';
 import { StorefrontWithBrandPublicView } from '#/models/storefronts/storefronts.model.js';
 import {
     ThemeSettings,
@@ -22,6 +24,7 @@ import {
 } from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 import { Knex } from 'knex';
+import { randomUUID } from 'node:crypto';
 
 export class StorefrontService {
   constructor(
@@ -72,6 +75,44 @@ export class StorefrontService {
     simple: boolean = false,
   ): Promise<StorefrontWithBrandPublicView | null> => {
     return await this.storefrontDao.getVendorStorefront(vendorId, simple);
+  };
+
+  public getVendorBrand = async (vendorId: string, trx?: Knex.Transaction) => {
+    const brand = await this.storefrontDao.getVendorBrand(vendorId, trx);
+    if (!brand) throw new NotFoundError('Tài khoản chưa có thương hiệu.');
+    return brand;
+  };
+
+  public updateVendorBrand = async (vendorId: string, payload: unknown) => {
+    const parsed = UpdateBrandSchema.safeParse(payload);
+    if (!parsed.success) {
+      throw new UnprocessableEntityError(parsed.error.issues[0].message);
+    }
+    const { domain, logoFile } = parsed.data;
+    const domainConflict = 'Tên miền này đã được sử dụng.';
+    try {
+      return await withTransaction(async (trx) => {
+        if (domain && (await this.storefrontDao.domainUsedByAnotherBrand(domain, vendorId, trx))) {
+          throw new ConflictError(domainConflict);
+        }
+        // Reserve the domain and lock the vendor's brand before uploading a logo.
+        const updated = await this.storefrontDao.updateVendorBrand(vendorId, { domain }, trx);
+        if (!updated) throw new NotFoundError('Tài khoản chưa có thương hiệu.');
+        if (logoFile) {
+          const filename = `${randomUUID()}.${logoFile.type.slice('image/'.length)}`;
+          const file = new File([logoFile], filename, { type: logoFile.type });
+          const [logo] = await fileService.uploadFiles([file], trx, `community/brands/${vendorId}`);
+          await this.storefrontDao.updateVendorBrand(vendorId, { logo }, trx);
+        }
+        return this.getVendorBrand(vendorId, trx);
+      });
+    } catch (err) {
+      const pgError = err as { code?: string; constraint?: string };
+      if (pgError.code === '23505' && pgError.constraint === 'brands_domain_unique') {
+        throw new ConflictError(domainConflict);
+      }
+      throw err;
+    }
   };
 
   public getActiveRelease = async (

@@ -20,6 +20,38 @@ import { getReleasesQueryBuilder } from './queryBuiler.js';
 export class StorefrontDao {
   constructor(private readonly knex: Knex) {}
 
+  public getVendorBrand = async (vendorId: string, db: Knex = this.knex) => {
+    return db('brands as b')
+      .leftJoin('files as logo', 'logo.id', 'b.logo')
+      .where('b.vendorId', vendorId)
+      .select('b.id', 'b.name', 'b.domain', 'logo.url as logoUrl')
+      .first();
+  };
+
+  public updateVendorBrand = async (
+    vendorId: string,
+    changes: { domain?: string; logo?: string },
+    trx: Knex.Transaction,
+  ) => {
+    return trx('brands').where({ vendorId }).update({
+      ...changes,
+      updatedAt: trx.fn.now(),
+    });
+  };
+
+  public domainUsedByAnotherBrand = async (
+    domain: string,
+    vendorId: string,
+    trx: Knex.Transaction,
+  ) => {
+    const match = await trx('brands')
+      .select('id')
+      .whereRaw('lower(domain) = ?', [domain])
+      .whereRaw('vendor_id IS DISTINCT FROM ?', [vendorId])
+      .first();
+    return Boolean(match);
+  };
+
   public checkIfStoreExists = async (id: string): Promise<boolean> => {
     const rawRecord = await this.knex
       .select('*')

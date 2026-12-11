@@ -1,6 +1,6 @@
 import { StorefrontNavPage } from '@/hooks/storefront/StorefrontRenderContext';
 import request from '@/lib/api';
-import { BrandPublicView } from '@/types/brand';
+import { BrandPublicView, VendorBrandSettings } from '@/types/brand';
 import { LayoutComponent } from '@/types/layout-component';
 import { CreateCompositeComponent } from '@/types/layout-component/composite-component';
 import {
@@ -61,6 +61,27 @@ const normalizeComponent = (value: unknown): value is LayoutComponent => {
   }
   return true;
 };
+
+export async function getMyBrand(signal: AbortSignal) {
+  const { data } = await request<{ data: VendorBrandSettings }>('/storefronts/mine/brand', { signal });
+  return data;
+}
+
+export async function updateMyBrand(domain?: string, logoFile?: File) {
+  let body: FormData | string;
+  if (logoFile) {
+    body = new FormData();
+    body.append('logoFile', logoFile);
+    if (domain !== undefined) body.append('domain', JSON.stringify(domain));
+  } else {
+    body = JSON.stringify({ domain });
+  }
+  const { data } = await request<{ data: VendorBrandSettings }>('/storefronts/mine/brand', {
+    method: 'PATCH',
+    body,
+  });
+  return data;
+}
 
 export async function getMyStorefront(abortSignal?: AbortSignal) {
   const { data: storefront } = await request<{ data: Storefront | null }>(

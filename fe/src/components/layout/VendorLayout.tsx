@@ -20,6 +20,7 @@ const VENDOR_NAV: DashboardNavItem[] = [
         label: 'Tổng quan',
         href: '/vendors/storefronts',
       },
+      { label: 'Thương hiệu', href: '/storefront/brand' },
     ],
   },
   { label: 'Cài đặt', href: '/settings', icon: 'edit' },

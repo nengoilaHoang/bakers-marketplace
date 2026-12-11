@@ -33,3 +33,16 @@ export const BrandPublicViewSchema = BrandTableSchema.omit({
 export type BrandRow = z.infer<typeof BrandTableSchema>;
 export type Brand = z.infer<typeof BrandPublicViewSchema>;
 export type BrandPublicView = z.infer<typeof BrandPublicViewSchema>;
+
+export const MAX_BRAND_LOGO_BYTES = 5 * 1024 * 1024;
+
+export const UpdateBrandSchema = z.strictObject({
+  domain: z.string().trim().toLowerCase()
+    .pipe(z.hostname('Tên miền không hợp lệ. Ví dụ: tiem-banh.vn.'))
+    .transform((domain) => domain.replace(/\.$/, ''))
+    .optional(),
+  logoFile: z.file().min(1).max(MAX_BRAND_LOGO_BYTES)
+    .mime(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']).optional(),
+}).refine((data) => data.domain !== undefined || data.logoFile !== undefined, {
+  message: 'Hãy chọn logo hoặc nhập tên miền cần cập nhật.',
+});

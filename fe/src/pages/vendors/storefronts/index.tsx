@@ -214,6 +214,9 @@ const StorefrontPage: NextPageWithLayout = () => {
     <div className='grid min-h-full grid-cols-1 lg:grid-cols-[1fr_400px]'>
       {/* Main content: live theme preview */}
       <div className='p-6 lg:p-10'>
+        <Link href='/storefront/brand' className='mb-4 inline-block text-body-sm font-medium underline lg:hidden'>
+          Chỉnh sửa thương hiệu
+        </Link>
         {storefront && currentRelease ? (
           <Link
             href={`${pathname}/releases/${currentRelease.id}/edit`}
