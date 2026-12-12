@@ -13,7 +13,6 @@ import {
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
-import EmptyState from '@/components/ui/EmptyState';
 import Field from '@/components/ui/Field';
 import Icon from '@/components/ui/Icon';
 import Input, { Textarea } from '@/components/ui/Input';
@@ -118,6 +117,43 @@ function getOrderErrorMessage(error: unknown): string {
   }
 
   return 'Không thể đặt hàng lúc này. Vui lòng thử lại.';
+}
+
+// Tiêu đề mục trong form. Không đánh số: thanh bước phía trên đã đánh số 1–2 cho hai bước thật của trang.
+function SectionHeading({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <h2 className='text-h4 font-semibold text-primary-deep'>{children}</h2>;
+}
+
+const STEPS = ['Địa chỉ giao hàng', 'Phương thức thanh toán'];
+
+// Thanh hai bước phía trên form: bước đang làm tô đậm, bước đã qua có dấu tick.
+function CheckoutSteps({ step }: Readonly<{ step: number }>) {
+  return (
+    <ol aria-label='Các bước đặt hàng' className='flex items-center gap-3 text-body-sm'>
+      {STEPS.map((label, index) => {
+        const number = index + 1;
+        const isDone = number < step;
+        const isCurrent = number === step;
+        return (
+          <li key={label} aria-current={isCurrent ? 'step' : undefined} className='flex items-center gap-3'>
+            {index > 0 && <span aria-hidden className={cn('h-0.5 w-6 rounded-full sm:w-12', isDone || isCurrent ? 'bg-primary' : 'bg-line')} />}
+            <span className='flex items-center gap-2'>
+              <span
+                aria-hidden
+                className={cn(
+                  'grid size-7 place-items-center rounded-full text-caption font-semibold',
+                  isCurrent ? 'bg-primary text-on-primary' : isDone ? 'bg-secondary text-on-secondary' : 'bg-card text-ink-muted ring-1 ring-line',
+                )}
+              >
+                {isDone ? <Icon name='check' className='size-4' /> : number}
+              </span>
+              <span className={cn(isCurrent ? 'font-semibold text-ink' : 'text-ink-muted')}>{label}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 // Chỉ dựng khi giỏ có món được chọn (tức là đã ở trình duyệt), nên đọc localStorage lúc khởi tạo được.
@@ -364,23 +400,27 @@ function CheckoutForm({
     <form
       onSubmit={(event) => void handleSubmit(event)}
       noValidate
-      className='mt-8 grid items-start gap-8 lg:grid-cols-3'
+      className='mt-6 grid items-start gap-6 lg:grid-cols-3 lg:gap-8'
     >
-      <div className='flex flex-col gap-8 lg:col-span-2'>
+      <div className='flex flex-col gap-6 lg:col-span-2'>
+        <CheckoutSteps step={step} />
         {step === 1 && (
           <>
             {account?.role === 'CUSTOMER' && (
-              <p className='text-body-sm text-ink-muted'>
+              <p className='rounded-card bg-highlight-soft px-5 py-3 text-body-sm text-ink'>
                 Muốn đặt hàng giao định kỳ mỗi tháng?{' '}
-                <Link href='/baker-registration' className='font-medium text-ink underline'>
+                <Link
+                  href='/baker-registration'
+                  className='font-semibold text-primary-deep underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+                >
                   Trở thành Baker
                 </Link>
               </p>
             )}
             {canPreOrder && (
-              <fieldset className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
+              <fieldset className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8'>
                 <legend className='sr-only'>Cách đặt</legend>
-                <h2 className='text-h4 font-semibold text-ink'>Cách đặt</h2>
+                <SectionHeading>Cách đặt</SectionHeading>
                 <div className='grid gap-3 sm:grid-cols-2'>
                   {(
                     [
@@ -403,8 +443,8 @@ function CheckoutForm({
                       className={cn(
                         'flex cursor-pointer gap-3 rounded-box border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-accent',
                         mode === option.value
-                          ? 'border-primary bg-primary-soft'
-                          : 'border-line bg-page hover:border-accent',
+                          ? 'border-primary bg-primary-tint shadow-rest'
+                          : 'border-line bg-card hover:border-accent',
                       )}
                     >
                       <input
@@ -498,10 +538,10 @@ function CheckoutForm({
                 )}
               </fieldset>
             )}
-            <div className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
-              <h2 className='text-h4 font-semibold text-ink'>
+            <div className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8'>
+              <SectionHeading>
                 Địa chỉ giao hàng
-              </h2>
+              </SectionHeading>
               <div className='grid gap-5 sm:grid-cols-2'>
                 {TEXT_FIELDS.slice(0, 2).map(renderTextField)}
                 <Field
@@ -600,16 +640,16 @@ function CheckoutForm({
         )}
       </div>
 
-      <aside className='flex flex-col gap-4'>
-        <h2 className='text-h4 font-semibold text-ink'>
+      <aside className='flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-rest sm:px-6 lg:sticky lg:top-28'>
+        <h2 className='font-heading text-h4 font-semibold text-primary-deep'>
           {isRecurring ? 'Mỗi kỳ' : 'Đơn hàng'} ({items.length} món)
         </h2>
         {groupByBrand(items).map((group) => (
           <div
             key={group.brandId ?? 'unknown'}
-            className='flex flex-col gap-2 text-body-sm'
+            className='flex flex-col gap-2 border-b border-line pb-4 text-body-sm'
           >
-            <h3 className='flex items-center gap-2 text-meta font-medium text-ink-muted uppercase'>
+            <h3 className='flex items-center gap-2 text-caption font-semibold text-ink-muted'>
               <Icon name='store' className='size-4' />
               {group.brandName ?? 'Tiệm khác'}
             </h3>
@@ -620,7 +660,7 @@ function CheckoutForm({
                     {item.title}{' '}
                     <span className='text-ink-muted'>× {item.quantity}</span>
                   </span>
-                  <span className='shrink-0 text-ink'>
+                  <span className='shrink-0 text-ink tabular-nums'>
                     {formatMoney(item.unitPrice * item.quantity, item.currency)}
                   </span>
                 </li>
@@ -633,9 +673,10 @@ function CheckoutForm({
           deliveryFee={deliveryFee}
           totalAmount={totalAmount}
           currency={currency}
+          surface='plain'
         />
         {isInternationalCardVnd && usdChargeAmount && (
-          <div className='flex flex-col gap-1.5 rounded-panel border border-line bg-page px-4 py-3 text-body-sm'>
+          <div className='flex flex-col gap-1.5 rounded-box border border-line bg-page px-4 py-3 text-body-sm'>
             <div className='flex justify-between gap-3'>
               <span className='text-ink-muted'>Số tiền thanh toán (USD)</span>
               <span className='font-semibold text-ink'>
@@ -654,7 +695,7 @@ function CheckoutForm({
           </div>
         )}
         {isRecurring && (
-          <dl className='flex flex-col gap-2 rounded-panel bg-highlight-soft px-5 py-4 text-body-sm'>
+          <dl className='flex flex-col gap-2 rounded-box bg-highlight-soft px-5 py-4 text-body-sm'>
             <div className='flex justify-between gap-3'>
               <dt className='text-ink-muted'>Số kỳ</dt>
               <dd className='font-medium text-ink'>{cycleCount} kỳ</dd>
@@ -691,7 +732,7 @@ function CheckoutForm({
             block
             disabled={isSubmitting || isStep1Incomplete}
             onClick={() => setStep((prev) => prev + 1)}
-            className='uppercase text-wrap'
+            className='text-wrap'
           >
             <span>
               Chọn phương thức <br />
@@ -706,7 +747,6 @@ function CheckoutForm({
               size='lg'
               block
               disabled={isSubmitting}
-              className='uppercase'
             >
               <span>
                 {isSubmitting
@@ -730,7 +770,7 @@ function CheckoutForm({
         )}
         <Link
           href='/cart'
-          className='text-center text-body-sm text-ink-muted hover:text-ink hover:underline'
+          className='rounded-full text-center text-body-sm text-ink-muted hover:text-ink hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
         >
           Sửa giỏ hàng
         </Link>
@@ -746,19 +786,25 @@ export default function CheckoutPage() {
     <>
       <PageTitle title='Đặt hàng' />
 
-      <Container size='content' className='pt-14 pb-20'>
-        <h1 className='font-heading text-h1 font-semibold text-ink'>
+      <Container size='content' className='pt-10 pb-20 sm:pt-14'>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>
           Đặt hàng
         </h1>
 
         {selectedItems.length === 0 ? (
-          <EmptyState
-            icon='cart'
-            className='mt-8'
-            title='Chưa chọn món nào để đặt'
-            description='Vào giỏ hàng, tick các món muốn đặt rồi quay lại nhé.'
-            action={<ButtonLink href='/cart'>Về giỏ hàng</ButtonLink>}
-          />
+          // Trang thanh toán là "đường im lặng": không có Kiến, chỉ icon.
+          <section className='mt-8 flex flex-col items-center gap-3 rounded-card bg-card px-6 py-12 text-center shadow-rest'>
+            <span className='grid size-16 place-items-center rounded-full bg-highlight-soft text-primary-deep'>
+              <Icon name='cart' className='size-8' />
+            </span>
+            <h2 className='font-heading text-h4 font-semibold text-primary-deep'>Chưa chọn món nào để đặt</h2>
+            <p className='max-w-md text-body-sm text-ink-muted'>
+              Vào giỏ hàng, tick các món muốn đặt rồi quay lại nhé.
+            </p>
+            <div className='mt-2'>
+              <ButtonLink href='/cart'>Về giỏ hàng</ButtonLink>
+            </div>
+          </section>
         ) : (
           <CheckoutForm items={selectedItems} subtotal={selectedSubtotal} />
         )}

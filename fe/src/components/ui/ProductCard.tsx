@@ -17,7 +17,7 @@ export type ProductCardData = {
   // null: sản phẩm chưa từng được nhập kho, coi như hết hàng.
   stock: number | null;
   description?: string | null;
-  // Tên tiệm bán, hiện nhỏ viết hoa phía trên tên sản phẩm.
+  // Tên tiệm bán, hiện dòng nhỏ phía trên tên sản phẩm.
   brandName?: string;
 };
 
@@ -26,53 +26,55 @@ type ProductCardProps = Readonly<{
   className?: string;
 }>;
 
-// Thẻ sản phẩm cùng khung với RecipeCard: ảnh vuông, tên, giá / đơn vị, nhãn hết hàng.
+// Thẻ sản phẩm (khu người dùng, hướng B): thẻ trắng bo `card`, ảnh vuông, tên tiệm dòng nhỏ,
+// tên 2 dòng, giá đậm plum / đơn vị; một nhãn "Hết hàng" khi đúng là hết.
 export default function ProductCard({ product, className }: ProductCardProps) {
   const isSoldOut = !product.stock;
 
   return (
     <article
       className={cn(
-        'group relative flex flex-col gap-2 bg-page p-2 shadow-card transition-transform focus-within:-translate-y-0.5 hover:-translate-y-0.5',
+        'group relative flex flex-col overflow-hidden rounded-card bg-card shadow-rest transition duration-200 ease-out focus-within:shadow-lift hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0',
         className,
       )}
     >
-      <div className='relative'>
+      <div className='relative overflow-hidden'>
         <CoverImage
           src={product.imageUrl}
           alt={`Ảnh ${product.title}`}
-          sizes='(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw'
-          className='aspect-square w-full rounded-media'
+          sizes='(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw'
+          className={cn(
+            'aspect-square w-full transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100',
+            isSoldOut && 'opacity-70',
+          )}
         />
         {isSoldOut && (
-          <Badge tone='neutral' className='absolute top-3 left-2.5'>
+          <Badge casing='sentence' tone='neutral' className='absolute top-3 left-3 shadow-rest'>
             Hết hàng
           </Badge>
         )}
       </div>
 
-      <div className='flex flex-1 flex-col px-0.5 pb-1'>
+      <div className='flex flex-1 flex-col gap-1 px-3.5 pt-3 pb-4 sm:px-4'>
         {product.brandName && (
-          <p className='truncate text-caption font-medium text-ink-muted uppercase'>
-            {product.brandName}
-          </p>
+          <p className='truncate text-meta font-medium text-ink-muted'>{product.brandName}</p>
         )}
-        <h3 className='truncate text-h4 font-medium text-ink'>
+        <h3 className='line-clamp-2 text-body-sm font-semibold text-ink sm:text-body'>
           <Link
             href={product.href}
-            className='outline-none after:absolute after:inset-0 focus-visible:underline'
+            className='outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-accent'
           >
             {product.title}
           </Link>
         </h3>
         {product.description && (
-          <p className='mt-0.5 line-clamp-2 text-caption font-light text-ink-muted'>
-            {product.description}
-          </p>
+          <p className='hidden text-caption text-ink-muted sm:line-clamp-2'>{product.description}</p>
         )}
-        <p className='mt-auto pt-2 text-lead font-semibold text-ink'>
-          {formatMoney(product.unitPrice, product.currency)}
-          <span className='text-caption font-light text-ink-muted'> / {product.unit}</span>
+        <p className='mt-auto flex flex-wrap items-baseline gap-x-1 pt-2'>
+          <span className='text-lead font-bold text-primary-strong'>
+            {formatMoney(product.unitPrice, product.currency)}
+          </span>
+          <span className='text-meta text-ink-muted'>/ {product.unit}</span>
         </p>
       </div>
     </article>
@@ -82,11 +84,12 @@ export default function ProductCard({ product, className }: ProductCardProps) {
 // Khung giữ chỗ khi đang tải, cùng hình khối với thẻ thật.
 export function ProductCardSkeleton() {
   return (
-    <div aria-hidden className='flex flex-col gap-2 bg-page p-2 shadow-card'>
-      <div className='aspect-square w-full animate-pulse rounded-media bg-media' />
-      <div className='flex flex-col gap-2 px-0.5 pt-1 pb-2'>
-        <div className='h-6 w-3/4 animate-pulse rounded-media bg-surface-soft' />
-        <div className='h-5 w-1/3 animate-pulse rounded-media bg-surface-soft' />
+    <div aria-hidden className='flex flex-col overflow-hidden rounded-card bg-card shadow-rest'>
+      <div className='aspect-square w-full animate-pulse bg-media' />
+      <div className='flex flex-col gap-2 px-4 pt-3 pb-4'>
+        <div className='h-3 w-1/3 animate-pulse rounded-full bg-surface-soft' />
+        <div className='h-5 w-3/4 animate-pulse rounded-full bg-surface-soft' />
+        <div className='mt-2 h-5 w-1/2 animate-pulse rounded-full bg-surface-soft' />
       </div>
     </div>
   );

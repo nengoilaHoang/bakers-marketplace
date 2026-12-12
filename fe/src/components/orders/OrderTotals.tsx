@@ -6,6 +6,8 @@ type OrderTotalsProps = Readonly<{
   deliveryFee: number;
   totalAmount: number;
   currency: string;
+  // card: thẻ trắng đứng riêng (mặc định). plain: không khung, nằm trong một thẻ khác.
+  surface?: 'card' | 'plain';
   className?: string;
 }>;
 
@@ -15,10 +17,17 @@ export default function OrderTotals({
   deliveryFee,
   totalAmount,
   currency,
+  surface = 'card',
   className,
 }: OrderTotalsProps) {
   return (
-    <dl className={cn('flex flex-col gap-2 rounded-panel bg-highlight px-6 py-5 text-body-sm', className)}>
+    <dl
+      className={cn(
+        'flex flex-col gap-2.5 text-body-sm',
+        surface === 'card' && 'rounded-card bg-card px-6 py-5 shadow-rest',
+        className,
+      )}
+    >
       <div className='flex justify-between gap-4'>
         <dt className='text-ink-muted'>Tạm tính</dt>
         <dd className='text-ink'>{formatMoney(subtotal, currency)}</dd>
@@ -27,9 +36,9 @@ export default function OrderTotals({
         <dt className='text-ink-muted'>Phí giao hàng</dt>
         <dd className='text-ink'>{deliveryFee > 0 ? formatMoney(deliveryFee, currency) : 'Chưa tính'}</dd>
       </div>
-      <div className='mt-1 flex items-baseline justify-between gap-4 border-t border-ink/10 pt-3'>
-        <dt className='font-medium text-ink'>Tổng cộng</dt>
-        <dd className='text-h4 font-semibold text-ink'>{formatMoney(totalAmount, currency)}</dd>
+      <div className='mt-1 flex items-baseline justify-between gap-4 border-t border-dashed border-border-soft pt-3.5'>
+        <dt className='font-semibold text-ink'>Tổng cộng</dt>
+        <dd className='text-h4 font-bold text-primary-strong tabular-nums'>{formatMoney(totalAmount, currency)}</dd>
       </div>
     </dl>
   );

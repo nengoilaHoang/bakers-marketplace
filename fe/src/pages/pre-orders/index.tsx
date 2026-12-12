@@ -1,10 +1,10 @@
 import AppLayout from '@/components/layout/AppLayout';
+import { KIEN_CALENDAR, KienPop, ShopEmpty } from '@/components/orders/kienShop';
 import PreOrderCard from '@/components/pre-orders/PreOrderCard';
 import { PRE_ORDER_STATUS } from '@/components/pre-orders/PreOrderStatus';
 import { ButtonLink } from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Container from '@/components/ui/Container';
-import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import PageTitle from '@/components/ui/PageTitle';
 import Pagination from '@/components/ui/Pagination';
@@ -39,12 +39,17 @@ export default function MyPreOrdersPage() {
     <>
       <PageTitle title='Đặt định kỳ của tôi' />
 
-      <Container size='narrow' className='pt-14 pb-20'>
-        <h1 className='font-heading text-h1 font-semibold text-ink'>Đặt định kỳ</h1>
-        <p className='mt-2 text-body-sm font-light text-ink-muted'>
-          Các tiệm duyệt một lần, sau đó mỗi kỳ hệ thống tự tạo đơn cho bạn. Đặt định kỳ ở bước Đặt hàng trong
-          giỏ.
-        </p>
+      <Container size='narrow' className='pt-10 pb-20 sm:pt-14'>
+        <header className='flex items-end justify-between gap-4'>
+          <div>
+            <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Đặt định kỳ</h1>
+            <p className='mt-2 text-body-sm text-ink-muted'>
+              Các tiệm duyệt một lần, sau đó mỗi kỳ hệ thống tự tạo đơn cho bạn. Đặt định kỳ ở bước Đặt hàng trong
+              giỏ.
+            </p>
+          </div>
+          <KienPop size={112} holding={KIEN_CALENDAR} lookAt={{ x: 0.7, y: 0.2 }} className='-mb-2 hidden w-24 sm:block' />
+        </header>
 
         <nav aria-label='Lọc theo trạng thái' className='mt-6'>
           <ul className='flex flex-wrap gap-2'>
@@ -67,7 +72,7 @@ export default function MyPreOrdersPage() {
           {!isReady || isLoading ? (
             <ul aria-label='Đang tải' className='flex flex-col gap-4'>
               {Array.from({ length: 3 }, (_, index) => (
-                <li key={index} className='h-44 animate-pulse rounded-panel bg-surface' />
+                <li key={index} className='h-44 animate-pulse rounded-card bg-card shadow-rest' />
               ))}
             </ul>
           ) : error || !data ? (
@@ -77,8 +82,8 @@ export default function MyPreOrdersPage() {
               onRetry={reload}
             />
           ) : data.data.length === 0 ? (
-            <EmptyState
-              icon='repeat'
+            <ShopEmpty
+              kien={{ holding: KIEN_CALENDAR, expression: status ? 'smile' : 'surprised' }}
               title={status ? 'Không có yêu cầu nào ở trạng thái này' : 'Bạn chưa đặt định kỳ lần nào'}
               description='Chọn món vào giỏ, tới bước Đặt hàng rồi chọn "Đặt định kỳ".'
               action={<ButtonLink href='/products'>Đến cửa hàng</ButtonLink>}

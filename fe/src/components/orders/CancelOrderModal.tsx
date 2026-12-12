@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
@@ -43,6 +44,13 @@ export default function CancelOrderModal({ orderId, open, onClose, onCancelled }
   return (
     <Modal open={open} onClose={onClose} title='Huỷ đơn hàng?'>
       <form onSubmit={(event) => void handleSubmit(event)} className='flex flex-col gap-5'>
+        {/* Trang trí: Kiến buồn hỏi lại (chữ thật của hộp vẫn là câu bên dưới) */}
+        <div aria-hidden className='flex items-end gap-1'>
+          <Mascot size={88} expression='sad' reaction='tilt' className='h-auto w-18' />
+          <p className='mb-10 rounded-t-card rounded-br-card rounded-bl-tick bg-highlight-soft px-3.5 py-2 text-caption font-medium text-primary-deep'>
+            Chắc chưa bạn?
+          </p>
+        </div>
         <p className='text-body-sm text-ink-muted'>
           Đơn sẽ bị huỷ và các tiệm không chuẩn bị hàng nữa. Bạn không thể hoàn tác.
         </p>

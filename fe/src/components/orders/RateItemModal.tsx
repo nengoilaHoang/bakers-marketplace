@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
@@ -8,6 +9,8 @@ import Modal from '@/components/ui/Modal';
 import { RatingInput } from '@/components/ui/RatingStars';
 import { ApiError } from '@/lib/api';
 import { rateOrderItem, type OrderDetail, type OrderItem } from '@/services/orders';
+
+import { expressionForStars } from './shopMood';
 
 type RateItemModalProps = Readonly<{
   orderId: string;
@@ -21,6 +24,22 @@ type RateItemModalProps = Readonly<{
 export default function RateItemModal({ orderId, item, onClose, onRated }: RateItemModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
+  // Chỉ cho mặt Kiến: số sao đang chọn và số sao đang rê chuột (0 = không rê).
+  const [picked, setPicked] = useState(0);
+  const [hovered, setHovered] = useState(0);
+  // Mở cho món khác thì mặt Kiến về lại ban đầu (mẫu điều chỉnh state khi prop đổi).
+  const [shownItemId, setShownItemId] = useState(item?.id);
+  if (item?.id !== shownItemId) {
+    setShownItemId(item?.id);
+    setPicked(0);
+    setHovered(0);
+  }
+
+  // Đọc số sao từ ô radio của RatingInput (rê chuột lên nhãn của sao nào thì lấy sao đó).
+  function starOf(target: EventTarget): number {
+    const label = target instanceof Element ? target.closest('label') : null;
+    return Number(label?.querySelector<HTMLInputElement>('input[name="rating"]')?.value ?? 0);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,11 +78,31 @@ export default function RateItemModal({ orderId, item, onClose, onRated }: RateI
     <Modal open={item !== null} onClose={onClose} title='Đánh giá sản phẩm'>
       {item && (
         // key: mở cho món khác thì form trống lại
-        <form key={item.id} onSubmit={(event) => void handleSubmit(event)} className='flex flex-col gap-5'>
+        <form
+          key={item.id}
+          onSubmit={(event) => void handleSubmit(event)}
+          onChange={(event) => {
+            const input = event.target;
+            if (input instanceof HTMLInputElement && input.name === 'rating') setPicked(Number(input.value));
+          }}
+          className='flex flex-col gap-5'
+        >
           <p className='text-body text-ink'>{item.productTitle}</p>
-          <Field label='Số sao' size='sm'>
-            <RatingInput name='rating' label={`Số sao cho ${item.productTitle}`} />
-          </Field>
+          <div className='flex items-center gap-4 rounded-card bg-highlight-soft px-4 py-3'>
+            <Mascot
+              framing='head'
+              size={64}
+              expression={expressionForStars(hovered || picked)}
+              reaction='nod'
+              reactionKey={hovered || picked}
+              className='h-auto w-14 shrink-0'
+            />
+            <div onPointerOver={(event) => setHovered(starOf(event.target))} onPointerLeave={() => setHovered(0)}>
+              <Field label='Số sao' size='sm'>
+                <RatingInput name='rating' label={`Số sao cho ${item.productTitle}`} />
+              </Field>
+            </div>
+          </div>
           <Field label='Nhận xét' htmlFor='rate-comment' size='sm'>
             <Textarea
               id='rate-comment'

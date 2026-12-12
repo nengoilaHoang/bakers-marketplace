@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { OrderStatusBadge } from '@/components/orders/OrderStatus';
 import Button from '@/components/ui/Button';
@@ -16,10 +16,18 @@ type PreOrderCycleListProps = Readonly<{
   // Có thì kỳ chưa tới có nút "Bỏ qua kỳ này" (phía khách, yêu cầu còn mở).
   onSkip?: (cycle: PreOrderCycle) => void;
   skippingId?: string | null;
+  // Tuỳ chọn (khu người dùng): vẽ thay vòng tròn số thứ tự của kỳ. Không truyền thì giữ nguyên.
+  renderMarker?: (cycle: PreOrderCycle, isNext: boolean) => ReactNode;
 }>;
 
 // Danh sách các kỳ giao: ngày, trạng thái, đơn đã tạo. Kỳ chưa tới gần nhất được đánh dấu "Kỳ tới".
-export default function PreOrderCycleList({ cycles, orderHref, onSkip, skippingId }: PreOrderCycleListProps) {
+export default function PreOrderCycleList({
+  cycles,
+  orderHref,
+  onSkip,
+  skippingId,
+  renderMarker,
+}: PreOrderCycleListProps) {
   // Mốc so sánh lấy một lần khi dựng; kỳ vừa tới ngày mà còn nút thì BE vẫn chặn (CYCLE_NOT_SCHEDULED).
   const [now] = useState(() => Date.now());
   const nextId = cycles.find((cycle) => cycle.currentStatus === 'SCHEDULED')?.id;
@@ -39,14 +47,18 @@ export default function PreOrderCycleList({ cycles, orderHref, onSkip, skippingI
         return (
           <li key={cycle.id} className='flex flex-wrap items-center justify-between gap-3 py-4'>
             <div className='flex min-w-0 items-center gap-4'>
-              <span
-                className={cn(
-                  'grid size-10 shrink-0 place-items-center rounded-full border text-body-sm font-semibold',
-                  isNext ? 'border-primary bg-primary text-on-primary' : 'border-line bg-page text-ink',
-                )}
-              >
-                {cycle.cycleNumber}
-              </span>
+              {renderMarker ? (
+                renderMarker(cycle, isNext)
+              ) : (
+                <span
+                  className={cn(
+                    'grid size-10 shrink-0 place-items-center rounded-full border text-body-sm font-semibold',
+                    isNext ? 'border-primary bg-primary text-on-primary' : 'border-line bg-page text-ink',
+                  )}
+                >
+                  {cycle.cycleNumber}
+                </span>
+              )}
               <div className='min-w-0'>
                 <p className='font-medium text-ink'>
                   {formatDate(cycle.scheduledAt)}

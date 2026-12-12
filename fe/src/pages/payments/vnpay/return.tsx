@@ -2,6 +2,9 @@ import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import { celebrate } from '@/components/mascot/celebrate';
+import Mascot from '@/components/mascot/Mascot';
+import { KienPop } from '@/components/orders/kienShop';
 import Alert from '@/components/ui/Alert';
 import { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
@@ -23,7 +26,10 @@ export default function VnpayReturnPage() {
     let isActive = true;
     void verifyVnpayReturn(router.query)
       .then((res) => {
-        if (isActive) setResult(res.data);
+        if (!isActive) return;
+        setResult(res.data);
+        // Thanh toán xong: pháo giấy một lần mỗi phiên (thất bại thì im lặng)
+        if (res.data.isSuccess) void celebrate('order');
       })
       .catch((err: unknown) => {
         if (!isActive) return;
@@ -42,47 +48,63 @@ export default function VnpayReturnPage() {
   return (
     <>
       <PageTitle title='Kết quả thanh toán VNPAY' />
-      <Container size='content' className='pt-14 pb-20'>
-        <h1 className='font-heading text-h1 font-semibold text-ink'>
+      <Container size='narrow' className='pt-10 pb-20 sm:pt-14'>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>
           Kết quả thanh toán
         </h1>
 
-        <div className='mt-8'>
+        <div className='mt-8 flex flex-col items-center gap-2 rounded-card bg-card px-6 py-10 text-center shadow-rest sm:px-10'>
           {error ? (
-            <Alert
-              tone='danger'
-              action={<ButtonLink href='/orders'>Về đơn hàng</ButtonLink>}
-            >
-              {error}
-            </Alert>
+            <>
+              {/* Lỗi thanh toán: Kiến buồn, đứng yên */}
+              <Mascot size={128} expression='sad' idle={false} className='h-auto w-28' />
+              <Alert
+                tone='danger'
+                className='mt-4 w-full text-left'
+                action={<ButtonLink href='/orders'>Về đơn hàng</ButtonLink>}
+              >
+                {error}
+              </Alert>
+            </>
           ) : !result ? (
-            <p className='text-body text-ink-muted'>
-              Đang xác thực kết quả thanh toán VNPAY...
-            </p>
+            <>
+              <span aria-hidden className='size-10 animate-spin rounded-full border-4 border-line border-t-primary motion-reduce:animate-none' />
+              <p className='mt-3 text-body text-ink-muted'>
+                Đang xác thực kết quả thanh toán VNPAY...
+              </p>
+            </>
           ) : result.isSuccess ? (
-            <Alert
-              tone='success'
-              action={
-                <ButtonLink href={`/orders/${result.orderId}?placed=1`}>
-                  Xem đơn hàng
-                </ButtonLink>
-              }
-            >
-              Thanh toán VNPAY thành công!
-            </Alert>
+            <>
+              <KienPop size={150} pose='cheer' expression='star' reaction='jump' className='w-32' />
+              <Alert
+                tone='success'
+                className='mt-4 w-full text-left'
+                action={
+                  <ButtonLink href={`/orders/${result.orderId}?placed=1`}>
+                    Xem đơn hàng
+                  </ButtonLink>
+                }
+              >
+                Thanh toán VNPAY thành công!
+              </Alert>
+            </>
           ) : (
-            <Alert
-              tone='danger'
-              action={
-                <ButtonLink href={`/orders/${result.orderId}`}>
-                  Xem đơn hàng
-                </ButtonLink>
-              }
-            >
-              {result.responseCode === '24'
-                ? 'Bạn đã hủy thanh toán VNPAY.'
-                : `Thanh toán VNPAY không thành công (mã lỗi: ${result.responseCode}).`}
-            </Alert>
+            <>
+              <Mascot size={128} expression='sad' idle={false} className='h-auto w-28' />
+              <Alert
+                tone='danger'
+                className='mt-4 w-full text-left'
+                action={
+                  <ButtonLink href={`/orders/${result.orderId}`}>
+                    Xem đơn hàng
+                  </ButtonLink>
+                }
+              >
+                {result.responseCode === '24'
+                  ? 'Bạn đã hủy thanh toán VNPAY.'
+                  : `Thanh toán VNPAY không thành công (mã lỗi: ${result.responseCode}).`}
+              </Alert>
+            </>
           )}
         </div>
       </Container>

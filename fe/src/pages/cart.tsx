@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import { KIEN_BASKET, ShopEmpty } from '@/components/orders/kienShop';
 import OrderTotals from '@/components/orders/OrderTotals';
 import Alert from '@/components/ui/Alert';
 import Badge from '@/components/ui/Badge';
@@ -9,7 +10,6 @@ import Button, { ButtonLink } from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
 import Container from '@/components/ui/Container';
 import CoverImage from '@/components/ui/CoverImage';
-import EmptyState from '@/components/ui/EmptyState';
 import Icon from '@/components/ui/Icon';
 import IconButton from '@/components/ui/IconButton';
 import Input from '@/components/ui/Input';
@@ -25,6 +25,7 @@ import {
   type CartItem,
 } from '@/hooks/useCart';
 import { ApiError } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { getProductById } from '@/services/products';
 import { formatMoney } from '@/utils/format';
 import { toCartItem } from '@/utils/shop';
@@ -40,7 +41,7 @@ function CartItemRow({ item }: { item: CartItem }) {
 
   return (
     <li className='flex gap-3 py-5 sm:gap-4'>
-      <div className='pt-1'>
+      <div className='pt-7 sm:pt-9'>
         <Checkbox
           aria-label={`Chọn ${item.title}`}
           checked={item.selected}
@@ -53,18 +54,18 @@ function CartItemRow({ item }: { item: CartItem }) {
         alt={`Ảnh ${item.title}`}
         sizes='96px'
         iconSize='sm'
-        className='size-18 shrink-0 rounded-media sm:size-24'
+        className={cn('size-18 shrink-0 rounded-box sm:size-24', isSoldOut && 'opacity-60')}
       />
       <div className='flex min-w-0 flex-1 flex-col gap-3'>
         <div className='flex items-start justify-between gap-3'>
           <div className='min-w-0'>
             <Link
               href={`/products/${item.slug}`}
-              className='font-medium text-ink outline-none hover:underline focus-visible:underline'
+              className='line-clamp-2 font-medium text-ink outline-none hover:underline focus-visible:underline'
             >
               {item.title}
             </Link>
-            <p className='text-body-sm text-ink-muted'>
+            <p className='mt-0.5 text-body-sm text-ink-muted'>
               {formatMoney(item.unitPrice, item.currency)} / {item.unit}
             </p>
           </div>
@@ -80,7 +81,7 @@ function CartItemRow({ item }: { item: CartItem }) {
 
         {isSoldOut ? (
           <span>
-            <Badge tone='neutral'>Hết hàng</Badge>
+            <Badge casing='sentence' tone='neutral'>Hết hàng</Badge>
           </span>
         ) : (
           <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -91,7 +92,7 @@ function CartItemRow({ item }: { item: CartItem }) {
               max={item.stock}
               onChange={(quantity) => updateCartItem(item.productId, { quantity })}
             />
-            <p className='font-semibold text-ink'>
+            <p className='font-bold text-primary-strong'>
               {formatMoney(item.unitPrice * item.quantity, item.currency)}
             </p>
           </div>
@@ -166,8 +167,8 @@ export default function CartPage() {
     <>
       <PageTitle title='Giỏ hàng' />
 
-      <Container size='narrow' className='pt-14 pb-20'>
-        <h1 className='font-heading text-h1 font-semibold text-ink'>Giỏ hàng</h1>
+      <Container size='content' className='pt-10 pb-20 sm:pt-14'>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Giỏ hàng</h1>
 
         {removedTitles.length > 0 && (
           <Alert tone='warning' className='mt-6'>
@@ -176,75 +177,89 @@ export default function CartPage() {
         )}
 
         {items.length === 0 ? (
-          <EmptyState
-            icon='cart'
+          <ShopEmpty
             className='mt-8'
             title='Giỏ hàng đang trống'
             description='Ghé cửa hàng và chọn vài món bánh bạn thích nhé.'
+            kien={{ holding: KIEN_BASKET, expression: 'surprised', reaction: 'tilt' }}
             action={<ButtonLink href='/products'>Đến cửa hàng</ButtonLink>}
           />
         ) : (
-          <div className='mt-8 flex flex-col gap-6'>
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <Checkbox
-                label={`Chọn tất cả (${selectable(items).length})`}
-                checked={allSelected(items)}
-                disabled={selectable(items).length === 0}
-                onChange={(event) => setCartSelection(ids(items), event.target.checked)}
-              />
-              {selectedCount > 0 && (
-                <Button variant='ghost' size='sm' onClick={() => removeFromCart(ids(selectedItems))}>
-                  <Icon name='trash' className='size-4' />
-                  Xoá {selectedCount} món đã chọn
-                </Button>
-              )}
+          <div className='mt-8 grid items-start gap-5 lg:grid-cols-3 lg:gap-8'>
+            <div className='flex flex-col gap-5 lg:col-span-2'>
+              <div className='flex flex-wrap items-center justify-between gap-3 rounded-card bg-card px-5 py-3 shadow-rest sm:px-6'>
+                <Checkbox
+                  label={`Chọn tất cả (${selectable(items).length})`}
+                  checked={allSelected(items)}
+                  disabled={selectable(items).length === 0}
+                  onChange={(event) => setCartSelection(ids(items), event.target.checked)}
+                />
+                {selectedCount > 0 && (
+                  <Button variant='ghost' size='sm' onClick={() => removeFromCart(ids(selectedItems))}>
+                    <Icon name='trash' className='size-4' />
+                    Xoá {selectedCount} món đã chọn
+                  </Button>
+                )}
+              </div>
+
+              {groups.map((group) => (
+                <section
+                  key={group.brandId ?? 'unknown'}
+                  aria-label={group.brandName ?? 'Tiệm khác'}
+                  className='rounded-card bg-card px-5 shadow-rest sm:px-6'
+                >
+                  <div className='flex items-center gap-3 border-b border-line py-4'>
+                    <Checkbox
+                      aria-label={`Chọn tất cả món của ${group.brandName ?? 'tiệm này'}`}
+                      checked={allSelected(group.items)}
+                      disabled={selectable(group.items).length === 0}
+                      onChange={(event) => setCartSelection(ids(group.items), event.target.checked)}
+                    />
+                    <span className='grid size-8 place-items-center rounded-full bg-highlight-soft text-primary-deep'>
+                      <Icon name='store' className='size-4' />
+                    </span>
+                    <h2 className='font-semibold text-ink'>{group.brandName ?? 'Tiệm khác'}</h2>
+                  </div>
+                  <ul className='flex flex-col divide-y divide-line'>
+                    {group.items.map((item) => (
+                      <CartItemRow key={item.productId} item={item} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
 
-            {groups.map((group) => (
-              <section
-                key={group.brandId ?? 'unknown'}
-                aria-label={group.brandName ?? 'Tiệm khác'}
-                className='rounded-panel bg-surface px-5 sm:px-6'
-              >
-                <div className='flex items-center gap-3 border-b border-line py-4'>
-                  <Checkbox
-                    aria-label={`Chọn tất cả món của ${group.brandName ?? 'tiệm này'}`}
-                    checked={allSelected(group.items)}
-                    disabled={selectable(group.items).length === 0}
-                    onChange={(event) => setCartSelection(ids(group.items), event.target.checked)}
-                  />
-                  <Icon name='store' className='size-5 text-ink-muted' />
-                  <h2 className='font-medium text-ink'>{group.brandName ?? 'Tiệm khác'}</h2>
-                </div>
-                <ul className='flex flex-col divide-y divide-line'>
-                  {group.items.map((item) => (
-                    <CartItemRow key={item.productId} item={item} />
-                  ))}
-                </ul>
-              </section>
-            ))}
+            {/* Điện thoại: các mục bên dưới nằm thẳng trong lưới (contents) để thanh "Đặt hàng" dính đáy màn hình
+                suốt lúc cuộn danh sách. Desktop: cả cột tóm tắt dính bên phải. */}
+            <div className='contents lg:sticky lg:top-28 lg:flex lg:flex-col lg:gap-4'>
+              <OrderTotals
+                subtotal={selectedSubtotal}
+                deliveryFee={0}
+                totalAmount={selectedSubtotal}
+                currency={currency}
+              />
 
-            <OrderTotals
-              subtotal={selectedSubtotal}
-              deliveryFee={0}
-              totalAmount={selectedSubtotal}
-              currency={currency}
-            />
+              {/* Chừa góc phải cho Kiến trên điện thoại để không đè nút */}
+              <div data-sticky-bar='' className='sticky bottom-3 z-10 mr-24 flex flex-col gap-1.5 rounded-card bg-card px-4 py-3 shadow-lift sm:mr-28 lg:static lg:mr-0 lg:bg-transparent lg:p-0 lg:shadow-none'>
+                <p aria-hidden className='flex items-baseline justify-between gap-3 text-body-sm text-ink-muted lg:hidden'>
+                  <span>Tổng cộng</span>
+                  <span className='text-lead font-bold text-primary-strong'>{formatMoney(selectedSubtotal, currency)}</span>
+                </p>
+                {selectedCount === 0 || isRefreshing ? (
+                  <Button size='lg' block disabled>
+                    {isRefreshing ? 'Đang cập nhật giá...' : 'Chọn món để đặt hàng'}
+                  </Button>
+                ) : (
+                  <ButtonLink href='/checkout' size='lg' block>
+                    Đặt hàng ({selectedCount})
+                  </ButtonLink>
+                )}
+              </div>
 
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <ButtonLink href='/products' variant='ghost'>
+              <ButtonLink href='/products' variant='ghost' className='justify-self-start lg:self-center'>
                 <Icon name='chevron-left' className='size-4' />
                 Tiếp tục mua sắm
               </ButtonLink>
-              {selectedCount === 0 || isRefreshing ? (
-                <Button size='lg' disabled className='uppercase'>
-                  {isRefreshing ? 'Đang cập nhật giá...' : 'Chọn món để đặt hàng'}
-                </Button>
-              ) : (
-                <ButtonLink href='/checkout' size='lg' className='uppercase'>
-                  Đặt hàng ({selectedCount})
-                </ButtonLink>
-              )}
             </div>
           </div>
         )}

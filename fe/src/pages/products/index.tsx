@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import { KIEN_BASKET, ShopEmpty } from '@/components/orders/kienShop';
 import Button from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
-import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import PageTitle from '@/components/ui/PageTitle';
 import ProductCard, { ProductCardSkeleton } from '@/components/ui/ProductCard';
@@ -12,7 +12,7 @@ import { errorMessage } from '@/lib/api';
 import { getProducts, type PaginatedProducts, type Product } from '@/services/products';
 import { productImageUrl } from '@/utils/shop';
 
-const GRID_CLASSES = 'grid gap-x-7.5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4';
+const GRID_CLASSES = 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 lg:gap-6';
 const PAGE_SIZE = 20;
 
 /** Pages loaded with "Tải thêm", tied to the first page they continue (a reload starts over). */
@@ -59,13 +59,15 @@ export default function ProductsPage() {
         description='Bánh ngọt và đồ nướng từ các tiệm bánh trên Bakers Marketplace.'
       />
 
-      <Container className='pt-14 pb-20'>
-        <h1 className='font-heading text-h1 font-semibold text-ink'>Cửa hàng</h1>
-        <p className='mt-2 text-body font-light text-ink-muted'>
-          Bánh ngọt và đồ nướng từ các tiệm bánh. Bỏ vào giỏ món của nhiều tiệm và đặt một lần.
-        </p>
+      <Container className='pt-10 pb-20 sm:pt-14'>
+        <header className='flex flex-col gap-2 border-b border-line pb-6 sm:pb-8'>
+          <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Cửa hàng</h1>
+          <p className='max-w-2xl text-body text-ink-muted'>
+            Bánh ngọt và đồ nướng từ các tiệm bánh. Bỏ vào giỏ món của nhiều tiệm và đặt một lần.
+          </p>
+        </header>
 
-        <div className='mt-10'>
+        <div className='mt-8 sm:mt-10'>
           {error ? (
             <ErrorState title='Không thể tải sản phẩm' message={error} onRetry={reload} />
           ) : !products ? (
@@ -77,10 +79,10 @@ export default function ProductsPage() {
               ))}
             </ul>
           ) : products.length === 0 ? (
-            <EmptyState
-              icon='cart'
+            <ShopEmpty
               title='Chưa có sản phẩm nào'
               description='Các tiệm bánh chưa đăng bán sản phẩm. Quay lại sau nhé!'
+              kien={{ holding: KIEN_BASKET, expression: 'surprised' }}
             />
           ) : (
             <ul className={GRID_CLASSES}>
@@ -120,7 +122,7 @@ export default function ProductsPage() {
                   {isLoadingMore ? 'Đang tải…' : 'Tải thêm sản phẩm'}
                 </Button>
               ) : (
-                <p className='text-body-sm font-light text-ink-muted'>
+                <p className='text-body-sm text-ink-muted'>
                   Bạn đã xem hết {products.length} sản phẩm.
                 </p>
               )}

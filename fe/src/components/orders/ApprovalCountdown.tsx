@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import Icon from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
@@ -13,6 +13,11 @@ type ApprovalCountdownProps = Readonly<{
   onExpire?: () => void;
   // Lời giải thích dưới đồng hồ (khác nhau cho khách và tiệm).
   hint: string;
+  // site: banner peach của khu người dùng (khách hàng). Mặc định giữ nguyên giao diện vendor/admin.
+  appearance?: 'default' | 'site';
+  // Hình đặt thay icon đồng hồ từ màn sm trở lên (chỉ dùng với appearance='site', ví dụ Kiến nhìn đồng hồ).
+  // Phần tử truyền vào tự ẩn dưới sm (`hidden sm:block`); dưới sm vẫn hiện icon đồng hồ.
+  leading?: ReactNode;
   className?: string;
 }>;
 
@@ -31,7 +36,14 @@ function formatRemaining(ms: number): string {
 }
 
 // Đồng hồ đếm ngược hạn các tiệm phải duyệt đơn.
-export default function ApprovalCountdown({ deadline, onExpire, hint, className }: ApprovalCountdownProps) {
+export default function ApprovalCountdown({
+  deadline,
+  onExpire,
+  hint,
+  appearance = 'default',
+  leading,
+  className,
+}: ApprovalCountdownProps) {
   const deadlineMs = new Date(deadline).getTime();
   const [now, setNow] = useState(() => Date.now());
   const remaining = deadlineMs - now;
@@ -53,6 +65,48 @@ export default function ApprovalCountdown({ deadline, onExpire, hint, className 
     const timer = window.setInterval(() => onExpireRef.current?.(), RELOAD_AFTER_EXPIRY_MS);
     return () => window.clearInterval(timer);
   }, [isExpired]);
+
+  if (appearance === 'site') {
+    return (
+      <div
+        className={cn(
+          'flex items-center gap-4 rounded-card border px-5 py-4 sm:gap-6 sm:px-6',
+          isExpired ? 'border-line bg-card' : 'border-peach-300 bg-peach-100',
+          className,
+        )}
+      >
+        {/* Có `leading` (chỉ hiện từ sm) thì dưới sm vẫn giữ icon đồng hồ */}
+        <span
+          className={cn(
+            'flex size-12 shrink-0 items-center justify-center rounded-full bg-card text-primary-deep',
+            leading != null && 'sm:hidden',
+          )}
+        >
+          <Icon name='timer' className='size-6' />
+        </span>
+        {leading}
+        <div className='flex min-w-0 flex-col gap-1'>
+          <p className='text-body-sm font-semibold text-primary-deep'>
+            {isExpired ? 'Đã hết thời gian duyệt' : 'Thời gian chờ tiệm duyệt'}
+          </p>
+          {isExpired ? (
+            <p className='font-medium text-ink'>Đang cập nhật đơn hàng...</p>
+          ) : (
+            <p
+              role='timer'
+              aria-label={`Còn ${formatRemaining(remaining)} để các tiệm duyệt đơn`}
+              className='text-h1 leading-none font-bold text-primary-deep tabular-nums'
+            >
+              {formatRemaining(remaining)}
+            </p>
+          )}
+          <p className='text-body-sm text-ink-muted'>
+            Hạn duyệt {formatDateTime(deadline)}. {hint}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

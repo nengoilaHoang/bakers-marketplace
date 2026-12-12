@@ -1,21 +1,23 @@
 import { useRouter } from 'next/router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import { celebrate } from '@/components/mascot/celebrate';
 import ApprovalCountdown from '@/components/orders/ApprovalCountdown';
 import CancelOrderModal from '@/components/orders/CancelOrderModal';
 import OrderItemRow from '@/components/orders/OrderItemRow';
-import { ORDER_STATUS, OrderStatusBadge, SHIPMENT_STATUS_LABELS } from '@/components/orders/OrderStatus';
+import { KIEN_CLOCK, KienPop, ShopEmpty } from '@/components/orders/kienShop';
+import { ORDER_STATUS, SHIPMENT_STATUS_LABELS } from '@/components/orders/OrderStatus';
 import OrderTotals from '@/components/orders/OrderTotals';
 import RateItemModal from '@/components/orders/RateItemModal';
-import ShipmentStepper from '@/components/orders/ShipmentStepper';
+import { ORDER_STATUS_ICONS, StatusBand } from '@/components/orders/SiteOrderStatus';
+import SiteShipmentStepper from '@/components/orders/SiteShipmentStepper';
 import Timeline from '@/components/orders/Timeline';
 import { preOrderCode } from '@/components/pre-orders/PreOrderStatus';
 import Alert from '@/components/ui/Alert';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
-import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import Icon from '@/components/ui/Icon';
 import PageTitle from '@/components/ui/PageTitle';
@@ -24,6 +26,7 @@ import { addToCart, selectOnly } from '@/hooks/useCart';
 import { readString } from '@/hooks/useUrlFilters';
 import { ApiError } from '@/lib/api';
 import { getOrder, getReorderItems, type OrderDetail, type OrderItem } from '@/services/orders';
+import type { OrderStatus } from '@/types/order';
 import { formatDateTime } from '@/utils/format';
 
 type Notice = { tone: 'success' | 'warning' | 'danger'; text: string; toCart?: boolean };
@@ -31,7 +34,7 @@ type Notice = { tone: 'success' | 'warning' | 'danger'; text: string; toCart?: b
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className='flex flex-col gap-4'>
-      <h2 className='text-h4 font-semibold text-ink'>{title}</h2>
+      <h2 className='font-heading text-h4 font-semibold text-primary-deep'>{title}</h2>
       {children}
     </section>
   );
@@ -40,11 +43,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function OrderDetailSkeleton() {
   return (
     <div aria-hidden className='mt-6 flex flex-col gap-6'>
-      <div className='h-10 w-1/2 animate-pulse rounded-media bg-surface-soft' />
-      <div className='h-64 animate-pulse rounded-panel bg-surface' />
+      <div className='h-36 animate-pulse rounded-card bg-card shadow-rest' />
+      <div className='h-64 animate-pulse rounded-card bg-card shadow-rest' />
     </div>
   );
 }
+
+
+const QUIET_STATUSES: OrderStatus[] = ['DECLINED', 'CANCELLED', 'EXPIRED'];
 
 export default function OrderDetailPage() {
   const router = useRouter();
@@ -108,10 +114,18 @@ export default function OrderDetailPage() {
   const canCancel = order?.currentStatus === 'PENDING';
   const canRate = order?.currentStatus === 'COMPLETED';
 
+  // Vừa đặt xong (?placed=1, có sẵn từ checkout / VNPAY): pháo giấy một lần mỗi phiên.
+  const celebrateId = justPlaced && order && !QUIET_STATUSES.includes(order.currentStatus) ? order.id : null;
+  useEffect(() => {
+    if (celebrateId) void celebrate('order');
+  }, [celebrateId]);
+
   return (
     <>
       <PageTitle title={order ? `Đơn ${order.orderNumber}` : 'Chi tiết đơn hàng'} />
 
+      {/* Đơn bị huỷ / từ chối / quá hạn: Kiến góc màn hình giữ im lặng. */}
+      {order && QUIET_STATUSES.includes(order.currentStatus) && <span hidden data-mascot-quiet='' />}
       <Container size='content' className='pt-6 pb-20'>
         <Breadcrumb
           className='-ml-2'
@@ -128,24 +142,30 @@ export default function OrderDetailPage() {
             <ErrorState title='Không thể tải đơn hàng' message={error} onRetry={reload} />
           </div>
         ) : !order ? (
-          <EmptyState
-            icon='search'
+          <ShopEmpty
             className='mt-8'
+            kien={{ pose: 'scratch', prop: 'magnifier', expression: 'surprised' }}
             title='Không tìm thấy đơn hàng'
             description='Đơn này không tồn tại hoặc không phải của bạn.'
             action={<ButtonLink href='/orders'>Xem đơn của tôi</ButtonLink>}
           />
         ) : (
           <>
-            <div className='mt-6 flex flex-wrap items-start justify-between gap-4'>
-              <div className='flex flex-col gap-2'>
-                <div className='flex flex-wrap items-center gap-3'>
-                  <h1 className='font-heading text-h2 font-semibold text-ink'>Đơn {order.orderNumber}</h1>
-                  <OrderStatusBadge status={order.currentStatus} />
-                </div>
-                <p className='text-body-sm font-light text-ink-muted'>Đặt lúc {formatDateTime(order.placedAt)}</p>
-              </div>
-              <div className='flex flex-wrap gap-3'>
+            {/* Dải trạng thái, tiêu đề và nút chung một khối (lưới) để nhãn trạng thái đi liền với tiêu đề đơn. */}
+            <section className='mt-6 grid grid-cols-1 overflow-hidden rounded-card bg-card shadow-rest sm:grid-cols-[1fr_auto]'>
+              <StatusBand
+                label={ORDER_STATUS[order.currentStatus].label}
+                tone={ORDER_STATUS[order.currentStatus].tone}
+                icon={ORDER_STATUS_ICONS[order.currentStatus]}
+                className='sm:col-span-2'
+              />
+              <h1 className='px-5 pt-5 font-heading text-h2 font-semibold text-primary-deep sm:col-start-1 sm:px-7'>
+                Đơn {order.orderNumber}
+              </h1>
+              <p className='px-5 pt-1 text-body-sm text-ink-muted sm:col-start-1 sm:px-7 sm:pb-5'>
+                Đặt lúc {formatDateTime(order.placedAt)}
+              </p>
+              <div className='flex flex-wrap items-start gap-3 px-5 pt-4 pb-5 sm:col-start-2 sm:row-span-2 sm:row-start-2 sm:px-7 sm:pt-5'>
                 {canCancel && (
                   <Button variant='danger' onClick={() => setIsCancelOpen(true)}>
                     Huỷ đơn
@@ -156,11 +176,20 @@ export default function OrderDetailPage() {
                   {isReordering ? 'Đang thêm...' : 'Đặt lại'}
                 </Button>
               </div>
-            </div>
+            </section>
 
-            <div className='mt-6 flex flex-col gap-3'>
+            <div className='mt-5 flex flex-col gap-3'>
               {canCancel && order.approvalDeadline && (
                 <ApprovalCountdown
+                  appearance='site'
+                  leading={
+                    <KienPop
+                      size={96}
+                      holding={KIEN_CLOCK}
+                      lookAt={{ x: 0.9, y: 0.1 }}
+                      className='-my-2 hidden w-20 sm:block'
+                    />
+                  }
                   deadline={order.approvalDeadline}
                   onExpire={reload}
                   hint='Hết giờ mà tiệm nào chưa duyệt thì món của tiệm đó bị bỏ khỏi đơn.'
@@ -180,9 +209,15 @@ export default function OrderDetailPage() {
                 </Alert>
               )}
               {justPlaced && !notice && (
-                <Alert tone='success' title='Đặt hàng thành công!'>
-                  Đơn đang chờ các tiệm xác nhận. Bạn có thể huỷ khi đơn còn ở trạng thái chờ xác nhận.
-                </Alert>
+                <div className='flex items-end gap-2 sm:gap-4'>
+                  {/* Đơn đã huỷ / bị từ chối / hết hạn: Kiến im lặng, không ăn mừng */}
+                  {!QUIET_STATUSES.includes(order.currentStatus) && (
+                    <KienPop pose='cheer' expression='star' reaction='jump' size={96} className='-mb-1 w-16 sm:w-24' />
+                  )}
+                  <Alert tone='success' title='Đặt hàng thành công!' className='flex-1'>
+                    Đơn đang chờ các tiệm xác nhận. Bạn có thể huỷ khi đơn còn ở trạng thái chờ xác nhận.
+                  </Alert>
+                </div>
               )}
               {order.currentStatus === 'EXPIRED' && (
                 <Alert tone='warning'>
@@ -205,30 +240,12 @@ export default function OrderDetailPage() {
               )}
             </div>
 
-            <div className='mt-8 grid items-start gap-10 lg:grid-cols-3'>
-              <div className='flex flex-col gap-10 lg:col-span-2'>
-                <Section title={`Sản phẩm (${order.items.length})`}>
-                  <ul className='flex flex-col divide-y divide-line rounded-panel bg-surface px-5 sm:px-6'>
-                    {order.items.map((item) => (
-                      <OrderItemRow
-                        key={item.id}
-                        item={item}
-                        currency={order.currency}
-                        linkToProduct
-                        showDecision={order.currentStatus === 'PENDING'}
-                        // Chỉ món tiệm đã duyệt (đã giao) mới đánh giá được
-                        onRate={
-                          canRate && item.status === 'APPROVED' ? () => setRatingItem(item) : undefined
-                        }
-                      />
-                    ))}
-                  </ul>
-                </Section>
-
+            <div className='mt-8 grid items-start gap-8 lg:grid-cols-3 lg:gap-10'>
+              <div className='flex flex-col gap-8 lg:col-span-2'>
                 {order.shipment ? (
                   <Section title='Theo dõi giao hàng'>
-                    <div className='flex flex-col gap-5 rounded-panel border border-line px-5 py-5 sm:px-6'>
-                      <ShipmentStepper
+                    <div className='flex flex-col gap-5 rounded-card bg-card px-4 py-5 shadow-rest sm:px-6'>
+                      <SiteShipmentStepper
                         currentStatus={order.shipment.currentStatus}
                         events={order.shipment.events}
                         className='border-b border-line pb-5'
@@ -241,7 +258,7 @@ export default function OrderDetailPage() {
                         {order.shipment.trackingNumber && (
                           <div>
                             <dt className='text-ink-muted'>Mã vận đơn</dt>
-                            <dd className='font-medium text-ink'>{order.shipment.trackingNumber}</dd>
+                            <dd className='font-medium text-ink tabular-nums'>{order.shipment.trackingNumber}</dd>
                           </div>
                         )}
                         <div>
@@ -264,6 +281,7 @@ export default function OrderDetailPage() {
                       {order.shipment.events.length > 0 && (
                         <Timeline
                           highlightFirst
+                          className='border-t border-line pt-5'
                           entries={order.shipment.events.map((event) => ({
                             id: event.id,
                             title: SHIPMENT_STATUS_LABELS[event.status],
@@ -280,36 +298,59 @@ export default function OrderDetailPage() {
                   )
                 )}
 
+                <Section title={`Sản phẩm (${order.items.length})`}>
+                  <ul className='flex flex-col divide-y divide-line rounded-card bg-card px-5 shadow-rest sm:px-6'>
+                    {order.items.map((item) => (
+                      <OrderItemRow
+                        key={item.id}
+                        item={item}
+                        currency={order.currency}
+                        linkToProduct
+                        showDecision={order.currentStatus === 'PENDING'}
+                        // Chỉ món tiệm đã duyệt (đã giao) mới đánh giá được
+                        onRate={
+                          canRate && item.status === 'APPROVED' ? () => setRatingItem(item) : undefined
+                        }
+                      />
+                    ))}
+                  </ul>
+                </Section>
+
                 <Section title='Lịch sử đơn hàng'>
-                  <Timeline
-                    highlightFirst
-                    entries={[...order.statusHistory].reverse().map((entry) => ({
-                      id: entry.id,
-                      title: ORDER_STATUS[entry.status].label,
-                      description: entry.note ? `Ghi chú: ${entry.note}` : undefined,
-                      timestamp: entry.timestamp,
-                    }))}
-                  />
+                  <div className='rounded-card bg-card px-5 py-5 shadow-rest sm:px-6'>
+                    <Timeline
+                      highlightFirst
+                      entries={[...order.statusHistory].reverse().map((entry) => ({
+                        id: entry.id,
+                        title: ORDER_STATUS[entry.status].label,
+                        description: entry.note ? `Ghi chú: ${entry.note}` : undefined,
+                        timestamp: entry.timestamp,
+                      }))}
+                    />
+                  </div>
                 </Section>
               </div>
 
-              <aside className='flex flex-col gap-6'>
+              <aside className='flex flex-col gap-5 lg:sticky lg:top-28'>
                 <OrderTotals
                   subtotal={order.subtotal}
                   deliveryFee={order.deliveryFee}
                   totalAmount={order.totalAmount}
                   currency={order.currency}
                 />
-                <div className='flex flex-col gap-1 rounded-panel bg-surface px-6 py-5 text-body-sm'>
-                  <h2 className='text-meta font-semibold text-ink uppercase'>Giao tới</h2>
+                <div className='flex flex-col gap-1 rounded-card bg-card px-6 py-5 text-body-sm shadow-rest'>
+                  <h2 className='flex items-center gap-2 text-body-sm font-semibold text-primary-deep'>
+                    <Icon name='location' className='size-4' />
+                    Giao tới
+                  </h2>
                   <p className='mt-1 font-medium text-ink'>{order.shippingAddress.recipientName}</p>
-                  <p className='text-ink'>{order.shippingAddress.phone}</p>
+                  <p className='text-ink tabular-nums'>{order.shippingAddress.phone}</p>
                   <p className='text-ink-muted'>
                     {order.shippingAddress.streetAddress}, {order.shippingAddress.ward},{' '}
                     {order.shippingAddress.province}
                   </p>
                   {order.shippingAddress.note && (
-                    <p className='mt-1 font-light text-ink-muted'>Ghi chú: {order.shippingAddress.note}</p>
+                    <p className='mt-1 text-ink-muted'>Ghi chú: {order.shippingAddress.note}</p>
                   )}
                 </div>
               </aside>
