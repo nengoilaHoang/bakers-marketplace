@@ -313,9 +313,15 @@ class ProductDAO {
       return created.id;
     };
 
-    const createdId = trx
-      ? await run(trx)
-      : await this.db.instance.transaction(run);
+    if (trx) {
+      // Inside the caller's transaction the row is not committed yet, so a
+      // getById on the shared connection would miss it: hand back the id and
+      // let the caller fetch the full product after commit.
+      const createdId = await run(trx);
+      return { id: createdId } as Product;
+    }
+
+    const createdId = await this.db.instance.transaction(run);
     const product_ = await this.getById(createdId);
 
     return product_ as Product;

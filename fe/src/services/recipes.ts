@@ -15,6 +15,7 @@ import type {
 	RecipeSuggestedProduct,
 } from '@/types/recipe';
 import { extractBlobs } from '@/utils/extractBlobs';
+import { shrinkImagesDeep } from '@/utils/shrinkImage';
 
 export async function getRecipeRatings(
   id: string,
@@ -299,10 +300,10 @@ export async function getUserPublicRecipes(
 export async function createRecipe(
   payload: RecipeMutationPayload,
 ): Promise<RecipeDetail> {
+  // FormData (như khi sửa) để gửi kèm ảnh bìa và ảnh từng bước; JSON sẽ làm mất tệp ảnh
   const response = await request<{ data: RecipeDetail | null }>('/recipes', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: await buildRecipeFormData(payload),
   });
 
   return parseRecipeDetail(
@@ -311,10 +312,12 @@ export async function createRecipe(
   );
 }
 
-function buildRecipeFormData(payload: Record<string, unknown>): FormData {
+async function buildRecipeFormData(payload: Record<string, unknown>): Promise<FormData> {
   const formData = new FormData();
 
-  const serialized = extractBlobs(payload, formData) as Record<string, unknown>;
+  // Ảnh lớn được thu nhỏ trước để việc tải lên không kéo dài
+  const shrunk = await shrinkImagesDeep(payload);
+  const serialized = extractBlobs(shrunk, formData) as Record<string, unknown>;
   for (const [key, value] of Object.entries(serialized)) {
     if (value === undefined) continue;
     formData.append(key, JSON.stringify(value));
@@ -327,7 +330,7 @@ export async function updateRecipe(
   id: string,
   payload: RecipeMutationPayload,
 ): Promise<RecipeDetail> {
-  const formData = buildRecipeFormData({ id, ...payload });
+  const formData = await buildRecipeFormData({ id, ...payload });
   const response = await request<{ data: RecipeDetail | null }>(
     `/recipes/${id}`,
     {
