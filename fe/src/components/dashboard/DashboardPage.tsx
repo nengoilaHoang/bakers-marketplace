@@ -17,7 +17,7 @@ type DashboardPageProps = Readonly<{
   breadcrumb?: BreadcrumbItem[];
   // Các nút hành động bên phải tiêu đề.
   actions?: ReactNode;
-  // page: bảng và lưới. narrow: form, trang chi tiết.
+  // page: bảng và lưới, rộng hết khung nội dung. narrow: form, trang chi tiết.
   size?: 'page' | 'narrow';
   children: ReactNode;
 }>;
@@ -39,7 +39,8 @@ export default function DashboardPage({
     <div
       className={cn(
         'mx-auto w-full px-4 py-8 sm:px-8 lg:py-10',
-        size === 'narrow' ? 'max-w-narrow' : 'max-w-page',
+        // page: trải hết khung nội dung (bảng nhiều cột không phải cuộn ngang); narrow: form, chi tiết.
+        size === 'narrow' && 'max-w-narrow',
       )}
     >
       <PageTitle title={title} />
