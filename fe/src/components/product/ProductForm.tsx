@@ -14,6 +14,7 @@ import Icon from '@/components/ui/Icon';
 import Input, { Textarea } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import type { Image } from '@/types/files';
+import { toSlug } from '@/utils/slug';
 
 export type ProductFormValues = {
   brandId: string;
@@ -54,17 +55,6 @@ type ProductFormProps = Readonly<{
   autoSlug?: boolean;
   onSubmit: (values: ProductFormValues) => void;
 }>;
-
-// "Bánh Trung Thu Thập Cẩm" → "banh-trung-thu-thap-cam"
-function toSlug(text: string) {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/gi, 'd')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
 
 // Form tạo / sửa sản phẩm của vendor.
 export default function ProductForm({

@@ -40,6 +40,7 @@ const NewCollectionPage: NextPageWithLayout = () => {
       size='narrow'
     >
       <CollectionForm
+        autoSlug
         initialValues={EMPTY_COLLECTION_FORM}
         submitLabel='Tạo bộ sưu tập'
         cancelHref='/vendors/collections'

@@ -7,6 +7,7 @@ import Input, { Textarea } from '@/components/ui/Input';
 import ApiErrorAlert from '@/components/dashboard/ApiErrorAlert';
 import Panel from '@/components/dashboard/Panel';
 import type { CollectionInput } from '@/types/collection';
+import { toSlug } from '@/utils/slug';
 
 export type CollectionFormValues = {
   name: string;
@@ -37,6 +38,8 @@ type CollectionFormProps = Readonly<{
   cancelHref: string;
   saving: boolean;
   error: unknown;
+  // Khi tạo mới, slug tự điền theo tên cho tới khi người dùng tự sửa slug (trang sửa thì không, để link cũ còn đúng).
+  autoSlug?: boolean;
   onSubmit: (values: CollectionFormValues) => void;
 }>;
 
@@ -47,12 +50,18 @@ export default function CollectionForm({
   cancelHref,
   saving,
   error,
+  autoSlug = false,
   onSubmit,
 }: CollectionFormProps) {
   const [values, setValues] = useState(initialValues);
+  const [slugEdited, setSlugEdited] = useState(!autoSlug);
 
   function update<K extends keyof CollectionFormValues>(key: K, value: CollectionFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateName(name: string) {
+    setValues((current) => ({ ...current, name, ...(slugEdited ? {} : { slug: toSlug(name) }) }));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -69,7 +78,7 @@ export default function CollectionForm({
               id='collection-name'
               required
               value={values.name}
-              onChange={(event) => update('name', event.target.value)}
+              onChange={(event) => updateName(event.target.value)}
               placeholder='Ví dụ: Hàng mới về'
             />
           </Field>
@@ -83,7 +92,10 @@ export default function CollectionForm({
               id='collection-slug'
               required
               value={values.slug}
-              onChange={(event) => update('slug', event.target.value)}
+              onChange={(event) => {
+                setSlugEdited(true);
+                update('slug', event.target.value);
+              }}
               placeholder='hang-moi-ve'
             />
           </Field>
