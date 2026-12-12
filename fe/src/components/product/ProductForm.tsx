@@ -13,7 +13,7 @@ import Button, { ButtonLink } from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
 import Field from '@/components/ui/Field';
 import Icon from '@/components/ui/Icon';
-import Input, { Textarea } from '@/components/ui/Input';
+import Input, { MoneyInput, Textarea } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import type { Collection } from '@/types/collection';
 import type { Image } from '@/types/files';
@@ -227,15 +227,20 @@ export default function ProductForm({
       </Panel>
 
       <Panel title='Giá và đơn vị'>
-        <div className='grid gap-5 sm:grid-cols-2'>
-          <Field label='Giá bán' htmlFor='product-price' required>
-            <Input
+        <div className='grid gap-x-6 gap-y-5 sm:grid-cols-2'>
+          <Field
+            label='Giá bán'
+            htmlFor='product-price'
+            required
+            hint='Giá khách trả cho mỗi đơn vị.'
+            hintPlacement='below'
+          >
+            <MoneyInput
               id='product-price'
-              type='number'
-              min={0}
               required
+              placeholder='0'
               value={values.unitPrice}
-              onChange={(event) => update('unitPrice', event.target.value)}
+              onValueChange={(digits) => update('unitPrice', digits)}
             />
           </Field>
           <Field
@@ -243,30 +248,37 @@ export default function ProductForm({
             htmlFor='product-cost'
             required
             hint='Không lớn hơn giá bán.'
+            hintPlacement='below'
           >
-            <Input
+            <MoneyInput
               id='product-cost'
-              type='number'
-              min={0}
               required
+              placeholder='0'
               value={values.unitCost}
-              onChange={(event) => update('unitCost', event.target.value)}
+              onValueChange={(digits) => update('unitCost', digits)}
             />
           </Field>
           <Field
             label='Đơn vị'
             htmlFor='product-unit'
             required
-            hint='Cái, hộp, ổ, kg…'
+            hint='Hiện sau giá, ví dụ 45.000 VND/hộp.'
+            hintPlacement='below'
           >
             <Input
               id='product-unit'
               required
+              placeholder='Cái, hộp, ổ, kg…'
               value={values.unit}
               onChange={(event) => update('unit', event.target.value)}
             />
           </Field>
-          <Field label='Hạn sử dụng' htmlFor='product-expiration'>
+          <Field
+            label='Hạn sử dụng'
+            htmlFor='product-expiration'
+            hint='Bỏ trống nếu sản phẩm không có hạn.'
+            hintPlacement='below'
+          >
             <Input
               id='product-expiration'
               type='date'
@@ -301,6 +313,7 @@ export default function ProductForm({
 
       {collections !== undefined && (
         <Panel
+          tourId='product-collections'
           title='Bộ sưu tập'
           description='Không bắt buộc. Sản phẩm hiện trong các bộ sưu tập đã chọn trên trang cửa hàng của tiệm.'
         >
@@ -336,7 +349,7 @@ export default function ProductForm({
         </Panel>
       )}
 
-      <Panel title='Ảnh sản phẩm'>
+      <Panel tourId='product-images' title='Ảnh sản phẩm'>
         <div className='flex flex-col gap-4'>
           <input
             ref={fileInputRef}
@@ -409,7 +422,7 @@ export default function ProductForm({
 
       {error != null && <ApiErrorAlert error={error} />}
 
-      <div className='flex flex-wrap gap-3'>
+      <div data-tour='product-submit' className='flex flex-wrap gap-3'>
         <Button type='submit' disabled={saving}>
           {saving ? 'Đang lưu…' : submitLabel}
         </Button>
