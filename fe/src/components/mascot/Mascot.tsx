@@ -1,5 +1,5 @@
 import { AnimatePresence, m, useAnimationControls, useReducedMotionConfig, type LegacyAnimationControls as AnimationControls } from 'motion/react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type Ref } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -331,11 +331,21 @@ export default function Mascot({
   const antL = useAnimationControls();
   const antR = useAnimationControls();
   const wave = useAnimationControls();
+  // Bộ điều khiển chuyển động chỉ chạy khi Kiến đang gắn trên trang. Suspense ẩn tạm nội dung thì
+  // dọn layout effect (bộ điều khiển "tháo") nhưng giữ effect thường và hẹn giờ → gọi start() lúc đó
+  // sẽ lỗi. Cờ này bật/tắt cùng nhịp với bộ điều khiển; mọi lần chạy chuyển động đều hỏi nó trước.
+  const attached = useRef(false);
+  useLayoutEffect(() => {
+    attached.current = true;
+    return () => {
+      attached.current = false;
+    };
+  }, []);
 
   // Lần đầu bắt đầu chuyển động: "bật" ra (nén rồi nảy về dáng thường).
   const entered = useRef(false);
   useEffect(() => {
-    if (!live || entered.current) return;
+    if (!live || entered.current || !attached.current) return;
     entered.current = true;
     void root.start({ scaleX: [1.08, 1], scaleY: [0.82, 1], y: [8, 0], transition: SPRINGS.pop });
   }, [live, root]);
@@ -346,7 +356,7 @@ export default function Mascot({
     const rig = { root, head, antL, antR, wave };
     Object.values(rig).forEach((c) => c.stop());
     lastMove.current = Date.now();
-    void runMove(reaction, rig, () => alive);
+    void runMove(reaction, rig, () => alive && attached.current);
     return () => {
       alive = false;
     };
@@ -379,7 +389,7 @@ export default function Mascot({
             later(() => setGlance(null), 1400);
           } else if (move) {
             lastMove.current = Date.now();
-            void runMove(move === 'wave-once' ? 'lift-wave' : move, rig, () => alive);
+            void runMove(move === 'wave-once' ? 'lift-wave' : move, rig, () => alive && attached.current);
           }
         }
         tick(false);
@@ -397,7 +407,7 @@ export default function Mascot({
   const poke = () => {
     if (!interactive || !mounted || reduced || Date.now() - lastMove.current < 900) return;
     lastMove.current = Date.now();
-    void runMove('antenna', { root, head, antL, antR, wave }, () => true);
+    void runMove('antenna', { root, head, antL, antR, wave }, () => attached.current);
     setPoked(true);
     clearTimeout(pokeTimer.current);
     pokeTimer.current = setTimeout(() => setPoked(false), 1100);
@@ -405,7 +415,7 @@ export default function Mascot({
   const boop = () => {
     if (!interactive || !mounted || reduced) return;
     lastMove.current = Date.now();
-    void runMove('jump', { root, head, antL, antR, wave }, () => true);
+    void runMove('jump', { root, head, antL, antR, wave }, () => attached.current);
   };
   const face: MascotExpression = poked && expression === 'smile' ? 'happy' : expression;
 
