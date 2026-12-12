@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
 import RecipeSearchHero from '@/components/recipe/search/RecipeSearchHero';
+import RecipeSearchEmpty from '@/components/recipe/search/RecipeSearchEmpty';
 import RecipeSearchPanel from '@/components/recipe/search/RecipeSearchPanel';
 import RecipeSearchResultCard from '@/components/recipe/search/RecipeSearchResultCard';
 import Container from '@/components/ui/Container';
-import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import PageTitle from '@/components/ui/PageTitle';
 import { RecipeGridSkeleton } from '@/components/ui/RecipeGrid';
@@ -116,11 +116,11 @@ export default function RecipeSearchPage() {
         />
       </RecipeSearchHero>
 
-      <Container as='section' className='py-16 lg:py-24'>
+      <Container as='section' className='py-12 lg:py-16'>
         <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-end'>
           <div>
             <SectionHeading title='Công thức dành cho bạn' />
-            <p className='mt-1 text-caption font-light text-ink-muted' aria-live='polite'>
+            <p className='mt-1 text-caption text-ink-muted' aria-live='polite'>
               {isLoading
                 ? 'Đang tìm công thức phù hợp...'
                 : error
@@ -129,14 +129,14 @@ export default function RecipeSearchPage() {
             </p>
           </div>
           {!isLoading && !error && displayedResults.length > 0 && (
-            <div className='flex items-center gap-2'>
-              <label htmlFor='search-sort' className='text-body-sm text-ink-muted'>
+            <div className='flex items-center gap-2 self-start rounded-full bg-card py-1 pr-1 pl-4 shadow-rest sm:self-auto'>
+              <label htmlFor='search-sort' className='shrink-0 text-body-sm text-ink-muted'>
                 Sắp xếp:
               </label>
               <Select
                 id='search-sort'
                 tone='plain'
-                wrapperClassName='w-56'
+                wrapperClassName='w-52'
                 value={sort}
                 onChange={(event) => setSort(event.target.value as RecipeSearchSort)}
               >
@@ -158,13 +158,12 @@ export default function RecipeSearchPage() {
               onRetry={retry}
             />
           ) : displayedResults.length === 0 ? (
-            <EmptyState
-              icon='search'
+            <RecipeSearchEmpty
               title='Không tìm thấy công thức phù hợp'
               description='Hãy thử đổi từ khóa, chọn thêm dụng cụ hoặc chuyển sang chế độ khớp linh hoạt.'
             />
           ) : (
-            <ul className='grid gap-x-7.5 gap-y-10 md:grid-cols-2 lg:grid-cols-3'>
+            <ul className='grid gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-7 lg:gap-y-10'>
               {displayedResults.map((result) => (
                 <li key={result.id}>
                   <RecipeSearchResultCard result={result} />

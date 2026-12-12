@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 
+import Mascot from '@/components/mascot/Mascot';
+import { ShoppingCart } from '@/components/recipe/mascot/holdings';
 import ProductCard, { ProductCardSkeleton } from '@/components/ui/ProductCard';
 import SectionHeading from '@/components/ui/SectionHeading';
 import { getRecipeSuggestedProducts } from '@/services/recipes';
 import type { RecipeSuggestedProduct } from '@/types/recipe';
 import { productImageUrl } from '@/utils/shop';
 
-const GRID_CLASSES = 'grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4';
+const GRID_CLASSES = 'grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5 lg:grid-cols-4';
 
 const GROUPS: Array<{ kind: RecipeSuggestedProduct['kind']; title: string }> = [
   { kind: 'INGREDIENT', title: 'Nguyên liệu' },
@@ -42,15 +44,26 @@ export default function RecipeShoppingList({ recipeId }: RecipeShoppingListProps
   if (!isLoading && items.length === 0) return null;
 
   return (
-    <section aria-labelledby='recipe-shopping-title' className='mt-16'>
-      <SectionHeading
-        title={<span id='recipe-shopping-title'>Mua nguyên liệu &amp; dụng cụ</span>}
-        actionHref='/products'
-        actionLabel='Xem cửa hàng'
-      />
-      <p className='mt-3 text-body font-light text-ink-muted'>
-        Gợi ý từ các tiệm trên Bakers Marketplace, dựa theo nguyên liệu và dụng cụ của công thức này.
-      </p>
+    <section
+      aria-labelledby='recipe-shopping-title'
+      className='mt-16 rounded-card bg-highlight-soft/70 px-4 pt-6 pb-8 sm:px-8 sm:pt-8 lg:px-10 lg:pb-10'
+    >
+      <div className='flex items-end gap-3 sm:gap-5'>
+        {/* Kiến đẩy xe đi chợ (trang trí) */}
+        <div aria-hidden className='-mb-2 shrink-0 pr-6 sm:pr-10'>
+          <Mascot holding={<ShoppingCart />} expression='happy' size={112} className='h-auto w-18 sm:w-26' />
+        </div>
+        <div className='min-w-0 flex-1'>
+          <SectionHeading
+            title={<span id='recipe-shopping-title'>Mua nguyên liệu &amp; dụng cụ</span>}
+            actionHref='/products'
+            actionLabel='Xem cửa hàng'
+          />
+          <p className='mt-2 text-body text-ink-muted'>
+            Gợi ý từ các tiệm trên Bakers Marketplace, dựa theo nguyên liệu và dụng cụ của công thức này.
+          </p>
+        </div>
+      </div>
 
       {isLoading ? (
         <ul aria-hidden className={`mt-8 ${GRID_CLASSES}`}>
@@ -66,8 +79,8 @@ export default function RecipeShoppingList({ recipeId }: RecipeShoppingListProps
           if (group.length === 0) return null;
 
           return (
-            <div key={kind} className='mt-10'>
-              <h3 className='text-h4 font-medium text-ink uppercase'>{title}</h3>
+            <div key={kind} className='mt-8'>
+              <h3 className='font-heading text-h4 font-semibold text-ink'>{title}</h3>
               <ul className={`mt-5 ${GRID_CLASSES}`}>
                 {group.map(({ product, matchedItems }) => (
                   <li key={product.id}>

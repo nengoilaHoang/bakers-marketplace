@@ -12,7 +12,7 @@ type RecipeGridProps = Readonly<{
 
 function gridClasses(columns: 3 | 4, className?: string) {
   return cn(
-    'grid gap-x-7.5 gap-y-10 sm:grid-cols-2',
+    'grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:gap-x-7 lg:gap-y-10',
     columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
     className,
   );

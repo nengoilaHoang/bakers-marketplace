@@ -54,7 +54,7 @@ export default function RecipeDetailPage() {
         description={recipe?.description || 'Xem nguyên liệu và hướng dẫn thực hiện công thức.'}
       />
 
-      <Container size='content' className='pt-6 pb-20'>
+      <Container size='content' className='pt-5 pb-20'>
         <Breadcrumb
           className='-ml-2'
           items={[
@@ -93,7 +93,6 @@ export default function RecipeDetailPage() {
                   <ButtonLink
                     href={`/recipes/${encodeURIComponent(recipe.id)}/edit`}
                     variant='outline'
-                    className='uppercase'
                   >
                     <Icon name='edit' className='size-5' />
                     Sửa
@@ -102,7 +101,6 @@ export default function RecipeDetailPage() {
                     variant='outline'
                     onClick={() => void handleDelete()}
                     disabled={isDeleting}
-                    className='uppercase'
                   >
                     <Icon name='trash' className='size-5' />
                     {isDeleting ? 'Đang xóa...' : 'Xóa'}

@@ -37,19 +37,19 @@ export default function EditRecipePage() {
             { label: 'Sửa' },
           ]}
         />
-        <h1 className='mt-6 font-heading text-h2 font-bold text-ink [font-variant-caps:small-caps]'>
+        <h1 className='mt-5 font-heading text-h1 font-semibold text-primary-deep'>
           Sửa công thức
         </h1>
-        <p className='mt-2 text-body-sm font-light text-ink-muted'>
+        <p className='mt-2 text-body text-ink-muted'>
           Cập nhật thông tin và sắp xếp lại các bước, ghi chú khi cần.
         </p>
 
-        <div className='mt-5'>
+        <div className='mt-8'>
           {isLoading ? (
             <div
               role='status'
               aria-label='Đang tải công thức'
-              className='h-96 animate-pulse rounded-control bg-surface-soft'
+              className='h-96 rounded-card bg-card shadow-rest motion-safe:animate-pulse'
             />
           ) : isNotFound ? (
             <EmptyState

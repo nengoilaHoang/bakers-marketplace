@@ -38,10 +38,10 @@ export default function RecipesPage() {
         <RecipeSearchPanel />
       </RecipeSearchHero>
 
-      <Container as='section' className='py-16 lg:py-24'>
+      <Container as='section' className='py-12 lg:py-16'>
         <SectionHeading title='Công thức mới nhất' />
         {!isInitialLoading && recipes.length > 0 && (
-          <p className='mt-1 text-caption font-light text-ink-muted' aria-live='polite'>
+          <p className='mt-1 text-caption text-ink-muted' aria-live='polite'>
             Đã tải {recipes.length} công thức
           </p>
         )}
@@ -81,7 +81,7 @@ export default function RecipesPage() {
                   <p className='flex items-center gap-3 text-body-sm text-ink-muted'>
                     <span
                       aria-hidden
-                      className='size-5 animate-spin rounded-full border-2 border-line border-t-primary'
+                      className='size-5 rounded-full border-2 border-line border-t-primary motion-safe:animate-spin'
                     />
                     Đang tải thêm công thức...
                   </p>
@@ -90,7 +90,7 @@ export default function RecipesPage() {
                     Tải thêm công thức
                   </Button>
                 ) : !hasMore ? (
-                  <p className='text-body-sm font-light text-ink-muted'>
+                  <p className='text-body-sm text-ink-muted'>
                     Bạn đã xem hết danh sách công thức.
                   </p>
                 ) : null}

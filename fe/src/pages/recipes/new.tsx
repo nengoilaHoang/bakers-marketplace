@@ -13,15 +13,15 @@ export default function CreateRecipePage() {
     <>
       <PageTitle title='Thêm công thức' />
 
-      <Container size='narrow' className='pt-14 pb-20'>
-        <h1 className='font-heading text-h2 font-bold text-ink [font-variant-caps:small-caps]'>
+      <Container size='narrow' className='pt-10 pb-20 lg:pt-14'>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>
           Thêm công thức của bạn
         </h1>
-        <p className='mt-2 text-body-sm font-light text-ink-muted'>
+        <p className='mt-2 text-body text-ink-muted'>
           Điền nguyên liệu, dụng cụ, các bước và ghi chú cho công thức của bạn.
         </p>
 
-        <div className='mt-5'>
+        <div className='mt-8'>
           <RecipeForm
             submitLabel='Tạo công thức'
             cancelHref='/me?tab=recipes'

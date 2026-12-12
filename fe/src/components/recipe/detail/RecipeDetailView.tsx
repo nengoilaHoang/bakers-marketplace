@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 
-import Badge from '@/components/ui/Badge';
 import Callout from '@/components/ui/Callout';
 import Chip from '@/components/ui/Chip';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
-import type { RecipeDetail } from '@/types/recipe';
+import RatingStars from '@/components/ui/RatingStars';
+import type { RecipeDetail, RecipeRatingSummary } from '@/types/recipe';
 import { formatDate } from '@/utils/format';
 
-import ChecklistCard from './ChecklistCard';
+import PrepChecklist from './PrepChecklist';
 import RecipeRatings from './RecipeRatings';
 import RecipeShoppingList from './RecipeShoppingList';
 import RecipeSteps from './RecipeSteps';
@@ -22,22 +23,34 @@ function formatAmount(amount: number | string | null | undefined) {
 
 type Fact = { label: string; value: string; icon: IconName };
 
-// Hộp thông số: chỉ những gì công thức thật sự có (khẩu phần, số nguyên liệu, dụng cụ, bước).
-function RecipeFacts({ recipe }: { recipe: RecipeDetail }) {
+// Dải thông tin nhanh: chỉ những gì công thức thật sự có (khẩu phần, số nguyên liệu, dụng cụ, bước)
+// và điểm đánh giá khi phần đánh giá đã tải xong.
+function RecipeFacts({ recipe, summary }: { recipe: RecipeDetail; summary: RecipeRatingSummary | null }) {
   const facts: Fact[] = [
     { label: 'Khẩu phần', value: recipe.portion != null ? `${recipe.portion} người` : '—', icon: 'users' },
     { label: 'Nguyên liệu', value: String(recipe.recipeIngredients.length), icon: 'wheat' },
     { label: 'Dụng cụ', value: String(recipe.recipeTools.length), icon: 'utensils' },
     { label: 'Các bước', value: String(recipe.steps.length), icon: 'cooking-pot' },
   ];
+  if (summary) {
+    facts.push({
+      label: 'Đánh giá',
+      value: summary.count ? `${summary.average}/5` : 'Chưa có',
+      icon: 'star',
+    });
+  }
 
   return (
-    <dl className='mx-auto grid w-full max-w-170 grid-cols-2 gap-y-2 rounded-panel bg-highlight px-4 py-5 sm:grid-cols-4 sm:divide-x-2 sm:divide-line'>
+    <dl className='grid grid-cols-2 gap-px overflow-hidden rounded-card bg-line shadow-rest sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none'>
       {facts.map((fact) => (
-        <div key={fact.label} className='flex flex-col items-center gap-1 px-2 py-2 text-center'>
-          <Icon name={fact.icon} strokeWidth={1.5} className='size-10 text-primary' />
-          <dt className='text-lead font-medium text-ink'>{fact.label}</dt>
-          <dd className='text-lead text-ink-subtle'>{fact.value}</dd>
+        <div key={fact.label} className='flex items-center gap-3 bg-card px-4 py-4 sm:flex-col sm:gap-1.5 sm:px-3 sm:py-5 sm:text-center'>
+          <span className='grid size-10 shrink-0 place-items-center rounded-full bg-highlight-soft text-primary'>
+            <Icon name={fact.icon} className='size-5' />
+          </span>
+          <div className='flex min-w-0 flex-col sm:items-center'>
+            <dt className='order-2 text-caption text-ink-muted'>{fact.label}</dt>
+            <dd className='order-1 text-lead font-semibold text-ink'>{fact.value}</dd>
+          </div>
         </div>
       ))}
     </dl>
@@ -51,6 +64,8 @@ type RecipeDetailViewProps = Readonly<{
 }>;
 
 export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewProps) {
+  // Tóm tắt điểm do phần đánh giá (bên dưới) tải về, chỉ để hiện sao cạnh tiêu đề và trong dải thông tin.
+  const [summary, setSummary] = useState<RecipeRatingSummary | null>(null);
   const postedAt = formatDate(recipe.createdAt);
   const ingredients = recipe.recipeIngredients.map((ingredient) => {
     const quantity = [formatAmount(ingredient.amount), ingredient.unit].filter(Boolean).join(' ');
@@ -63,47 +78,77 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
     label: tool.amount != null ? `${formatAmount(tool.amount)} ${tool.name}` : tool.name,
     imageUrl: tool.coverImgUrl ?? null,
   }));
+  const shownSummary = recipe.isPublic === true ? summary : null;
 
   return (
     <article>
-      <h1 className='mt-4 text-h1 font-semibold wrap-break-word text-ink italic'>{recipe.title}</h1>
-      <p className='mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption font-light text-ink'>
-        {postedAt && <time dateTime={recipe.createdAt}>Đăng ngày {postedAt}</time>}
-        {recipe.userId && (
-          <Link href={`/users/${recipe.userId}`} className='underline underline-offset-4'>
-            Xem hồ sơ tác giả
-          </Link>
+      <header className='mt-4 max-w-3xl'>
+        <h1 className='font-heading text-display font-semibold wrap-break-word text-primary-deep'>{recipe.title}</h1>
+        {shownSummary && shownSummary.count > 0 && (
+          <RatingStars
+            value={shownSummary.average}
+            count={shownSummary.count}
+            size='md'
+            valuePosition='end'
+            className='mt-3'
+          />
         )}
-        {recipe.isPublic === false && <Badge tone='highlight'>Riêng tư</Badge>}
-      </p>
+        <p className='mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-ink-muted'>
+          {recipe.userId && (
+            <Link
+              href={`/users/${recipe.userId}`}
+              className='inline-flex items-center gap-1.5 rounded-full font-medium text-ink underline decoration-accent decoration-2 underline-offset-4 outline-none hover:text-primary-deep focus-visible:ring-2 focus-visible:ring-accent'
+            >
+              <Icon name='user' className='size-4' />
+              Xem hồ sơ tác giả
+            </Link>
+          )}
+          {postedAt && (
+            <time dateTime={recipe.createdAt} className='inline-flex items-center gap-1.5'>
+              <Icon name='calendar' className='size-4' />
+              Đăng ngày {postedAt}
+            </time>
+          )}
+          {recipe.isPublic === false && (
+            <span className='inline-flex items-center gap-1.5 rounded-full bg-highlight px-2.5 py-0.5 text-meta font-medium text-ink'>
+              <Icon name='eye-off' className='size-3.5' />
+              Riêng tư
+            </span>
+          )}
+        </p>
+      </header>
 
       {recipe.coverImgUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={recipe.coverImgUrl}
           alt={`Ảnh món ${recipe.title}`}
-          className='mt-8 aspect-1420/730 w-full rounded-media object-cover'
+          className='mt-7 aspect-4/3 w-full rounded-card object-cover shadow-rest sm:aspect-1420/730'
         />
       ) : (
         <ImagePlaceholder
           iconSize='lg'
           label={`Ảnh món ${recipe.title}`}
-          className='mt-8 aspect-1420/730 w-full rounded-media'
+          className='mt-7 aspect-4/3 w-full rounded-card sm:aspect-1420/730'
         />
       )}
-      {actions && <div className='mt-7 flex flex-wrap items-center justify-end gap-3'>{actions}</div>}
+      {actions && <div className='mt-5 flex flex-wrap items-center justify-end gap-3'>{actions}</div>}
 
-      <section className='mt-12'>
-        <h2 className='text-h2 font-semibold text-ink'>Tổng quan</h2>
-        <p className='mt-4 text-body wrap-break-word whitespace-pre-wrap text-ink-muted'>
+      <div className='mt-8'>
+        <RecipeFacts recipe={recipe} summary={shownSummary} />
+      </div>
+
+      <section className='mt-12 max-w-3xl'>
+        <h2 className='font-heading text-h2 font-semibold text-ink'>Tổng quan</h2>
+        <p className='mt-3 text-body wrap-break-word whitespace-pre-wrap text-ink-muted'>
           {recipe.description?.trim() || 'Công thức chưa có mô tả.'}
         </p>
       </section>
 
       {recipe.recipeTags.length > 0 && (
-        <section className='mt-10'>
-          <h2 className='text-h3 font-medium text-ink'>Nhãn</h2>
-          <ul className='mt-4 flex flex-wrap gap-3.5'>
+        <section className='mt-8'>
+          <h2 className='font-heading text-h4 font-semibold text-ink'>Nhãn</h2>
+          <ul className='mt-3 flex flex-wrap gap-2.5'>
             {recipe.recipeTags.map((tag) => (
               <li key={tag.id}>
                 <Chip href={{ pathname: '/recipes/search', query: { q: tag.name } }}>{tag.name}</Chip>
@@ -115,31 +160,33 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
 
       <section
         aria-labelledby='recipe-guide-title'
-        className='mt-12 flex flex-col gap-8 border-3 border-ink px-4 py-10 sm:px-8'
+        className='mt-12 flex flex-col gap-8'
       >
-        <h2 id='recipe-guide-title' className='text-center text-h3 text-ink uppercase'>
+        {/* Tiêu đề khu hướng dẫn giữ cho trình đọc màn hình; mắt người đã thấy tên món ở h1. */}
+        <h2 id='recipe-guide-title' className='sr-only'>
           {recipe.title}
         </h2>
-        <RecipeFacts recipe={recipe} />
-        <ChecklistCard title='Nguyên liệu' items={ingredients} emptyText='Chưa có nguyên liệu.' />
-        <ChecklistCard title='Dụng cụ' items={tools} emptyText='Chưa có dụng cụ.' />
-
-        <RecipeSteps key={recipe.id} steps={recipe.steps} />
+        {/* Chuẩn bị nằm ngang phía trên để "Cách thực hiện" được trải hết bề rộng trang. */}
+        <PrepChecklist ingredients={ingredients} tools={tools} />
+        <RecipeSteps key={`steps-${recipe.id}`} steps={recipe.steps} />
       </section>
 
       {recipe.recipeNotes.length > 0 && (
-        <Callout title='Ghi chú:' className='mx-auto mt-16 max-w-214'>
+        <Callout title='Ghi chú:' className='mt-12'>
           <ul className='flex flex-col gap-3'>
             {recipe.recipeNotes.map((note) => (
-              <li key={note.id} className='wrap-break-word whitespace-pre-wrap'>
-                {note.content}
+              <li key={note.id} className='flex gap-3 wrap-break-word whitespace-pre-wrap'>
+                <span aria-hidden className='mt-2.5 size-1.5 shrink-0 rounded-full bg-primary' />
+                <span className='min-w-0'>{note.content}</span>
               </li>
             ))}
           </ul>
         </Callout>
       )}
-      <RecipeShoppingList key={recipe.id} recipeId={recipe.id} />
-      {recipe.isPublic === true && <RecipeRatings key={recipe.id} recipeId={recipe.id} ownerId={recipe.userId} />}
+      <RecipeShoppingList key={`shop-${recipe.id}`} recipeId={recipe.id} />
+      {recipe.isPublic === true && (
+        <RecipeRatings key={`ratings-${recipe.id}`} recipeId={recipe.id} ownerId={recipe.userId} onSummaryChange={setSummary} />
+      )}
     </article>
   );
 }

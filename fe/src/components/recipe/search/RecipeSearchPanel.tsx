@@ -98,9 +98,9 @@ export default function RecipeSearchPanel({
       method='get'
       role='search'
       aria-label='Tìm công thức theo dụng cụ và nguyên liệu'
-      className='rounded-panel bg-page p-4 text-ink shadow-raised sm:p-6'
+      className='rounded-card bg-card p-4 text-ink shadow-lift sm:p-6'
     >
-      <div className='flex items-center gap-2 rounded-full border border-accent bg-page py-1.5 pr-1.5 pl-4 focus-within:ring-2 focus-within:ring-accent/50'>
+      <div className='flex items-center gap-2 rounded-full border border-border-soft bg-field py-1.5 pr-1.5 pl-4 transition-colors focus-within:border-accent focus-within:bg-card focus-within:ring-2 focus-within:ring-accent/40'>
         <Icon name='search' className='size-5 text-ink-muted' />
         <label htmlFor={`${id}-query`} className='sr-only'>Tên món hoặc từ khóa</label>
         <input
@@ -111,7 +111,7 @@ export default function RecipeSearchPanel({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder='Bạn muốn làm món gì?'
-          className='h-10 min-w-0 flex-1 bg-transparent text-body-sm text-ink outline-none placeholder:font-light placeholder:text-placeholder [&::-webkit-search-cancel-button]:appearance-none'
+          className='h-11 min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-placeholder [&::-webkit-search-cancel-button]:appearance-none'
         />
         {query && (
           <IconButton
@@ -131,33 +131,36 @@ export default function RecipeSearchPanel({
       </div>
 
       <div className='mt-5 mb-2.5 flex min-h-6 items-center justify-between gap-2'>
-        <p className='text-caption font-light text-ink-muted'>Lọc theo những gì bạn có</p>
+        <p className='inline-flex items-center gap-2 text-body-sm font-medium text-ink'>
+          <Icon name='filter' className='size-4 text-primary' />
+          Lọc theo những gì bạn có
+        </p>
         <button
           type='button'
           disabled={!hasFilters}
           onClick={() => { setTools([]); setIngredients([]); setMatchMode('complete'); setOpenDropdown(null); setHelpMode(null); }}
-          className='-my-2 inline-flex min-h-10 items-center rounded-control px-1 text-caption text-ink underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default disabled:text-ink-subtle disabled:no-underline'
+          className='-my-2 inline-flex min-h-10 items-center rounded-full px-3 text-caption font-medium text-ink underline decoration-accent decoration-2 underline-offset-4 outline-none transition-colors hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default disabled:text-ink-subtle disabled:no-underline disabled:hover:bg-transparent'
         >
           Xóa bộ lọc
         </button>
       </div>
 
-      <div className='grid gap-2.5 sm:grid-cols-2'>
+      <div className='grid gap-3 sm:grid-cols-2'>
         <FilterDropdown name='tools' title='Dụng cụ' icon='utensils' options={toolOptions} selected={tools} onChange={setTools} open={openDropdown === 'tools'} onOpenChange={changeToolsOpen} />
         <FilterDropdown name='ingredients' title='Nguyên liệu' icon='wheat' options={ingredientOptions} selected={ingredients} onChange={setIngredients} open={openDropdown === 'ingredients'} onOpenChange={changeIngredientsOpen} />
       </div>
 
-      <fieldset className='mt-4 border-t border-line pt-3'>
+      <fieldset className='mt-4 border-t border-line pt-4'>
         <legend className='sr-only'>Cách đối chiếu công thức — chọn một chế độ</legend>
         <div className='flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4'>
-          <span aria-hidden='true' className='text-caption font-light text-ink-muted'>Mức độ phù hợp</span>
+          <span aria-hidden='true' className='text-body-sm font-medium text-ink'>Mức độ phù hợp</span>
           <div className='grid gap-2 sm:flex sm:flex-wrap'>
             {matchModes.map((mode) => (
               <div
                 key={mode.value}
                 className={cn(
                   'flex min-h-11 items-center gap-1 rounded-full border py-1 pr-1 pl-4 transition-colors',
-                  matchMode === mode.value ? 'border-ink bg-highlight' : 'border-transparent hover:bg-highlight-soft',
+                  matchMode === mode.value ? 'border-primary bg-primary-tint' : 'border-line bg-card hover:border-primary-soft hover:bg-primary-tint/50',
                 )}
               >
                 <label className='flex min-h-9 flex-1 cursor-pointer items-center gap-2 text-body-sm text-ink'>
@@ -188,7 +191,7 @@ export default function RecipeSearchPanel({
           </div>
         </div>
         {help && (
-          <div id={`${id}-help`} role='region' aria-label={`Giải thích ${help.title.toLowerCase()}`} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); closeHelp(); } }} className='mt-3 flex items-start gap-3 rounded-box bg-highlight-soft p-4 text-caption text-ink-muted'>
+          <div id={`${id}-help`} role='region' aria-label={`Giải thích ${help.title.toLowerCase()}`} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); closeHelp(); } }} className='mt-3 flex items-start gap-3 rounded-box border border-line bg-highlight-soft/60 p-4 text-caption text-ink-muted'>
             <div className='min-w-0 flex-1'>
               <p className='text-body-sm font-semibold text-ink'>{help.title} · {help.summary}</p>
               <p className='mt-1'>{help.explanation}</p>
