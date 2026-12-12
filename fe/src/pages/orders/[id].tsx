@@ -5,6 +5,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { celebrate } from '@/components/mascot/celebrate';
 import ApprovalCountdown from '@/components/orders/ApprovalCountdown';
 import CancelOrderModal from '@/components/orders/CancelOrderModal';
+import OrderCode from '@/components/orders/OrderCode';
 import OrderItemRow from '@/components/orders/OrderItemRow';
 import { KIEN_CLOCK, KienPop, ShopEmpty } from '@/components/orders/kienShop';
 import { ORDER_STATUS, SHIPMENT_STATUS_LABELS } from '@/components/orders/OrderStatus';
@@ -160,7 +161,7 @@ export default function OrderDetailPage() {
                 className='sm:col-span-2'
               />
               <h1 className='px-5 pt-5 font-heading text-h2 font-semibold text-primary-deep sm:col-start-1 sm:px-7'>
-                Đơn {order.orderNumber}
+                Đơn <OrderCode>{order.orderNumber}</OrderCode>
               </h1>
               <p className='px-5 pt-1 text-body-sm text-ink-muted sm:col-start-1 sm:px-7 sm:pb-5'>
                 Đặt lúc {formatDateTime(order.placedAt)}

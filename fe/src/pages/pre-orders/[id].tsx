@@ -6,6 +6,7 @@ import { celebrate } from '@/components/mascot/celebrate';
 import Mascot from '@/components/mascot/Mascot';
 import ApprovalCountdown from '@/components/orders/ApprovalCountdown';
 import { KIEN_CALENDAR, KIEN_CLOCK, KienPop, ShopEmpty } from '@/components/orders/kienShop';
+import OrderCode from '@/components/orders/OrderCode';
 import OrderItemRow from '@/components/orders/OrderItemRow';
 import { PRE_ORDER_STATUS_ICONS, StatusBand } from '@/components/orders/SiteOrderStatus';
 import Timeline from '@/components/orders/Timeline';
@@ -261,7 +262,9 @@ export default function PreOrderDetailPage() {
               />
               <div className='flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-7'>
                 <div className='flex flex-col gap-1'>
-                  <h1 className='font-heading text-h2 font-semibold text-primary-deep'>{title}</h1>
+                  <h1 className='font-heading text-h2 font-semibold text-primary-deep'>
+                    Đặt định kỳ <OrderCode>{preOrderCode(preOrder.id)}</OrderCode>
+                  </h1>
                   <p className='text-body-sm text-ink-muted'>
                     Gửi lúc {formatDateTime(preOrder.requestedAt)}
                   </p>
