@@ -14,8 +14,8 @@ export const VENDOR_FAQ: readonly FaqSection[] = [
         question: 'Mới mở tiệm, tôi nên làm gì trước?',
         answer: 'Làm theo thứ tự này để khách đặt được hàng:',
         steps: [
-          'Tạo sản phẩm ở mục Sản phẩm (tên, giá bán, giá vốn, đơn vị, ảnh).',
-          'Nhập số lượng ở mục Tồn kho. Sản phẩm mới có tồn kho bằng 0 nên khách chưa đặt được.',
+          'Tạo sản phẩm ở mục Sản phẩm (tên, giá bán, giá vốn, đơn vị, tồn kho ban đầu, ảnh).',
+          'Nếu lúc tạo để trống tồn kho ban đầu thì tồn kho là 0 và khách chưa đặt được: nhập số lượng ở mục Tồn kho.',
           'Đặt tên miền và logo ở Storefront → Thương hiệu, rồi chỉnh trang cửa hàng ở Storefront → Tổng quan.',
           'Bật thông báo đơn hàng ở Cài đặt để không lỡ đơn mới.',
         ],
@@ -198,7 +198,7 @@ export const VENDOR_FAQ: readonly FaqSection[] = [
         id: 'tao-san-pham',
         question: 'Tạo sản phẩm mới thế nào?',
         answer:
-          'Bấm "Tạo sản phẩm" rồi điền: Thương hiệu, Tên sản phẩm, Slug (tự điền theo tên, không được trùng), Giá bán, Giá vốn, Đơn vị (ví dụ cái, hộp, kg). Mô tả, hạn sử dụng và ảnh (tối đa 10 ảnh mỗi lần lưu) là tuỳ chọn. Tạo xong nhớ nhập tồn kho.',
+          'Bấm "Tạo sản phẩm" rồi điền: Thương hiệu, Tên sản phẩm, Slug (tự điền theo tên, không được trùng), Giá bán, Giá vốn, Đơn vị (ví dụ cái, hộp, kg). Mô tả, hạn sử dụng, tồn kho ban đầu, bộ sưu tập và ảnh (tối đa 10 ảnh mỗi lần lưu) là tuỳ chọn. Tồn kho ban đầu bỏ trống là 0, khách chưa đặt được cho tới khi bạn nhập kho.',
         links: [{ label: 'Tạo sản phẩm', href: '/vendors/products/new' }],
       },
       {
@@ -293,7 +293,7 @@ export const VENDOR_FAQ: readonly FaqSection[] = [
         id: 'them-sp-bst',
         question: 'Thêm sản phẩm vào bộ sưu tập ở đâu?',
         answer:
-          'Từ trang sản phẩm, không phải từ bộ sưu tập: mở sản phẩm và bấm "Thêm vào bộ sưu tập".',
+          'Từ phía sản phẩm, không phải từ bộ sưu tập: lúc tạo sản phẩm thì tick các bộ ở khung "Bộ sưu tập"; sản phẩm có sẵn thì mở sản phẩm, chọn bộ rồi bấm "Thêm vào bộ sưu tập".',
         links: [{ label: 'Danh sách sản phẩm', href: '/vendors/products' }],
       },
     ],

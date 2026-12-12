@@ -174,13 +174,17 @@ class ProductService {
       throw new ConflictError(`Đường dẫn “${input.slug}” đã được dùng.`);
     }
 
-    const { imageFiles, ...productData } = input;
+    const { imageFiles, initialStock, ...productData } = input;
     if (!imageFiles?.length) {
-      return this.productDAO.create(productData);
+      return this.productDAO.create(productData, undefined, initialStock);
     }
 
     const createdId = await db.instance.transaction(async (trx) => {
-      const created = await this.productDAO.create(productData, trx);
+      const created = await this.productDAO.create(
+        productData,
+        trx,
+        initialStock,
+      );
       await this.syncProductImages(created.id, { imageFiles }, trx);
       return created.id;
     });

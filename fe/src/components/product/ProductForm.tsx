@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {
   useEffect,
   useRef,
@@ -9,10 +10,12 @@ import {
 import ApiErrorAlert from '@/components/dashboard/ApiErrorAlert';
 import Panel from '@/components/dashboard/Panel';
 import Button, { ButtonLink } from '@/components/ui/Button';
+import Checkbox from '@/components/ui/Checkbox';
 import Field from '@/components/ui/Field';
 import Icon from '@/components/ui/Icon';
 import Input, { Textarea } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
+import type { Collection } from '@/types/collection';
 import type { Image } from '@/types/files';
 import { toSlug } from '@/utils/slug';
 
@@ -25,6 +28,10 @@ export type ProductFormValues = {
   unitCost: string;
   unit: string;
   expirationDate: string;
+  // Chỉ dùng khi tạo mới (showInitialStock); bỏ trống là 0.
+  initialStock: string;
+  // Chỉ dùng khi tạo mới (có prop collections): bộ sưu tập gắn ngay sau khi tạo.
+  collectionIds: string[];
   retainImageIds: string[];
   imageFiles: File[];
 };
@@ -38,6 +45,8 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
   unitCost: '',
   unit: '',
   expirationDate: '',
+  initialStock: '',
+  collectionIds: [],
   retainImageIds: [],
   imageFiles: [],
 };
@@ -53,6 +62,10 @@ type ProductFormProps = Readonly<{
   error: unknown;
   // Khi tạo mới, slug tự sinh theo tên cho tới khi người dùng tự sửa slug.
   autoSlug?: boolean;
+  // Khi tạo mới: hiện ô tồn kho ban đầu. Trang sửa không hiện (tồn kho đổi ở trang Tồn kho).
+  showInitialStock?: boolean;
+  // Khi tạo mới: bộ sưu tập của tiệm để chọn (null = đang tải; không truyền = không hiện khung).
+  collections?: readonly Pick<Collection, 'id' | 'name' | 'isActive'>[] | null;
   onSubmit: (values: ProductFormValues) => void;
 }>;
 
@@ -66,6 +79,8 @@ export default function ProductForm({
   saving,
   error,
   autoSlug = false,
+  showInitialStock = false,
+  collections,
   onSubmit,
 }: ProductFormProps) {
   const [values, setValues] = useState(initialValues);
@@ -83,8 +98,17 @@ export default function ProductForm({
 
   type StringFieldKey = Exclude<
     keyof ProductFormValues,
-    'retainImageIds' | 'imageFiles'
+    'retainImageIds' | 'imageFiles' | 'collectionIds'
   >;
+
+  function toggleCollection(collectionId: string, checked: boolean) {
+    setValues((current) => ({
+      ...current,
+      collectionIds: checked
+        ? [...current.collectionIds, collectionId]
+        : current.collectionIds.filter((id) => id !== collectionId),
+    }));
+  }
 
   function update(key: StringFieldKey, value: string) {
     setValues((current) => {
@@ -252,6 +276,65 @@ export default function ProductForm({
           </Field>
         </div>
       </Panel>
+
+      {showInitialStock && (
+        <Panel title='Tồn kho'>
+          <Field
+            label='Tồn kho ban đầu'
+            htmlFor='product-initial-stock'
+            hint='Số lượng đang có để bán. Bỏ trống là 0 (khách chưa đặt được). Mốc cảnh báo cài ở trang Tồn kho sau khi tạo.'
+          >
+            <Input
+              id='product-initial-stock'
+              type='number'
+              min={0}
+              step={1}
+              inputMode='numeric'
+              value={values.initialStock}
+              onChange={(event) => update('initialStock', event.target.value)}
+              placeholder='0'
+              className='sm:w-48'
+            />
+          </Field>
+        </Panel>
+      )}
+
+      {collections !== undefined && (
+        <Panel
+          title='Bộ sưu tập'
+          description='Không bắt buộc. Sản phẩm hiện trong các bộ sưu tập đã chọn trên trang cửa hàng của tiệm.'
+        >
+          {collections === null ? (
+            <p className='text-body-sm text-ink-muted'>Đang tải bộ sưu tập…</p>
+          ) : collections.length === 0 ? (
+            <p className='text-body-sm text-ink-muted'>
+              Tiệm chưa có bộ sưu tập nào. Tạo ở mục{' '}
+              <Link href='/vendors/collections/new' className='font-medium text-ink hover:underline'>
+                Bộ sưu tập
+              </Link>
+              , rồi gắn sản phẩm ở trang chi tiết sản phẩm.
+            </p>
+          ) : (
+            <div className='grid gap-3 sm:grid-cols-2'>
+              {collections.map((collection) => (
+                <Checkbox
+                  key={collection.id}
+                  checked={values.collectionIds.includes(collection.id)}
+                  onChange={(event) => toggleCollection(collection.id, event.target.checked)}
+                  label={
+                    <span>
+                      {collection.name}
+                      {!collection.isActive && (
+                        <span className='ml-2 text-caption text-ink-muted'>(đang ẩn)</span>
+                      )}
+                    </span>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </Panel>
+      )}
 
       <Panel title='Ảnh sản phẩm'>
         <div className='flex flex-col gap-4'>

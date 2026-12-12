@@ -9,6 +9,7 @@ import ProductForm, {
   type ProductFormValues,
 } from '@/components/product/ProductForm';
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
+import useVendorCollections from '@/hooks/useVendorCollections';
 import useAuth from '@/hooks/user/useAuthContext';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { productApi } from '@/services/products';
@@ -20,6 +21,8 @@ const NewProductPage: NextPageWithLayout = () => {
   const { storefront } = useVendorStorefrontContext();
 
   const [error, setError] = useState<unknown>(null);
+  // Bộ sưu tập của tiệm để chọn ngay khi tạo (lỗi tải thì coi như chưa có, gắn sau ở trang sản phẩm).
+  const { collections, isLoading: collectionsLoading } = useVendorCollections();
   const [saving, setSaving] = useState(false);
 
   // Thương hiệu của vendor lấy từ các storefront (mỗi storefront thuộc một thương hiệu).
@@ -54,10 +57,22 @@ const NewProductPage: NextPageWithLayout = () => {
         unitCost: Number(values.unitCost),
         unit: values.unit,
         expirationDate: values.expirationDate || null,
+        ...(values.initialStock.trim() !== '' ? { initialStock: Number(values.initialStock) } : {}),
         ...(values.imageFiles.length > 0 ? { imageFiles: values.imageFiles } : {}),
       });
 
-      await router.push(`/vendors/products/${response.data.id}`);
+      // Gắn bộ sưu tập đã chọn (API riêng, mỗi lần một bộ). Sản phẩm đã tạo xong nên lỗi ở đây
+      // không chặn lại: trang chi tiết báo để tiệm gắn lại ở khung Bộ sưu tập.
+      const assigned = await Promise.allSettled(
+        values.collectionIds.map((collectionId) =>
+          productApi.assignToCollection(response.data.id, collectionId),
+        ),
+      );
+      const failed = assigned.filter((result) => result.status === 'rejected').length;
+
+      await router.push(
+        `/vendors/products/${response.data.id}${failed > 0 ? `?collectionsFailed=${failed}` : ''}`,
+      );
     } catch (createError) {
       setError(createError);
       setSaving(false);
@@ -82,6 +97,8 @@ const NewProductPage: NextPageWithLayout = () => {
         }}
         brands={brands}
         autoSlug
+        showInitialStock
+        collections={collectionsLoading ? null : collections}
         submitLabel='Tạo sản phẩm'
         cancelHref='/vendors/products'
         saving={saving}

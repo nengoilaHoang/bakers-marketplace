@@ -292,9 +292,11 @@ class ProductDAO {
     return product;
   }
 
+  /** Creates the product with its stock row (initialStock, default 0). */
   public async create(
     product: Partial<ProductRow>,
     trx?: Knex.Transaction,
+    initialStock = 0,
   ): Promise<Product> {
     const data = this.removeUndefined(product);
 
@@ -305,7 +307,7 @@ class ProductDAO {
 
       await t('product_stocks').insert({
         id: created.id,
-        stock: 0,
+        stock: initialStock,
       });
 
       return created.id;

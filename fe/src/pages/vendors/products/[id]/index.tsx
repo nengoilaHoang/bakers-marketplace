@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
   useCallback,
@@ -38,6 +39,8 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
 const ProductDetailPage: NextPageWithLayout = () => {
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
+  // Từ trang tạo sản phẩm: số bộ sưu tập chưa gắn được.
+  const collectionsFailed = Number(router.query.collectionsFailed) || 0;
 
   const [product, setProduct] = useState<Product | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -162,6 +165,12 @@ const ProductDetailPage: NextPageWithLayout = () => {
       }
     >
       {actionError && <Alert tone='danger'>{actionError}</Alert>}
+      {collectionsFailed > 0 && (
+        <Alert tone='warning'>
+          Đã tạo sản phẩm nhưng chưa gắn được {collectionsFailed} bộ sưu tập. Hãy chọn lại ở khung Bộ sưu
+          tập bên phải.
+        </Alert>
+      )}
 
       <div className='grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]'>
         {/* Cột chính */}
@@ -354,6 +363,14 @@ const ProductDetailPage: NextPageWithLayout = () => {
                   </RemovableTag>
                 ))}
               </div>
+            )}
+            {collections.length === 0 && (
+              <p className='mt-3 text-body-sm text-ink-muted'>
+                Tiệm chưa có bộ sưu tập nào.{' '}
+                <Link href='/vendors/collections/new' className='font-medium text-ink hover:underline'>
+                  Tạo bộ sưu tập
+                </Link>
+              </p>
             )}
             {availableCollections.length > 0 && (
               <form
