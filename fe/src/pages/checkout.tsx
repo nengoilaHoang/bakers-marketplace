@@ -736,12 +736,8 @@ function CheckoutForm({
             block
             disabled={isSubmitting || isStep1Incomplete}
             onClick={() => setStep((prev) => prev + 1)}
-            className='text-wrap'
           >
-            <span>
-              Chọn phương thức <br />
-              thanh toán
-            </span>
+            Tiếp tục
           </Button>
         )}
         {step === 2 && (

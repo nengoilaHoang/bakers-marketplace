@@ -18,9 +18,11 @@ import {
 } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PaymentMethodArt, { type PaymentArtKind } from './payment/PaymentMethodArt';
 import Alert from './ui/Alert';
 import Button from './ui/Button';
 import Field from './ui/Field';
+import Icon from './ui/Icon';
 import Input, { fieldClasses } from './ui/Input';
 import Modal from './ui/Modal';
 
@@ -28,15 +30,51 @@ const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '',
 );
 
-const STRIPE_ELEMENT_OPTIONS = {
-  style: {
-    base: {
-      fontSize: '14px',
-      color: '#1f1a17',
-      '::placeholder': { color: '#9ca3af' },
+// Ô nhập của Stripe nằm trong iframe nên không nhận class Tailwind: lấy màu từ token lúc chạy.
+function cssToken(name: string): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || undefined;
+}
+
+function stripeElementOptions() {
+  return {
+    style: {
+      base: {
+        fontSize: '14px',
+        color: cssToken('--color-ink'),
+        '::placeholder': { color: cssToken('--color-ink-subtle') },
+      },
     },
-  },
-};
+  };
+}
+
+type MethodOptionProps = Readonly<{
+  kind: PaymentArtKind;
+  title: string;
+  description: string;
+  onClick: () => void;
+}>;
+
+// Một lựa chọn trong hộp "Chọn phương thức thanh toán": ảnh minh hoạ + tên + mô tả ngắn.
+function MethodOption({ kind, title, description, onClick }: MethodOptionProps) {
+  return (
+    <button
+      type='button'
+      onClick={onClick}
+      className='group flex w-full items-center gap-4 rounded-box border border-line bg-card p-3 text-left transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+    >
+      <PaymentMethodArt kind={kind} />
+      <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
+        <span className='text-body font-medium text-ink'>{title}</span>
+        <span className='text-caption font-light text-ink-muted'>{description}</span>
+      </span>
+      <Icon
+        name='chevron-right'
+        className='size-5 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5'
+      />
+    </button>
+  );
+}
 
 type AddInternationalCardFormProps = {
   onSuccess: (createdCard: SavedPaymentMethod) => void;
@@ -54,6 +92,7 @@ const AddInternationalCardForm = ({
   const [isDefaultCard, setIsDefaultCard] = useState(false);
   const [addCardError, setAddCardError] = useState<string | null>(null);
   const [isAddingCard, setIsAddingCard] = useState(false);
+  const [elementOptions] = useState(stripeElementOptions);
 
   const handleSubmit = async () => {
     const trimmedName = cardHolderName.trim();
@@ -121,7 +160,7 @@ const AddInternationalCardForm = ({
         <div className={cn(fieldClasses(), 'flex h-10 items-center')}>
           <CardNumberElement
             id='card-number'
-            options={STRIPE_ELEMENT_OPTIONS}
+            options={elementOptions}
             className='w-full'
           />
         </div>
@@ -132,7 +171,7 @@ const AddInternationalCardForm = ({
           <div className={cn(fieldClasses(), 'flex h-10 items-center')}>
             <CardExpiryElement
               id='card-expiry'
-              options={STRIPE_ELEMENT_OPTIONS}
+              options={elementOptions}
               className='w-full'
             />
           </div>
@@ -142,7 +181,7 @@ const AddInternationalCardForm = ({
           <div className={cn(fieldClasses(), 'flex h-10 items-center')}>
             <CardCvcElement
               id='card-cvc'
-              options={STRIPE_ELEMENT_OPTIONS}
+              options={elementOptions}
               className='w-full'
             />
           </div>
@@ -284,10 +323,10 @@ const CardsDisplay = ({
 
   return (
     <>
-      <fieldset className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
+      <fieldset className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8'>
         <legend className='sr-only'>Phương thức thanh toán</legend>
         <div className='flex items-center justify-between gap-3'>
-          <h2 className='text-h4 font-semibold text-ink'>
+          <h2 className='text-h4 font-semibold text-primary-deep'>
             Phương thức thanh toán
           </h2>
           {(selectedIcMethod ||
@@ -316,12 +355,13 @@ const CardsDisplay = ({
             ))}
           </div>
         ) : selectedIcMethod ? (
-          <div className='flex items-start justify-between gap-3 rounded-box border border-primary bg-primary-soft px-4 py-3'>
+          <div className='flex items-center gap-4 rounded-box border border-primary bg-primary-tint px-4 py-3 shadow-rest'>
+            <PaymentMethodArt kind='international' size='sm' />
             <span className='flex min-w-0 flex-col gap-0.5'>
               <span className='flex items-center gap-2 font-mono text-body-sm font-medium text-ink'>
                 {selectedIcMethod.maskedNumber}
                 {selectedIcMethod.isDefault && (
-                  <span className='rounded bg-primary/10 px-1.5 py-0.5 font-sans text-[11px] font-medium text-primary'>
+                  <span className='rounded-tick bg-primary/10 px-1.5 py-0.5 font-body text-micro font-medium text-primary'>
                     Mặc định
                   </span>
                 )}
@@ -335,14 +375,21 @@ const CardsDisplay = ({
             </span>
           </div>
         ) : selectedDcMethod || selectedMethodType === 'DOMESTIC_CARD' ? (
-          <div className='flex items-center justify-between gap-3 rounded-box border border-primary bg-primary-soft px-4 py-3'>
-            <span className='text-body-sm font-medium text-ink'>
-              {selectedDcMethod
-                ? 'Thẻ nội địa đã chọn'
-                : 'Thanh toán qua VNPAY'}
+          <div className='flex items-center gap-4 rounded-box border border-primary bg-primary-tint px-4 py-3 shadow-rest'>
+            <PaymentMethodArt kind='domestic' size='sm' />
+            <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
+              <span className='text-body-sm font-medium text-ink'>
+                {selectedDcMethod
+                  ? 'Thẻ nội địa đã chọn'
+                  : 'Thanh toán qua VNPAY'}
+              </span>
+              <span className='text-caption font-light text-ink-muted'>
+                Thẻ ATM ngân hàng trong nước
+              </span>
             </span>
             {!selectedDcMethod && (
-              <span className='rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary'>
+              <span className='inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-micro font-medium text-on-primary'>
+                <Icon name='check' className='size-3.5' />
                 Đã chọn
               </span>
             )}
@@ -377,35 +424,27 @@ const CardsDisplay = ({
         <div className='flex flex-col gap-4'>
           {!icOpen && !dcOpen && !isAddInternationalPaymentOpen && (
             <div className='flex flex-col gap-3'>
-              <Button
-                type='button'
-                variant='outline'
-                size='lg'
-                shape='rounded'
-                block
+              <MethodOption
+                kind='international'
+                title='Thẻ quốc tế (Visa, Mastercard)'
+                description='Lưu thẻ một lần, lần sau chọn lại nhanh.'
                 onClick={() => {
                   setDcOpen(false);
                   setIcOpen(true);
                 }}
-              >
-                Thẻ quốc tế (Visa, Mastercard)
-              </Button>
+              />
 
-              <Button
-                type='button'
-                variant='outline'
-                size='lg'
-                shape='rounded'
-                block
+              <MethodOption
+                kind='domestic'
+                title='Thẻ nội địa (VNPAY)'
+                description='Thanh toán qua cổng VNPAY bằng thẻ ATM trong nước.'
                 onClick={() => {
                   setIcOpen(false);
                   setDcOpen(false);
                   onSelect(null, 'DOMESTIC_CARD');
                   handleCloseModal();
                 }}
-              >
-                Thẻ nội địa (VNPAY)
-              </Button>
+              />
             </div>
           )}
 
@@ -427,8 +466,8 @@ const CardsDisplay = ({
                           className={cn(
                             'flex cursor-pointer items-start justify-between gap-3 rounded-box border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-accent',
                             isSelected
-                              ? 'border-primary bg-primary-soft'
-                              : 'border-line bg-page hover:border-accent',
+                              ? 'border-primary bg-primary-tint shadow-rest'
+                              : 'border-line bg-card hover:border-accent',
                           )}
                         >
                           <input
@@ -445,7 +484,7 @@ const CardsDisplay = ({
                             <span className='flex items-center gap-2 font-mono text-body-sm font-medium text-ink'>
                               {method.maskedNumber}
                               {method.isDefault && (
-                                <span className='rounded bg-primary/10 px-1.5 py-0.5 font-sans text-[11px] font-medium text-primary'>
+                                <span className='rounded-tick bg-primary/10 px-1.5 py-0.5 font-body text-micro font-medium text-primary'>
                                   Mặc định
                                 </span>
                               )}

@@ -2,7 +2,6 @@ import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
-import { celebrate } from '@/components/mascot/celebrate';
 import Mascot from '@/components/mascot/Mascot';
 import { KienPop } from '@/components/orders/kienShop';
 import Alert from '@/components/ui/Alert';
@@ -27,9 +26,12 @@ export default function VnpayReturnPage() {
     void verifyVnpayReturn(router.query)
       .then((res) => {
         if (!isActive) return;
+        // Thanh toán xong: mở luôn trang đơn vừa đặt (giống đặt định kỳ), trang đó tự bắn pháo giấy
+        if (res.data.isSuccess && res.data.orderId) {
+          void router.replace(`/orders/${res.data.orderId}?placed=1&paid=vnpay`);
+          return;
+        }
         setResult(res.data);
-        // Thanh toán xong: pháo giấy một lần mỗi phiên (thất bại thì im lặng)
-        if (res.data.isSuccess) void celebrate('order');
       })
       .catch((err: unknown) => {
         if (!isActive) return;
@@ -43,7 +45,7 @@ export default function VnpayReturnPage() {
     return () => {
       isActive = false;
     };
-  }, [router.isReady, router.query]);
+  }, [router, router.isReady, router.query]);
 
   return (
     <>

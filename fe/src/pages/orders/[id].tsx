@@ -57,6 +57,8 @@ export default function OrderDetailPage() {
   const router = useRouter();
   const id = readString(router.query.id);
   const justPlaced = router.query.placed === '1';
+  // Quay về từ VNPAY sau khi thanh toán thành công
+  const justPaidVnpay = justPlaced && router.query.paid === 'vnpay';
   const { data, isLoading, error, reload, setData } = useApiData(
     (signal) =>
       getOrder(id!, { signal })
@@ -215,8 +217,14 @@ export default function OrderDetailPage() {
                   {!QUIET_STATUSES.includes(order.currentStatus) && (
                     <KienPop pose='cheer' expression='star' reaction='jump' size={96} className='-mb-1 w-16 sm:w-24' />
                   )}
-                  <Alert tone='success' title='Đặt hàng thành công!' className='flex-1'>
-                    Đơn đang chờ các tiệm xác nhận. Bạn có thể huỷ khi đơn còn ở trạng thái chờ xác nhận.
+                  <Alert
+                    tone='success'
+                    title={justPaidVnpay ? 'Thanh toán VNPAY thành công!' : 'Đặt hàng thành công!'}
+                    className='flex-1'
+                  >
+                    {justPaidVnpay
+                      ? 'Đơn đã được thanh toán và đang chờ các tiệm xác nhận.'
+                      : 'Đơn đang chờ các tiệm xác nhận. Bạn có thể huỷ khi đơn còn ở trạng thái chờ xác nhận.'}
                   </Alert>
                 </div>
               )}
