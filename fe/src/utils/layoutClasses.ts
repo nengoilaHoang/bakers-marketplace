@@ -20,6 +20,7 @@ import {
 	HeroBannerContentPosition,
 	HeroBannerContentSize,
 } from '@/types/layout-component/commerce-component';
+import { DeviceBreakpoint } from '@/types/canvas';
 import { CSSProperties } from 'react';
 import { FlattenComponent } from './flattenLayout';
 
@@ -49,6 +50,37 @@ export const HERO_TYPOGRAPHY_PRESETS: Record<
     subtitle: 'text-sm @sm:text-lg @md:text-xl @lg:text-2xl text-ink-muted',
   },
 };
+
+/**
+ * The value a responsive prop renders with at a breakpoint: smaller breakpoints fall back to
+ * the next larger one that is set (mobile → tablet → desktop), like the renderers do.
+ */
+export function resolveResponsiveValue<T>(
+  prop: Partial<Record<DeviceBreakpoint, T>> | undefined,
+  breakpoint: DeviceBreakpoint,
+): T | undefined {
+  if (!prop || typeof prop !== 'object') return undefined;
+  const desktop = prop.desktop;
+  const tablet = prop.tablet ?? desktop;
+  if (breakpoint === 'desktop') return desktop;
+  if (breakpoint === 'tablet') return tablet;
+  return prop.mobile ?? tablet;
+}
+
+/** Text after a price for its unit, e.g. "/kg", "per kg" or "· kg". */
+export function formatUnitSuffix(
+  separator: '/' | '.' | 'per' | undefined,
+  unit: string,
+): string {
+  switch (separator) {
+    case 'per':
+      return `per ${unit}`;
+    case '.':
+      return `· ${unit}`;
+    default:
+      return `/${unit}`;
+  }
+}
 
 const DIMENSION_MAP: Record<'h' | 'w', Record<DimensionType, string>> = {
   w: { full: '100%', auto: 'auto', sm: '25%', md: '50%', lg: '75%' },

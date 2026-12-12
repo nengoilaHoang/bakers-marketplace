@@ -12,6 +12,7 @@ import {
 import type { Product } from '@/types/product';
 import { formatDate, formatMoney } from '@/utils/format';
 import {
+  formatUnitSuffix,
   getAspectRatio,
   getBorderRadiusStyle,
   getImageScaleClass,
@@ -479,14 +480,19 @@ const ProductDetailsContentBlock = ({
         </div>
       )}
 
-      <div className='flex flex-wrap items-baseline gap-1'>
+      <div
+        className={cn(
+          'flex flex-wrap items-baseline gap-y-1',
+          // "/kg" sits right after the price; "per kg" and "· kg" need a space
+          content.price.format.unitSeparator === '/' ? 'gap-x-0' : 'gap-x-1',
+        )}
+      >
         <span style={priceStyle} className='text-xl font-semibold'>
           {formattedPrice}
         </span>
         {content.price.format.showUnit && product.unit && (
           <span style={unitStyle} className='text-sm text-ink-muted'>
-            {content.price.format.unitSeparator}
-            {product.unit}
+            {formatUnitSuffix(content.price.format.unitSeparator, product.unit)}
           </span>
         )}
       </div>

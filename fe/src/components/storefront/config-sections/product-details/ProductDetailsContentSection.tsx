@@ -20,7 +20,7 @@ type ProductDetailsContentSectionProps = {
 const UNIT_SEPARATOR_OPTIONS = {
   '/': '/ (slash)',
   per: 'per',
-  '.': '. (dot)',
+  '.': '· (dot)',
 } as const;
 
 const RATING_TYPE_OPTIONS = {

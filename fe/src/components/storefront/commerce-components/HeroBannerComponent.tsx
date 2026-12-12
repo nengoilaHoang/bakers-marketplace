@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import { ResponsiveProp } from '@/types/layout-component';
+import { PaddingType, ResponsiveProp } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
   HeroBannerContentPosition,
@@ -27,6 +27,13 @@ const getFocalPointStyle = (focalPoint: {
   return {
     objectPosition: `${x * 100}% ${y * 100}%`,
   };
+};
+
+// Same lengths as PADDING_MAP's pt-0 / pt-2 / pt-4 / pt-8
+const paddingLength = (padding?: PaddingType): string => {
+  if (padding === undefined || padding === 'none') return '0px';
+  if (typeof padding === 'number') return `${padding}px`;
+  return { sm: '0.5rem', md: '1rem', lg: '2rem' }[padding];
 };
 
 type HeroBannerProps = {
@@ -123,7 +130,9 @@ const HeroBannerComponent = ({
   const isTabletAuto = tabletRatio === 'auto';
   const isDesktopAuto = desktopRatio === 'auto';
   const configHeight = 'h' in config ? config.h : undefined;
-  const isHeightAuto = configHeight === 'auto';
+  // No height set renders as auto (see resolvedHeight below), so treat it the same here:
+  // otherwise an Auto aspect lays the image out absolutely and the banner collapses.
+  const isHeightAuto = configHeight === undefined || configHeight === 'auto';
   const isAnyAutoWithAutoHeight =
     isHeightAuto && (isMobileAuto || isTabletAuto || isDesktopAuto);
   const hasMedia =
@@ -145,6 +154,19 @@ const HeroBannerComponent = ({
     [hasMedia, isDesktopAuto, isHeightAuto, isMobileAuto, isTabletAuto],
   );
 
+  // With an auto height the image sits in the grid to give the banner its height. Pull it
+  // out through the banner's padding so it still fills the banner edge to edge.
+  const padding = 'padding' in config ? config.padding : undefined;
+  const mediaBleed = useMemo(() => {
+    const sides = [
+      padding?.top,
+      padding?.right,
+      padding?.bottom,
+      padding?.left,
+    ];
+    return sides.map((side) => `calc(-1 * ${paddingLength(side)})`).join(' ');
+  }, [padding]);
+
   const containerStyle = useMemo(() => {
     const focalPointStyle = focalPoint ? getFocalPointStyle(focalPoint) : {};
     const heightStyle = getDimensionStyle('h', configHeight);
@@ -162,6 +184,7 @@ const HeroBannerComponent = ({
       '--hero-h-mobile': isMobileAuto ? resolvedHeight : 'auto',
       '--hero-h-tablet': isTabletAuto ? resolvedHeight : 'auto',
       '--hero-h-desktop': isDesktopAuto ? resolvedHeight : 'auto',
+      '--hero-media-bleed': mediaBleed,
     } as CSSProperties;
 
     return {
@@ -175,6 +198,7 @@ const HeroBannerComponent = ({
     isDesktopAuto,
     isMobileAuto,
     isTabletAuto,
+    mediaBleed,
     mobileRatio,
     tabletRatio,
   ]);
@@ -183,14 +207,14 @@ const HeroBannerComponent = ({
     () =>
       cn(
         isMobileAuto && isHeightAuto
-          ? 'relative col-start-1 row-start-1 w-full h-auto'
-          : 'absolute inset-0 min-h-0 min-w-0',
+          ? 'relative col-start-1 row-start-1 w-auto h-auto m-(--hero-media-bleed)'
+          : 'absolute inset-0 min-h-0 min-w-0 m-0',
         isTabletAuto && isHeightAuto
-          ? 'md:relative md:inset-auto md:col-start-1 md:row-start-1 md:w-full md:h-auto'
-          : 'md:absolute md:inset-0 md:min-h-0 md:min-w-0',
+          ? 'md:relative md:inset-auto md:col-start-1 md:row-start-1 md:w-auto md:h-auto md:m-(--hero-media-bleed)'
+          : 'md:absolute md:inset-0 md:min-h-0 md:min-w-0 md:m-0',
         isDesktopAuto && isHeightAuto
-          ? 'lg:relative lg:inset-auto lg:col-start-1 lg:row-start-1 lg:w-full lg:h-auto'
-          : 'lg:absolute lg:inset-0 lg:min-h-0 lg:min-w-0',
+          ? 'lg:relative lg:inset-auto lg:col-start-1 lg:row-start-1 lg:w-auto lg:h-auto lg:m-(--hero-media-bleed)'
+          : 'lg:absolute lg:inset-0 lg:min-h-0 lg:min-w-0 lg:m-0',
       ),
     [isDesktopAuto, isHeightAuto, isMobileAuto, isTabletAuto],
   );

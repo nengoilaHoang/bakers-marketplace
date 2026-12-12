@@ -82,9 +82,9 @@ const ProductCardThumbnailSection = ({
 
       {/* 3. Thumbnail Image Scale */}
       <div className='flex flex-col gap-2'>
-        <ConfigLabel label='Image Scale' forId='banner-fit' />
+        <ConfigLabel label='Image Scale' forId='thumbnail-fit' />
         <ConfigInput
-          id='banner-fit'
+          id='thumbnail-fit'
           name='fit'
           inputType='select'
           selectOptions={FIT_OPTIONS}

@@ -12,6 +12,8 @@ type PositionConfigProps = {
   onClick: (position: HeroBannerContentPosition) => void;
   position: HeroBannerContentPosition;
   breakpoint?: DeviceBreakpoint;
+  /** Start of each button's accessible name, e.g. "Align content". */
+  ariaLabel?: string;
 };
 
 const PositionConfig = ({
@@ -20,6 +22,7 @@ const PositionConfig = ({
   onClick,
   position,
   breakpoint,
+  ariaLabel = 'Align',
 }: PositionConfigProps) => {
   return (
     <div className='flex flex-col gap-1.5'>
@@ -29,7 +32,8 @@ const PositionConfig = ({
           <button
             key={pos}
             type='button'
-            aria-label={`Align CTA ${pos}`}
+            aria-label={`${ariaLabel} ${pos}`}
+            aria-pressed={position === pos}
             onClick={() => onClick(pos)}
             className={cn(
               'flex h-7 w-7 items-center justify-center rounded border transition-colors',

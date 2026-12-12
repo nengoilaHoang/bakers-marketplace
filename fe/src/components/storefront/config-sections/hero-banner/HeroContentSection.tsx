@@ -1,4 +1,5 @@
 import { DeviceBreakpoint } from '@/types/canvas';
+import { resolveResponsiveValue } from '@/utils/layoutClasses';
 import { HeroBannerContent } from '@/types/layout-component/commerce-component';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
@@ -79,10 +80,14 @@ const HeroContentSection = ({
         <PositionConfig
           label='Content Alignment'
           forId='content-position'
+          ariaLabel='Align content'
           onClick={(position) =>
             onUpdate('contentPosition', position, currentBp)
           }
-          position={content.contentPosition[currentBp] ?? 'top-left'}
+          position={
+            resolveResponsiveValue(content.contentPosition, currentBp) ??
+            'middle-center'
+          }
           breakpoint={currentBp}
         />
 

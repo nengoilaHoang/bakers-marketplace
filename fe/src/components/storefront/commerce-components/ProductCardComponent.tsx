@@ -12,6 +12,7 @@ import {
 } from '@/types/layout-component/commerce-component';
 import { formatMoney } from '@/utils/format';
 import {
+  formatUnitSuffix,
   getAspectRatio,
   getImageScaleClass,
   getTextStyle,
@@ -211,21 +212,23 @@ const ProductCardSimpleLayout = ({
             : numericPrice.toLocaleString('vi-VN')
           : `${item.format.showCurrency ? `${resolvedCurrency} ` : ''}${String(rawPrice)}`;
 
-        const separator =
-          item.format.unitSeparator === 'per'
-            ? 'per'
-            : item.format.unitSeparator;
+        // "/kg" sits right after the price; "per kg" and "· kg" need a space
+        const unitGapClass =
+          item.format.unitSeparator === '/' ? 'gap-x-0' : 'gap-x-1';
 
         return (
           <div
             key={index}
-            className={`flex w-full flex-wrap items-baseline gap-1 ${priceAlignClass}`.trim()}
+            className={`flex w-full flex-wrap items-baseline gap-y-1 ${unitGapClass} ${priceAlignClass}`.trim()}
             style={priceStyle}
           >
             <span>{formattedPrice}</span>
             {item.format.showUnit && item.unit && (
               <span style={unitStyle}>
-                {separator} {String(resolver(item.unit))}
+                {formatUnitSuffix(
+                  item.format.unitSeparator,
+                  String(resolver(item.unit)),
+                )}
               </span>
             )}
           </div>

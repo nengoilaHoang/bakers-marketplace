@@ -16,7 +16,7 @@ const RATING_TYPE_OPTIONS = {
 
 const UNIT_SEPARATOR_OPTIONS = {
   '/': '/ (slash)',
-  '.': '. (dot)',
+  '.': '· (dot)',
   per: 'per',
 } as const;
 

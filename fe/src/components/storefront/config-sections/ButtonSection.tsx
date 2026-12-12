@@ -10,6 +10,7 @@ import {
   ButtonStyle,
   ButtonTarget,
 } from '@/types/layout-component/leaf-component';
+import { resolveResponsiveValue } from '@/utils/layoutClasses';
 import { useMemo } from 'react';
 import ConfigInput from './ConfigInput';
 import ConfigLabel from './ConfigLabel';
@@ -115,9 +116,10 @@ const ButtonSection = ({
 
   const isPreset =
     typeof borderRadius === 'string' && NAMED_RADIUS_PRESETS.has(borderRadius);
+  // No radius set renders with the default rounded-md, so show that
   const selectedPreset: BorderRadiusPresetKey =
     borderRadius === undefined
-      ? 'none'
+      ? 'md'
       : isPreset
         ? (borderRadius as BorderRadiusPresetKey)
         : 'custom';
@@ -163,9 +165,11 @@ const ButtonSection = ({
           id={`${idPrefix}size`}
           name={`${namePrefix}size`}
           inputType='select'
-          currentValue={size[breakpoint] ?? 'md'}
+          currentValue={resolveResponsiveValue(size, breakpoint) ?? 'md'}
           selectOptions={BUTTON_SIZE_OPTIONS}
-          onValueChange={(val) => onUpdate(`${namePrefix}size`, val)}
+          onValueChange={(val) =>
+            onUpdate(`${namePrefix}size`, val, breakpoint)
+          }
           onOpenStateChange={onActiveSectionChange}
         />
       </div>
@@ -301,11 +305,11 @@ const ButtonSection = ({
               onValueChange={(val) => {
                 if (val === 'custom') {
                   onUpdate(
-                    'borderRadius',
+                    `${namePrefix}borderRadius`,
                     typeof borderRadius === 'number' ? borderRadius : 8,
                   );
                 } else {
-                  onUpdate('borderRadius', val);
+                  onUpdate(`${namePrefix}borderRadius`, val);
                 }
               }}
               onOpenStateChange={onActiveSectionChange}

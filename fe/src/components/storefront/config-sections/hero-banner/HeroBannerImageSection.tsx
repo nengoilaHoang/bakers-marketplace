@@ -1,4 +1,5 @@
 import { DeviceBreakpoint } from '@/types/canvas';
+import { resolveResponsiveValue } from '@/utils/layoutClasses';
 import { ResponsiveProp } from '@/types/layout-component';
 import {
   AspectRatioValue,
@@ -49,7 +50,7 @@ const HeroBannerImageSection = ({
   const description =
     'Configure the image and its display settings for the hero banner.';
   const activeAspect =
-    banner.aspect[currentBp] ?? banner.aspect.desktop ?? '16:9';
+    resolveResponsiveValue(banner.aspect, currentBp) ?? '16:9';
 
   // const handleOpacityChange = (val: number) => {
   //   const clamped = Math.min(100, Math.max(0, Number.isNaN(val) ? 0 : val));
@@ -111,9 +112,9 @@ const HeroBannerImageSection = ({
 
       {/* 4. Image Scale */}
       <div className='flex flex-col gap-2'>
-        <ConfigLabel label='Image Scale' forId='banner-fit' />
+        <ConfigLabel label='Image Scale' forId='hero-banner-fit' />
         <ConfigInput
-          id='banner-fit'
+          id='hero-banner-fit'
           name='fit'
           inputType='select'
           selectOptions={FIT_OPTIONS}

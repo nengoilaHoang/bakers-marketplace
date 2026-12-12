@@ -59,12 +59,6 @@ const StorefrontLayoutProvider = ({
     dispatch({ type: 'REDO' });
   }, [dispatch]);
 
-  const registerLayoutHistory = canvasCtx?.registerLayoutHistory;
-  useEffect(() => {
-    registerLayoutHistory?.({ canUndo, canRedo, undo, redo });
-    return () => registerLayoutHistory?.(null);
-  }, [registerLayoutHistory, canUndo, canRedo, undo, redo]);
-
   const hasUnsavedChanges = useMemo(
     () =>
       state.newComponents.size > 0 ||
@@ -87,6 +81,34 @@ const StorefrontLayoutProvider = ({
       setIsSaving(false);
     }
   }, [hasUnsavedChanges, isSaving, onSaved, state]);
+
+  // saveLayout changes on every edit: hand the canvas a stable function that calls the latest
+  const saveLayoutRef = useRef(saveLayout);
+  useEffect(() => {
+    saveLayoutRef.current = saveLayout;
+  }, [saveLayout]);
+  const saveLatestLayout = useCallback(() => saveLayoutRef.current(), []);
+
+  const registerLayoutHistory = canvasCtx?.registerLayoutHistory;
+  useEffect(() => {
+    registerLayoutHistory?.({
+      canUndo,
+      canRedo,
+      undo,
+      redo,
+      hasUnsavedChanges,
+      saveLayout: saveLatestLayout,
+    });
+    return () => registerLayoutHistory?.(null);
+  }, [
+    registerLayoutHistory,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
+    hasUnsavedChanges,
+    saveLatestLayout,
+  ]);
 
   const addNewComponent = useCallback(
     (
@@ -129,7 +151,14 @@ const StorefrontLayoutProvider = ({
     ) => {
       dispatch({
         type: 'UPDATE_COMPONENT',
-        payload: { targetComponentId, pathname, value, bp, recordHistory },
+        payload: {
+          targetComponentId,
+          pathname,
+          value,
+          bp,
+          recordHistory,
+          at: Date.now(),
+        },
       });
     },
     [dispatch],

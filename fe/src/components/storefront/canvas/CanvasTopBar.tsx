@@ -420,6 +420,81 @@ const EditPageModal = ({
   );
 };
 
+type PendingNavigation = { kind: 'page'; pageId: string } | { kind: 'back' };
+
+const UnsavedChangesModal = ({
+  open,
+  leavingLabel,
+  onCancel,
+  onDiscard,
+  onSave,
+}: {
+  open: boolean;
+  leavingLabel: string;
+  onCancel: () => void;
+  onDiscard: () => void;
+  onSave: () => Promise<void>;
+}) => {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      await onSave();
+    } catch {
+      toastStore.addToast({
+        type: 'error',
+        message: 'Could not save the changes. Please try again.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={() => {
+        if (!isSaving) onCancel();
+      }}
+      title='Unsaved changes'
+    >
+      <div className='flex flex-col gap-4'>
+        <p className='text-sm text-ink-muted'>
+          This page has changes that are not saved yet. They will be lost when{' '}
+          {leavingLabel}.
+        </p>
+        <div className='flex justify-end gap-2 pt-1'>
+          <button
+            type='button'
+            onClick={onCancel}
+            disabled={isSaving}
+            className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
+          >
+            Cancel
+          </button>
+          <button
+            type='button'
+            onClick={onDiscard}
+            disabled={isSaving}
+            className='rounded-md border border-danger-border bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger-strong transition hover:border-danger-strong disabled:opacity-50 select-none'
+          >
+            Discard changes
+          </button>
+          <button
+            type='button'
+            onClick={() => void handleSave()}
+            disabled={isSaving}
+            className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
+          >
+            {isSaving ? 'Saving...' : 'Save and continue'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
 const CanvasTopBar = () => {
   const canvasCtx = useStorefrontCanvasContext();
   const layoutCtx = useOptionalStorefrontLayoutContext();
@@ -430,6 +505,8 @@ const CanvasTopBar = () => {
     zoom,
     setZoom: onZoomChange,
     currentPageId,
+    hasUnsavedChanges,
+    saveLayout,
   } = canvasCtx;
 
   const canUndo = layoutCtx?.canUndo ?? canvasCtx.canUndo;
@@ -488,7 +565,20 @@ const CanvasTopBar = () => {
     };
   }, [canRedo, canUndo, redo, undo]);
 
-  const handlePageChange = useCallback(
+  // Switching page or leaving the editor drops unsaved edits, so ask first
+  const [pendingNavigation, setPendingNavigation] =
+    useState<PendingNavigation | null>(null);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const warnBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+  }, [hasUnsavedChanges]);
+
+  const goToPage = useCallback(
     (pageId: string) => {
       if (!currentRelease) return;
       const nextPage = currentRelease.pages.find((l) => l.id === pageId)?.slug;
@@ -510,7 +600,7 @@ const CanvasTopBar = () => {
     [currentRelease, pathname, query, replace],
   );
 
-  const handleBackClick = useCallback(() => {
+  const leaveEditor = useCallback(() => {
     const opener = window.opener;
     if (!opener) {
       void replace('/vendors/storefronts');
@@ -519,6 +609,34 @@ const CanvasTopBar = () => {
     opener.open();
     window.close();
   }, [replace]);
+
+  const runNavigation = useCallback(
+    (navigation: PendingNavigation) => {
+      if (navigation.kind === 'page') goToPage(navigation.pageId);
+      else leaveEditor();
+    },
+    [goToPage, leaveEditor],
+  );
+
+  const requestNavigation = useCallback(
+    (navigation: PendingNavigation) => {
+      if (hasUnsavedChanges) setPendingNavigation(navigation);
+      else runNavigation(navigation);
+    },
+    [hasUnsavedChanges, runNavigation],
+  );
+
+  const handlePageChange = useCallback(
+    (pageId: string) => {
+      if (pageId === currentPageId) return;
+      requestNavigation({ kind: 'page', pageId });
+    },
+    [currentPageId, requestNavigation],
+  );
+
+  const handleBackClick = useCallback(() => {
+    requestNavigation({ kind: 'back' });
+  }, [requestNavigation]);
 
   const pages: Record<string, string> = [...(currentRelease?.pages ?? [])]
     .sort(
@@ -631,6 +749,27 @@ const CanvasTopBar = () => {
           </button>
         </div>
       </div>
+
+      <UnsavedChangesModal
+        open={pendingNavigation !== null}
+        leavingLabel={
+          pendingNavigation?.kind === 'back'
+            ? 'leaving the editor'
+            : 'switching pages'
+        }
+        onCancel={() => setPendingNavigation(null)}
+        onDiscard={() => {
+          const navigation = pendingNavigation;
+          setPendingNavigation(null);
+          if (navigation) runNavigation(navigation);
+        }}
+        onSave={async () => {
+          const navigation = pendingNavigation;
+          await saveLayout();
+          setPendingNavigation(null);
+          if (navigation) runNavigation(navigation);
+        }}
+      />
     </div>
   );
 };

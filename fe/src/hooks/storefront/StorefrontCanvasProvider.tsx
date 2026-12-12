@@ -1,6 +1,7 @@
 import { BREAKPOINT_PRESETS, DeviceBreakpointWithFluid } from '@/types/canvas';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import StorefrontCanvasContext, {
+  CanvasSidePanel,
   LayoutHistoryControls,
   StorefrontCanvasContextValue,
 } from './StorefrontCanvasContext';
@@ -25,6 +26,14 @@ const StorefrontCanvasProvider = ({
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(
     null,
   );
+  const [openPanels, setOpenPanels] = useState<
+    Record<CanvasSidePanel, boolean>
+  >({ library: false, inspector: false });
+  const setPanelOpen = useCallback((panel: CanvasSidePanel, open: boolean) => {
+    setOpenPanels((prev) =>
+      prev[panel] === open ? prev : { ...prev, [panel]: open },
+    );
+  }, []);
   const [layoutHistory, setLayoutHistory] =
     useState<LayoutHistoryControls | null>(null);
 
@@ -33,6 +42,7 @@ const StorefrontCanvasProvider = ({
   }, []);
 
   const noop = () => {};
+  const noopAsync = async () => {};
 
   const selectPage = useCallback((pageId: string | null) => {
     if (currentPageIdRef.current !== pageId) {
@@ -90,6 +100,10 @@ const StorefrontCanvasProvider = ({
       canRedo: layoutHistory?.canRedo ?? false,
       undo: layoutHistory?.undo ?? noop,
       redo: layoutHistory?.redo ?? noop,
+      hasUnsavedChanges: layoutHistory?.hasUnsavedChanges ?? false,
+      saveLayout: layoutHistory?.saveLayout ?? noopAsync,
+      openPanels,
+      setPanelOpen,
       registerLayoutHistory: setLayoutHistory,
     }),
     [
@@ -99,8 +113,12 @@ const StorefrontCanvasProvider = ({
       isResizing,
       layoutHistory?.canRedo,
       layoutHistory?.canUndo,
+      layoutHistory?.hasUnsavedChanges,
       layoutHistory?.redo,
+      layoutHistory?.saveLayout,
       layoutHistory?.undo,
+      openPanels,
+      setPanelOpen,
       selectPage,
       selectedComponentId,
       updateZoom,

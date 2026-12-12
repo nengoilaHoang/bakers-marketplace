@@ -1,6 +1,6 @@
 // components/storefront/config-sections/DimensionSection.tsx
 import { DimensionType } from '@/types/layout-component';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { SectionId } from '../ComponentInspector';
 import ConfigInput from './ConfigInput';
 import ConfigLabel from './ConfigLabel';
@@ -18,6 +18,8 @@ type DimensionSectionProps = {
   zIndex: number;
   isBento?: boolean;
   hideHeight?: boolean;
+  /** Shown under the Height input, e.g. when another setting overrides it. */
+  heightNote?: string;
 };
 
 const DIMENSION_OPTIONS = {
@@ -42,17 +44,32 @@ const DimensionSection = ({
   zIndex,
   isBento = false,
   hideHeight = false,
+  heightNote,
 }: DimensionSectionProps) => {
   const id: SectionId = 'dimensions';
   const title = 'Dimensions';
   const description = 'Adjust the width and height of the component.';
 
-  const dimensionOptions = useMemo(() => {
-    if (!isBento) return DIMENSION_OPTIONS;
-    return Object.fromEntries(
-      Object.entries(DIMENSION_OPTIONS).filter(([key]) => key !== 'auto'),
-    );
-  }, [isBento]);
+  // A bento cell can't pick Auto, but a value that is still Auto keeps its label
+  const optionsFor = useCallback(
+    (value?: DimensionType): Record<string, string> => {
+      if (!isBento || formatDimensionValue(value) === 'auto') {
+        return DIMENSION_OPTIONS;
+      }
+      return Object.fromEntries(
+        Object.entries(DIMENSION_OPTIONS).filter(([key]) => key !== 'auto'),
+      );
+    },
+    [isBento],
+  );
+  const widthOptions = useMemo(
+    () => optionsFor(dimensions.w),
+    [dimensions.w, optionsFor],
+  );
+  const heightOptions = useMemo(
+    () => optionsFor(dimensions.h),
+    [dimensions.h, optionsFor],
+  );
 
   return (
     <ConfigSectionWrapper
@@ -72,7 +89,7 @@ const DimensionSection = ({
               id='w'
               name='w'
               inputType='select'
-              selectOptions={dimensionOptions}
+              selectOptions={widthOptions}
               currentValue={formatDimensionValue(dimensions.w)}
               onValueChange={(val) => onUpdate('w', val)}
               onOpenStateChange={onActiveSectionChange}
@@ -86,12 +103,17 @@ const DimensionSection = ({
               id='h'
               name='h'
               inputType='select'
-              selectOptions={dimensionOptions}
+              selectOptions={heightOptions}
               currentValue={formatDimensionValue(dimensions.h)}
               onValueChange={(val) => onUpdate('h', val)}
               onOpenStateChange={onActiveSectionChange}
             />
           </div>
+          {heightNote && (
+            <p className='col-span-2 text-[11px] leading-snug text-ink-subtle'>
+              {heightNote}
+            </p>
+          )}
         </div>
       ) : (
         <div className='flex gap-2 justify-between items-center'>
@@ -100,7 +122,7 @@ const DimensionSection = ({
             id='w'
             name='w'
             inputType='select'
-            selectOptions={dimensionOptions}
+            selectOptions={widthOptions}
             currentValue={formatDimensionValue(dimensions.w)}
             onValueChange={(val) => onUpdate('w', val)}
             onOpenStateChange={onActiveSectionChange}

@@ -1,4 +1,5 @@
 import { DeviceBreakpoint } from '@/types/canvas';
+import { resolveResponsiveValue } from '@/utils/layoutClasses';
 import { ResponsiveProp } from '@/types/layout-component';
 import {
   HeroBannerContentPosition,
@@ -115,7 +116,7 @@ const HeroCtaSection = ({
 }: HeroCtaSectionProps) => {
   const id: SectionId = 'hero-cta';
   const activePosition =
-    ctaPosition?.[currentBp] ?? ctaPosition?.desktop ?? 'middle-center'; // default to middle-center
+    resolveResponsiveValue(ctaPosition, currentBp) ?? 'middle-center'; // default to middle-center
 
   return (
     <ConfigSectionWrapper
@@ -132,6 +133,7 @@ const HeroCtaSection = ({
           <PositionConfig
             label='CTA Alignment'
             forId='cta-position'
+            ariaLabel='Align CTA'
             onClick={(pos) => onUpdate('ctaPosition', pos, currentBp)}
             position={activePosition}
             breakpoint={currentBp}
