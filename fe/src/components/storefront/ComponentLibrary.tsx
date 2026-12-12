@@ -95,7 +95,8 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'stretch',
-    padding: { top: 'none', bottom: 'none', left: 'none', right: 'none' },
+    // Chữ và nút cách mép banner (ảnh nền vẫn tràn sát mép); chỉnh ở mục Box Style
+    padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
     surfaceTheme: { backgroundColor: 'transparent' },
     mediaType: 'image',
     desktopMediaUrl: HERO_PLACEHOLDER_SVG,
@@ -115,7 +116,7 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
       value: 'HANDCRAFTED DAILY',
       textColor: '#FDE68A',
       textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
-      fontWeight: 'semi-bold',
+      fontWeight: 'semibold',
       fontStyle: 'normal',
       decoration: 'none',
     },
@@ -193,6 +194,36 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
           value: '4.9',
           ratingType: 'stars',
           color: '#EAB308',
+        },
+      ],
+    },
+  },
+};
+
+// What a dropped Product Card starts with: the preview's sample text replaced by the fields of the
+// product it repeats, sized for a grid cell
+const PRODUCT_CARD_BLUEPRINT: ProductCardCommerceComponent = {
+  ...DEFAULT_PRODUCT_CARD_PREVIEW,
+  config: {
+    ...DEFAULT_PRODUCT_CARD_PREVIEW.config,
+    content: {
+      layout: 'simple',
+      header: {
+        title: {
+          ...DEFAULT_PRODUCT_CARD_PREVIEW.config.content.header.title,
+          variant: 'body',
+          textColor: 'colorTextPrimary',
+          fontWeight: 'semibold',
+          value: '{{product.title}}',
+        },
+      },
+      body: [
+        {
+          type: 'priceTag',
+          value: '{{product.unitPrice}}',
+          currency: '{{product.currency}}',
+          unit: '{{product.unit}}',
+          format: { showUnit: true, showCurrency: true, unitSeparator: '/' },
         },
       ],
     },
@@ -368,6 +399,12 @@ export const COMPONENT_PREVIEWS: FlattenComponent[] = [
   DEFAULT_RICH_TEXT_PREVIEW,
   DEFAULT_COLLECTION_GRID_PREVIEW,
 ];
+
+/** The component a library card adds when dropped (its preview, unless it has a blueprint). */
+export const getComponentBlueprint = (previewId: string) =>
+  previewId === PRODUCT_CARD_BLUEPRINT.id
+    ? PRODUCT_CARD_BLUEPRINT
+    : COMPONENT_PREVIEWS.find((c) => c.id === previewId);
 
 const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
   'preview-grid': {

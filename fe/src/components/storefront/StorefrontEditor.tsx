@@ -13,7 +13,7 @@ import { createPortal, flushSync } from 'react-dom';
 import Icon from '../ui/Icon';
 import CanvasStage from './canvas/CanvasStage';
 import ComponentInspectorContainer from './ComponentInspectorContainer';
-import { COMPONENT_PREVIEWS } from './ComponentLibrary';
+import { COMPONENT_PREVIEWS, getComponentBlueprint } from './ComponentLibrary';
 import ComponentLibraryContainer from './ComponentLibraryContainer';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 import SaveButton from './SaveButton';
@@ -101,9 +101,7 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
           const { componentId: blueprintId } = source.data as {
             componentId: string;
           };
-          const blueprint = COMPONENT_PREVIEWS.find(
-            (c) => c.id === blueprintId,
-          );
+          const blueprint = getComponentBlueprint(blueprintId);
           if (!blueprint) return;
 
           addComponent(

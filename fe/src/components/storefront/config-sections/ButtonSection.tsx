@@ -175,7 +175,7 @@ const ButtonSection = ({
       </div>
 
       {/* URL */}
-      {url && (
+      {url !== undefined && (
         <div className='flex flex-col gap-1.5'>
           <ConfigLabel label='URL' forId={`${idPrefix}url`} />
           <UrlPicker

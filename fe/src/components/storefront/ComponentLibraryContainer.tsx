@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import ComponentLibrary from './ComponentLibrary';
 
 const ComponentLibraryContainer = () => {
-  const [openConfig, setOpenConfig] = useState(false);
+  // Mở sẵn thư viện khối khi vào trình chỉnh trang; vendor tự thu gọn nếu cần chỗ
+  const [openConfig, setOpenConfig] = useState(true);
 
   const { setPanelOpen } = useStorefrontCanvasContext();
 

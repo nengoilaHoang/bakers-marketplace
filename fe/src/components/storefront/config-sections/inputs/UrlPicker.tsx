@@ -230,11 +230,19 @@ const UrlPicker = ({
   const pageSelectableOptions = useMemo(
     () =>
       Object.fromEntries(
-        pageOptions.map((p) => {
-          const href =
-            p.type === 'HOME' ? '/' : `/${p.slug.replace(/^\/+/, '')}`;
-          return [href, `${p.name} (${href})`];
-        }),
+        // Same addresses as the storefront header: the product list lives at /products whatever
+        // its slug, and the product page needs a product (pick it under "product")
+        pageOptions
+          .filter((p) => p.type !== 'PRODUCT')
+          .map((p) => {
+            const href =
+              p.type === 'HOME'
+                ? '/'
+                : p.type === 'COLLECTION'
+                  ? '/products'
+                  : `/${p.slug.replace(/^\/+/, '')}`;
+            return [href, `${p.name} (${href})`];
+          }),
       ),
     [pageOptions],
   );

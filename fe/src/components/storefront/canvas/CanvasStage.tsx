@@ -54,11 +54,10 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
 
   const widthStyle = BREAKPOINT_PRESETS[breakpoint].width;
 
-  // The side panels (w-90) float over the stage: a Fluid frame fills the space between them
-  const fluidInsetClassName =
-    breakpoint === 'fluid'
-      ? `${openPanels.library ? 'pl-100' : ''} ${openPanels.inspector ? 'pr-100' : ''}`
-      : '';
+  // The side panels (w-90) float over the stage: keep the frame in the space between them, so a
+  // Fluid frame fills it and a fixed-width frame is centred in it instead of sliding under a panel
+  // (the component library starts open)
+  const panelInsetClassName = `${openPanels.library ? 'pl-100' : ''} ${openPanels.inspector ? 'pr-100' : ''}`;
 
   // With browser zoom (e.g. 90%) the iframe's width is snapped to device pixels and can end up
   // a hair under the preset (1023.99px instead of 1024px). Its media queries then miss the
@@ -249,7 +248,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
       onPointerCancel={handlePointerUp}
       className={`flex-1 overflow-hidden bg-line/70 p-10 flex items-start justify-center relative select-none transition-[padding] duration-200 ease-out ${
         isPanning ? 'cursor-grabbing' : 'cursor-grab'
-      } ${fluidInsetClassName}`}
+      } ${panelInsetClassName}`}
       style={{
         backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
         backgroundSize: '16px 16px',

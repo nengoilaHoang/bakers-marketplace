@@ -12,6 +12,12 @@ import {
 import { StorefrontRelease } from '#/models/storefronts/storefront-releases.model.js';
 import { UpdateBrandSchema } from '#/models/storefronts/brands.model.js';
 import fileService from '#/services/files.service.js';
+import {
+    DEFAULT_COLOR_PALETTE,
+    DEFAULT_PAGES,
+    DEFAULT_RELEASE_NAME,
+    DEFAULT_TYPOGRAPHY,
+} from '#/services/storefronts/default-storefront.js';
 import { StorefrontWithBrandPublicView } from '#/models/storefronts/storefronts.model.js';
 import {
     ThemeSettings,
@@ -70,10 +76,47 @@ export class StorefrontService {
     return await this.pageLayoutDao.getNavPages(domain);
   };
 
+  /**
+   * Gives the vendor's brand the starter storefront (see default-storefront.ts) unless it has one.
+   * Runs at vendor approval, and on first visit for vendors approved before that existed.
+   */
+  public ensureDefaultStorefront = async (
+    vendorId: string,
+    trx?: Knex.Transaction,
+  ): Promise<void> => {
+    await withTransaction(async (t) => {
+      const brand = await this.storefrontDao.lockBrandForStorefront(vendorId, t);
+      if (!brand || brand.hasStorefront) return;
+
+      const releaseId = await this.storefrontDao.createStorefrontWithRelease(
+        brand.brandId,
+        {
+          displayName: DEFAULT_RELEASE_NAME,
+          colorPalette: DEFAULT_COLOR_PALETTE,
+          typography: DEFAULT_TYPOGRAPHY,
+        },
+        t,
+      );
+
+      for (const page of DEFAULT_PAGES) {
+        const { root, ...meta } = CreatePageLayoutSchema.parse(page);
+        const [rootId] = await this.layoutComponentDao.upsertBatch([root], t);
+        await this.pageLayoutDao.createPage(
+          { ...meta, storefrontReleaseId: releaseId, rootComponentId: rootId },
+          t,
+        );
+      }
+    }, trx);
+  };
+
   public getVendorStorefront = async (
     vendorId: string,
     simple: boolean = false,
   ): Promise<StorefrontWithBrandPublicView | null> => {
+    const storefront = await this.storefrontDao.getVendorStorefront(vendorId, simple);
+    if (storefront) return storefront;
+
+    await this.ensureDefaultStorefront(vendorId);
     return await this.storefrontDao.getVendorStorefront(vendorId, simple);
   };
 

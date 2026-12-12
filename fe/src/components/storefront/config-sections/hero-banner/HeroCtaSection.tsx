@@ -25,6 +25,10 @@ const DEFAULT_CTA: HeroBannerCta = {
   },
 };
 
+// Nút mới thêm có sẵn chữ để hiện ngay trên banner (banner chỉ vẽ nút có chữ); vendor sửa lại sau.
+const NEW_PRIMARY_CTA: HeroBannerCta = { ...DEFAULT_CTA, label: 'Mua ngay' };
+const NEW_SECONDARY_CTA: HeroBannerCta = { ...DEFAULT_CTA, label: 'Xem thêm' };
+
 type CtaConfigGroupProps = {
   label: string;
   fieldPrefix: 'primaryCta' | 'secondaryCta';
@@ -150,7 +154,7 @@ const HeroCtaSection = ({
               currentBp={currentBp}
             />
           ) : (
-            <AddCtaButton onClick={() => onUpdate('primaryCta', DEFAULT_CTA)} />
+            <AddCtaButton onClick={() => onUpdate('primaryCta', NEW_PRIMARY_CTA)} />
           )}
 
           {secondaryCta ? (
@@ -165,11 +169,14 @@ const HeroCtaSection = ({
             />
           ) : (
             <AddCtaButton
-              onClick={() => onUpdate('secondaryCta', DEFAULT_CTA)}
+              onClick={() => onUpdate('secondaryCta', NEW_SECONDARY_CTA)}
             />
           )}
         </div>
-      ) : null}
+      ) : (
+        // A banner without buttons still needs a way to add the first one
+        <AddCtaButton onClick={() => onUpdate('primaryCta', NEW_PRIMARY_CTA)} />
+      )}
     </ConfigSectionWrapper>
   );
 };

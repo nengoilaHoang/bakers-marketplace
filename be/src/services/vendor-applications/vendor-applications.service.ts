@@ -28,6 +28,7 @@ import cloudfrontService from '#/services/cloudfront.service.js';
 import fileService from '#/services/files.service.js';
 import mailService from '#/services/mail.service.js';
 import redisService from '#/services/redis.service.js';
+import storefrontService from '#/services/storefronts/storefronts.service.js';
 import s3Service from '#/services/s3.service.js';
 import { createVendorApplicationEmail } from '#/templates/vendor-applications/vendor-application-email.template.js';
 import {
@@ -335,7 +336,7 @@ class VendorApplicationService {
     };
   }
 
-  /** Approve: one transaction creates the VENDOR account, its vendor, brand and wallet. */
+  /** Approve: one transaction creates the VENDOR account, its vendor, brand, wallet and starter storefront. */
   public async approve(
     adminId: string,
     id: string,
@@ -405,6 +406,7 @@ class VendorApplicationService {
         trx,
       );
       await this.vendorApplicationDAO.createVendor(vendorId, application, trx);
+      await storefrontService.ensureDefaultStorefront(vendorId, trx);
       await this.vendorApplicationDAO.settle(
         id,
         { status: 'APPROVED', reviewedBy: adminId, applicantId: vendorId },

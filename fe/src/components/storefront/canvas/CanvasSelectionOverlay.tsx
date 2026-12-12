@@ -535,6 +535,9 @@ const CanvasSelectionOverlay = ({
   const isBentoItem = useMemo(() => {
     if (!selectedComponentId) return null;
     const component = components[selectedComponentId];
+    // The selected block can vanish before the selection is cleared (undo/redo, delete, page or
+    // release switch): StorefrontLayoutProvider resets the selection in an effect after this render
+    if (!component) return null;
     const { config } = component;
     if ('colSpan' in config && 'rowSpan' in config) return true;
     else return false;
