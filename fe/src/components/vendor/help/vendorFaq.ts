@@ -286,7 +286,7 @@ export const VENDOR_FAQ: readonly FaqSection[] = [
         id: 'tao-bst',
         question: 'Bộ sưu tập dùng để làm gì, tạo thế nào?',
         answer:
-          'Bộ sưu tập gom sản phẩm theo chủ đề để hiện trên trang cửa hàng (Storefront). Tạo mới với Tên, Slug, Mô tả và tick "Đang hoạt động (hiển thị cho khách)" để khách thấy.',
+          'Bộ sưu tập gom sản phẩm theo chủ đề để hiện trên trang cửa hàng (Storefront). Mỗi tiệm có bộ sưu tập riêng, tiệm khác không thấy và không sửa được; slug chỉ cần không trùng trong tiệm mình. Tạo mới với Tên, Slug, Mô tả và tick "Đang hoạt động (hiển thị cho khách)" để khách thấy.',
         links: [{ label: 'Tạo bộ sưu tập', href: '/vendors/collections/new' }],
       },
       {

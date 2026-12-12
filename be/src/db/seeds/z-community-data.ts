@@ -12,6 +12,7 @@ import { NEW_VENDORS } from '../seed-data/catalog.js';
 import { HOASEN_ABOUT, STOREFRONT_THEMES, SUNRISE_EXTRA_PAGES } from '../seed-data/storefront-themes.js';
 import { seedAboutPage, seedCollectionPage, seedProductPage, seedStorefront } from '../seed-data/storefronts.js';
 import { seedHoaSenStorefront } from '../seed-data/storefront-hoasen.js';
+import { vendorCollections } from '../seed-data/collections.js';
 import type { CommentData, PostData, RecipeData, Review } from '../seed-data/types.js';
 import { calculateItemAmounts } from '../../utils/order-amounts.js';
 import { appendRecipeToken } from '../../utils/post-content.js';
@@ -202,8 +203,8 @@ export async function seed(knex: Knex): Promise<void> {
     // ---------------------------------------------------------------------
     // 2. VENDORS, BRANDS, STOREFRONTS & PRODUCTS
     // ---------------------------------------------------------------------
-    const collectionRows: Array<{ id: string; slug: string }> = await trx('collections').select('id', 'slug');
-    const collectionId = new Map(collectionRows.map((row) => [row.slug, row.id]));
+    // Each vendor gets its own copy of the collections its products use
+    const collectionIdFor = vendorCollections(trx);
 
     for (let vendorIndex = 0; vendorIndex < NEW_VENDOR_DATA.length; vendorIndex += 1) {
       const vendor = NEW_VENDOR_DATA[vendorIndex];
@@ -368,9 +369,11 @@ export async function seed(knex: Knex): Promise<void> {
         if (product.notes.length > 0) {
           await trx('product_notes').insert(product.notes.map((content) => ({ product_id: row.id, content })));
         }
-        const collectionIds = product.collections
-          .map((slug) => collectionId.get(slug))
-          .filter((id): id is string => Boolean(id));
+        const collectionIds: string[] = [];
+        for (const slug of product.collections) {
+          const id = await collectionIdFor(user.id, slug);
+          if (id) collectionIds.push(id);
+        }
         if (collectionIds.length > 0) {
           await trx('product_collections').insert(
             collectionIds.map((id) => ({ product_id: row.id, collection_id: id })),

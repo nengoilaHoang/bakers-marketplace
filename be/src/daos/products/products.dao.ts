@@ -72,7 +72,9 @@ class ProductDAO {
               'product_collections.product_id',
               'products.id',
             ])
-            .where('slug', filters.collection);
+            // Slugs are unique per vendor: match the product's own vendor's collection
+            .whereRaw('?? = ??', ['collections.vendor_id', 'products.vendor_id'])
+            .where('collections.slug', filters.collection);
         });
       }
 

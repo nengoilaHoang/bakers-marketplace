@@ -68,10 +68,11 @@ router.delete(
   productController.removeAlert,
 );
 
-// collections
-router.post('/:id/collections', productController.assignToCollection);
+// collections: the vendor's own product into one of its own collections
+router.post('/:id/collections', ...vendorOnly, productController.assignToCollection);
 router.delete(
   '/:id/collections/:collectionId',
+  ...vendorOnly,
   productController.removeFromCollection,
 );
 

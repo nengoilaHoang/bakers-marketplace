@@ -476,13 +476,16 @@ class ProductService {
 
   // ---------- collections ----------
 
+  /** The vendor's own product into one of its own collections. */
   public async assignToCollection(
+    vendorId: string,
     productId: string,
     collectionId: string,
   ): Promise<ProductRow | Product> {
-    await this.assertProductExists(productId);
+    await this.assertProductOwner(vendorId, productId);
 
-    if (!(await this.collectionDAO.existsById(collectionId))) {
+    const collection = await this.collectionDAO.getRowById(collectionId);
+    if (collection?.vendorId !== vendorId) {
       throw new NotFoundError('Không tìm thấy bộ sưu tập.');
     }
 
@@ -492,9 +495,12 @@ class ProductService {
   }
 
   public async removeFromCollection(
+    vendorId: string,
     productId: string,
     collectionId: string,
   ): Promise<ProductRow | Product> {
+    await this.assertProductOwner(vendorId, productId);
+
     const removed = await this.productDAO.removeFromCollection(
       productId,
       collectionId,
