@@ -1,5 +1,5 @@
 import { ButtonLink } from '@/components/ui/Button';
-import EmptyState from '@/components/ui/EmptyState';
+import KienEmpty from '@/components/feed/KienEmpty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import RecipeGrid, { RecipeGridSkeleton } from '@/components/ui/RecipeGrid';
 import { useUserPublicRecipes } from '@/hooks/useMyRecipes';
@@ -24,10 +24,11 @@ export default function UserRecipesTab({
 
   if (recipes.length === 0) {
     return (
-      <EmptyState
-        icon='chef-hat'
+      <KienEmpty
         title='Bạn chưa có công thức nào'
         description='Hãy tạo công thức đầu tiên để bắt đầu chia sẻ cùng cộng đồng.'
+        line='Bột đã đánh xong, chỉ chờ công thức!'
+        kien={{ pose: 'idle', expression: 'happy', prop: 'whisk-bowl' }}
         action={<ButtonLink href='/recipes/new'>Tạo công thức mới</ButtonLink>}
       />
     );
@@ -36,7 +37,7 @@ export default function UserRecipesTab({
   return (
     <>
       <div className='mb-6 flex justify-end'>
-        <ButtonLink href='/recipes/new' size='sm' className='uppercase'>
+        <ButtonLink href='/recipes/new' size='sm'>
           + Thêm công thức
         </ButtonLink>
       </div>

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import KienEmpty from '@/components/feed/KienEmpty';
+import { KIEN_NOTE } from '@/components/feed/kienHoldings';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
-import EmptyState from '@/components/ui/EmptyState';
 import Icon from '@/components/ui/Icon';
 import { deletePost, getMyPosts, getUserPosts } from '@/services/posts';
 import type { Post, PostCursor } from '@/types/post';
@@ -82,11 +83,11 @@ export default function UserPostsTab({
       <div
         role='status'
         aria-label='Đang tải bài viết'
-        className='flex flex-col gap-3 motion-safe:animate-pulse'
+        className='flex flex-col gap-px overflow-hidden rounded-card bg-card shadow-rest motion-safe:animate-pulse'
       >
-        <div className='h-20 rounded-box bg-surface-soft' />
-        <div className='h-20 rounded-box bg-surface-soft' />
-        <div className='h-20 rounded-box bg-surface-soft' />
+        <div className='h-22 bg-plum-50/60' />
+        <div className='h-22 bg-plum-50/60' />
+        <div className='h-22 bg-plum-50/60' />
       </div>
     );
   }
@@ -95,10 +96,11 @@ export default function UserPostsTab({
 
   if (posts.length === 0) {
     return (
-      <EmptyState
-        icon='message'
+      <KienEmpty
         title='Bạn chưa có bài viết nào'
         description='Chia sẻ kinh nghiệm hoặc đặt câu hỏi cho cộng đồng.'
+        line='Trang giấy còn trắng tinh nè.'
+        kien={{ pose: 'wave', expression: 'happy', holding: KIEN_NOTE }}
         action={<ButtonLink href='/posts/new'>Viết bài đầu tiên</ButtonLink>}
       />
     );
@@ -106,20 +108,20 @@ export default function UserPostsTab({
 
   return (
     <>
-      <ul className='divide-y divide-line rounded-panel bg-surface'>
+      <ul className='divide-y divide-line overflow-hidden rounded-card bg-card shadow-rest'>
         {posts.map((post) => (
           <li
             key={post.id}
-            className='flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8'
+            className='flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-page/60 sm:flex-row sm:items-center sm:justify-between sm:px-6'
           >
             <div className='min-w-0'>
               <Link
                 href={`/posts/${post.id}`}
-                className='rounded-control text-h5 font-medium text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
+                className='rounded-control font-heading text-h5 font-semibold text-primary-deep outline-none hover:underline hover:decoration-accent hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
               >
                 {post.title}
               </Link>
-              <p className='mt-1 flex flex-wrap items-center gap-x-3 text-caption font-light text-ink-muted'>
+              <p className='mt-1 flex flex-wrap items-center gap-x-4 text-caption text-ink-subtle'>
                 <time dateTime={post.createdAt}>
                   {formatDate(post.createdAt)}
                 </time>

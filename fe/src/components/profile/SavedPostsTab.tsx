@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
 import PostCard, { PostCardSkeleton } from '@/components/posts/PostCard';
+import KienEmpty from '@/components/feed/KienEmpty';
+import { KIEN_BOOKMARK } from '@/components/feed/kienHoldings';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
-import EmptyState from '@/components/ui/EmptyState';
 import { getSavedPosts, unsavePost } from '@/services/posts';
 import type { Post, PostCursor } from '@/types/post';
 import { errorMessage } from '@/lib/api';
@@ -71,7 +72,7 @@ export default function SavedPostsTab() {
 
   if (isLoading) {
     return (
-      <div role='status' aria-label='Đang tải bài viết đã lưu' className='flex flex-col gap-7.5'>
+      <div role='status' aria-label='Đang tải bài viết đã lưu' className='flex flex-col gap-5'>
         <PostCardSkeleton />
         <PostCardSkeleton />
       </div>
@@ -82,10 +83,11 @@ export default function SavedPostsTab() {
 
   if (posts.length === 0) {
     return (
-      <EmptyState
-        icon='bookmark'
+      <KienEmpty
         title='Bạn chưa lưu bài viết nào'
         description='Bấm "Lưu" trên bài viết ở diễn đàn để xem lại sau.'
+        line='Túi tạp dề của Kiến còn trống.'
+        kien={{ pose: 'idle', expression: 'smile', holding: KIEN_BOOKMARK }}
         action={<ButtonLink href='/'>Đến diễn đàn</ButtonLink>}
       />
     );
@@ -93,7 +95,7 @@ export default function SavedPostsTab() {
 
   return (
     <>
-      <ul className='flex flex-col gap-7.5'>
+      <ul className='flex flex-col gap-5'>
         {posts.map((post) => (
           <li key={post.id}>
             <PostCard post={post} onToggleSave={(item) => void handleUnsave(item)} />

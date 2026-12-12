@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import AvatarUpdater from '@/components/profile/AvatarUpdater';
 import NotificationPreferences from '@/components/profile/NotificationPreferences';
+import SettingsHeading from '@/components/profile/SettingsHeading';
 import UserHeader from '@/components/profile/UserHeader';
 import Alert, { type AlertTone } from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
@@ -243,7 +244,7 @@ export default function SettingsPage() {
       <PageTitle title='Cài đặt' />
       <UserHeader title='Cài đặt' active='settings' account={account} />
 
-      <Container size='narrow' className='flex flex-col gap-8 py-12'>
+      <Container size='narrow' className='flex flex-col gap-6 pt-10 pb-16'>
         {notice && <Alert tone={notice.tone}>{notice.message}</Alert>}
         {!isAuthenticating && !account && (
           <Alert
@@ -262,11 +263,11 @@ export default function SettingsPage() {
         )}
         <section
           aria-labelledby='account-title'
-          className='flex flex-col gap-5 rounded-panel border border-line bg-page px-5 py-6 sm:px-8'
+          className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8 sm:py-8'
         >
-          <h2 id='account-title' className='text-h3 text-ink'>
+          <SettingsHeading id='account-title' icon='user'>
             Tài khoản
-          </h2>
+          </SettingsHeading>
           <AvatarUpdater
             account={account}
             currentAvatarUrl={account?.avatarImgUrl ?? null}
@@ -308,7 +309,7 @@ export default function SettingsPage() {
           </form>
           <div className='flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5'>
             <div className='min-w-0'>
-              <p className='text-body-sm font-medium text-ink'>
+              <p className='text-body-sm font-semibold text-ink'>
                 Email hiện tại
               </p>
               <p className='mt-1 break-all text-body-sm text-ink-muted'>
@@ -388,11 +389,11 @@ export default function SettingsPage() {
 
         <section
           aria-labelledby='password-title'
-          className='flex flex-col items-start gap-4 rounded-panel border border-line bg-page px-5 py-6 sm:px-8'
+          className='flex flex-col items-start gap-4 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8 sm:py-8'
         >
-          <h2 id='password-title' className='text-h3 text-ink'>
+          <SettingsHeading id='password-title' icon='shield'>
             Đổi mật khẩu
-          </h2>
+          </SettingsHeading>
           {currentSettings?.data && !canResetPassword ? (
             <Alert>
               {currentSettings.data.authProvider === 'GOOGLE'

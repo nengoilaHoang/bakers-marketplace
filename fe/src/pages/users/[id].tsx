@@ -314,7 +314,7 @@ export default function UserProfilePage() {
                         type='button'
                         disabled={busy}
                         onClick={openReport}
-                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-control border border-line bg-page px-4 py-3 text-left text-body-sm text-ink shadow-raised hover:bg-surface disabled:opacity-50'
+                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-box bg-card px-4 py-3 text-left text-body-sm text-ink shadow-lift outline-none hover:bg-plum-50 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50'
                       >
                         Báo cáo người dùng
                       </button>
@@ -329,9 +329,11 @@ export default function UserProfilePage() {
 
       <Container
         size='narrow'
-        className='py-12'
+        className='pt-10 pb-16'
         aria-busy={!profile && !loadError}
       >
+        {/* Báo cáo người dùng là thao tác nghiêm túc: Kiến ở góc im lặng khi khung báo cáo mở. */}
+        {isReportOpen && <span hidden data-mascot-quiet='' />}
         {loadError && (
           <div>
             <Alert tone='danger'>{loadError}</Alert>
@@ -359,12 +361,12 @@ export default function UserProfilePage() {
               </Alert>
             )}
             {!account && (
-              <p className='text-body-sm text-ink-muted'>
+              <p className='mb-6 rounded-box bg-highlight-soft/70 px-4 py-3 text-body-sm text-ink-muted'>
                 Đăng nhập để theo dõi hoặc báo cáo người dùng.
               </p>
             )}
-            <h2 className='text-h3 text-ink'>{activeTab.title}</h2>
-            <div className='mt-6'>
+            <h2 className='font-heading text-h3 font-semibold text-primary-deep'>{activeTab.title}</h2>
+            <div className='mt-5'>
               {router.isReady && <Content userId={profile?.id} />}
             </div>
           </>
@@ -382,10 +384,10 @@ export default function UserProfilePage() {
           setIsReportOpen(false);
           reportMenuButton.current?.focus();
         }}
-        className='fixed inset-0 m-auto w-[calc(100%-3rem)] max-w-lg rounded-control border border-line bg-page p-6 text-ink shadow-raised backdrop:bg-ink/40'
+        className='fixed inset-0 m-auto w-[calc(100%-3rem)] max-w-lg rounded-modal bg-card p-6 text-ink shadow-lift backdrop:bg-ink/40 sm:p-8'
       >
         <form onSubmit={submitReport}>
-          <h2 id='report-title' className='text-h4 font-semibold text-ink'>
+          <h2 id='report-title' className='font-heading text-h4 font-semibold text-primary-deep'>
             Báo cáo người dùng
           </h2>
           <p id='report-help' className='mt-2 text-body-sm text-ink-muted'>
@@ -409,7 +411,7 @@ export default function UserProfilePage() {
             disabled={busy}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            className='mt-2 w-full rounded-control border border-line bg-page p-3 text-body-sm text-ink'
+            className='mt-2 w-full rounded-field border border-line bg-card p-3 text-body-sm text-ink outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/50'
           >
             {REPORT_REASONS.map(([value, label]) => (
               <option key={value} value={value}>
@@ -430,7 +432,7 @@ export default function UserProfilePage() {
             disabled={busy}
             value={details}
             onChange={(event) => setDetails(event.target.value)}
-            className='mt-2 w-full rounded-control border border-line bg-page p-3 text-body-sm text-ink'
+            className='mt-2 w-full rounded-field border border-line bg-card p-3 text-body-sm text-ink outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/50'
           />
           <p className='mt-1 text-right text-caption text-ink-muted'>
             {details.length}/450

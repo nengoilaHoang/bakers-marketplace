@@ -153,7 +153,7 @@ const AvatarUpdater = ({
   }, [account, onNotice, onUpdated, selectedFile]);
 
   return (
-    <div className='flex flex-wrap items-center gap-5 border-b border-line pb-5'>
+    <div className='flex flex-wrap items-center gap-5 rounded-box bg-page/70 p-4 sm:p-5'>
       <input
         ref={inputRef}
         id={inputId}
@@ -177,7 +177,7 @@ const AvatarUpdater = ({
       />
       <div className='flex min-w-0 flex-1 flex-col items-start gap-2'>
         <div>
-          <p className='text-body-sm font-medium text-ink'>Ảnh đại diện</p>
+          <p className='text-body-sm font-semibold text-ink'>Ảnh đại diện</p>
           <p className='text-body-sm text-ink-muted'>
             Chọn ảnh PNG, JPG hoặc WEBP (tối đa 5MB).
           </p>

@@ -143,7 +143,7 @@ function ProfileContent({
           </Link>
           {roleLabel && (
             <span>
-              <Badge tone='secondary'>{roleLabel}</Badge>
+              <Badge casing='sentence' tone='secondary'>{roleLabel}</Badge>
             </span>
           )}
           <p className='text-caption font-light text-ink-muted'>

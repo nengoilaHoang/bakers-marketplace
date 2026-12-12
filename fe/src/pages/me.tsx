@@ -30,9 +30,9 @@ export default function MePage() {
         account={account}
       />
 
-      <Container size='narrow' className='py-12'>
-        <h2 className='text-h3 text-ink'>{activeTab.title}</h2>
-        <div className='mt-6'>{router.isReady && <Content />}</div>
+      <Container size='narrow' className='pt-10 pb-16'>
+        <h2 className='font-heading text-h3 font-semibold text-primary-deep'>{activeTab.title}</h2>
+        <div className='mt-5'>{router.isReady && <Content />}</div>
       </Container>
     </>
   );

@@ -1,12 +1,14 @@
 import { useRouter } from 'next/router';
+import { m } from 'motion/react';
 import { useEffect, useRef } from 'react';
 
+import KienEmpty from '@/components/feed/KienEmpty';
 import AppLayout from '@/components/layout/AppLayout';
+import Mascot from '@/components/mascot/Mascot';
 import { notificationIcon } from '@/components/notifications/notificationIcon';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
-import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import Icon from '@/components/ui/Icon';
 import PageTitle from '@/components/ui/PageTitle';
@@ -65,147 +67,175 @@ export default function NotificationsPage() {
   const items = inbox?.items ?? [];
   const unreadCount = inbox?.unreadCount ?? 0;
 
+  // Có thông báo chưa đọc lúc vào trang thì chuông lắc nhẹ một lần (chỉ trình bày).
+  const ring = ready && unreadCount > 0;
+  const allRead = ready && items.length > 0 && unreadCount === 0;
+
   return (
     <>
       <PageTitle title='Thông báo' />
 
-      <Container size='narrow' className='pt-14 pb-20'>
-        <div className='flex flex-wrap items-end justify-between gap-4'>
-          <div>
-            <h1 className='font-heading text-h1 font-semibold text-ink'>Thông báo</h1>
-            <p className='mt-2 text-body text-ink-muted' aria-live='polite'>
-              {!ready
-                ? 'Đang tải thông báo…'
-                : unreadCount
-                  ? `Bạn có ${unreadCount} thông báo chưa đọc.`
-                  : 'Bạn đã đọc hết thông báo.'}
-            </p>
+      <Container size='narrow' className='pt-10 pb-20 lg:pt-14'>
+        <div className='mx-auto max-w-3xl'>
+          <div className='flex flex-wrap items-end justify-between gap-4'>
+            <div className='flex items-center gap-4'>
+              <m.span
+                aria-hidden
+                className='grid size-14 shrink-0 origin-top place-items-center rounded-full bg-highlight-soft text-primary-strong shadow-rest'
+                animate={ring ? { rotate: [0, -16, 13, -9, 6, -3, 0] } : { rotate: 0 }}
+                transition={{ duration: 0.9, ease: 'easeInOut', delay: 0.3 }}
+              >
+                <Icon name='bell' className='size-6' />
+              </m.span>
+              <div>
+                <h1 className='font-heading text-h1 font-bold text-primary-deep'>Thông báo</h1>
+                <p className='mt-1 text-body text-ink-muted' aria-live='polite'>
+                  {!ready
+                    ? 'Đang tải thông báo…'
+                    : unreadCount
+                      ? `Bạn có ${unreadCount} thông báo chưa đọc.`
+                      : 'Bạn đã đọc hết thông báo.'}
+                </p>
+              </div>
+            </div>
+            <div className='flex flex-wrap gap-2'>
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={!unreadCount}
+                onClick={() => void inbox?.read()}
+              >
+                <Icon name='check' className='size-4' />
+                Đọc tất cả
+              </Button>
+              <ButtonLink href='/settings#notifications' variant='ghost' size='sm'>
+                Cài đặt thông báo
+              </ButtonLink>
+            </div>
           </div>
-          <div className='flex flex-wrap gap-2'>
-            <Button
-              variant='outline'
-              size='sm'
-              disabled={!unreadCount}
-              onClick={() => void inbox?.read()}
-            >
-              <Icon name='check' className='size-4' />
-              Đọc tất cả
-            </Button>
-            <ButtonLink href='/settings#notifications' variant='ghost' size='sm'>
-              Cài đặt thông báo
-            </ButtonLink>
-          </div>
-        </div>
 
-        <div className='mt-8'>
-          {!ready ? (
-            <ul aria-label='Đang tải thông báo' className='flex flex-col gap-3'>
-              {Array.from({ length: 5 }, (_, index) => (
-                <li key={index} className='h-18 animate-pulse rounded-box bg-surface' />
-              ))}
-            </ul>
-          ) : inbox?.error && !items.length ? (
-            <ErrorState
-              title='Không thể tải thông báo'
-              message={inbox.error}
-              onRetry={() => void inbox.refresh()}
-            />
-          ) : !items.length ? (
-            <EmptyState
-              icon='bell'
-              title='Bạn chưa có thông báo'
-              description='Khi có đơn hàng, bình luận, người theo dõi mới… thông báo sẽ hiện ở đây.'
-            />
-          ) : (
-            <div className='flex flex-col gap-8'>
-              {inbox?.error && (
-                <Alert
-                  tone='warning'
-                  action={
-                    <button
-                      type='button'
-                      onClick={() => void (inbox.nextCursor ? inbox.more() : inbox.refresh())}
-                    >
-                      Thử lại
-                    </button>
-                  }
-                >
-                  {inbox.error}
-                </Alert>
-              )}
+          <div className='mt-8'>
+            {!ready ? (
+              <ul aria-label='Đang tải thông báo' className='flex flex-col gap-px overflow-hidden rounded-card bg-card shadow-rest'>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <li key={index} className='h-18 bg-plum-50/60 motion-safe:animate-pulse' />
+                ))}
+              </ul>
+            ) : inbox?.error && !items.length ? (
+              <ErrorState
+                title='Không thể tải thông báo'
+                message={inbox.error}
+                onRetry={() => void inbox.refresh()}
+              />
+            ) : !items.length ? (
+              <KienEmpty
+                title='Bạn chưa có thông báo'
+                description='Khi có đơn hàng, bình luận, người theo dõi mới… thông báo sẽ hiện ở đây.'
+                line='Hết việc rồi, Kiến đi nghỉ nha.'
+                kien={{ pose: 'sleep', expression: 'closed' }}
+              />
+            ) : (
+              <div className='flex flex-col gap-8'>
+                {allRead && (
+                  <div className='flex items-center gap-3 rounded-card bg-sage-100 px-4 py-3 sm:px-5'>
+                    <Mascot size={56} pose='sleep' expression='closed' className='h-auto w-14 shrink-0' />
+                    <p className='text-body-sm font-medium text-primary-deep'>
+                      Hết việc rồi, Kiến đi nghỉ nha.
+                    </p>
+                  </div>
+                )}
 
-              {groupByDay(items).map((group) => (
-                <section key={group.key} aria-labelledby={`day-${group.key}`}>
-                  <h2
-                    id={`day-${group.key}`}
-                    className='mb-3 text-caption font-medium text-ink-muted uppercase'
+                {inbox?.error && (
+                  <Alert
+                    tone='warning'
+                    action={
+                      <button
+                        type='button'
+                        onClick={() => void (inbox.nextCursor ? inbox.more() : inbox.refresh())}
+                      >
+                        Thử lại
+                      </button>
+                    }
                   >
-                    {dayLabel(group.key)}
-                  </h2>
-                  <ul className='divide-y divide-line overflow-hidden rounded-box border border-line bg-page'>
-                    {group.items.map((item) => (
-                      <li key={item.id}>
-                        <button
-                          type='button'
-                          className='flex w-full items-start gap-4 px-4 py-4 text-left transition-colors outline-none hover:bg-highlight-soft focus-visible:bg-highlight-soft sm:px-5'
-                          onClick={async () => {
-                            if (await inbox?.read(item.id)) void router.push(item.href);
-                          }}
-                        >
-                          <span
-                            aria-hidden
+                    {inbox.error}
+                  </Alert>
+                )}
+
+                {groupByDay(items).map((group) => (
+                  <section key={group.key} aria-labelledby={`day-${group.key}`}>
+                    <h2
+                      id={`day-${group.key}`}
+                      className='mb-3 px-1 text-body-sm font-semibold text-ink-muted first-letter:uppercase'
+                    >
+                      {dayLabel(group.key)}
+                    </h2>
+                    <ul className='divide-y divide-line overflow-hidden rounded-card bg-card shadow-rest'>
+                      {group.items.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type='button'
                             className={cn(
-                              'flex size-10 shrink-0 items-center justify-center rounded-full',
-                              item.readAt ? 'bg-ink/5 text-ink-muted' : 'bg-secondary text-ink',
+                              'flex w-full items-start gap-4 px-4 py-4 text-left transition-colors outline-none hover:bg-highlight-soft/60 focus-visible:bg-highlight-soft/60 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset sm:px-5',
                             )}
+                            onClick={async () => {
+                              if (await inbox?.read(item.id)) void router.push(item.href);
+                            }}
                           >
-                            <Icon name={notificationIcon(item.type)} className='size-5' />
-                          </span>
-                          <span className='min-w-0 flex-1'>
-                            {!item.readAt && <span className='sr-only'>Chưa đọc: </span>}
                             <span
+                              aria-hidden
                               className={cn(
-                                'block text-body',
-                                item.readAt ? 'text-ink-muted' : 'font-medium text-ink',
+                                'flex size-10 shrink-0 items-center justify-center rounded-full',
+                                item.readAt ? 'bg-plum-50 text-ink-muted' : 'bg-secondary text-ink',
                               )}
                             >
-                              {item.text}
+                              <Icon name={notificationIcon(item.type)} className='size-5' />
                             </span>
-                            <time
-                              className='mt-1 block text-meta text-ink-muted'
-                              dateTime={item.createdAt}
-                            >
-                              {new Date(item.createdAt).toLocaleTimeString('vi-VN', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </time>
-                          </span>
-                          {!item.readAt && (
-                            <span aria-hidden className='mt-2 size-2.5 shrink-0 rounded-full bg-primary' />
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
+                            <span className='min-w-0 flex-1'>
+                              {!item.readAt && <span className='sr-only'>Chưa đọc: </span>}
+                              <span
+                                className={cn(
+                                  'block text-body',
+                                  item.readAt ? 'text-ink-muted' : 'font-semibold text-ink',
+                                )}
+                              >
+                                {item.text}
+                              </span>
+                              <time
+                                className='mt-1 block text-caption text-ink-subtle'
+                                dateTime={item.createdAt}
+                              >
+                                {new Date(item.createdAt).toLocaleTimeString('vi-VN', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </time>
+                            </span>
+                            {!item.readAt && (
+                              <span aria-hidden className='mt-2 size-2.5 shrink-0 rounded-full bg-accent-strong' />
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
 
-              {inbox?.nextCursor ? (
-                <div ref={sentinel} className='flex justify-center'>
-                  <Button
-                    variant='outline'
-                    disabled={inbox.loading}
-                    onClick={() => void inbox.more()}
-                  >
-                    {inbox.loading ? 'Đang tải…' : 'Tải thêm'}
-                  </Button>
-                </div>
-              ) : (
-                <p className='text-center text-body-sm text-ink-muted'>Bạn đã xem hết thông báo.</p>
-              )}
-            </div>
-          )}
+                {inbox?.nextCursor ? (
+                  <div ref={sentinel} className='flex justify-center'>
+                    <Button
+                      variant='outline'
+                      disabled={inbox.loading}
+                      onClick={() => void inbox.more()}
+                    >
+                      {inbox.loading ? 'Đang tải…' : 'Tải thêm'}
+                    </Button>
+                  </div>
+                ) : (
+                  <p className='text-center text-body-sm text-ink-muted'>Bạn đã xem hết thông báo.</p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </Container>
     </>

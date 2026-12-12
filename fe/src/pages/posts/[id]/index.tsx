@@ -15,6 +15,9 @@ import Field from '@/components/ui/Field';
 import Icon from '@/components/ui/Icon';
 import Input, { Textarea } from '@/components/ui/Input';
 import PageTitle from '@/components/ui/PageTitle';
+import KienEmpty from '@/components/feed/KienEmpty';
+import { KIEN_NOTE } from '@/components/feed/kienHoldings';
+import { BookmarkIcon, HeartIcon, usePulse } from '@/components/posts/ReactionIcons';
 import { ApiError, errorMessage } from '@/lib/api';
 import {
   createPostComment,
@@ -55,6 +58,11 @@ export default function PostDetailPage() {
     tone: 'success' | 'danger';
     text: string;
   } | null>(null);
+  // Chỉ phục vụ hiệu ứng: tim nảy / dấu lưu rơi, và cho Kiến góc im lặng khi mở khung báo cáo.
+  const likePulse = usePulse();
+  const savePulse = usePulse();
+  // Bài đang mở khung báo cáo (theo id: chuyển sang bài khác thì tự hết im lặng).
+  const [reportOpenFor, setReportOpenFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!router.isReady || !id) return;
@@ -242,8 +250,8 @@ export default function PostDetailPage() {
       <ul
         className={
           parentId
-            ? 'mt-2 flex flex-col border-l-2 border-line pl-4'
-            : 'divide-y divide-line border-b border-line'
+            ? 'mt-3 flex flex-col gap-1 border-l-2 border-plum-100 pl-4'
+            : 'flex flex-col divide-y divide-line'
         }
       >
         {items.map((comment) => {
@@ -255,16 +263,16 @@ export default function PostDetailPage() {
           );
 
           return (
-            <li key={comment.id} className={parentId ? 'py-3' : 'py-6'}>
-              <div className='flex gap-4'>
+            <li key={comment.id} className={parentId ? 'py-2' : 'py-5'}>
+              <div className='flex gap-3 sm:gap-4'>
                 <Avatar
                   size='sm'
                   src={comment.author?.avatarImgUrl}
                   label={`Ảnh đại diện ${authorName}`}
                 />
-                <div className='flex min-w-0 flex-1 flex-col gap-2 pt-1'>
-                  <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-                    <p className='text-lead font-semibold text-ink'>
+                <div className='flex min-w-0 flex-1 flex-col gap-1.5'>
+                  <div className='flex flex-wrap items-baseline gap-x-3 gap-y-0.5'>
+                    <p className='text-body-sm font-semibold text-ink'>
                       <AuthorProfileButton
                         author={comment.author}
                         currentUserId={currentUser?.id ?? null}
@@ -274,17 +282,17 @@ export default function PostDetailPage() {
                     </p>
                     <time
                       dateTime={comment.createdAt}
-                      className='ml-auto text-meta font-medium text-ink-muted'
+                      className='text-caption text-ink-subtle'
                     >
                       {formatDateTime(comment.createdAt)}
                     </time>
                   </div>
-                  <p className='text-body-sm wrap-break-word whitespace-pre-line text-ink-muted'>
+                  <p className='text-body-sm wrap-break-word whitespace-pre-line text-ink'>
                     {comment.content}
                   </p>
 
                   {(currentUser || canDelete) && (
-                    <div className='flex items-center gap-4 text-body-sm text-ink'>
+                    <div className='-ml-2 flex items-center gap-1 text-caption'>
                       {currentUser && (
                         <button
                           type='button'
@@ -295,7 +303,7 @@ export default function PostDetailPage() {
                             );
                             setReplyInput('');
                           }}
-                          className='inline-flex items-center gap-1.5 rounded-control outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
+                          className='inline-flex h-8 items-center gap-1.5 rounded-full px-2 font-medium text-ink-muted outline-none transition-colors hover:bg-plum-50 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent'
                         >
                           <Icon name='reply' className='size-4' />
                           Trả lời
@@ -305,7 +313,7 @@ export default function PostDetailPage() {
                         <button
                           type='button'
                           onClick={() => void handleDeleteComment(comment.id)}
-                          className='inline-flex items-center gap-1.5 rounded-control text-danger-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
+                          className='inline-flex h-8 items-center gap-1.5 rounded-full px-2 font-medium text-danger-strong outline-none transition-colors hover:bg-danger-soft focus-visible:ring-2 focus-visible:ring-accent'
                         >
                           <Icon name='trash' className='size-4' />
                           Xoá
@@ -350,250 +358,289 @@ export default function PostDetailPage() {
       <PageTitle title={post?.title ?? 'Bài viết'} />
 
       <Container size='content' className='pt-6 pb-20'>
-        <Breadcrumb
-          className='-ml-2'
-          items={[
-            { label: 'Diễn đàn', href: '/' },
-            { label: post?.title ?? 'Bài viết' },
-          ]}
-        />
-
-        {isLoading ? (
-          <div
-            role='status'
-            aria-label='Đang tải bài viết'
-            className='mt-4 flex flex-col gap-4 motion-safe:animate-pulse'
-          >
-            <div className='h-10 w-2/3 rounded-media bg-surface-soft' />
-            <div className='h-4 w-48 rounded-media bg-surface-soft' />
-            <div className='mt-6 h-4 w-full rounded-media bg-surface-soft' />
-            <div className='h-4 w-5/6 rounded-media bg-surface-soft' />
-            <div className='h-4 w-3/4 rounded-media bg-surface-soft' />
-          </div>
-        ) : error ? (
-          <EmptyState
-            icon='search'
-            className='mt-8'
-            title={error}
-            action={<ButtonLink href='/'>Về diễn đàn</ButtonLink>}
+        <div className='mx-auto max-w-3xl'>
+          <Breadcrumb
+            className='-ml-2'
+            items={[
+              { label: 'Diễn đàn', href: '/' },
+              { label: post?.title ?? 'Bài viết' },
+            ]}
           />
-        ) : post ? (
-          <>
-            <article>
-              <h1 className='mt-4 text-h1 font-semibold wrap-break-word text-ink'>
-                {post.title}
-              </h1>
-              <p className='mt-1 flex flex-wrap items-center gap-x-2.5 text-caption font-light text-ink'>
-                <span>
-                  Bởi{' '}
-                  <AuthorProfileButton
-                    author={post.author}
-                    currentUserId={currentUser?.id ?? null}
-                  >
-                    <span className='text-body-sm font-normal text-ink-muted uppercase'>
-                      {post.author?.displayName ?? 'Người dùng đã xoá'}
-                    </span>
-                  </AuthorProfileButton>
-                </span>
-                <time dateTime={post.createdAt}>
-                  {formatDateTime(post.createdAt)}
-                </time>
-                {post.updatedAt !== post.createdAt && (
-                  <span>· đã chỉnh sửa</span>
-                )}
-              </p>
 
-              <div className='mt-7 flex flex-wrap items-center justify-between gap-4'>
-                <div className='flex flex-wrap gap-3'>
-                  <Button
-                    variant='outline'
-                    aria-pressed={post.isLiked}
-                    onClick={() => void handleToggleLike()}
-                    className='uppercase'
-                  >
-                    <Icon
-                      name='heart'
-                      fill={post.isLiked ? 'currentColor' : 'none'}
-                      className={
-                        post.isLiked ? 'size-5 text-accent-strong' : 'size-5'
-                      }
-                    />
-                    {post.isLiked ? 'Đã thích' : 'Thích'} · {post.likeCount}
-                  </Button>
-                  <Button
-                    variant='outline'
-                    aria-pressed={post.isSaved}
-                    onClick={() => void handleToggleSave()}
-                    className='uppercase'
-                  >
-                    <Icon
-                      name='bookmark'
-                      fill={post.isSaved ? 'currentColor' : 'none'}
-                      className={
-                        post.isSaved ? 'size-5 text-primary' : 'size-5'
-                      }
-                    />
-                    {post.isSaved ? 'Đã lưu' : 'Lưu'}
-                  </Button>
+          {isLoading ? (
+            <div
+              role='status'
+              aria-label='Đang tải bài viết'
+              className='mt-4 flex flex-col gap-4 rounded-card bg-card p-6 shadow-rest motion-safe:animate-pulse sm:p-10'
+            >
+              <div className='h-10 w-2/3 rounded-full bg-plum-50' />
+              <div className='flex items-center gap-3'>
+                <div className='size-10 rounded-full bg-plum-50' />
+                <div className='h-4 w-48 rounded-full bg-plum-50' />
+              </div>
+              <div className='mt-6 h-4 w-full rounded-full bg-plum-50' />
+              <div className='h-4 w-5/6 rounded-full bg-plum-50' />
+              <div className='h-4 w-3/4 rounded-full bg-plum-50' />
+            </div>
+          ) : error ? (
+            <EmptyState
+              icon='search'
+              className='mt-8 bg-card'
+              title={error}
+              action={<ButtonLink href='/'>Về diễn đàn</ButtonLink>}
+            />
+          ) : post ? (
+            <>
+              <article className='mt-4 rounded-card bg-card p-5 shadow-rest sm:p-10'>
+                <h1 className='font-heading text-h1 font-bold wrap-break-word text-primary-deep'>
+                  {post.title}
+                </h1>
+                <div className='mt-5 flex items-center gap-3'>
+                  <Avatar
+                    size='sm'
+                    src={post.author?.avatarImgUrl ?? null}
+                    label={
+                      post.author
+                        ? `Ảnh đại diện ${post.author.displayName}`
+                        : 'Ảnh đại diện'
+                    }
+                  />
+                  <p className='flex flex-col text-caption text-ink-subtle'>
+                    <span className='text-body-sm text-ink-muted'>
+                      Bởi{' '}
+                      <AuthorProfileButton
+                        author={post.author}
+                        currentUserId={currentUser?.id ?? null}
+                      >
+                        <span className='font-semibold text-ink'>
+                          {post.author?.displayName ?? 'Người dùng đã xoá'}
+                        </span>
+                      </AuthorProfileButton>
+                    </span>
+                    <span className='flex flex-wrap items-center gap-x-1.5'>
+                      <time dateTime={post.createdAt}>
+                        {formatDateTime(post.createdAt)}
+                      </time>
+                      {post.updatedAt !== post.createdAt && (
+                        <span>· đã chỉnh sửa</span>
+                      )}
+                    </span>
+                  </p>
                 </div>
-                {isOwner && (
-                  <div className='flex flex-wrap gap-3'>
-                    <ButtonLink href={`/posts/${post.id}/edit`} variant='ghost'>
-                      <Icon name='edit' className='size-5' />
-                      Sửa
-                    </ButtonLink>
+
+                <div className='mt-6 flex flex-wrap items-center justify-between gap-3 border-y border-line py-3'>
+                  <div className='flex flex-wrap gap-2'>
                     <Button
-                      variant='ghost'
-                      onClick={() => void handleDeletePost()}
+                      variant='outline'
+                      aria-pressed={post.isLiked}
+                      onClick={() => {
+                        likePulse.fire();
+                        void handleToggleLike();
+                      }}
                     >
-                      <Icon name='trash' className='size-5' />
-                      Xoá bài
+                      <HeartIcon
+                        filled={post.isLiked}
+                        pulse={likePulse.key}
+                        className={post.isLiked ? 'size-5 text-accent-strong' : 'size-5'}
+                      />
+                      {post.isLiked ? 'Đã thích' : 'Thích'} · {post.likeCount}
+                    </Button>
+                    <Button
+                      variant='outline'
+                      aria-pressed={post.isSaved}
+                      onClick={() => {
+                        savePulse.fire();
+                        void handleToggleSave();
+                      }}
+                    >
+                      <BookmarkIcon
+                        filled={post.isSaved}
+                        pulse={savePulse.key}
+                        className={post.isSaved ? 'size-5 text-primary' : 'size-5'}
+                      />
+                      {post.isSaved ? 'Đã lưu' : 'Lưu'}
                     </Button>
                   </div>
-                )}
-              </div>
+                  {isOwner && (
+                    <div className='flex flex-wrap gap-1'>
+                      <ButtonLink href={`/posts/${post.id}/edit`} variant='ghost'>
+                        <Icon name='edit' className='size-5' />
+                        Sửa
+                      </ButtonLink>
+                      <Button
+                        variant='ghost'
+                        onClick={() => void handleDeletePost()}
+                      >
+                        <Icon name='trash' className='size-5' />
+                        Xoá bài
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <div className='mt-8 text-body wrap-break-word whitespace-pre-line text-ink'>
+                  {stripRecipeToken(post.content)}
+                </div>
 
-              <div className='mt-10 text-body wrap-break-word whitespace-pre-line text-ink-muted'>
-                {stripRecipeToken(post.content)}
-              </div>
-
-              {post.recipe && (
-                <section className='mt-10 flex flex-col items-start gap-4 rounded-panel bg-highlight px-6 py-5 sm:flex-row sm:items-center sm:justify-between'>
-                  <div className='flex items-center gap-3'>
-                    <Icon
-                      name='chef-hat'
-                      strokeWidth={1.5}
-                      className='size-10 text-primary'
-                    />
-                    <div>
-                      <p className='text-meta text-ink-muted uppercase'>
+                {post.recipe && (
+                  <section className='mt-8 flex flex-col gap-4 rounded-box bg-highlight-soft/70 p-3 sm:flex-row sm:items-center sm:pr-6'>
+                    {post.recipe.coverImgUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={post.recipe.coverImgUrl}
+                        alt=''
+                        className='aspect-4/3 w-full shrink-0 rounded-media object-cover sm:w-36'
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className='grid aspect-4/3 w-full shrink-0 place-items-center rounded-media bg-highlight-soft text-primary sm:w-36'
+                      >
+                        <Icon name='chef-hat' strokeWidth={1.5} className='size-10' />
+                      </span>
+                    )}
+                    <div className='min-w-0 flex-1 px-1 sm:px-0'>
+                      <p className='inline-flex items-center gap-1.5 text-caption text-ink-muted'>
+                        <Icon name='chef-hat' className='size-4' />
                         Công thức đính kèm
                       </p>
-                      <p className='text-h5 font-medium text-ink'>
+                      <p className='mt-0.5 font-heading text-h5 font-semibold text-primary-deep'>
                         {post.recipe.title}
                       </p>
                     </div>
-                  </div>
-                  <ButtonLink
-                    href={`/recipes/${encodeURIComponent(post.recipe.id)}`}
-                  >
-                    Xem công thức
-                  </ButtonLink>
-                </section>
-              )}
+                    <ButtonLink
+                      href={`/recipes/${encodeURIComponent(post.recipe.id)}`}
+                      variant='outline'
+                      className='mx-1 mb-1 sm:m-0'
+                    >
+                      Xem công thức
+                    </ButtonLink>
+                  </section>
+                )}
 
-              {post.tags.length > 0 && (
-                <section className='mt-10'>
-                  <h2 className='text-h3 font-medium text-ink'>Tag</h2>
-                  <ul className='mt-4 flex flex-wrap gap-3.5'>
-                    {post.tags.map((tag) => (
-                      <li key={tag.id}>
-                        <Chip
-                          href={{ pathname: '/', query: { tag: tag.name } }}
-                        >
-                          #{tag.name}
-                        </Chip>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </article>
+                {post.tags.length > 0 && (
+                  <section className='mt-8'>
+                    <h2 className='text-body-sm font-semibold text-ink-muted'>Tag</h2>
+                    <ul className='mt-2 flex flex-wrap gap-2'>
+                      {post.tags.map((tag) => (
+                        <li key={tag.id}>
+                          <Chip
+                            size='sm'
+                            href={{ pathname: '/', query: { tag: tag.name } }}
+                          >
+                            #{tag.name}
+                          </Chip>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-            <section
-              id='comments'
-              aria-labelledby='comments-title'
-              className='mt-12 flex scroll-mt-8 flex-col gap-3 border-2 border-ink px-1 pb-6'
-            >
-              <h2
-                id='comments-title'
-                className='px-2.5 pt-2 text-h3 font-medium text-ink'
+              </article>
+
+              <section
+                id='comments'
+                aria-labelledby='comments-title'
+                className='mt-6 flex scroll-mt-24 flex-col gap-5 rounded-card bg-card p-5 shadow-rest sm:p-8'
               >
-                Bình luận ({post.commentCount})
-              </h2>
-
-              {currentUser ? (
-                <form
-                  onSubmit={handleCommentSubmit}
-                  className='flex flex-col gap-4 bg-surface-soft px-4 py-6 sm:px-8'
+                <h2
+                  id='comments-title'
+                  className='font-heading text-h3 font-semibold text-primary-deep'
                 >
-                  <Field label='Bình luận của bạn' htmlFor='comment-input'>
-                    <Textarea
-                      id='comment-input'
-                      rows={3}
-                      value={commentInput}
-                      onChange={(event) => setCommentInput(event.target.value)}
-                      placeholder='Chia sẻ cảm nhận hoặc câu hỏi của bạn...'
-                    />
-                  </Field>
-                  <Button
-                    type='submit'
-                    className='self-start'
-                    disabled={!commentInput.trim()}
-                  >
-                    Gửi bình luận
-                  </Button>
-                </form>
-              ) : (
-                <p className='bg-surface-soft px-4 py-6 text-body-sm text-ink sm:px-8'>
-                  <Link
-                    href={{
-                      pathname: '/authen/login',
-                      query: { next: `/posts/${post.id}` },
-                    }}
-                    className='rounded-control font-medium underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                  >
-                    Đăng nhập
-                  </Link>{' '}
-                  để tham gia bình luận.
-                </p>
-              )}
+                  Bình luận ({post.commentCount})
+                </h2>
 
-              <div className='px-4'>
-                {comments.length === 0 ? (
-                  <p className='py-6 text-body-sm font-light text-ink-muted'>
-                    Chưa có bình luận nào.
+                {currentUser ? (
+                  <form
+                    onSubmit={handleCommentSubmit}
+                    className='flex flex-col gap-3 rounded-box bg-page p-4 sm:p-5'
+                  >
+                    <Field label='Bình luận của bạn' htmlFor='comment-input'>
+                      <Textarea
+                        id='comment-input'
+                        rows={3}
+                        value={commentInput}
+                        onChange={(event) => setCommentInput(event.target.value)}
+                        placeholder='Chia sẻ cảm nhận hoặc câu hỏi của bạn...'
+                      />
+                    </Field>
+                    <Button
+                      type='submit'
+                      className='self-end'
+                      disabled={!commentInput.trim()}
+                    >
+                      Gửi bình luận
+                    </Button>
+                  </form>
+                ) : (
+                  <p className='rounded-box bg-page px-4 py-5 text-body-sm text-ink sm:px-5'>
+                    <Link
+                      href={{
+                        pathname: '/authen/login',
+                        query: { next: `/posts/${post.id}` },
+                      }}
+                      className='rounded-control font-semibold text-rose-700 underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                    >
+                      Đăng nhập
+                    </Link>{' '}
+                    để tham gia bình luận.
                   </p>
+                )}
+
+                {comments.length === 0 ? (
+                  <KienEmpty
+                    surface='plain'
+                    as='h3'
+                    title='Chưa có bình luận nào.'
+                    line='Bạn mở lời đầu tiên nha!'
+                    kien={{ pose: 'wave', expression: 'happy', holding: KIEN_NOTE }}
+                    className='py-4'
+                  />
                 ) : (
                   renderComments(null)
                 )}
-              </div>
-            </section>
+              </section>
 
-            {!isOwner && currentUser && (
-              <details className='mt-8 rounded-box border border-line px-5 py-4'>
-                <summary className='flex cursor-pointer list-none items-center gap-2 rounded-control text-body-sm text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent'>
-                  <Icon name='flag' className='size-4' />
-                  Báo cáo bài viết
-                </summary>
-                <form
-                  onSubmit={handleReportSubmit}
-                  className='mt-4 flex flex-col gap-3 sm:flex-row'
+              {!isOwner && currentUser && (
+                <details
+                  key={id}
+                  onToggle={(event) => setReportOpenFor(event.currentTarget.open ? (id ?? null) : null)}
+                  className='mt-6 rounded-card px-5 py-3 open:bg-card open:shadow-rest'
                 >
-                  <Input
-                    aria-label='Lý do báo cáo'
-                    size='sm'
-                    value={reportReason}
-                    onChange={(event) => setReportReason(event.target.value)}
-                    placeholder='Lý do (vd: spam, sai thông tin...)'
-                  />
-                  <Button
-                    type='submit'
-                    variant='outline'
-                    disabled={!reportReason.trim()}
+                  <summary className='flex w-fit cursor-pointer list-none items-center gap-2 rounded-control text-body-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent'>
+                    <Icon name='flag' className='size-4' />
+                    Báo cáo bài viết
+                  </summary>
+                  {/* Đang báo cáo vi phạm: Kiến ở góc im lặng. */}
+                  {reportOpenFor != null && reportOpenFor === id && <span hidden data-mascot-quiet='' />}
+                  <form
+                    onSubmit={handleReportSubmit}
+                    className='mt-4 flex flex-col gap-3 sm:flex-row'
                   >
-                    Gửi báo cáo
-                  </Button>
-                </form>
-                {reportMessage && (
-                  <Alert tone={reportMessage.tone} className='mt-3'>
-                    {reportMessage.text}
-                  </Alert>
-                )}
-              </details>
-            )}
-          </>
-        ) : null}
+                    <Input
+                      aria-label='Lý do báo cáo'
+                      size='sm'
+                      value={reportReason}
+                      onChange={(event) => setReportReason(event.target.value)}
+                      placeholder='Lý do (vd: spam, sai thông tin...)'
+                    />
+                    <Button
+                      type='submit'
+                      variant='outline'
+                      disabled={!reportReason.trim()}
+                    >
+                      Gửi báo cáo
+                    </Button>
+                  </form>
+                  {reportMessage && (
+                    <Alert tone={reportMessage.tone} className='mt-3'>
+                      {reportMessage.text}
+                    </Alert>
+                  )}
+                </details>
+              )}
+            </>
+          ) : null}
+        </div>
       </Container>
     </>
   );

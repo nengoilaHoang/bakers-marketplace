@@ -1,6 +1,8 @@
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Switch from '@/components/ui/Switch';
+
+import SettingsHeading from './SettingsHeading';
 import request from '@/lib/api';
 import { useEffect, useRef, useState } from 'react';
 
@@ -100,12 +102,12 @@ export default function NotificationPreferences() {
     <section
       id='notifications'
       aria-labelledby='notifications-title'
-      className='flex scroll-mt-4 flex-col gap-5 rounded-panel border border-line bg-page px-5 py-6 sm:px-8'
+      className='flex scroll-mt-24 flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8 sm:py-8'
     >
-      <div className='flex flex-col gap-1'>
-        <h2 id='notifications-title' className='text-h3 text-ink'>
+      <div className='flex flex-col gap-2'>
+        <SettingsHeading id='notifications-title' icon='bell'>
           Thông báo
-        </h2>
+        </SettingsHeading>
         <p className='text-body-sm text-ink-muted'>
           Chọn những loại thông báo bạn muốn nhận ở chuông trên đầu trang. Bấm
           “Lưu tùy chọn” để áp dụng.
@@ -136,12 +138,12 @@ export default function NotificationPreferences() {
         <fieldset
           key={group}
           disabled={busy || loadFailed}
-          className='flex flex-col'
+          className='flex flex-col rounded-box bg-page/70 px-4 py-3 sm:px-5'
         >
-          <legend className='mb-1 text-lead font-medium text-ink'>
+          <legend className='float-left mb-1 w-full pt-1 text-body font-semibold text-primary-deep'>
             {group}
           </legend>
-          <ul className='divide-y divide-line'>
+          <ul className='clear-left divide-y divide-line'>
             {items
               .filter((row) => row.group === group)
               .map((item) => {
@@ -178,7 +180,7 @@ export default function NotificationPreferences() {
           </ul>
         </fieldset>
       ))}
-      <div className='flex flex-wrap gap-3'>
+      <div className='flex flex-wrap gap-3 border-t border-line pt-5'>
         <Button
           disabled={!dirty || busy || loadFailed}
           onClick={() => void save()}
