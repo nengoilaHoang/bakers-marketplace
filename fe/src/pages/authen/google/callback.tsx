@@ -10,6 +10,7 @@ import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import StatusMascot from '@/components/authen/StatusMascot';
 import Alert from '@/components/ui/Alert';
 import { ButtonLink } from '@/components/ui/Button';
 
@@ -97,12 +98,13 @@ export default function GoogleOAuthCallbackPage() {
       <AuthShell
         title={error ? 'Không thể xác thực' : 'Đang xác thực với Google'}
         status={error ? 'error' : 'loading'}
+        mascot={<StatusMascot status={error ? 'error' : 'loading'} />}
         description={error ? undefined : 'Vui lòng không đóng trang này.'}
       >
         {error && (
           <div className='flex flex-col gap-4'>
             <Alert tone='danger'>{error}</Alert>
-            <ButtonLink href='/authen/login' size='lg' shape='rounded' block>
+            <ButtonLink href='/authen/login' size='lg' block>
               Quay lại đăng nhập
             </ButtonLink>
           </div>

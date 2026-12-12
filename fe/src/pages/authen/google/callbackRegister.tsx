@@ -13,6 +13,9 @@ import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import StatusMascot from '@/components/authen/StatusMascot';
+import { useFieldWatch } from '@/components/authen/useFieldWatch';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
@@ -34,6 +37,7 @@ export default function GoogleOAuthRegisterCallbackPage() {
   const [error, setError] = useState<string | null>(null);
   // Lượt Google của trang đăng ký bán hàng: quay lại trang đó thay vì hỏi tên hiển thị
   const [isVendorSignup, setIsVendorSignup] = useState(false);
+  const watch = useFieldWatch();
 
   useEffect(() => {
     if (!router.isReady || callbackStarted.current) {
@@ -127,13 +131,17 @@ export default function GoogleOAuthRegisterCallbackPage() {
         <meta name='robots' content='noindex' />
       </Head>
       {error && !authorizationCode ? (
-        <AuthShell title='Không thể tiếp tục đăng ký' status='error'>
+        <AuthShell
+          title='Không thể tiếp tục đăng ký'
+          status='error'
+          mascot={<StatusMascot status='error' />}
+        >
           <div className='flex flex-col gap-4'>
             <Alert tone='danger'>{error}</Alert>
             <ButtonLink
               href={isVendorSignup ? '/authen/register-vendor' : '/authen/register'}
               size='lg'
-              shape='rounded'
+             
               block
             >
               {isVendorSignup ? 'Quay lại đăng ký bán hàng' : 'Quay lại đăng ký'}
@@ -143,9 +151,17 @@ export default function GoogleOAuthRegisterCallbackPage() {
       ) : authorizationCode ? (
         <AuthShell
           title='Hoàn tất đăng ký'
+          mascot={
+            <Mascot
+              pose='point'
+              expression={error ? 'worried' : displayName.trim() ? 'happy' : 'smile'}
+              track={watch.target}
+              size={256}
+            />
+          }
           description='Nhập tên hiển thị. Email sẽ được lấy trực tiếp từ tài khoản Google của bạn.'
         >
-          <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
+          <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
             <Field label='Tên hiển thị' htmlFor='google-display-name' size='sm'>
               <Input
                 id='google-display-name'
@@ -166,7 +182,7 @@ export default function GoogleOAuthRegisterCallbackPage() {
             <Button
               type='submit'
               size='lg'
-              shape='rounded'
+             
               block
               disabled={submitting}
               className='mt-2'
@@ -180,6 +196,7 @@ export default function GoogleOAuthRegisterCallbackPage() {
           title='Đang xác thực tài khoản Google'
           status='loading'
           description='Vui lòng không đóng trang này.'
+          mascot={<StatusMascot status='loading' />}
         />
       )}
     </>

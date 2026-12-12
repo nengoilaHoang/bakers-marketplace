@@ -2,6 +2,10 @@ import { useRouter } from 'next/router';
 import { useState, type FormEvent } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import { passwordPose } from '@/components/authen/mascotMood';
+import StatusMascot from '@/components/authen/StatusMascot';
+import { useFieldWatch } from '@/components/authen/useFieldWatch';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
@@ -15,6 +19,7 @@ export default function ResetPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const watch = useFieldWatch();
 
   const code = typeof router.query.code === 'string' ? router.query.code : '';
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
@@ -79,6 +84,7 @@ export default function ResetPasswordPage() {
       <AuthShell
         title='Mật khẩu đã được thay đổi'
         status='success'
+        mascot={<StatusMascot status={error ? 'error' : 'success'} />}
         description={
           submitting
             ? 'Đang đăng xuất và đưa bạn về trang chủ...'
@@ -89,7 +95,7 @@ export default function ResetPasswordPage() {
           <div className='flex flex-col gap-4'>
             {error && <Alert tone='danger'>{error}</Alert>}
             {!submitting && (
-              <Button size='lg' shape='rounded' block onClick={() => void logoutAndRedirect()}>
+              <Button size='lg' block onClick={() => void logoutAndRedirect()}>
                 Đăng xuất và về trang chủ
               </Button>
             )}
@@ -102,12 +108,20 @@ export default function ResetPasswordPage() {
   return (
     <AuthShell
       title='Tạo mật khẩu mới'
+      mascot={
+        <Mascot
+          pose={passwordPose(watch.kind, watch.visible, 'idle')}
+          expression={error || (router.isReady && !code) ? 'worried' : 'smile'}
+          track={watch.target ?? 'pointer'}
+          size={256}
+        />
+      }
       description='Mật khẩu mới phải có từ 8 đến 72 ký tự và được nhập giống nhau ở cả hai ô.'
     >
       {router.isReady && !code ? (
         <Alert tone='danger'>Liên kết đặt lại mật khẩu không hợp lệ.</Alert>
       ) : (
-        <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
+        <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
           <Field label='Mật khẩu mới' htmlFor='reset-password' size='sm'>
             <PasswordInput
               id='reset-password'
@@ -149,7 +163,7 @@ export default function ResetPasswordPage() {
           <Button
             type='submit'
             size='lg'
-            shape='rounded'
+           
             block
             disabled={submitting || !router.isReady || passwordsMismatch}
             className='mt-2'

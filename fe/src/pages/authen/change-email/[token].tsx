@@ -3,7 +3,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
+import AuthShell from '@/components/authen/AuthShell';
+import Envelope from '@/components/authen/Envelope';
+import StatusMascot from '@/components/authen/StatusMascot';
+import { AUTH_LINK } from '@/components/authen/styles';
+import { useFieldWatch } from '@/components/authen/useFieldWatch';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
+import Button from '@/components/ui/Button';
+import Field from '@/components/ui/Field';
+import Input from '@/components/ui/Input';
 import useAuth from '@/hooks/user/useAuthContext';
 import request, { ApiError } from '@/lib/api';
 import { getSession } from '@/services/users';
@@ -26,6 +35,7 @@ export default function ChangeEmailPage() {
     token: string; status: 'idle' | 'sending' | 'waiting' | 'success' | 'error' | 'expired'; message: string;
   }>({ token: '', status: 'idle', message: '' });
   const mutation = useRef<AbortController | null>(null);
+  const watch = useFieldWatch();
   const info = loaded?.token === token && loaded.attempt === attempt ? loaded : null;
   const result = action.token === token ? action : null;
   const data = info?.data;
@@ -108,55 +118,63 @@ export default function ChangeEmailPage() {
     }
   }
 
+  const mascotStatus = !info
+    ? 'loading'
+    : info.error || result?.status === 'error' || result?.status === 'expired'
+      ? 'error'
+      : result?.status === 'success'
+        ? 'success'
+        : null;
+  let mascot = <Mascot expression='smile' track={watch.target ?? 'pointer'} size={256} />;
+  if (mascotStatus) mascot = <StatusMascot status={mascotStatus} />;
+  else if (result?.status === 'waiting') mascot = <Mascot pose='wave' expression='happy' holding={<Envelope />} size={256} />;
+
   return (
-    <div className='min-h-screen bg-white px-6 py-12 text-black' style={{ fontFamily: 'system-ui, sans-serif' }}>
+    <>
       <Head>
-        <title>Xác nhận đổi email</title>
         <meta name='robots' content='noindex,nofollow' />
         <meta name='referrer' content='no-referrer' />
       </Head>
-      <main className='mx-auto max-w-lg border border-black p-6 sm:p-8'>
-        <h1 className='text-2xl font-semibold'>Xác nhận đổi email</h1>
-        <div className='mt-6 flex flex-col gap-5'>
-          {!info && <Alert appearance='neutral'>Đang kiểm tra liên kết…</Alert>}
+      <AuthShell title='Xác nhận đổi email' documentTitle='Xác nhận đổi email' mascot={mascot} topBar={false}>
+        <div className='flex flex-col gap-5'>
+          {!info && <Alert>Đang kiểm tra liên kết…</Alert>}
           {info?.error && (
-            <Alert tone='danger' appearance='neutral' action={!info.expired && (
-              <button type='button' onClick={() => setAttempt((value) => value + 1)} className='underline'>Thử lại</button>
+            <Alert tone='danger' action={!info.expired && (
+              <button type='button' onClick={() => setAttempt((value) => value + 1)} className={AUTH_LINK}>Thử lại</button>
             )}>{info.error}</Alert>
           )}
           {result?.message && (
-            <Alert appearance='neutral' tone={result.status === 'error' || result.status === 'expired' ? 'danger' : 'success'}>
+            <Alert tone={result.status === 'error' || result.status === 'expired' ? 'danger' : 'success'}>
               {result.message}
             </Alert>
           )}
           {data && !finished && (
-            <form onSubmit={confirm} className='flex flex-col gap-5'>
-              <p className='text-sm leading-6'>
+            <form onSubmit={confirm} className='flex flex-col gap-5' {...watch.handlers}>
+              <p className='rounded-box bg-highlight-soft px-4 py-3 text-body-sm text-ink-muted'>
                 {currentStep ? 'Bạn đã yêu cầu đổi email tài khoản sang:' : 'Xác minh địa chỉ email mới của bạn:'}
-                <strong className='mt-1 block break-all'>{data.newEmail}</strong>
+                <strong className='mt-1 block break-all text-body font-semibold text-ink'>{data.newEmail}</strong>
               </p>
               {currentStep ? (
-                <div>
-                  <label htmlFor='confirm-new-email' className='block text-sm font-medium'>Nhập lại email mới</label>
-                  <input id='confirm-new-email' name='newEmail' type='email' autoComplete='email' required maxLength={255}
-                    value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)}
-                    className='mt-2 w-full border border-black bg-white p-3' />
-                  <p className='mt-2 text-sm text-neutral-600'>Sau bước này, chúng tôi gửi thêm một liên kết tới email mới. Email tài khoản vẫn chưa thay đổi.</p>
+                <div className='flex flex-col gap-2'>
+                  <Field label='Nhập lại email mới' htmlFor='confirm-new-email' size='sm'>
+                    <Input id='confirm-new-email' name='newEmail' type='email' autoComplete='email' required maxLength={255}
+                      size='lg' value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} />
+                  </Field>
+                  <p className='text-caption text-ink-muted'>Sau bước này, chúng tôi gửi thêm một liên kết tới email mới. Email tài khoản vẫn chưa thay đổi.</p>
                 </div>
-              ) : <p className='text-sm text-neutral-600'>Nhấn nút bên dưới để hoàn tất đổi email tài khoản.</p>}
-              <button type='submit' disabled={busy || isAuthenticating}
-                className='border border-black bg-black px-5 py-3 text-white disabled:opacity-50'>
+              ) : <p className='text-body-sm text-ink-muted'>Nhấn nút bên dưới để hoàn tất đổi email tài khoản.</p>}
+              <Button type='submit' size='lg' block disabled={busy || isAuthenticating}>
                 {busy ? 'Đang xử lý…' : currentStep ? 'Xác nhận và gửi email xác minh' : 'Xác minh email mới'}
-              </button>
+              </Button>
             </form>
           )}
-          <div className='flex flex-wrap gap-4 border-t border-neutral-300 pt-5 text-sm'>
-            {account ? <Link href='/settings' className='underline'>Về cài đặt</Link>
-              : <Link href='/authen/login?next=%2Fsettings' className='underline'>Đăng nhập</Link>}
-            <Link href='/' className='underline'>Trang chủ</Link>
+          <div className='flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-5 text-body-sm'>
+            {account ? <Link href='/settings' className={AUTH_LINK}>Về cài đặt</Link>
+              : <Link href='/authen/login?next=%2Fsettings' className={AUTH_LINK}>Đăng nhập</Link>}
+            <Link href='/' className={AUTH_LINK}>Trang chủ</Link>
           </div>
         </div>
-      </main>
-    </div>
+      </AuthShell>
+    </>
   );
 }

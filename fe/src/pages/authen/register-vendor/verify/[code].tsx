@@ -2,6 +2,8 @@ import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import StatusMascot from '@/components/authen/StatusMascot';
+import { celebrate } from '@/components/mascot/celebrate';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import { ApiError } from '@/lib/api';
 import { verifyVendorSignupEmail } from '@/services/vendorApplications';
@@ -38,6 +40,7 @@ export default function VerifyVendorSignupPage() {
 
       verifyVendorSignupEmail(code, { signal: controller.signal })
         .then(({ data }) => {
+          void celebrate('email-verified');
           setStatus('success');
           setMessage(
             `Email ${data.email} đã được xác minh. Đơn mở tiệm "${data.brandName}" đã tới ban quản trị; bạn sẽ nhận email khi có kết quả.`,
@@ -61,18 +64,23 @@ export default function VerifyVendorSignupPage() {
   }, [attempt, router.isReady, router.query.code]);
 
   return (
-    <AuthShell title={TITLES[status]} status={status} description={message}>
+    <AuthShell
+      title={TITLES[status]}
+      status={status}
+      description={message}
+      mascot={<StatusMascot status={status} success='cheer' error='sad' />}
+    >
       {status === 'success' && (
-        <ButtonLink href='/' size='lg' shape='rounded' block>
+        <ButtonLink href='/' size='lg' block>
           Về trang chủ
         </ButtonLink>
       )}
       {status === 'error' && (
         <div className='flex flex-col gap-3'>
-          <Button size='lg' shape='rounded' block onClick={() => setAttempt((current) => current + 1)}>
+          <Button size='lg' block onClick={() => setAttempt((current) => current + 1)}>
             Thử lại
           </Button>
-          <ButtonLink href='/authen/register-vendor' variant='outline' size='lg' shape='rounded' block>
+          <ButtonLink href='/authen/register-vendor' variant='outline' size='lg' block>
             Gửi đơn mới
           </ButtonLink>
         </div>

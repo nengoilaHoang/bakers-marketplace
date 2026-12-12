@@ -1,5 +1,9 @@
 import AuthShell from '@/components/authen/AuthShell';
 import GoogleOAuthButton from '@/components/authen/GoogleOAuthButton';
+import { loginErrorMood, passwordPose } from '@/components/authen/mascotMood';
+import { AUTH_LINK } from '@/components/authen/styles';
+import { useFieldWatch } from '@/components/authen/useFieldWatch';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
@@ -12,8 +16,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 
-const LINK_CLASSES =
-  'rounded-control px-1 text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent';
+const LINK_CLASSES = AUTH_LINK;
+
+// Tâm trạng của Kiến sau lần bấm đăng nhập gần nhất (chỉ để chạy hoạt hình).
+type Mood = 'neutral' | 'wrong' | 'quiet' | 'success';
+
+const EXPRESSIONS = {
+  neutral: 'smile',
+  wrong: 'sad',
+  quiet: 'worried',
+  success: 'happy',
+} as const;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,6 +35,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mood, setMood] = useState<Mood>('neutral');
+  const [reactionKey, setReactionKey] = useState(0);
+  const watch = useFieldWatch();
+
+  // Gõ lại sau khi lỗi: Kiến thôi buồn.
+  const calm = () => {
+    if (mood === 'wrong' || mood === 'quiet') setMood('neutral');
+  };
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -31,6 +52,8 @@ export default function LoginPage() {
     try {
       const user = await normalLogin(email.trim(), password);
       setAccount(user);
+      setMood('success');
+      setReactionKey((key) => key + 1);
 
       const queryPath =
         typeof router.query.next === 'string' &&
@@ -49,6 +72,10 @@ export default function LoginPage() {
 
       return router.replace(destination);
     } catch (requestError) {
+      const apiError = requestError instanceof ApiError ? requestError : null;
+      const nextMood = loginErrorMood(apiError?.status, apiError?.code);
+      setMood(nextMood);
+      if (nextMood === 'wrong') setReactionKey((key) => key + 1);
       setError(
         requestError instanceof ApiError
           ? requestError.message
@@ -59,14 +86,27 @@ export default function LoginPage() {
     }
   };
 
+  const mascot = (
+    <Mascot
+      pose={mood === 'success' ? 'wave' : passwordPose(watch.kind, watch.visible, 'idle')}
+      expression={EXPRESSIONS[mood]}
+      reaction={mood === 'success' ? 'wave-once' : mood === 'wrong' ? 'shake' : 'none'}
+      reactionKey={reactionKey}
+      track={watch.target ?? 'pointer'}
+      size={256}
+    />
+  );
+
   return (
     <AuthShell
       title='Đăng nhập'
+      description='Chào bạn quay lại gian bếp.'
+      mascot={mascot}
       social={
         <GoogleOAuthButton flow='login' action='Đăng nhập' onError={setError} />
       }
     >
-      <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
+      <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
         <Field label='Địa chỉ email' htmlFor='login-email' size='sm'>
           <Input
             id='login-email'
@@ -77,7 +117,10 @@ export default function LoginPage() {
             required
             maxLength={255}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              calm();
+            }}
             placeholder='Nhập email của bạn'
           />
         </Field>
@@ -89,7 +132,10 @@ export default function LoginPage() {
             autoComplete='current-password'
             required
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              calm();
+            }}
             placeholder='Nhập mật khẩu'
           />
         </Field>
@@ -105,14 +151,13 @@ export default function LoginPage() {
         <Button
           type='submit'
           size='lg'
-          shape='rounded'
           block
           disabled={submitting}
           className='mt-2'
         >
           {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </Button>
-        <p className='text-center text-body-sm text-ink-muted'>
+        <p className='mt-2 text-center text-body-sm text-ink-muted'>
           Chưa có tài khoản?{' '}
           <Link href='/authen/register' className={LINK_CLASSES}>
             Đăng ký

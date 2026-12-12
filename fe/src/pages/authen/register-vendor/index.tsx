@@ -2,6 +2,9 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import Envelope from '@/components/authen/Envelope';
+import { AUTH_LINK } from '@/components/authen/styles';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import { ButtonLink } from '@/components/ui/Button';
 import ApplicationForm, {
@@ -14,8 +17,7 @@ import type {
   VendorSignupResult,
 } from '@/services/vendorApplications';
 
-const LINK_CLASSES =
-  'rounded-control px-1 text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent';
+const LINK_CLASSES = AUTH_LINK;
 
 function readGoogleSignup(): VendorGoogleSignup | null {
   try {
@@ -60,6 +62,13 @@ export default function RegisterVendorPage() {
       <AuthShell
         title={result.needsEmailVerification ? 'Kiểm tra email của bạn' : 'Đã gửi đơn đăng ký'}
         status='success'
+        mascot={
+          result.needsEmailVerification ? (
+            <Mascot pose='wave' expression='happy' holding={<Envelope />} reaction='wave-once' size={256} />
+          ) : (
+            <Mascot pose='cheer' expression='happy' reaction='hop' size={256} />
+          )
+        }
         description={
           result.needsEmailVerification ? (
             <>
@@ -82,7 +91,7 @@ export default function RegisterVendorPage() {
               Liên kết có hạn 24 giờ. Nếu chưa thấy email, hãy kiểm tra thư mục Spam hoặc Thư rác.
             </Alert>
           )}
-          <ButtonLink href='/' size='lg' shape='rounded' block>
+          <ButtonLink href='/' size='lg' block>
             Về trang chủ
           </ButtonLink>
         </div>
@@ -95,9 +104,11 @@ export default function RegisterVendorPage() {
       title='Đăng ký bán hàng'
       description='Mở tiệm trên chợ bánh: điền thông tin tài khoản, cửa hàng và giấy tờ. Quản trị viên duyệt xong thì tài khoản cửa hàng mới được tạo.'
       status={restored ? undefined : 'loading'}
+      layout='stacked'
+      mascot={<Mascot pose='wave' prop='cake' expression='happy' size={208} />}
     >
       {restored && (
-        <div className='flex flex-col gap-6'>
+        <div className='flex flex-col gap-8'>
           <ApplicationForm
             google={restored.google}
             draft={restored.draft}

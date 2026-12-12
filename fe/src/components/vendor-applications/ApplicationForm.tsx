@@ -307,17 +307,28 @@ type ApplicationFormProps = Readonly<{
   onSubmitted: (result: VendorSignupResult) => void;
 }>;
 
+// Một mục của form dài: số thứ tự + tiêu đề, các mục ngăn bằng đường kẻ mảnh.
 function Section({
+  step,
   title,
   children,
 }: Readonly<{
+  step: number;
   title: string;
   children: React.ReactNode;
 }>) {
   return (
-    <fieldset className='flex flex-col gap-5 rounded-panel bg-surface px-5 py-6 sm:px-8'>
+    <fieldset className='flex flex-col gap-5 border-t border-line pt-8 first:border-t-0 first:pt-0'>
       <legend className='sr-only'>{title}</legend>
-      <h2 className='text-h4 font-semibold text-ink'>{title}</h2>
+      <div className='flex items-center gap-3'>
+        <span
+          aria-hidden
+          className='grid size-8 shrink-0 place-items-center rounded-full bg-highlight-soft text-body-sm font-semibold text-primary-deep'
+        >
+          {step}
+        </span>
+        <h2 className='font-heading text-h4 font-semibold text-primary-deep'>{title}</h2>
+      </div>
       {children}
     </fieldset>
   );
@@ -474,9 +485,9 @@ export default function ApplicationForm({
       noValidate
       className='flex flex-col gap-8'
     >
-      <Section title='Tài khoản đăng nhập'>
+      <Section step={1} title='Tài khoản đăng nhập'>
         {google ? (
-          <div className='flex flex-col gap-3 rounded-box border border-line bg-page px-4 py-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div className='flex flex-col gap-3 rounded-box border border-success-border bg-success-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between'>
             <div className='flex items-center gap-3'>
               <Icon name='circle-check' className='size-5 shrink-0 text-success' />
               <p className='text-body-sm text-ink'>
@@ -559,8 +570,8 @@ export default function ApplicationForm({
                 />
               </Field>
             </div>
-            <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
-              <span className='text-caption uppercase text-ink-subtle'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
+              <span className='text-body-sm text-ink-subtle'>
                 Hoặc
               </span>
               <GoogleOAuthButton
@@ -575,16 +586,16 @@ export default function ApplicationForm({
         )}
       </Section>
 
-      <Section title='Loại hình kinh doanh'>
-        <div className='grid gap-3'>
+      <Section step={2} title='Loại hình kinh doanh'>
+        <div className='grid gap-3 md:grid-cols-3'>
           {BUSINESS_TYPES.map((option) => (
             <label
               key={option.value}
               className={cn(
-                'flex cursor-pointer gap-3 rounded-box border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-accent',
+                'relative flex cursor-pointer gap-3 rounded-box border px-4 py-4 transition-colors focus-within:ring-2 focus-within:ring-accent md:flex-col md:gap-2',
                 values.businessType === option.value
-                  ? 'border-primary bg-primary-soft'
-                  : 'border-line bg-page hover:border-accent',
+                  ? 'border-primary bg-primary-tint'
+                  : 'border-line bg-card hover:border-primary-soft',
               )}
             >
               <input
@@ -597,9 +608,21 @@ export default function ApplicationForm({
               />
               <Icon
                 name={option.icon}
-                className='mt-0.5 size-5 shrink-0 text-ink'
+                className='mt-0.5 size-5 shrink-0 text-primary-strong'
               />
-              <span className='flex flex-col gap-0.5'>
+              {/* Chấm chọn (trang trí; trạng thái thật nằm ở ô radio ẩn) */}
+              <span
+                aria-hidden
+                className={cn(
+                  'absolute top-4 right-4 grid size-4.5 place-items-center rounded-full border-2',
+                  values.businessType === option.value ? 'border-primary' : 'border-border-soft',
+                )}
+              >
+                {values.businessType === option.value && (
+                  <span className='size-2 rounded-full bg-primary' />
+                )}
+              </span>
+              <span className='flex flex-col gap-0.5 pr-6 md:pr-0'>
                 <span className='font-medium text-ink'>
                   {BUSINESS_TYPE_LABELS[option.value]}
                 </span>
@@ -612,7 +635,7 @@ export default function ApplicationForm({
         </div>
       </Section>
 
-      <Section title='Thương hiệu'>
+      <Section step={3} title='Thương hiệu'>
         <div className='grid gap-5 sm:grid-cols-2'>
           {textField('brandName', 'Tên thương hiệu', {
             placeholder: 'Tên tiệm hiển thị cho khách',
@@ -627,7 +650,7 @@ export default function ApplicationForm({
       </Section>
 
       {isIndividual ? (
-        <Section title='Giấy tờ cá nhân'>
+        <Section step={4} title='Giấy tờ cá nhân'>
           <div className='grid gap-5 sm:grid-cols-2'>
             {textField('citizenId', 'Số CCCD', {
               placeholder: '12 chữ số',
@@ -653,6 +676,7 @@ export default function ApplicationForm({
         </Section>
       ) : (
         <Section
+          step={4}
           title={
             values.businessType === 'HOUSEHOLD'
               ? 'Thông tin hộ kinh doanh'
@@ -730,7 +754,7 @@ export default function ApplicationForm({
         </Section>
       )}
 
-      <Section title='Liên hệ kinh doanh'>
+      <Section step={5} title='Liên hệ kinh doanh'>
         <div className='grid gap-5 sm:grid-cols-2'>
           {textField('representativeName', 'Người đại diện')}
           {textField('representativeRole', 'Chức vụ', {
@@ -753,17 +777,17 @@ export default function ApplicationForm({
       </Section>
 
       {submitError && <Alert tone='danger'>{submitError}</Alert>}
-      <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <p className='text-caption font-light text-ink-muted'>
+      <div className='flex flex-col gap-4 rounded-box bg-highlight-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+        <p className='text-caption text-ink-muted'>
           Quản trị viên xem đơn và giấy tờ rồi duyệt. Được duyệt thì tài khoản
           cửa hàng được tạo và bạn nhận email báo kết quả.
         </p>
-        <div className='flex shrink-0 flex-wrap gap-3'>
+        <div className='flex shrink-0 flex-wrap gap-3 sm:flex-nowrap'>
           <Button
             type='submit'
             size='lg'
             disabled={isSubmitting}
-            className='uppercase'
+            className='w-full sm:w-auto'
           >
             {isSubmitting ? 'Đang gửi...' : 'Gửi đơn đăng ký'}
           </Button>

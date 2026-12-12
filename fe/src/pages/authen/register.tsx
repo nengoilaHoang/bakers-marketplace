@@ -3,14 +3,23 @@ import { useState, type FormEvent } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
 import GoogleOAuthButton from '@/components/authen/GoogleOAuthButton';
+import {
+  passwordPose,
+  progressExpression,
+  registerChecks,
+  validRatio,
+} from '@/components/authen/mascotMood';
+import { AUTH_LINK } from '@/components/authen/styles';
+import { useFieldWatch } from '@/components/authen/useFieldWatch';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
+import Envelope from '@/components/authen/Envelope';
 import Input, { PasswordInput } from '@/components/ui/Input';
 import request, { ApiError } from '@/lib/api';
 
-const LINK_CLASSES =
-  'rounded-control px-1 text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent';
+const LINK_CLASSES = AUTH_LINK;
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -22,6 +31,10 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Hoạt hình: Kiến nhảy khi rê vào nút đăng ký.
+  const [hopKey, setHopKey] = useState(0);
+  const watch = useFieldWatch();
+  const hop = () => setHopKey((key) => key + 1);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -61,6 +74,7 @@ export default function RegisterPage() {
       <AuthShell
         title='Kiểm tra email của bạn'
         status='success'
+        mascot={<Mascot pose='wave' expression='happy' holding={<Envelope />} size={256} />}
         description={
           <>
             Chúng tôi đã gửi liên kết xác minh tới{' '}
@@ -69,11 +83,11 @@ export default function RegisterPage() {
           </>
         }
       >
-        <div className='flex flex-col items-center gap-4'>
+        <div className='flex flex-col gap-4'>
           <Alert tone='info' className='w-full'>
             Nếu chưa thấy email, hãy kiểm tra thư mục Spam hoặc Thư rác.
           </Alert>
-          <Button variant='outline' onClick={() => setSubmittedEmail(null)}>
+          <Button variant='outline' size='lg' block onClick={() => setSubmittedEmail(null)}>
             Dùng email khác
           </Button>
         </div>
@@ -81,13 +95,25 @@ export default function RegisterPage() {
     );
   }
 
+  const mascot = (
+    <Mascot
+      pose={passwordPose(watch.kind, watch.visible, 'point')}
+      expression={progressExpression(validRatio(registerChecks(form)))}
+      reaction={hopKey > 0 ? 'hop' : 'none'}
+      reactionKey={hopKey}
+      track={watch.target}
+      size={256}
+    />
+  );
+
   return (
     <AuthShell
       title='Tạo tài khoản'
+      mascot={mascot}
       description='Điền đầy đủ thông tin. Chúng tôi sẽ gửi email để xác minh tài khoản của bạn.'
       social={<GoogleOAuthButton flow='register' action='Đăng ký' onError={setError} />}
     >
-      <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
+      <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
         <Field label='Tên hiển thị' htmlFor='register-name' size='sm'>
           <Input
             id='register-name'
@@ -147,10 +173,18 @@ export default function RegisterPage() {
 
         {error && <Alert tone='danger'>{error}</Alert>}
 
-        <Button type='submit' size='lg' shape='rounded' block disabled={submitting} className='mt-2'>
+        <Button
+          type='submit'
+          size='lg'
+          block
+          disabled={submitting}
+          className='mt-2'
+          onMouseEnter={hop}
+          onFocus={hop}
+        >
           {submitting ? 'Đang gửi email...' : 'Tạo tài khoản'}
         </Button>
-        <p className='text-center text-body-sm text-ink-muted'>
+        <p className='mt-2 text-center text-body-sm text-ink-muted'>
           Đã có tài khoản?{' '}
           <Link href='/authen/login' className={LINK_CLASSES}>
             Đăng nhập
