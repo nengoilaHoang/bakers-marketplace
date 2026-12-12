@@ -18,7 +18,7 @@ import { getReleasesQueryBuilder } from './queryBuiler.js';
 function cloneComponentForInsert(node: LayoutComponent): PutLayoutComponent {
   const { id: _id, ...base } = node;
 
-  if (node.type === 'REPEATER') {
+  if (node.componentCategory === 'REPEATER') {
     return {
       ...base,
       itemTemplate: node.itemTemplate
@@ -27,7 +27,7 @@ function cloneComponentForInsert(node: LayoutComponent): PutLayoutComponent {
     } as PutLayoutComponent;
   }
 
-  if (node.type === 'COMPOSITE') {
+  if (node.componentCategory === 'COMPOSITE') {
     const children = Array.isArray(node.children)
       ? (node.children as LayoutComponent[])
       : [];

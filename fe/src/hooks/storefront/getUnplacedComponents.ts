@@ -1,7 +1,7 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import {
-	FlattenComponent,
-	FlattenCompositeComponent,
+    FlattenComponent,
+    FlattenCompositeComponent,
 } from '@/utils/flattenLayout';
 
 const getUnplacedComponents = (
@@ -11,7 +11,7 @@ const getUnplacedComponents = (
   const unplacedIds = new Set<string>();
 
   const extract = (component: FlattenComponent) => {
-    if (component.type !== 'COMPOSITE') return;
+    if (component.componentCategory !== 'COMPOSITE') return;
     const composite = component as FlattenCompositeComponent;
 
     const activeSlotMap = composite.slots?.[currentBp] ?? {};

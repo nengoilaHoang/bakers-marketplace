@@ -165,13 +165,13 @@ export type BaseLayoutComponentConfig<TConfig = unknown> = WithBase<
 export type UpdateBaseLayoutComponentConfig<TConfig = unknown> =
   BaseLayoutComponentConfig<TConfig>;
 
-export type ComponentType = 'COMPOSITE' | 'LEAF' | 'REPEATER' | 'COMMERCE';
+export type ComponentCategory = 'COMPOSITE' | 'LEAF' | 'REPEATER' | 'COMMERCE';
 
 export type BaseLayoutComponent<TConfig = BaseLayoutComponentConfig<unknown>> =
   {
     id: string;
     name: string;
-    type: ComponentType;
+    componentCategory: ComponentCategory;
     componentType: string;
     config: TConfig;
   };
@@ -181,7 +181,7 @@ export type UpdateBaseLayoutComponent<
 > = {
   id: string;
   name?: string;
-  type: ComponentType;
+  type: ComponentCategory;
   componentType: string;
   config?: TConfig;
 };
@@ -190,7 +190,7 @@ export type CreateBaseLayoutComponent<
   TConfig = BaseLayoutComponentConfig<unknown>,
 > = {
   name: string;
-  type: ComponentType;
+  type: ComponentCategory;
   componentType: string;
   config: TConfig;
 };

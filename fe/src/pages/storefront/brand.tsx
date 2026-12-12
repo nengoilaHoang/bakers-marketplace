@@ -144,7 +144,9 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
           >
             Địa chỉ cửa hàng có dạng{' '}
             <span className='font-medium'>
-              /store/{(domainChanged ? normalizedDomain : brand.domain) || 'tiem-banh.vn'}
+              /store/
+              {(domainChanged ? normalizedDomain : brand.domain) ||
+                'tiem-banh.vn'}
             </span>
             .
             {brand.domain &&
@@ -175,11 +177,11 @@ function BrandSettings() {
       .catch((err) => {
         if (!controller.signal.aborted) setError(errorMessage(err));
       });
-    return () => controller.abort();
+    return () => controller.abort('cleanup');
   }, [attempt]);
 
   return (
-    <section className='mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8'>
+    <section className='mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8'>p
       <h1 className='font-heading text-h2 text-ink'>Thương hiệu</h1>
       {error ? (
         <Alert

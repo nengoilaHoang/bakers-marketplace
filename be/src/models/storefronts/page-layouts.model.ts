@@ -51,7 +51,7 @@ export const DEFAULT_ROOT_COMPOSITE_COMPONENT: z.output<
 > = {
   name: 'Root Grid',
   description: null,
-  type: 'COMPOSITE',
+  componentCategory: 'COMPOSITE',
   componentType: 'GRID',
   children: [],
   config: {

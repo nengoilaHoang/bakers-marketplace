@@ -1,9 +1,9 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { PageLayoutType } from '@/types/page-layout';
 import {
-	FlattenComponent,
-	FlattenCompositeComponent,
-	NewFlattenComponent,
+    FlattenComponent,
+    FlattenCompositeComponent,
+    NewFlattenComponent,
 } from '@/utils/flattenLayout';
 import { useReducer } from 'react';
 
@@ -103,7 +103,7 @@ const layoutReducer = (
       const parent = components[targetParentId];
       if (!parent) return state;
 
-      if (parent.type === 'REPEATER') {
+      if (parent.componentCategory === 'REPEATER') {
         if (parent.itemTemplate && components[parent.itemTemplate]) {
           return state;
         }
@@ -137,7 +137,7 @@ const layoutReducer = (
         };
       }
 
-      if (parent.type !== 'COMPOSITE') return state;
+      if (parent.componentCategory !== 'COMPOSITE') return state;
       if (parent.slots?.[breakpoint]?.[slot]) return state;
 
       const nextComponents = { ...state.components };
@@ -407,8 +407,8 @@ const layoutReducer = (
       const targetParent = components[targetParentId];
 
       if (
-        sourceParent?.type !== 'COMPOSITE' ||
-        targetParent?.type !== 'COMPOSITE'
+        sourceParent?.componentCategory !== 'COMPOSITE' ||
+        targetParent?.componentCategory !== 'COMPOSITE'
       ) {
         return state;
       }
@@ -437,12 +437,15 @@ const layoutReducer = (
           if (seen.has(currentId)) continue;
           seen.add(currentId);
           const node = state.components[currentId];
-          if (node?.type === 'COMPOSITE') {
+          if (node?.componentCategory === 'COMPOSITE') {
             // Add all children of the composite to the stack for further exploration.
             if (node.slots?.[breakpoint]) {
               stack.push(...Object.values(node.slots[breakpoint]));
             }
-          } else if (node?.type === 'REPEATER' && node.itemTemplate) {
+          } else if (
+            node?.componentCategory === 'REPEATER' &&
+            node.itemTemplate
+          ) {
             stack.push(node.itemTemplate);
           }
         }
@@ -667,7 +670,7 @@ const layoutReducer = (
         parent: FlattenComponent,
         components: Record<string, FlattenComponent>,
       ) => {
-        if (parent.type === 'COMPOSITE') {
+        if (parent.componentCategory === 'COMPOSITE') {
           const composite = components[parent.id] as FlattenCompositeComponent;
           const childIds = composite.children;
           if (!childIds || childIds.length === 0) return;
@@ -677,7 +680,7 @@ const layoutReducer = (
             delete components[childId];
             componentsToRemove.add(childId);
           }
-        } else if (parent.type === 'REPEATER') {
+        } else if (parent.componentCategory === 'REPEATER') {
           const itemTemplateId = parent.itemTemplate;
           if (itemTemplateId) {
             const component = components[itemTemplateId];
@@ -695,7 +698,7 @@ const layoutReducer = (
         nextDirtyComponents.add(parentId);
       }
 
-      switch (parent.type) {
+      switch (parent.componentCategory) {
         case 'COMPOSITE': {
           const newComponents = { ...state.components };
           const newChildren = parent.children?.filter(
@@ -774,7 +777,7 @@ const layoutReducer = (
       const parent = components[parentId];
       if (!parent) return state;
 
-      if (parent.type !== 'COMPOSITE') return state;
+      if (parent.componentCategory !== 'COMPOSITE') return state;
 
       const breakpointSlots = { ...parent.slots?.[breakpoint] };
       delete breakpointSlots[slot];

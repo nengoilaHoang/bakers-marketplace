@@ -21,7 +21,7 @@ import {
 	UpdateRepeaterComponentSchema,
 } from './repeater/repeater-components.model.js';
 
-export const LayoutComponentSchema = z.discriminatedUnion('type', [
+export const LayoutComponentSchema = z.discriminatedUnion('componentCategory', [
   GridCompositeComponentSchema,
   LeafComponentSchema,
   RepeaterComponentSchema,
@@ -29,20 +29,26 @@ export const LayoutComponentSchema = z.discriminatedUnion('type', [
 ]);
 export type LayoutComponent = z.infer<typeof LayoutComponentSchema>;
 
-export const UpdateLayoutComponentSchema = z.discriminatedUnion('type', [
-  UpdateCompositeComponentSchema,
-  UpdateLeafComponentSchema,
-  UpdateRepeaterComponentSchema,
-  UpdateCommerceComponentSchema,
-]);
+export const UpdateLayoutComponentSchema = z.discriminatedUnion(
+  'componentCategory',
+  [
+    UpdateCompositeComponentSchema,
+    UpdateLeafComponentSchema,
+    UpdateRepeaterComponentSchema,
+    UpdateCommerceComponentSchema,
+  ],
+);
 export type UpdateLayoutComponent = z.infer<typeof UpdateLayoutComponentSchema>;
 
-export const CreateLayoutComponentSchema = z.discriminatedUnion('type', [
-  CreateCompositeComponentSchema,
-  CreateLeafComponentSchema,
-  CreateRepeaterComponentSchema,
-  CreateCommerceComponentSchema,
-]);
+export const CreateLayoutComponentSchema = z.discriminatedUnion(
+  'componentCategory',
+  [
+    CreateCompositeComponentSchema,
+    CreateLeafComponentSchema,
+    CreateRepeaterComponentSchema,
+    CreateCommerceComponentSchema,
+  ],
+);
 export type CreateLayoutComponent = z.infer<typeof CreateLayoutComponentSchema>;
 
 export const PutLayoutComponentSchema = z.union([

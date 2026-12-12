@@ -91,11 +91,14 @@ const buildPageLayoutMutation = (
   for (const component of Object.values(components)) {
     if (!component) continue;
 
-    if (component.type === 'COMPOSITE') {
+    if (component.componentCategory === 'COMPOSITE') {
       for (const childId of component.children ?? []) {
         parentOf.set(childId, component.id);
       }
-    } else if (component.type === 'REPEATER' && component.itemTemplate) {
+    } else if (
+      component.componentCategory === 'REPEATER' &&
+      component.itemTemplate
+    ) {
       parentOf.set(component.itemTemplate, component.id);
     }
   }
@@ -116,7 +119,7 @@ const buildPageLayoutMutation = (
         ? { name: component.name }
         : {};
 
-    switch (component.type) {
+    switch (component.componentCategory) {
       case 'COMPOSITE': {
         const rawSlots = component.slots;
         const slots: CompositePutSlot | undefined = rawSlots
@@ -197,7 +200,7 @@ const buildPageLayoutMutation = (
         return {
           id: component.id,
           ...name,
-          type: 'REPEATER',
+          componentCategory: 'REPEATER',
           componentType: component.componentType,
           config: component.config,
           ...(itemTemplate ? { itemTemplate } : {}),
@@ -208,7 +211,7 @@ const buildPageLayoutMutation = (
         return {
           id: component.id,
           ...name,
-          type: component.type,
+          componentCategory: component.componentCategory,
           componentType: component.componentType,
           config: component.config,
         } as PutLayoutComponent;

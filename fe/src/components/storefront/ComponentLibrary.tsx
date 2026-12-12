@@ -4,7 +4,7 @@ import { GrabOffsetModifier } from '@/hooks/storefront/useLayoutComponent';
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
-import { ComponentType } from '@/types/layout-component';
+import { ComponentCategory } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
   ProductCardCommerceComponent,
@@ -57,7 +57,7 @@ const HERO_PLACEHOLDER_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
 export const DEFAULT_GRID_PREVIEW: FlattenCompositeComponent = {
   id: 'preview-grid',
   name: 'Grid Layout',
-  type: 'COMPOSITE',
+  componentCategory: 'COMPOSITE',
   componentType: 'GRID',
   children: [],
   slots: {
@@ -89,7 +89,7 @@ export const DEFAULT_GRID_PREVIEW: FlattenCompositeComponent = {
 export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
   id: 'preview-hero-banner',
   name: 'Hero Banner',
-  type: 'COMMERCE',
+  componentCategory: 'COMMERCE',
   componentType: 'HERO_BANNER',
   config: {
     w: 'full',
@@ -143,14 +143,17 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
 export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
   id: 'preview-product-card',
   name: 'Product Card',
-  type: 'COMMERCE',
+  componentCategory: 'COMMERCE',
   componentType: 'PRODUCT_CARD',
   config: {
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'stretch',
     padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
-    surfaceTheme: { backgroundColor: 'colorSurface', foregroundColor: 'colorTextPrimary' },
+    surfaceTheme: {
+      backgroundColor: 'colorSurface',
+      foregroundColor: 'colorTextPrimary',
+    },
     thumbnail: {
       url: '{{ product.media.0.url }}',
       ratio: '1:1',
@@ -203,14 +206,17 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
 export const DEFAULT_RICH_TEXT_PREVIEW: RichTextLeafComponent = {
   id: 'preview-rich-text',
   name: 'Rich Text Block',
-  type: 'LEAF',
+  componentCategory: 'LEAF',
   componentType: 'RICH_TEXT',
   config: {
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'stretch',
     padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
-    surfaceTheme: { backgroundColor: 'colorSurface', foregroundColor: 'colorTextPrimary' },
+    surfaceTheme: {
+      backgroundColor: 'colorSurface',
+      foregroundColor: 'colorTextPrimary',
+    },
     content: {
       body: '<h3 style="font-size: 15px; font-weight: 700; color: #18181b; margin-bottom: 4px;">Our Baking Philosophy</h3><p style="font-size: 12px; color: #52525b; line-height: 1.45;">Every batch is naturally fermented for 24 hours to develop rich flavor, crisp crust, and an open crumb.</p>',
       format: 'html',
@@ -222,7 +228,7 @@ export const DEFAULT_RICH_TEXT_PREVIEW: RichTextLeafComponent = {
 export const DEFAULT_COLLECTION_GRID_PREVIEW: FlattenRepeaterComponent = {
   id: 'preview-collection-grid',
   name: 'Collection Grid',
-  type: 'REPEATER',
+  componentCategory: 'REPEATER',
   componentType: 'COLLECTION_GRID',
   itemTemplate: null,
   config: {
@@ -246,14 +252,17 @@ export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
   {
     id: 'preview-product-details',
     name: 'Product Details',
-    type: 'COMMERCE',
+    componentCategory: 'COMMERCE',
     componentType: 'PRODUCT_DETAILS',
     config: {
       w: 'full',
       alignSelfX: 'stretch',
       alignSelfY: 'stretch',
       padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-      surfaceTheme: { backgroundColor: 'colorSurface', foregroundColor: 'colorTextPrimary' },
+      surfaceTheme: {
+        backgroundColor: 'colorSurface',
+        foregroundColor: 'colorTextPrimary',
+      },
       layout: { desktop: 'stacked', tablet: 'stacked', mobile: 'stacked' },
       mediaPosition: 'left',
       splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
@@ -420,7 +429,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
 
   const { ref: dragRef } = useDraggable({
     id: c.id,
-    type: c.type,
+    type: c.componentCategory,
     data: {
       componentId: c.id,
       isPreview: true,
@@ -473,7 +482,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
             </span>
           </div>
           <span className='shrink-0 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-medium text-ink-muted'>
-            {meta?.category ?? c.type}
+            {meta?.category ?? c.componentCategory}
           </span>
         </div>
 
@@ -514,7 +523,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
 };
 
 const COMPONENT_TABS: Array<{
-  value: ComponentType | 'ALL' | 'UNPLACED';
+  value: ComponentCategory | 'ALL' | 'UNPLACED';
   label: string;
 }> = [
   { value: 'ALL', label: 'All' },
@@ -526,7 +535,9 @@ const COMPONENT_TABS: Array<{
 ];
 
 const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
-  const [type, setType] = useState<ComponentType | 'ALL' | 'UNPLACED'>('ALL');
+  const [type, setType] = useState<ComponentCategory | 'ALL' | 'UNPLACED'>(
+    'ALL',
+  );
 
   const { breakpoint } = useStorefrontCanvasContext();
   const { state } = useStorefrontLayoutContext();
@@ -544,7 +555,7 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
           if (type === 'ALL') {
             return true;
           }
-          return c.type === type;
+          return c.componentCategory === type;
         });
 
   return (

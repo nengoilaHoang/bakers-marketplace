@@ -97,10 +97,10 @@ const StorefrontLayoutProvider = ({
     ) => {
       const parent = state.components[targetParentId];
       const isOccupiedComposite =
-        parent?.type === 'COMPOSITE' &&
+        parent?.componentCategory === 'COMPOSITE' &&
         Boolean(parent.slots?.[breakpoint]?.[slot]);
       const isOccupiedRepeater =
-        parent?.type === 'REPEATER' &&
+        parent?.componentCategory === 'REPEATER' &&
         Boolean(parent.itemTemplate && state.components[parent.itemTemplate]);
       if (isOccupiedComposite || isOccupiedRepeater) {
         toastStore.addToast({
