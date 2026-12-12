@@ -1,9 +1,9 @@
 import Link from 'next/link';
 
 import { useDropdown } from '@/hooks/useDropdown';
-import { cn } from '@/lib/cn';
 
-import { buttonClasses } from './Button';
+import { buttonClasses, type ButtonVariant } from './Button';
+import Icon from './Icon';
 
 const CREATE_ACTIONS = [
   { label: 'Viết bài mới', href: '/posts/new' },
@@ -11,7 +11,8 @@ const CREATE_ACTIONS = [
 ];
 
 // Nút "+ Tạo" trên header: chọn tạo bài viết hoặc công thức.
-export default function CreateMenu() {
+// variant: header khu người dùng truyền 'outline' cho khách để chỉ còn một nút hồng (Đăng nhập).
+export default function CreateMenu({ variant = 'primary' }: Readonly<{ variant?: ButtonVariant }>) {
   const { ref, isOpen, toggle, close } = useDropdown();
 
   return (
@@ -22,9 +23,10 @@ export default function CreateMenu() {
         aria-expanded={isOpen}
         aria-haspopup='menu'
         aria-label='Tạo mới'
-        className={cn(buttonClasses({ size: 'sm' }), 'uppercase')}
+        className={buttonClasses({ variant, size: 'sm' })}
       >
-        +<span className='max-sm:sr-only'>Tạo</span>
+        <Icon name='plus' className='size-4' />
+        <span className='max-sm:sr-only'>Tạo</span>
       </button>
 
       {isOpen && (

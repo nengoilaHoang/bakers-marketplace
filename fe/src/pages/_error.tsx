@@ -1,5 +1,6 @@
 // pages/_error.tsx
 import ErrorShell from '@/components/error/ErrorShell';
+import MascotScene from '@/components/mascot/MascotScene';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
 import Icon from '@/components/ui/Icon';
@@ -14,34 +15,60 @@ const ErrorPage = ({ statusCode }: ErrorPageProps) => {
 
   return (
     <ErrorShell title={is404 ? 'Không tìm thấy trang' : 'Đã có lỗi xảy ra'}>
-      <Container
-        size='narrow'
-        className='flex flex-col items-center justify-center py-16 text-center'
-      >
-        <div className='flex size-16 items-center justify-center rounded-full bg-danger-soft text-danger'>
-          <Icon name='circle-alert' className='size-8' />
-        </div>
+      {(site) => {
+        const heading = statusCode ? `Lỗi ${statusCode}` : 'Lỗi hệ thống';
+        const description = is404
+          ? 'Nội dung bạn đang cố truy cập không tồn tại hoặc đã bị di chuyển.'
+          : 'Hệ thống đang gặp sự cố trong quá trình xử lý yêu cầu. Vui lòng thử lại sau.';
+        const actions = (
+          <>
+            <Button variant='primary' onClick={() => window.location.reload()}>
+              <Icon name='refresh' className='size-4' />
+              Tải lại trang
+            </Button>
+            <ButtonLink href='/' variant='outline'>
+              Về trang chủ
+            </ButtonLink>
+          </>
+        );
 
-        <h1 className='mt-6 font-heading text-h2 font-semibold text-ink'>
-          {statusCode ? `Lỗi ${statusCode}` : 'Lỗi hệ thống'}
-        </h1>
+        if (site) {
+          return (
+            <Container size='narrow' className='py-16'>
+              <MascotScene
+                as='h1'
+                scene={is404 ? 'not-found' : 'error'}
+                title={heading}
+                description={description}
+                action={actions}
+              />
+            </Container>
+          );
+        }
 
-        <p className='mt-2 max-w-md text-body text-ink-muted'>
-          {is404
-            ? 'Nội dung bạn đang cố truy cập không tồn tại hoặc đã bị di chuyển.'
-            : 'Hệ thống đang gặp sự cố trong quá trình xử lý yêu cầu. Vui lòng thử lại sau.'}
-        </p>
+        return (
+          <Container
+            size='narrow'
+            className='flex flex-col items-center justify-center py-16 text-center'
+          >
+            <div className='flex size-16 items-center justify-center rounded-full bg-danger-soft text-danger'>
+              <Icon name='circle-alert' className='size-8' />
+            </div>
 
-        <div className='mt-8 flex flex-wrap justify-center gap-3'>
-          <Button variant='primary' onClick={() => window.location.reload()}>
-            <Icon name='refresh' className='size-4' />
-            Tải lại trang
-          </Button>
-          <ButtonLink href='/' variant='outline'>
-            Về trang chủ
-          </ButtonLink>
-        </div>
-      </Container>
+            <h1 className='mt-6 font-heading text-h2 font-semibold text-ink'>
+              {heading}
+            </h1>
+
+            <p className='mt-2 max-w-md text-body text-ink-muted'>
+              {description}
+            </p>
+
+            <div className='mt-8 flex flex-wrap justify-center gap-3'>
+              {actions}
+            </div>
+          </Container>
+        );
+      }}
     </ErrorShell>
   );
 };

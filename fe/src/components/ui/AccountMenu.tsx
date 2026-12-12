@@ -11,7 +11,8 @@ const MENU_ITEM_CLASSES =
   'block w-full px-4 py-2 text-left text-body-sm text-ink outline-none hover:bg-highlight-soft focus-visible:bg-highlight-soft';
 
 // Khu vực tài khoản trên header: tự kiểm tra phiên đăng nhập rồi hiện nút đăng nhập hoặc menu tài khoản.
-export default function AccountMenu() {
+// uppercaseLogin: header cũ viết hoa nút đăng nhập; header khu người dùng tắt (không viết hoa nhãn).
+export default function AccountMenu({ uppercaseLogin = true }: Readonly<{ uppercaseLogin?: boolean }>) {
   const { account, isAuthenticated, isAuthenticating, logout } = useAuth();
   const { ref, isOpen, toggle, close } = useDropdown();
 
@@ -20,7 +21,7 @@ export default function AccountMenu() {
 
   if (!isAuthenticated || !account) {
     return (
-      <ButtonLink href='/authen/login' size='sm' className='uppercase'>
+      <ButtonLink href='/authen/login' size='sm' className={uppercaseLogin ? 'uppercase' : undefined}>
         Đăng nhập<span className='hidden sm:inline'>/ Đăng ký</span>
       </ButtonLink>
     );

@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 
 type ContainerProps = Readonly<{
   // page: 1216px (lưới 4 thẻ). content: 1064px (bài chi tiết). narrow: 992px (form).
+  // Trong theme site (khu người dùng): 1440 / 1280 / 1088px.
   size?: 'page' | 'content' | 'narrow';
   as?: 'div' | 'section' | 'article';
   className?: string;
