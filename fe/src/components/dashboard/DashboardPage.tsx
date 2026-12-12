@@ -1,6 +1,10 @@
+import Link from 'next/link';
+import { useRouter } from 'next/router';
 import type { ReactNode } from 'react';
 
 import Breadcrumb, { type BreadcrumbItem } from '@/components/ui/Breadcrumb';
+import Icon from '@/components/ui/Icon';
+import { faqSectionFor } from '@/components/vendor/help/faqSearch';
 import PageTitle from '@/components/ui/PageTitle';
 import { cn } from '@/lib/cn';
 
@@ -28,6 +32,9 @@ export default function DashboardPage({
   size = 'page',
   children,
 }: DashboardPageProps) {
+  // Trang vendor có nhóm hỏi đáp: link "?" cạnh tiêu đề nhảy tới đúng nhóm (admin không có).
+  const { asPath } = useRouter();
+  const helpSection = faqSectionFor(asPath);
   return (
     <div
       className={cn(
@@ -41,7 +48,19 @@ export default function DashboardPage({
 
       <header className='flex flex-wrap items-end justify-between gap-4'>
         <div className='min-w-0'>
-          <h1 className='text-h2 font-semibold text-ink'>{heading ?? title}</h1>
+          <div className='flex items-center gap-2'>
+            <h1 className='text-h2 font-semibold text-ink'>{heading ?? title}</h1>
+            {helpSection && (
+              <Link
+                href={`/vendors/help#${helpSection}`}
+                aria-label='Hỏi đáp cho trang này'
+                title='Hỏi đáp cho trang này'
+                className='inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent'
+              >
+                <Icon name='help' className='size-5' />
+              </Link>
+            )}
+          </div>
           {description && (
             <p className='mt-1 text-body-sm text-ink-muted'>{description}</p>
           )}

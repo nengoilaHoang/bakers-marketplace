@@ -24,6 +24,7 @@ const VENDOR_NAV: DashboardNavItem[] = [
     ],
   },
   { label: 'Cài đặt', href: '/settings', icon: 'edit' },
+  { label: 'Hỏi đáp', href: '/vendors/help', icon: 'help' },
 ];
 
 // Khu vendor dùng chung khung DashboardLayout với khu quản trị.
