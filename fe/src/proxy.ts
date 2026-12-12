@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import { homePathForRole, roleFromAccessToken } from '@/lib/roleHome';
+
 export const AUTH_ROUTES = new Set([
   '/authen/login',
   '/authen/register',
@@ -53,8 +55,10 @@ export function proxy(request: NextRequest) {
   );
 
   // Chỉ đẩy khỏi trang đăng nhập khi chắc chắn đang đăng nhập (đủ 2 token).
+  // Vendor về khu quản lý tiệm, admin về trang quản trị, người dùng khác về trang chủ.
   if (isAuthRoute && hasAccessToken && hasRefreshToken) {
-    return NextResponse.redirect(new URL('/', request.url));
+    const role = roleFromAccessToken(request.cookies.get('accessToken')?.value);
+    return NextResponse.redirect(new URL(homePathForRole(role), request.url));
   }
 
   if (isAuthRoute || isPublicRoute(pathname)) {
@@ -75,7 +79,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // images/: ảnh tĩnh trong public/images, khách chưa đăng nhập cũng phải tải được
-    '/((?!api|_next/static|_next/image|images/|favicon.ico|sitemap.xml|robots.txt).*)',
+    // images/, videos/: file tĩnh trong public/, tải không cần đăng nhập (next/image lấy ảnh không kèm cookie)
+    '/((?!api|_next/static|_next/image|images/|videos/|favicon.ico|sitemap.xml|robots.txt).*)',
   ],
 };

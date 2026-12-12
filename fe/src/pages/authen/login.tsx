@@ -11,6 +11,7 @@ import Input, { PasswordInput } from '@/components/ui/Input';
 import useAuth from '@/hooks/user/useAuthContext';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { postLoginDestination } from '@/lib/roleHome';
 import { normalLogin } from '@/services/users';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -55,22 +56,8 @@ export default function LoginPage() {
       setMood('success');
       setReactionKey((key) => key + 1);
 
-      const queryPath =
-        typeof router.query.next === 'string' &&
-        router.query.next.startsWith('/')
-          ? router.query.next
-          : '/';
-
-      const isVendor = user.role === 'VENDOR';
-      let destination = queryPath;
-
-      if (isVendor) {
-        destination = queryPath.startsWith('/vendors') ? queryPath : '/vendors';
-      } else if (queryPath.startsWith('/vendors')) {
-        destination = '/';
-      }
-
-      return router.replace(destination);
+      // Vendor vào khu quản lý tiệm, admin vào trang quản trị, người dùng khác quay lại trang đang xem
+      return router.replace(postLoginDestination(user.role, router.query.next));
     } catch (requestError) {
       const apiError = requestError instanceof ApiError ? requestError : null;
       const nextMood = loginErrorMood(apiError?.status, apiError?.code);
