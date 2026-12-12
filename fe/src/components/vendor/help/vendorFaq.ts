@@ -28,7 +28,7 @@ export const VENDOR_FAQ: readonly FaqSection[] = [
         id: 'trang-tong-quan',
         question: 'Trang Tổng quan cho tôi biết gì?',
         answer:
-          'Bốn ô đếm: số sản phẩm, số sản phẩm hết hàng, sắp hết cần nhập, và vượt mức tối đa. Khung "Cần xử lý" liệt kê tối đa 5 sản phẩm cần nhập hàng gấp nhất, bấm vào để điều chỉnh tồn kho ngay.',
+          'Khung "Đơn cần duyệt" liệt kê tối đa 5 đơn hàng và đặt định kỳ đang chờ tiệm duyệt, hạn gần nhất lên trước (dưới 1 giờ thì hạn hiện màu đỏ). Bên dưới là bốn ô đếm: số sản phẩm, số sản phẩm hết hàng, sắp hết cần nhập, và vượt mức tối đa. Khung "Cần xử lý" liệt kê tối đa 5 sản phẩm có tồn kho bất thường (hết hàng, sắp hết, tồn quá nhiều), bấm vào để điều chỉnh tồn kho ngay.',
         links: [{ label: 'Mở Tổng quan', href: '/vendors' }],
       },
     ],

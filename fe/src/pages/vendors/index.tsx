@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
 import StockStatusBadge from '@/components/stock/StockStatusBadge';
+import PendingOrdersPanel from '@/components/vendor/home/PendingOrdersPanel';
 import { ButtonLink } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import Icon from '@/components/ui/Icon';
@@ -58,6 +59,7 @@ const VendorHomePage: NextPageWithLayout = () => {
         </ButtonLink>
       }
     >
+      <PendingOrdersPanel />
       {isLoading ? (
         <>
           <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
