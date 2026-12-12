@@ -67,6 +67,7 @@ export default function PendingOrdersPanel() {
 
   return (
     <Panel
+      tourId='vendor-pending-orders'
       title='Đơn cần duyệt'
       description='Đơn hàng và đặt định kỳ đang chờ tiệm trả lời. Hết hạn mà chưa duyệt thì món của tiệm bị bỏ khỏi đơn.'
       actions={

@@ -314,8 +314,11 @@ export const VENDOR_FAQ: readonly FaqSection[] = [
         id: 'chinh-trang',
         question: 'Chỉnh giao diện trang cửa hàng thế nào?',
         answer:
-          'Storefront → Tổng quan: chỉnh màu và kiểu chữ ở cột bên phải rồi bấm Save. Bấm vào khung xem trước để mở trình chỉnh trang (kéo thả các khối) ở tab mới.',
-        links: [{ label: 'Storefront', href: '/vendors/storefronts' }],
+          'Khi được duyệt, tiệm đã có sẵn một cửa hàng trống gồm trang chủ, trang Sản phẩm và trang chi tiết sản phẩm. Storefront → Tổng quan: chỉnh màu và kiểu chữ ở cột bên phải rồi bấm Save. Bấm vào khung xem trước để mở trình chỉnh trang (kéo thả các khối) ở tab mới. Xem video từng bước ở mục Hướng dẫn.',
+        links: [
+          { label: 'Storefront', href: '/vendors/storefronts' },
+          { label: 'Video hướng dẫn', href: '/vendors/guide#tao-cua-hang' },
+        ],
       },
       {
         id: 'phien-ban',

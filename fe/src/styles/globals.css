@@ -246,6 +246,8 @@
   --shadow-raised:
     0 -3px 7px 0 rgb(0 0 0 / 0.25), 0 8px 4px 0 rgb(0 0 0 / 0.25);
   --shadow-soft: 0 2px 4px 0 rgb(0 0 0 / 0.25);
+  /* spotlight: phủ tối cả màn hình quanh vùng đang được hướng dẫn (tour hướng dẫn) */
+  --shadow-spotlight: 0 0 0 200vmax color-mix(in oklab, var(--color-neutral-950) 62%, transparent);
   /* rest / lift: bóng mềm pha plum của khu người dùng (hướng B); lift khi hover hoặc nổi. */
   --shadow-rest:
     0 1px 2px color-mix(in oklab, var(--color-plum-500) 6%, transparent),

@@ -199,7 +199,7 @@ const StockListPage: NextPageWithLayout = () => {
       ) : (
         <>
           {/* Tổng quan: bấm vào thẻ để lọc theo trạng thái */}
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+          <div data-tour='stock-stats' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
             <StatCard
               label='Tất cả sản phẩm'
               value={products.length}

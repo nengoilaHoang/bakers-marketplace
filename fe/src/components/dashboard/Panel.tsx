@@ -11,6 +11,8 @@ type PanelProps = Readonly<{
   onSubmit?: ComponentProps<'form'>['onSubmit'];
   children: ReactNode;
   className?: string;
+  // Mốc cho tour hướng dẫn (data-tour), xem components/tour/vendorTours.ts.
+  tourId?: string;
 }>;
 
 // Khối nội dung có viền trong khu quản lý (vendor, admin): thông tin, form, danh sách nhỏ.
@@ -21,6 +23,7 @@ export default function Panel({
   onSubmit,
   children,
   className,
+  tourId,
 }: PanelProps) {
   const panelClassName = cn('rounded-box border border-line bg-surface p-5 sm:p-6', className);
   const content = (
@@ -41,11 +44,13 @@ export default function Panel({
   );
 
   return onSubmit ? (
-    <form onSubmit={onSubmit} className={panelClassName}>
+    <form onSubmit={onSubmit} data-tour={tourId} className={panelClassName}>
       {content}
     </form>
   ) : (
-    <section className={panelClassName}>{content}</section>
+    <section data-tour={tourId} className={panelClassName}>
+      {content}
+    </section>
   );
 }
 

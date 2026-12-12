@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
 import StockStatusBadge from '@/components/stock/StockStatusBadge';
+import { GettingStartedCard } from '@/components/vendor/guide/GettingStarted';
 import PendingOrdersPanel from '@/components/vendor/home/PendingOrdersPanel';
 import { ButtonLink } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -59,6 +60,7 @@ const VendorHomePage: NextPageWithLayout = () => {
         </ButtonLink>
       }
     >
+      <GettingStartedCard />
       <PendingOrdersPanel />
       {isLoading ? (
         <>
@@ -78,7 +80,7 @@ const VendorHomePage: NextPageWithLayout = () => {
         />
       ) : (
         <>
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          <div data-tour='vendor-stats' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
             <StatCard
               label='Sản phẩm'
               value={products.length}
@@ -109,6 +111,7 @@ const VendorHomePage: NextPageWithLayout = () => {
           </div>
 
           <Panel
+            tourId='vendor-attention'
             title='Cần xử lý'
             description='Sản phẩm hết hàng, sắp hết hoặc tồn quá nhiều.'
             actions={

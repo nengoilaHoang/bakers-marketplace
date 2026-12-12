@@ -6,6 +6,7 @@ import type { AppProps } from 'next/app';
 import { ReactElement, ReactNode } from 'react';
 
 import ErrorBoundary from '@/components/error/ErrorBoundary';
+import TourOverlay from '@/components/tour/TourOverlay';
 import ToastContainer from '@/components/ui/ToastContainer';
 import { beVietnamPro, play, playfairDisplay } from '@/styles/fonts';
 
@@ -36,6 +37,8 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
         <NotificationsProvider>{getLayout(<Component {...pageProps} />)}</NotificationsProvider>
       </ErrorBoundary>
       <ToastContainer />
+      {/* Tour hướng dẫn kiểu tooltip của khu người bán, chỉ hiện khi đang chạy một tour */}
+      <TourOverlay />
     </AuthenticationProvider>
   );
 }

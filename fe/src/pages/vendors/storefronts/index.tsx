@@ -4,6 +4,7 @@ import ConfigInput from '@/components/storefront/config-sections/ConfigInput';
 import ConfigLabel from '@/components/storefront/config-sections/ConfigLabel';
 import SaveButton from '@/components/storefront/SaveButton';
 import StorefrontReleasePreview from '@/components/storefront/StorefrontReleasePreview';
+import { StorefrontTutorialButton } from '@/components/vendor/guide/GettingStarted';
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { NextPageWithLayout } from '@/pages/_app';
 import { ColorPalette, FontType, Typography } from '@/types/theme-settings';
@@ -214,13 +215,23 @@ const StorefrontPage: NextPageWithLayout = () => {
     <div className='grid min-h-full grid-cols-1 lg:grid-cols-[1fr_400px]'>
       {/* Main content: live theme preview */}
       <div className='p-6 lg:p-10'>
-        <Link href='/storefront/brand' className='mb-4 inline-block text-body-sm font-medium underline lg:hidden'>
-          Chỉnh sửa thương hiệu
-        </Link>
+        <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
+          <p className='text-body-sm text-ink-muted'>
+            Bấm vào khung xem trước để mở trình chỉnh trang.
+          </p>
+          <div className='flex flex-wrap items-center gap-3'>
+            <Link href='/storefront/brand' className='text-body-sm font-medium underline lg:hidden'>
+              Chỉnh sửa thương hiệu
+            </Link>
+            <StorefrontTutorialButton />
+          </div>
+        </div>
         {storefront && currentRelease ? (
           <Link
             href={`${pathname}/releases/${currentRelease.id}/edit`}
             target='_blank'
+            data-tour='storefront-preview'
+            className='block'
           >
             <StorefrontReleasePreview
               currentRelease={currentRelease}
@@ -235,16 +246,16 @@ const StorefrontPage: NextPageWithLayout = () => {
       <aside className='divide-y divide-line border-t border-line bg-surface lg:border-t-0 lg:border-l'>
         <section id='color-palette' className='flex flex-col gap-5 p-5'>
           <div>
-            <h2 className='text-sm font-semibold text-ink'>
+            <h2 className='text-body-sm font-semibold text-ink'>
               Color Palette
             </h2>
-            <p className='mt-0.5 text-xs text-ink-muted'>
+            <p className='mt-0.5 text-meta text-ink-muted'>
               Configure your storefront surfaces, text, and brand colors.
             </p>
           </div>
 
           <div className='flex flex-col gap-3'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-ink-muted'>
+            <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
               Surfaces &amp; Text
             </span>
             <div className='grid grid-cols-1 gap-3'>
@@ -264,14 +275,14 @@ const StorefrontPage: NextPageWithLayout = () => {
           </div>
 
           <div className='flex flex-col gap-3'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-ink-muted'>
+            <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
               Brand &amp; Contrast Pairs
             </span>
             <div className='flex flex-col gap-3'>
               {COLOR_PAIR_FIELDS.map(({ title, bgKey, fgKey }) => (
                 <div
                   key={title}
-                  className='grid grid-cols-2 gap-2.5 rounded-lg border border-line bg-highlight-soft/50 p-3'
+                  className='grid grid-cols-2 gap-2.5 rounded-box border border-line bg-highlight-soft/50 p-3'
                 >
                   <div className='flex flex-col items-start gap-1.5'>
                     <ConfigLabel label={title} forId={bgKey} />
@@ -301,15 +312,15 @@ const StorefrontPage: NextPageWithLayout = () => {
 
         <section id='typography' className='flex flex-col gap-5 p-5'>
           <div>
-            <h2 className='text-sm font-semibold text-ink'>Typography</h2>
-            <p className='mt-0.5 text-xs text-ink-muted'>
+            <h2 className='text-body-sm font-semibold text-ink'>Typography</h2>
+            <p className='mt-0.5 text-meta text-ink-muted'>
               Set font families, weights, line heights, and letter spacing.
             </p>
           </div>
 
           {/* Headings */}
-          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3.5'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-ink-muted'>
+          <div className='flex flex-col gap-3 rounded-box border border-line bg-highlight-soft/50 p-3.5'>
+            <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
               Headings
             </span>
 
@@ -381,8 +392,8 @@ const StorefrontPage: NextPageWithLayout = () => {
           </div>
 
           {/* Body */}
-          <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3.5'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-ink-muted'>
+          <div className='flex flex-col gap-3 rounded-box border border-line bg-highlight-soft/50 p-3.5'>
+            <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
               Body
             </span>
 
@@ -452,8 +463,8 @@ const StorefrontPage: NextPageWithLayout = () => {
         </section>
 
         {/* Floating Save Popup */}
-        <div className='sticky bottom-4 z-30 mx-4 mb-4 flex items-center justify-between gap-3 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'>
-          <span className='pl-1.5 text-xs text-ink-muted'>
+        <div className='sticky bottom-4 z-30 mx-4 mb-4 flex items-center justify-between gap-3 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-soft backdrop-blur'>
+          <span className='pl-1.5 text-meta text-ink-muted'>
             {hasUnsavedThemeChanges
               ? 'Unsaved theme changes'
               : 'All changes saved'}

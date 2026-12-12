@@ -47,7 +47,7 @@ export default function DashboardPage({
 
       {breadcrumb && <Breadcrumb items={breadcrumb} className='-ml-2 mb-2' />}
 
-      <header className='flex flex-wrap items-end justify-between gap-4'>
+      <header data-tour='page-header' className='flex flex-wrap items-end justify-between gap-4'>
         <div className='min-w-0'>
           <div className='flex items-center gap-2'>
             <h1 className='text-h2 font-semibold text-ink'>{heading ?? title}</h1>
@@ -66,7 +66,11 @@ export default function DashboardPage({
             <p className='mt-1 text-body-sm text-ink-muted'>{description}</p>
           )}
         </div>
-        {actions && <div className='flex flex-wrap items-center gap-2'>{actions}</div>}
+        {actions && (
+          <div data-tour='page-actions' className='flex flex-wrap items-center gap-2'>
+            {actions}
+          </div>
+        )}
       </header>
 
       <div className='mt-8 flex flex-col gap-6'>{children}</div>

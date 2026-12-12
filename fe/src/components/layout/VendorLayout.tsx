@@ -4,6 +4,7 @@ import React from 'react';
 import VendorSiteHeader from '../vendor/VendorSiteHeader';
 
 const VENDOR_NAV: DashboardNavItem[] = [
+  { label: 'Tổng quan', href: '/vendors', icon: 'home', exact: true },
   { label: 'Đơn hàng', href: '/vendors/orders', icon: 'notebook' },
   { label: 'Đặt định kỳ', href: '/vendors/pre-orders', icon: 'repeat' },
   { label: 'Thống kê', href: '/vendors/statistics', icon: 'chart' },
@@ -24,6 +25,7 @@ const VENDOR_NAV: DashboardNavItem[] = [
     ],
   },
   { label: 'Cài đặt', href: '/settings', icon: 'edit' },
+  { label: 'Hướng dẫn', href: '/vendors/guide', icon: 'book-open' },
   { label: 'Hỏi đáp', href: '/vendors/help', icon: 'help' },
 ];
 

@@ -81,7 +81,7 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
     >
       <fieldset disabled={saving} className='space-y-6'>
         <legend className='mb-5 text-h4 font-semibold'>{brand.name}</legend>
-        <div className='flex flex-wrap items-center gap-5'>
+        <div data-tour='brand-logo' className='flex flex-wrap items-center gap-5'>
           <div className='grid size-24 shrink-0 place-items-center overflow-hidden rounded-box border border-line bg-surface-soft'>
             {logoUrl ? (
               <Image
@@ -118,7 +118,7 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
             </label>
           </div>
         </div>
-        <div className='space-y-2 border-t border-line pt-5'>
+        <div data-tour='brand-domain' className='space-y-2 border-t border-line pt-5'>
           <label htmlFor='brand-domain' className='block font-semibold'>
             Tên miền cửa hàng
           </label>

@@ -23,7 +23,11 @@ export default function DashboardHeader({ label, actions }: DashboardHeaderProps
         </div>
 
         <div className='flex h-full items-center gap-3.5'>
-          {actions}
+          {actions && (
+            <div data-tour='header-actions' className='flex h-full items-center'>
+              {actions}
+            </div>
+          )}
           <div className='flex h-full items-center gap-1.5 border-l border-line pl-3'>
             <NotificationBell />
             <AccountMenu />
