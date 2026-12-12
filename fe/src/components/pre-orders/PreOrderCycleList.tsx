@@ -8,6 +8,7 @@ import type { PreOrderCycle } from '@/types/preOrder';
 import { formatDate } from '@/utils/format';
 
 import { CycleStatusBadge } from './PreOrderStatus';
+import { skipsLeft } from './skipLimit';
 
 type PreOrderCycleListProps = Readonly<{
   cycles: PreOrderCycle[];
@@ -33,6 +34,8 @@ export default function PreOrderCycleList({
   const nextId = cycles.find((cycle) => cycle.currentStatus === 'SCHEDULED')?.id;
   // Kỳ cuối còn lại không bỏ qua được (huỷ cả yêu cầu thay vào đó)
   const scheduledCount = cycles.filter((cycle) => cycle.currentStatus === 'SCHEDULED').length;
+  // Hết lượt bỏ qua (một phần ba số kỳ, làm tròn lên) thì ẩn nút
+  const hasSkipsLeft = skipsLeft(cycles) > 0;
 
   return (
     <ol className='flex flex-col divide-y divide-line'>
@@ -42,7 +45,8 @@ export default function PreOrderCycleList({
           onSkip &&
           cycle.currentStatus === 'SCHEDULED' &&
           new Date(cycle.scheduledAt).getTime() > now &&
-          scheduledCount > 1;
+          scheduledCount > 1 &&
+          hasSkipsLeft;
 
         return (
           <li key={cycle.id} className='flex flex-wrap items-center justify-between gap-3 py-4'>

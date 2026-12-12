@@ -10,6 +10,7 @@ import OrderItemRow from '@/components/orders/OrderItemRow';
 import { PRE_ORDER_STATUS_ICONS, StatusBand } from '@/components/orders/SiteOrderStatus';
 import Timeline from '@/components/orders/Timeline';
 import PreOrderCycleList from '@/components/pre-orders/PreOrderCycleList';
+import { maxSkippedCycles, skipsLeft } from '@/components/pre-orders/skipLimit';
 import {
   describeSchedule,
   formatPlainDate,
@@ -68,6 +69,7 @@ function Section({
 
 function getActionError(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code === 'SKIP_LIMIT') return error.message;
     if (error.code === 'LAST_CYCLE') return 'Đây là kỳ cuối còn lại. Muốn dừng thì huỷ cả đặt định kỳ.';
     if (error.code === 'CYCLE_NOT_SCHEDULED')
       return 'Kỳ này đã tới ngày hoặc đã được xử lý, không bỏ qua được nữa.';
@@ -384,6 +386,14 @@ export default function PreOrderDetailPage() {
                     <dt className='text-ink-muted'>Thanh toán</dt>
                     <dd className='text-ink'>Trừ vào thẻ đã lưu mỗi kỳ</dd>
                   </div>
+                  {isOpen && (
+                    <div className='flex justify-between gap-4'>
+                      <dt className='text-ink-muted'>Bỏ qua kỳ</dt>
+                      <dd className='text-ink tabular-nums'>
+                        Còn {skipsLeft(preOrder.cycles)}/{maxSkippedCycles(preOrder.cycles.length)} lượt
+                      </dd>
+                    </div>
+                  )}
                 </dl>
                 <div className='flex flex-col gap-1 rounded-card bg-card px-6 py-5 text-body-sm shadow-rest'>
                   <h2 className='flex items-center gap-2 text-body-sm font-semibold text-primary-deep'>
@@ -420,8 +430,9 @@ export default function PreOrderDetailPage() {
             >
               <div className='flex flex-col gap-5'>
                 <p className='text-body-sm text-ink-muted'>
-                  Kỳ giao ngày {formatDate(skipTarget?.scheduledAt)} sẽ không tạo đơn. Các kỳ khác vẫn giữ
-                  nguyên.
+                  Kỳ giao ngày {formatDate(skipTarget?.scheduledAt)} sẽ không tạo đơn và không trừ tiền. Các kỳ
+                  khác vẫn giữ nguyên. Sau kỳ này bạn còn{' '}
+                  {Math.max(0, skipsLeft(preOrder.cycles) - 1)} lượt bỏ qua.
                 </p>
                 <div className='flex justify-end gap-3'>
                   <Button variant='ghost' onClick={() => setSkipTarget(null)}>

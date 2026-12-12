@@ -10,6 +10,7 @@ import {
   FREQUENCY_LABELS,
   vnDateInput,
 } from '@/components/pre-orders/PreOrderStatus';
+import { maxSkippedCycles } from '@/components/pre-orders/skipLimit';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
@@ -531,8 +532,11 @@ function CheckoutForm({
                     </Field>
                     <p className='text-body-sm font-light text-ink-muted sm:col-span-3'>
                       {cycleCount} kỳ, giá giữ như hôm nay. Mỗi kỳ đơn được tạo
-                      lúc 00:00 ngày giao; bạn có thể bỏ qua từng kỳ trước ngày
-                      đó hoặc huỷ cả đặt định kỳ.
+                      lúc 00:00 ngày giao; bạn có thể{' '}
+                      <strong className='font-semibold text-danger'>
+                        bỏ qua tối đa {maxSkippedCycles(cycleCount)} kỳ
+                      </strong>{' '}
+                      (trước ngày giao của kỳ đó) hoặc huỷ cả đặt định kỳ.
                     </p>
                   </div>
                 )}
