@@ -15,9 +15,9 @@ type LogoProps = Readonly<{
   className?: string;
 }>;
 
-const GLYPHS: Array<IconName | null> = [null, 'chef-hat', 'hand-platter', 'utensils'];
+const GLYPHS: IconName[] = ['croissant', 'chef-hat', 'hand-platter', 'utensils'];
 
-// Logo 4 vòng tròn: vòng trên-trái = accent, 3 vòng còn lại = primary với icon trắng.
+// Logo 4 vòng tròn: vòng trên-trái = accent với icon tối (bánh sừng bò), 3 vòng còn lại = primary với icon trắng.
 export function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
     <span
@@ -35,9 +35,11 @@ export function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
             index === 0 ? 'bg-accent' : 'bg-primary',
           )}
         >
-          {glyph && (
-            <Icon name={glyph} strokeWidth={2} className='size-[62%] text-on-primary' />
-          )}
+          <Icon
+            name={glyph}
+            strokeWidth={2}
+            className={cn('size-[62%]', index === 0 ? 'text-on-accent' : 'text-on-primary')}
+          />
         </span>
       ))}
     </span>
