@@ -1,5 +1,6 @@
 import AppLayout from '@/components/layout/AppLayout';
-import { KIEN_CALENDAR, KienPop, ShopEmpty } from '@/components/orders/kienShop';
+import { KIEN_CALENDAR, ShopEmpty } from '@/components/orders/kienShop';
+import MyOrdersTabs from '@/components/orders/MyOrdersTabs';
 import PreOrderCard from '@/components/pre-orders/PreOrderCard';
 import { PRE_ORDER_STATUS } from '@/components/pre-orders/PreOrderStatus';
 import { ButtonLink } from '@/components/ui/Button';
@@ -40,16 +41,15 @@ export default function MyPreOrdersPage() {
       <PageTitle title='Đặt định kỳ của tôi' />
 
       <Container size='narrow' className='pt-10 pb-20 sm:pt-14'>
-        <header className='flex items-end justify-between gap-4'>
-          <div>
-            <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Đặt định kỳ</h1>
-            <p className='mt-2 text-body-sm text-ink-muted'>
-              Các tiệm duyệt một lần, sau đó mỗi kỳ hệ thống tự tạo đơn cho bạn. Đặt định kỳ ở bước Đặt hàng trong
-              giỏ.
-            </p>
-          </div>
-          <KienPop size={112} holding={KIEN_CALENDAR} lookAt={{ x: 0.7, y: 0.2 }} className='-mb-2 hidden w-24 sm:block' />
-        </header>
+        {/* Cùng tiêu đề và vị trí với trang đơn mua lẻ để chuyển tab không bị nhảy */}
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Đơn hàng của tôi</h1>
+
+        <MyOrdersTabs active='recurring' className='mt-6' />
+
+        <p className='mt-4 text-body-sm text-ink-muted'>
+          Các tiệm duyệt một lần, sau đó mỗi kỳ hệ thống tự tạo đơn cho bạn. Đơn của từng kỳ xem trong chi tiết đặt định
+          kỳ. Đặt định kỳ ở bước Đặt hàng trong giỏ.
+        </p>
 
         <nav aria-label='Lọc theo trạng thái' className='mt-6'>
           <ul className='flex flex-wrap gap-2'>

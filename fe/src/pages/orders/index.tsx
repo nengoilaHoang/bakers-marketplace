@@ -1,5 +1,6 @@
 import AppLayout from '@/components/layout/AppLayout';
 import { KIEN_BASKET, ShopEmpty } from '@/components/orders/kienShop';
+import MyOrdersTabs from '@/components/orders/MyOrdersTabs';
 import OrderCard from '@/components/orders/OrderCard';
 import { ORDER_STATUS } from '@/components/orders/OrderStatus';
 import { ButtonLink } from '@/components/ui/Button';
@@ -10,6 +11,7 @@ import PageTitle from '@/components/ui/PageTitle';
 import Pagination from '@/components/ui/Pagination';
 import { useApiData } from '@/hooks/useApiData';
 import { readEnum, readPage, useUrlFilters } from '@/hooks/useUrlFilters';
+import useAuth from '@/hooks/user/useAuthContext';
 import { getMyOrders, type OrderStatus } from '@/services/orders';
 
 // REFUNDED gắn với thanh toán, chưa dùng nên không có tab riêng.
@@ -20,11 +22,15 @@ export default function MyOrdersPage() {
   const { query, isReady, update } = useUrlFilters();
   const status = readEnum(query.status, FILTERS);
   const page = readPage(query.page);
+  const { account, isAuthenticating } = useAuth();
+  // Baker xem đặt định kỳ ở tab riêng, nên ở đây chỉ còn đơn mua lẻ
+  const isBaker = account?.role === 'BAKER';
+  const kind = isBaker ? 'single' : undefined;
 
   const { data, isLoading, error, reload } = useApiData(
-    (signal) => getMyOrders({ status, page, pageSize: PAGE_SIZE }, { signal }),
-    `${status}|${page}`,
-    isReady,
+    (signal) => getMyOrders({ status, page, pageSize: PAGE_SIZE, kind }, { signal }),
+    `${status}|${page}|${kind}`,
+    isReady && !isAuthenticating,
   );
 
   return (
@@ -33,6 +39,8 @@ export default function MyOrdersPage() {
 
       <Container size='narrow' className='pt-10 pb-20 sm:pt-14'>
         <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Đơn hàng của tôi</h1>
+
+        <MyOrdersTabs active='single' className='mt-6' />
 
         <nav aria-label='Lọc theo trạng thái' className='mt-6'>
           <ul className='flex flex-wrap gap-2'>
@@ -63,7 +71,13 @@ export default function MyOrdersPage() {
           ) : data.data.length === 0 ? (
             <ShopEmpty
               kien={{ holding: KIEN_BASKET, expression: status ? 'smile' : 'surprised' }}
-              title={status ? 'Không có đơn nào ở trạng thái này' : 'Bạn chưa có đơn hàng nào'}
+              title={
+                status
+                  ? 'Không có đơn nào ở trạng thái này'
+                  : isBaker
+                    ? 'Bạn chưa có đơn mua lẻ nào'
+                    : 'Bạn chưa có đơn hàng nào'
+              }
               description='Các đơn bạn đặt sẽ hiện ở đây để theo dõi.'
               action={<ButtonLink href='/products'>Đến cửa hàng</ButtonLink>}
             />

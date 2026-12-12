@@ -76,6 +76,8 @@ export const OrderCreateSchema = z.object({
 
 export const OrderQuerySchema = PageQuerySchema.extend({
   status: OrderStatusSchema.optional(),
+  // single: đơn mua lẻ; recurring: đơn hệ thống tự tạo cho từng kỳ đặt định kỳ
+  kind: z.enum(['single', 'recurring']).optional(),
 });
 
 export const OrderCancelSchema = z.object({
