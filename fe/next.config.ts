@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   reactCompiler: true,
   reactStrictMode: true,
+  experimental: {
+    proxyTimeout: 120_000,
+  },
   env: {
     GOOGLE_CLIENT_ID: process.env.NEXT_GOOGLE_CLIENT_ID ?? '',
     NEXT_PUBLIC_API_URL: BASE_URL,

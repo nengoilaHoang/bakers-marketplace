@@ -18,7 +18,6 @@ export interface BaseRepeaterComponent<
 export interface UpdateBaseRepeaterComponent<
   TConfig = BaseLayoutComponentConfig<unknown>,
 > extends Omit<BaseRepeaterComponent<TConfig>, 'itemTemplate'> {
-  type: 'REPEATER';
   componentType: RepeaterComponentType;
   itemTemplate?: LayoutComponent | null;
 }

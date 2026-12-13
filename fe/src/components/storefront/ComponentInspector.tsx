@@ -149,7 +149,7 @@ const ComponentInspector = ({
   return (
     <aside
       aria-label='Configuration Panel'
-      className={`absolute top-0 bottom-0 right-0 z-50 min-w-0 w-90 ${
+      className={`absolute top-0 bottom-0 right-0 z-40 min-w-0 w-90 ${
         isOpen ? 'translate-x-0' : 'translate-x-full'
       } bg-surface border-l border-line transition-transform duration-200 ease-out`}
     >

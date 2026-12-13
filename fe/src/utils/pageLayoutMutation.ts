@@ -175,7 +175,7 @@ const buildPageLayoutMutation = (
         return {
           id: component.id,
           ...name,
-          type: 'COMPOSITE',
+          componentCategory: 'COMPOSITE',
           componentType: component.componentType,
           config: component.config,
           ...(children ? { children } : {}),

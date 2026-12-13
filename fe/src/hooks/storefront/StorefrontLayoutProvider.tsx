@@ -94,9 +94,11 @@ const StorefrontLayoutProvider = ({
       newComponent: NewFlattenComponent,
       breakpoint: DeviceBreakpoint,
       slot: number,
+      autoPlace?: boolean,
     ) => {
       const parent = state.components[targetParentId];
       const isOccupiedComposite =
+        !autoPlace &&
         parent?.componentCategory === 'COMPOSITE' &&
         Boolean(parent.slots?.[breakpoint]?.[slot]);
       const isOccupiedRepeater =
@@ -113,7 +115,7 @@ const StorefrontLayoutProvider = ({
 
       dispatch({
         type: 'NEW_COMPONENT',
-        payload: { targetParentId, newComponent, breakpoint, slot },
+        payload: { targetParentId, newComponent, breakpoint, slot, autoPlace },
       });
     },
     [dispatch, state.components],

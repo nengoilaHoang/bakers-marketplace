@@ -115,7 +115,7 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
       value: 'HANDCRAFTED DAILY',
       textColor: '#FDE68A',
       textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
-      fontWeight: 'semi-bold',
+      fontWeight: 'semibold',
       fontStyle: 'normal',
       decoration: 'none',
     },

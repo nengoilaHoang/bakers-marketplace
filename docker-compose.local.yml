@@ -1,7 +1,7 @@
 services:
   # Cơ sở dữ liệu PostgreSQL
   postgres:
-    image: postgres:15-alpine
+    image: pgvector/pgvector:pg15
     container_name: bakers_postgres
     restart: always
     env_file:
@@ -116,9 +116,68 @@ services:
           path: ./fe/package.json
         - action: rebuild
           path: ./fe/package-lock.json
+
+  ai:
+    build:
+      context: ./ai
+      dockerfile: Dockerfile
+    container_name: bakers_ai
+    restart: always
+    networks:
+      - bakers_network
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: ./ai/.env.${ENV:-development}
+        required: true
+    depends_on:
+      postgres:
+        condition: service_started
+      ollama:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./ai/src
+          target: /app/src
+          initial_sync: true
+        - action: rebuild
+          path: ./ai/pyproject.toml
+        - action: rebuild
+          path: ./ai/poetry.lock
+
+  ollama:
+    image: alpine/ollama:latest
+    container_name: bakers_ollama
+    restart: always
+    networks:
+      - bakers_network
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        pid=$$!
+        until ollama list >/dev/null 2>&1; do sleep 1; done
+        until ollama show nomic-embed-text >/dev/null 2>&1 || ollama pull nomic-embed-text; do
+          echo "Retrying ollama pull nomic-embed-text..."
+          sleep 5
+        done
+        wait $$pid
+    healthcheck:
+      test: ["CMD", "ollama", "show", "nomic-embed-text"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
 volumes:
   pg_data:
   redis_data:
+  ollama_data:
 
 networks:
   bakers_network:

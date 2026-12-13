@@ -1,9 +1,9 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { PageLayoutType } from '@/types/page-layout';
 import {
-    FlattenComponent,
-    FlattenCompositeComponent,
-    NewFlattenComponent,
+	FlattenComponent,
+	FlattenCompositeComponent,
+	NewFlattenComponent,
 } from '@/utils/flattenLayout';
 import { useReducer } from 'react';
 
@@ -35,6 +35,7 @@ type LayoutAction =
         newComponent: NewFlattenComponent;
         breakpoint: DeviceBreakpoint;
         slot: number;
+        autoPlace?: boolean;
       };
     }
   | {
@@ -98,7 +99,8 @@ const layoutReducer = (
 ): LayoutStateWithRevision => {
   switch (action.type) {
     case 'NEW_COMPONENT': {
-      const { targetParentId, newComponent, breakpoint, slot } = action.payload;
+      const { targetParentId, newComponent, breakpoint, slot, autoPlace } =
+        action.payload;
       const { components } = state;
       const parent = components[targetParentId];
       if (!parent) return state;
@@ -138,13 +140,13 @@ const layoutReducer = (
       }
 
       if (parent.componentCategory !== 'COMPOSITE') return state;
-      if (parent.slots?.[breakpoint]?.[slot]) return state;
+      if (!autoPlace && parent.slots?.[breakpoint]?.[slot]) return state;
 
       const nextComponents = { ...state.components };
       const nextNewComponents = new Set(state.newComponents);
 
-      const isBentoParent =
-        parent.componentType === 'GRID' && parent.config.layout === 'BENTO';
+      const isGridParent = parent.componentType === 'GRID';
+      const isBentoParent = isGridParent && parent.config.layout === 'BENTO';
 
       const newComponentWithId = {
         ...newComponent,
@@ -175,35 +177,114 @@ const layoutReducer = (
         tablet: {},
       };
 
-      // Get the next unoccupied slot if not empty, recursively
+      const getSpan = (
+        cfg: unknown,
+        key: 'colSpan' | 'rowSpan',
+        bp: DeviceBreakpoint,
+      ): number => {
+        const raw = (cfg as Record<string, unknown> | undefined)?.[key];
+        if (typeof raw === 'number' && raw > 0) return raw;
+        if (raw && typeof raw === 'object') {
+          const bpVal = (raw as Record<string, unknown>)[bp];
+          if (typeof bpVal === 'number' && bpVal > 0) return bpVal;
+        }
+        return 1;
+      };
+
+      const getOccupiedCells = (bp: DeviceBreakpoint): Set<number> => {
+        const bpSlots = existingSlots[bp] ?? {};
+        const occupied = new Set<number>();
+        if (!isGridParent) {
+          for (const key of Object.keys(bpSlots)) {
+            const idx = Number(key);
+            if (!Number.isNaN(idx) && idx >= 1) occupied.add(idx);
+          }
+          return occupied;
+        }
+        const cols = parent.config.cols?.[bp] ?? 1;
+        for (const [slotKey, cid] of Object.entries(bpSlots)) {
+          const start = Number(slotKey);
+          if (Number.isNaN(start) || start < 1) continue;
+          const child = state.components[cid];
+          const cs = getSpan(child?.config, 'colSpan', bp);
+          const rs = getSpan(child?.config, 'rowSpan', bp);
+          const startIdx = start - 1;
+          const startRow = Math.floor(startIdx / cols);
+          const startCol = startIdx % cols;
+          for (let r = startRow; r < startRow + rs; r++) {
+            for (let c = startCol; c < Math.min(startCol + cs, cols); c++) {
+              occupied.add(r * cols + c + 1);
+            }
+          }
+        }
+        return occupied;
+      };
+
+      // Get the first visually unoccupied 1-indexed slot (accounting for colSpan/rowSpan)
       const getUnoccupiedSlot = (
         bp: DeviceBreakpoint,
         targetSlot: number,
       ): number => {
-        const occupied = Boolean(existingSlots[bp]?.[targetSlot]);
-        return occupied ? getUnoccupiedSlot(bp, targetSlot + 1) : targetSlot;
+        const occupied = getOccupiedCells(bp);
+        let candidate = Math.max(1, targetSlot);
+        while (occupied.has(candidate)) {
+          candidate++;
+        }
+        return candidate;
       };
+
+      const desktopSlot = getUnoccupiedSlot('desktop', slot);
+      const tabletSlot = getUnoccupiedSlot('tablet', slot);
+      const mobileSlot = getUnoccupiedSlot('mobile', slot);
 
       const nextSlots = {
         desktop: {
           ...existingSlots.desktop,
-          [getUnoccupiedSlot('desktop', slot)]: newComponentWithId.id,
+          [desktopSlot]: newComponentWithId.id,
         },
         tablet: {
           ...existingSlots.tablet,
-          [getUnoccupiedSlot('tablet', slot)]: newComponentWithId.id,
+          [tabletSlot]: newComponentWithId.id,
         },
         mobile: {
           ...existingSlots.mobile,
-          [getUnoccupiedSlot('mobile', slot)]: newComponentWithId.id,
+          [mobileSlot]: newComponentWithId.id,
         },
       };
 
+      let nextParentConfig = parent.config;
+      if (isGridParent && parent.config.rows) {
+        const nextRows = { ...parent.config.rows };
+        let rowsChanged = false;
+        const placedByBp: Record<DeviceBreakpoint, number> = {
+          desktop: desktopSlot,
+          tablet: tabletSlot,
+          mobile: mobileSlot,
+        };
+        for (const bp of ['desktop', 'tablet', 'mobile'] as const) {
+          const currentRows = nextRows[bp];
+          const cols = parent.config.cols?.[bp] ?? 1;
+          if (currentRows !== undefined && cols > 0) {
+            const neededRows =
+              Math.floor((placedByBp[bp] - 1) / cols) +
+              getSpan(newComponentWithId.config, 'rowSpan', bp);
+            if (neededRows > currentRows) {
+              nextRows[bp] = neededRows;
+              rowsChanged = true;
+            }
+          }
+        }
+        if (rowsChanged) {
+          nextParentConfig = { ...parent.config, rows: nextRows };
+        }
+      }
+
       nextComponents[targetParentId] = {
         ...parent,
+        config: nextParentConfig,
         children: nextChildren,
         slots: nextSlots,
-      };
+      } as FlattenCompositeComponent;
 
       // Mark the parent as dirty
       const nextDirtyComponents = new Set(state.dirtyComponents);
@@ -318,7 +399,7 @@ const layoutReducer = (
     case 'SWITCH_GRID_LAYOUT': {
       const { targetComponentId, layout, bp, childSpans } = action.payload;
       const targetComponent = state.components[targetComponentId];
-      if (!targetComponent || targetComponent.componentType !== 'GRID') {
+      if (targetComponent?.componentType !== 'GRID') {
         return state;
       }
 

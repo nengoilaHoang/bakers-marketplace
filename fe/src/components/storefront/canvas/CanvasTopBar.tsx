@@ -1,18 +1,26 @@
 import Icon from '@/components/ui/Icon';
 import Modal from '@/components/ui/Modal';
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
+import { aiChatStore } from '@/hooks/storefront/aiChatStore';
 import { useOptionalStorefrontLayoutContext } from '@/hooks/storefront/useStorefrontLayoutContext';
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { toastStore } from '@/hooks/toastStore';
 import { useDropdown } from '@/hooks/useDropdown';
 import {
   createStorefrontReleasePage,
+  deleteStorefrontPage,
   updateStorefrontPageMetadata,
 } from '@/services/storefront';
 import { BREAKPOINT_PRESETS, DeviceBreakpointWithFluid } from '@/types/canvas';
 import { PageLayout, PageLayoutType } from '@/types/page-layout';
 import { useRouter } from 'next/router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import ConfigInput from '../config-sections/ConfigInput';
 import ConfigLabel from '../config-sections/ConfigLabel';
 import TypeableSelect from '../config-sections/inputs/TypeableSelect';
@@ -54,11 +62,47 @@ type PageSelectProps = {
 };
 
 const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
+  const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPage, setEditingPage] = useState<PageLayout | null>(null);
+  const [deletingPageId, setDeletingPageId] = useState<string | null>(null);
 
   const { ref, isOpen, toggle, close } = useDropdown();
-  const { currentRelease } = useVendorStorefrontContext();
+  const { currentRelease, revalidatePages } = useVendorStorefrontContext();
+
+  const handleDeletePage = async (target: PageLayout) => {
+    if (target.type === 'HOME' || deletingPageId) return;
+    setDeletingPageId(target.id);
+    try {
+      await deleteStorefrontPage(target.id);
+      await revalidatePages();
+
+      if (value === target.id || router.query.page === target.slug) {
+        const homePage = currentRelease?.pages.find((p) => p.type === 'HOME');
+        const nextSlug = homePage?.slug ?? 'home';
+        void router.replace(
+          {
+            pathname: router.pathname,
+            query: { ...router.query, page: nextSlug },
+          },
+          undefined,
+          { shallow: true },
+        );
+      }
+
+      toastStore.addToast({
+        type: 'success',
+        message: 'Page deleted successfully',
+      });
+    } catch (err) {
+      toastStore.addToast({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to delete page',
+      });
+    } finally {
+      setDeletingPageId(null);
+    }
+  };
 
   const availablePageTypes = useMemo(() => {
     const existingPageTypes = new Set(
@@ -98,23 +142,42 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
         }}
         isTypeable={false}
         showKey={false}
-        renderOptionAction={(pageId, label) => (
-          <button
-            type='button'
-            onClick={(e) => {
-              e.stopPropagation();
-              const target = currentRelease.pages.find((p) => p.id === pageId);
-              if (!target) return;
-              close();
-              setEditingPage(target);
-            }}
-            title={`Edit ${label}`}
-            aria-label={`Edit ${label}`}
-            className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
-          >
-            <Icon name='edit' className='size-3.5' />
-          </button>
-        )}
+        renderOptionAction={(pageId, label) => {
+          const target = currentRelease.pages.find((p) => p.id === pageId);
+          return (
+            <div className='flex items-center gap-0.5'>
+              <button
+                type='button'
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!target) return;
+                  close();
+                  setEditingPage(target);
+                }}
+                title={`Edit ${label}`}
+                aria-label={`Edit ${label}`}
+                className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
+              >
+                <Icon name='edit' className='size-3.5' />
+              </button>
+              {target && target.type !== 'HOME' && (
+                <button
+                  type='button'
+                  disabled={deletingPageId === pageId}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleDeletePage(target);
+                  }}
+                  title={`Delete ${label}`}
+                  aria-label={`Delete ${label}`}
+                  className='rounded p-1 text-ink-subtle transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40'
+                >
+                  <Icon name='trash' className='size-3.5' />
+                </button>
+              )}
+            </div>
+          );
+        }}
         footer={
           <button
             type='button'
@@ -421,6 +484,11 @@ const EditPageModal = ({
 };
 
 const CanvasTopBar = () => {
+  const isAiChatOpen = useSyncExternalStore(
+    aiChatStore.subscribe,
+    aiChatStore.getSnapshot,
+    () => false,
+  );
   const canvasCtx = useStorefrontCanvasContext();
   const layoutCtx = useOptionalStorefrontLayoutContext();
 
@@ -630,6 +698,20 @@ const CanvasTopBar = () => {
             +
           </button>
         </div>
+        <button
+          type='button'
+          aria-label='Toggle AI Assistant'
+          aria-pressed={isAiChatOpen}
+          onClick={() => aiChatStore.toggle()}
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+            isAiChatOpen
+              ? 'border-ink bg-ink text-white'
+              : 'border-line bg-surface text-ink-muted hover:bg-highlight-soft hover:text-ink'
+          }`}
+        >
+          <Icon name='message' className='size-3.5' />
+          <span>AI Chat</span>
+        </button>
       </div>
     </div>
   );

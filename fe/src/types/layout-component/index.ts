@@ -102,7 +102,6 @@ export type FontWeightType =
   | 'normal'
   | 'medium'
   | 'semibold'
-  | 'semi-bold'
   | 'bold'
   | 'extrabold'
   | 'extra-bold';

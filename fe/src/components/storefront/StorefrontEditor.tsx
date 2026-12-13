@@ -1,4 +1,5 @@
 // components/storefront/StorefrontEditor.tsx
+import { aiChatStore } from '@/hooks/storefront/aiChatStore';
 import StorefrontLayoutProvider from '@/hooks/storefront/StorefrontLayoutProvider';
 import { LayoutState } from '@/hooks/storefront/useLayoutReducer';
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
@@ -8,9 +9,10 @@ import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import { NewFlattenComponent } from '@/utils/flattenLayout';
 import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { DragDropProvider, DragOverlay, PointerSensor } from '@dnd-kit/react';
-import { useMemo, useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import Icon from '../ui/Icon';
+import AiChatSidebar from './AiChatSidebar';
 import CanvasStage from './canvas/CanvasStage';
 import ComponentInspectorContainer from './ComponentInspectorContainer';
 import { COMPONENT_PREVIEWS } from './ComponentLibrary';
@@ -179,19 +181,22 @@ const StorefrontEditorContent = ({
   themeStyle: React.CSSProperties;
 }) => {
   const { hasUnsavedChanges, saveLayout } = useStorefrontLayoutContext();
+  const isAiChatOpen = useSyncExternalStore(
+    aiChatStore.subscribe,
+    aiChatStore.getSnapshot,
+    () => false,
+  );
 
   return (
     <DndContainer>
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            data-theme='dashboard'
-            className='fixed bottom-5 right-6 z-60 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'
-          >
-            <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
-          </div>,
-          document.body,
-        )}
+      {typeof document !== 'undefined' && (
+        <div
+          data-theme='dashboard'
+          className='fixed bottom-5 right-6 z-50 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'
+        >
+          <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
+        </div>
+      )}
       <ComponentLibraryContainer />
       <CanvasStage>
         <div
@@ -203,6 +208,10 @@ const StorefrontEditorContent = ({
         </div>
       </CanvasStage>
       <ComponentInspectorContainer />
+      <AiChatSidebar
+        open={isAiChatOpen}
+        onClose={() => aiChatStore.setOpen(false)}
+      />
     </DndContainer>
   );
 };

@@ -40,14 +40,14 @@ export interface BaseCommerceComponent<
 export interface UpdateBaseCommerceComponent<
   TConfig = unknown,
 > extends UpdateBaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'COMMERCE';
+  componentCategory: 'COMMERCE';
   componentType: CommerceComponentType;
 }
 
 export interface CreateBaseCommerceComponent<
   TConfig = unknown,
 > extends CreateBaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'COMMERCE';
+  componentCategory: 'COMMERCE';
   componentType: CommerceComponentType;
 }
 

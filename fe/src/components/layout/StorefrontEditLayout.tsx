@@ -13,12 +13,11 @@ const StorefrontEditLayout = ({ children }: StorefrontEditLayoutProps) => {
         data-theme='dashboard'
         className='flex flex-col relative h-screen w-screen overflow-hidden bg-page text-ink'
       >
-        <CanvasTopBar></CanvasTopBar>
+        <CanvasTopBar />
         <div className='relative flex flex-col flex-1 min-h-0 overflow-y-auto overflow-x-hidden'>
           <main className='size-full flex-1 flex flex-col min-w-0 min-h-0 z-0'>
             {children}
           </main>
-          <aside className='absolute right-full top-0 bottom-0 z-10'></aside>
         </div>
       </div>
     </StorefrontCanvasProvider>

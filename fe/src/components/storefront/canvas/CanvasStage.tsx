@@ -1,5 +1,4 @@
 // components/storefront/canvas/CanvasStage.tsx
-// components/storefront/canvas/CanvasStage.tsx
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import { BREAKPOINT_PRESETS } from '@/types/canvas';
 import React, { useCallback, useEffect, useRef, useState } from 'react';

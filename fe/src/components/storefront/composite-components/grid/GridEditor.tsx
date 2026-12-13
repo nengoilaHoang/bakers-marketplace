@@ -324,7 +324,9 @@ const GridEditor = ({
       if (!nearRight && !nearBottom) return;
 
       hoverExpandRef.current ??= {
-        baselineRows: currentRows,
+        baselineRows:
+          currentRows ??
+          Math.max(1, Math.ceil(slotEntries.length / currentCols)),
         baselineCols: currentCols,
         expandedRows: false,
         expandedCols: false,

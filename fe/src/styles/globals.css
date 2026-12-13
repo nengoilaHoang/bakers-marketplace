@@ -380,6 +380,17 @@
   }
 }
 
+@keyframes ai-dot-color {
+  0%, 60%, 100% {
+    background-color: var(--color-ink-muted, #9ca3af);
+    opacity: 0.35;
+  }
+  20%, 40% {
+    background-color: var(--color-ink, #111827);
+    opacity: 1;
+  }
+}
+
 @utility clip-triangle-up {
   --clip-triangle-up: polygon(0 100%, 50% 0, 100% 100%);
   clip-path: var(--clip-triangle-up);
