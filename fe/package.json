@@ -25,6 +25,7 @@
     "lucide-react": "^1.48.0",
     "motion": "^15.0.2",
     "next": "^16.4.6",
+    "next-intl": "^4.17.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

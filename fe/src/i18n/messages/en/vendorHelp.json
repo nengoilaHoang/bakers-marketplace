@@ -1,0 +1,59 @@
+{
+  "help": {
+    "title": "FAQ",
+    "description": "How to use each part of your shop dashboard. Type a few words to search.",
+    "searchPlaceholder": "For example: restock, approve order, wallet",
+    "searchLabel": "Search questions",
+    "sectionsNav": "Question topics",
+    "found": "{count, plural, one {Found # question.} other {Found # questions.}}",
+    "empty": {
+      "title": "No matching questions",
+      "description": "Try another keyword, like \"stock\", \"order\" or \"storefront\"."
+    }
+  },
+  "guide": {
+    "title": "Guide",
+    "heading": "Get your shop up and running",
+    "description": "Watch the storefront video or pick a guide below. Come back here any time.",
+    "videos": {
+      "title": "Video guides",
+      "description": "See every step in action. Click a step to jump to it."
+    },
+    "tours": {
+      "title": "Guided tours",
+      "description": "The screen dims and highlights each part to look at, with an explanation right beside it."
+    }
+  },
+  "video": {
+    "chaptersTitle": "Steps in this video",
+    "chapter": "Step {number}: {title}"
+  },
+  "gettingStarted": {
+    "watchVideo": "Watch video guide",
+    "watchVideoLabel": "Watch the storefront setup video",
+    "title": "New shop? Get to know things in a few minutes",
+    "body": "Quick guides highlight each part of the screen and explain how to use it: products, stock, storefront, orders… There’s also a {duration} video on setting up your storefront.",
+    "start": "Start the guide",
+    "allGuides": "See all guides",
+    "dismiss": "Hide this tip"
+  },
+  "tourList": {
+    "progress": "Your progress",
+    "progressCount": "{done}/{total} guides",
+    "progressLabel": "Guides completed",
+    "tourNumber": "Step {number}",
+    "done": "Viewed",
+    "stepCount": "{count, plural, one {# step} other {# steps}}",
+    "start": "Start",
+    "replay": "Replay",
+    "startLabel": "Start the {title} guide",
+    "replayLabel": "Replay the {title} guide"
+  },
+  "tour": {
+    "exit": "Exit guide",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Done"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "corner": {
+    "greeting": "Hi there, Kiến’s here whenever you need a tip.",
+    "noTip": "Kiến is out of tips for today. See you tomorrow.",
+    "hide": "Hide Kiến",
+    "show": "Show Kiến",
+    "tipButton": "Kiến Thợ: tips for this page",
+    "minimize": "Minimize Kiến"
+  },
+  "restore": "Bring back Kiến Thợ",
+  "tips": {
+    "home": {
+      "create": "Tap \"Create\" to share what you’ve baked.",
+      "save": "Tap \"Save\" to reread great posts from your profile.",
+      "tag": "Tap a tag to see posts on the same topic."
+    },
+    "recipes": {
+      "byIngredient": "Got ingredients on hand? Search recipes by ingredient.",
+      "save": "Tap the save icon to keep a recipe in your notebook.",
+      "open": "Tap a dish to see its ingredients and method."
+    },
+    "recipeDetail": {
+      "stepByStep": "Tap \"One at a time\" and Kiến will bake along with you.",
+      "checkIngredients": "Tick off the ingredients you already have.",
+      "shop": "Missing something? Scroll down to buy ingredients and tools.",
+      "review": "Done baking? Leave the author a review."
+    },
+    "recipeSearch": {
+      "pickItems": "Pick the tools and ingredients you have on hand.",
+      "closeMatch": "Missing a little is fine, Kiến finds close matches.",
+      "byName": "Type a dish name if you know what to make."
+    },
+    "products": {
+      "open": "Tap a product to see details and who sells it.",
+      "loadMore": "Scroll to the bottom to load more products.",
+      "oneCart": "Items from different shops still share one cart."
+    },
+    "productDetail": {
+      "storefront": "Tap \"Visit storefront\" to see the shop’s own page.",
+      "reviews": "Read buyers’ reviews before you choose.",
+      "addToCart": "Set the quantity, add to cart, and you’re done."
+    },
+    "cart": {
+      "checkQuantity": "Check each item’s quantity before you order.",
+      "savedOnDevice": "Your cart is saved on this device for you.",
+      "outOfStock": "Items marked \"Out of stock\" can’t be bought yet."
+    },
+    "orders": {
+      "open": "Tap an order to see if the shop confirmed it.",
+      "rate": "Order completed? Rate the items to help the shop.",
+      "awaiting": "\"Awaiting confirmation\" means the shop hasn’t approved it yet."
+    },
+    "preOrders": {
+      "open": "Tap a recurring order to see its delivery schedule."
+    },
+    "preOrderDetail": {
+      "skip": "Busy for one delivery? Skip it, the next still comes."
+    },
+    "spending": {
+      "buyAgain": "Tap \"Buy again\" to put a favorite straight in your cart."
+    },
+    "postDetail": {
+      "save": "Tap \"Save\" to read it again later from your profile."
+    },
+    "notifications": {
+      "settings": "Turn off notification types you don’t need in Settings."
+    },
+    "general": {
+      "sift": "Sift flour before mixing so your batter stays lump-free.",
+      "eggs": "Room-temperature eggs whip up fluffier.",
+      "preheat": "Preheat the oven for about 10 minutes.",
+      "butter": "Butter is ready when a finger press leaves a dent.",
+      "weigh": "Weighing ingredients is more accurate than measuring cups."
+    }
+  }
+}
