@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 
 import Mascot from '@/components/mascot/Mascot';
@@ -27,10 +28,6 @@ import { greetingFor } from './greeting';
 import KienEmpty from './KienEmpty';
 import { KIEN_NOTE } from './kienHoldings';
 
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
-}
-
 function readQueryValue(value: string | string[] | undefined): string {
   return typeof value === 'string' ? value : '';
 }
@@ -42,6 +39,8 @@ function parseSearchInput(value: string): PostSearchParams {
 }
 
 export default function Feed() {
+  const t = useTranslations('community.feed');
+  const tErrors = useTranslations('community.errors');
   const router = useRouter();
   // Bộ lọc nằm trên URL (/?q=&tag=) để tag ở trang khác có thể dẫn thẳng về bảng tin đã lọc
   const q = readQueryValue(router.query.q);
@@ -67,7 +66,7 @@ export default function Feed() {
   const isSearching = Boolean(q || tag);
   // Lời chào theo buổi (chỉ trình bày): giờ máy người dùng + tên hiển thị.
   const { account } = useAuth();
-  const greeting = greetingFor(useLocalHour());
+  const greeting = greetingFor(useLocalHour(), useTranslations('community.feed.greeting'));
   const displayName = account?.displayName.trim() ?? '';
 
   function applySearch(nextSearch: PostSearchParams) {
@@ -93,7 +92,7 @@ export default function Feed() {
         }),
       );
     } catch (requestError) {
-      window.alert(getErrorMessage(requestError));
+      window.alert(errorMessage(requestError, tErrors('generic')));
     }
   }
 
@@ -108,13 +107,13 @@ export default function Feed() {
         (item) => ({ ...item, isSaved: status.saved }),
       );
     } catch (requestError) {
-      window.alert(getErrorMessage(requestError));
+      window.alert(errorMessage(requestError, tErrors('generic')));
     }
   }
 
   return (
     <>
-      <PageTitle title='Diễn đàn' />
+      <PageTitle title={t('title')} />
 
       <section className='pt-8 pb-6 lg:pt-12'>
         <Container size='content'>
@@ -135,13 +134,13 @@ export default function Feed() {
             <div className='flex flex-col gap-5 rounded-card bg-card p-5 shadow-rest sm:p-7'>
               <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-end'>
                 <div>
-                  <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Diễn đàn</h1>
+                  <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
                   <p className='mt-1 text-body text-ink-muted'>
-                    Hỏi đáp, chia sẻ kinh nghiệm và công thức cùng cộng đồng làm bánh.
+                    {t('subtitle')}
                   </p>
                 </div>
                 <ButtonLink href='/posts/new' className='self-start sm:self-auto'>
-                  + Viết bài mới
+                  {t('newPostButton')}
                 </ButtonLink>
               </div>
 
@@ -149,7 +148,7 @@ export default function Feed() {
                 key={searchKey}
                 variant='pill'
                 id='feed-search'
-                placeholder='Tìm bài viết hoặc #tag'
+                placeholder={t('searchPlaceholder')}
                 defaultValue={q || (tag ? `#${tag}` : '')}
                 onSearch={(value) => applySearch(parseSearchInput(value))}
               />
@@ -157,7 +156,7 @@ export default function Feed() {
               {isSearching && (
                 <p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink'>
                   <span>
-                    Đang lọc: {q && <strong className='font-semibold'>“{q}” </strong>}
+                    {t('filtering')} {q && <strong className='font-semibold'>“{q}” </strong>}
                     {tag && <strong className='font-semibold'>#{tag}</strong>}
                   </span>
                   <button
@@ -165,7 +164,7 @@ export default function Feed() {
                     onClick={() => applySearch({})}
                     className='rounded-control font-medium text-rose-700 underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
                   >
-                    Xoá bộ lọc
+                    {t('clearFilter')}
                   </button>
                 </p>
               )}
@@ -177,28 +176,28 @@ export default function Feed() {
       <Container size='content' className='pb-16 lg:pb-24'>
         <div className='mx-auto max-w-3xl'>
           {isInitialLoading ? (
-            <div role='status' aria-label='Đang tải bài viết' className='flex flex-col gap-5'>
+            <div role='status' aria-label={t('loading')} className='flex flex-col gap-5'>
               <PostCardSkeleton />
               <PostCardSkeleton />
               <PostCardSkeleton />
             </div>
           ) : initialError ? (
-            <ErrorState title='Không thể tải bài viết' message={initialError} onRetry={retryInitial} />
+            <ErrorState title={t('loadError')} message={initialError} onRetry={retryInitial} />
           ) : posts.length === 0 ? (
             <KienEmpty
-              title={isSearching ? 'Không có bài viết phù hợp' : 'Chưa có bài viết nào'}
+              title={isSearching ? t('empty.searchTitle') : t('empty.title')}
               description={
                 isSearching
-                  ? 'Hãy thử từ khoá khác hoặc xoá bộ lọc.'
-                  : 'Hãy là người mở đầu cuộc trò chuyện.'
+                  ? t('empty.searchDescription')
+                  : t('empty.description')
               }
-              line={isSearching ? 'Kiến lục mãi chưa thấy bài nào.' : 'Bạn mở lời đầu tiên nha!'}
+              line={isSearching ? t('empty.searchKien') : t('empty.kien')}
               kien={
                 isSearching
                   ? { pose: 'scratch', prop: 'magnifier', expression: 'surprised' }
                   : { pose: 'wave', expression: 'happy', holding: KIEN_NOTE }
               }
-              action={<ButtonLink href='/posts/new'>Viết bài mới</ButtonLink>}
+              action={<ButtonLink href='/posts/new'>{t('newPost')}</ButtonLink>}
             />
           ) : (
             <>
@@ -210,11 +209,11 @@ export default function Feed() {
                 {isLoadingNewer ? (
                   <p className='flex items-center gap-2 text-body-sm text-ink-muted'>
                     <KienHopping />
-                    Đang kiểm tra bài viết mới...
+                    {t('checkingNewer')}
                   </p>
                 ) : newerError ? (
                   <ErrorState
-                    title='Không thể tải bài viết mới'
+                    title={t('newerError')}
                     message={newerError}
                     onRetry={() => void loadNewer()}
                     compact
@@ -222,7 +221,7 @@ export default function Feed() {
                 ) : (
                   <Button variant='outline' size='sm' onClick={() => void loadNewer()}>
                     <Icon name='refresh' className='size-4' />
-                    {hasMoreNewer ? 'Tải tiếp bài viết mới' : 'Kiểm tra bài viết mới'}
+                    {hasMoreNewer ? t('loadNewer') : t('checkNewer')}
                   </Button>
                 )}
               </div>
@@ -247,24 +246,24 @@ export default function Feed() {
                 {isLoadingOlder ? (
                   <p className='flex items-center gap-2 text-body-sm text-ink-muted'>
                     <KienHopping />
-                    Đang tải thêm bài viết...
+                    {t('loadingOlder')}
                   </p>
                 ) : olderError ? (
                   <ErrorState
-                    title='Không thể tải thêm bài viết'
+                    title={t('olderError')}
                     message={olderError}
                     onRetry={() => void loadOlder()}
                     compact
                   />
                 ) : hasMoreOlder ? (
                   <Button variant='outline' onClick={() => void loadOlder()}>
-                    Tải thêm bài viết
+                    {t('loadOlder')}
                   </Button>
                 ) : (
                   <div className='flex flex-col items-center gap-1'>
                     <KienSleeping />
-                    <p className='mt-2 text-body font-medium text-primary-deep'>Bạn đã xem hết bài viết.</p>
-                    <p className='text-body-sm text-ink-muted'>Hết bài mới rồi, Kiến chợp mắt chút nha.</p>
+                    <p className='mt-2 text-body font-medium text-primary-deep'>{t('end.title')}</p>
+                    <p className='text-body-sm text-ink-muted'>{t('end.kien')}</p>
                   </div>
                 )}
               </div>

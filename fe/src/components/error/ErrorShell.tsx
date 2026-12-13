@@ -1,6 +1,7 @@
 // components/error/ErrorShell.tsx
 import { BRAND } from '@/lib/brand';
 import Head from 'next/head';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import type { ReactNode } from 'react';
@@ -21,6 +22,7 @@ export default function ErrorShell({
   children,
   theme = 'default',
 }: ErrorShellProps) {
+  const t = useTranslations('common.errorPage');
   const { asPath } = useRouter();
   // Khu người dùng: giao diện hướng B + Kiến. Vendor/admin/store giữ giao diện cũ.
   const site = theme !== 'dashboard' && isCustomerArea(asPath ?? '/');
@@ -41,7 +43,7 @@ export default function ErrorShell({
                 href='/'
                 className='rounded-full px-3.5 py-2 text-body-sm font-medium text-ink-muted outline-none hover:bg-primary-tint hover:text-ink focus-visible:ring-2 focus-visible:ring-accent'
               >
-                Về trang chủ
+                {t('backHome')}
               </Link>
             </div>
           </header>
@@ -70,7 +72,7 @@ export default function ErrorShell({
             href='/'
             className='text-body-sm font-medium text-ink hover:underline'
           >
-            Về trang chủ
+            {t('backHome')}
           </Link>
         </div>
       </header>

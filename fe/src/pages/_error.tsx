@@ -5,29 +5,33 @@ import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
 import Icon from '@/components/ui/Icon';
 import { NextPageContext } from 'next';
+import { useTranslations } from 'next-intl';
 
 type ErrorPageProps = {
   statusCode: number;
 };
 
 const ErrorPage = ({ statusCode }: ErrorPageProps) => {
+  const t = useTranslations('common.errorPage');
   const is404 = statusCode === 404;
 
   return (
-    <ErrorShell title={is404 ? 'Không tìm thấy trang' : 'Đã có lỗi xảy ra'}>
+    <ErrorShell title={is404 ? t('notFoundTitle') : t('errorTitle')}>
       {(site) => {
-        const heading = statusCode ? `Lỗi ${statusCode}` : 'Lỗi hệ thống';
+        const heading = statusCode
+          ? t('errorCode', { code: statusCode })
+          : t('systemError');
         const description = is404
-          ? 'Nội dung bạn đang cố truy cập không tồn tại hoặc đã bị di chuyển.'
-          : 'Hệ thống đang gặp sự cố trong quá trình xử lý yêu cầu. Vui lòng thử lại sau.';
+          ? t('notFoundDescription')
+          : t('errorDescription');
         const actions = (
           <>
             <Button variant='primary' onClick={() => window.location.reload()}>
               <Icon name='refresh' className='size-4' />
-              Tải lại trang
+              {t('reload')}
             </Button>
             <ButtonLink href='/' variant='outline'>
-              Về trang chủ
+              {t('backHome')}
             </ButtonLink>
           </>
         );

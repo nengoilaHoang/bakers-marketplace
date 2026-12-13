@@ -4,6 +4,9 @@ const GOOGLE_OAUTH_CALLBACK_PATHS = {
 	register: '/authen/google/callbackRegister',
 } as const;
 
+// Lỗi khi thiếu GOOGLE_CLIENT_ID (message là mã, không phải câu hiển thị).
+export const GOOGLE_OAUTH_NOT_CONFIGURED = 'GOOGLE_OAUTH_NOT_CONFIGURED';
+
 export type GoogleOAuthFlow = keyof typeof GOOGLE_OAUTH_CALLBACK_PATHS;
 
 // Mục đích riêng của một lượt đăng ký Google (cùng callback): 'vendor' = đăng ký bán hàng.
@@ -32,7 +35,8 @@ export function startGoogleOAuth(
 	const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
 
 	if (!clientId) {
-		throw new Error('Google OAuth chưa được cấu hình.');
+		// Câu báo lỗi do GoogleOAuthButton dịch theo mã này.
+		throw new Error(GOOGLE_OAUTH_NOT_CONFIGURED);
 	}
 
 	const state = crypto.randomUUID();

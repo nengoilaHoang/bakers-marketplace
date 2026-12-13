@@ -1,8 +1,9 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import CoverImage from '@/components/ui/CoverImage';
 import type { OrderListItem } from '@/types/order';
-import { formatDateTime, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 import { OrderStatusChip } from './SiteOrderStatus';
 
@@ -12,6 +13,8 @@ const PREVIEW_COUNT = 3;
 export default function OrderCard({
   order,
 }: Readonly<{ order: OrderListItem }>) {
+  const t = useTranslations('shop.orderCard');
+  const { formatDateTime, formatMoney } = useFormat();
   const [first, ...rest] = order.items;
   const quantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -24,11 +27,11 @@ export default function OrderCard({
               href={`/orders/${order.id}`}
               className='outline-none after:absolute after:inset-0'
             >
-              Đơn {order.orderNumber}
+              {t('title', { number: order.orderNumber })}
             </Link>
           </h2>
           <p className='text-caption text-ink-muted'>
-            Đặt lúc {formatDateTime(order.placedAt)}
+            {t('placedAt', { time: formatDateTime(order.placedAt) ?? '' })}
           </p>
         </div>
         <OrderStatusChip status={order.currentStatus} />
@@ -51,13 +54,13 @@ export default function OrderCard({
         <p className='min-w-0 flex-1 text-body-sm text-ink'>
           <span className='line-clamp-1'>{first?.productTitle}</span>
           {rest.length > 0 && (
-            <span className='text-ink-muted'>và {rest.length} món khác</span>
+            <span className='text-ink-muted'>{t('moreItems', { count: rest.length })}</span>
           )}
         </p>
       </div>
 
       <div className='flex items-baseline justify-between gap-3 border-t border-dashed border-border-soft pt-3'>
-        <p className='text-body-sm text-ink-muted'>{quantity} sản phẩm</p>
+        <p className='text-body-sm text-ink-muted'>{t('quantity', { count: quantity })}</p>
         <p className='text-lead font-bold text-primary-strong tabular-nums'>
           {formatMoney(order.totalAmount, order.currency)}
         </p>

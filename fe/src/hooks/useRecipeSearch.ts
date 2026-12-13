@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 
 import { searchRecipes } from '@/services/recipes';
@@ -24,10 +25,6 @@ type RecipeSearchState = {
 
 const LIST_SEPARATOR = '\u001f';
 
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Không thể tìm kiếm công thức. Vui lòng thử lại.');
-}
-
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError';
 }
@@ -43,6 +40,7 @@ export function useRecipeSearch({
   matchMode,
   enabled = true,
 }: UseRecipeSearchOptions) {
+  const t = useTranslations('community.errors');
   const [attempt, setAttempt] = useState(0);
   const toolsKey = tools.join(LIST_SEPARATOR);
   const ingredientsKey = ingredients.join(LIST_SEPARATOR);
@@ -91,7 +89,7 @@ export function useRecipeSearch({
             requestKey: activeRequestKey,
             results: [],
             isLoading: false,
-            error: getErrorMessage(requestError),
+            error: errorMessage(requestError, t('searchRecipes')),
           });
         }
       }
@@ -118,7 +116,7 @@ export function useRecipeSearch({
       window.clearTimeout(requestTimer);
       controller.abort('cleanup');
     };
-  }, [ingredientsKey, matchMode, query, requestKey, toolsKey]);
+  }, [ingredientsKey, matchMode, query, requestKey, toolsKey, t]);
 
   const retry = useCallback(() => {
     setAttempt((currentAttempt) => currentAttempt + 1);

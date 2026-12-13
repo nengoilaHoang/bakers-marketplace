@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import CornerMascot from '@/components/mascot/CornerMascot';
@@ -22,6 +23,7 @@ export type SiteShellProps = Readonly<{
 // Khung khu người dùng (hướng B): theme 'site' (nền peach-50), header/footer mới, linh vật.
 // Vendor/admin vẫn dùng ui/SiteLayout qua DashboardLayout.
 export default function SiteShell({ title, children, activeHref, hideFooter = false, mainClassName, className }: SiteShellProps) {
+  const t = useTranslations('common.layout');
   return (
     <MotionProvider>
       <ThemeRoot theme='site' className={cn('flex min-h-screen flex-col', className)}>
@@ -34,7 +36,7 @@ export default function SiteShell({ title, children, activeHref, hideFooter = fa
           href='#main-content'
           className='sr-only z-50 rounded-control bg-ink px-4 py-2 text-body-sm text-page focus:not-sr-only focus:fixed focus:top-4 focus:left-4'
         >
-          Nội dung chính
+          {t('skipToContent')}
         </a>
 
         <SiteHeaderB activeHref={activeHref} />

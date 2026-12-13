@@ -1,4 +1,5 @@
 import { AnimatePresence, m } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -14,12 +15,10 @@ import { pickTip } from './tips';
 import { updateMascotPrefs, useMascotPrefs } from './useMascotPrefs';
 import { usePageVisible } from './usePageVisible';
 
-const GREETING = 'Chào bạn! Kiến ở đây nếu bạn cần mẹo nha.';
 const BUBBLE_MS = 4500;
 const TRICK_EVERY_MS = 45_000;
 const QUIET_MS = 8_000;
 const TRICKS: MascotReaction[] = ['hop', 'nod', 'wave-once', 'giggle', 'tilt'];
-const NO_TIP = 'Hôm nay Kiến hết mẹo rồi, mai gặp nha.';
 
 const noopSubscribe = () => () => {};
 const useIsClient = () => useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -53,6 +52,7 @@ const today = () => {
 
 // Kiến Thợ ở góc phải dưới: chào lần đầu, bấm để nghe mẹo theo trang, thu nhỏ hoặc ẩn hẳn.
 export default function CornerMascot() {
+  const t = useTranslations('mascot');
   const isClient = useIsClient();
   const { pathname } = useRouter();
   const prefs = useMascotPrefs();
@@ -83,20 +83,20 @@ export default function CornerMascot() {
   // Bong bóng tự tắt sau 4.5s
   useEffect(() => {
     if (!bubble || holdBubble) return;
-    const t = setTimeout(() => setBubble(null), BUBBLE_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setBubble(null), BUBBLE_MS);
+    return () => clearTimeout(timer);
   }, [bubble, holdBubble]);
 
   // Lời chào lần đầu (sau 3s)
   useEffect(() => {
     if (!active || prefs.greeted) return;
-    const t = setTimeout(() => {
-      say(GREETING);
+    const timer = setTimeout(() => {
+      say(t('corner.greeting'));
       setReaction((r) => ({ name: 'wave-once', key: r.key + 1 }));
       updateMascotPrefs((p) => ({ ...p, greeted: true }));
     }, 3000);
-    return () => clearTimeout(t);
-  }, [active, prefs.greeted]);
+    return () => clearTimeout(timer);
+  }, [active, prefs.greeted, t]);
 
   // Trò vặt khi người dùng ngồi yên: tối đa 1 lần/45s, chỉ khi không gõ/cuộn ≥ 8s.
   useEffect(() => {
@@ -127,10 +127,10 @@ export default function CornerMascot() {
     const { tip, next } = pickTip(pathname, prefs, today());
     if (tip) {
       updateMascotPrefs(() => next);
-      say(tip);
+      say(t(`tips.${tip}`));
     } else {
       // Hết mẹo vẫn hiện bong bóng ngắn để người dùng còn chỗ bấm "Ẩn Kiến".
-      say(NO_TIP);
+      say(t('corner.noTip'));
     }
   };
 
@@ -157,7 +157,7 @@ export default function CornerMascot() {
               }}
               className='mt-1.5 rounded-control text-caption font-semibold text-ink-muted underline-offset-4 outline-none hover:text-ink hover:underline focus-visible:ring-2 focus-visible:ring-accent'
             >
-              Ẩn Kiến
+              {t('corner.hide')}
             </button>
           </MascotBubble>
         )}
@@ -173,7 +173,7 @@ export default function CornerMascot() {
         {minimized ? (
           <button
             type='button'
-            aria-label='Hiện Kiến'
+            aria-label={t('corner.show')}
             onClick={() => updateMascotPrefs((p) => ({ ...p, mode: 'shown' }))}
             className='pointer-events-auto block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
@@ -183,7 +183,7 @@ export default function CornerMascot() {
           <>
             <button
               type='button'
-              aria-label='Kiến Thợ: xem mẹo cho trang này'
+              aria-label={t('corner.tipButton')}
               onClick={onClick}
               onPointerEnter={() => {
                 setHovered(true);
@@ -207,7 +207,7 @@ export default function CornerMascot() {
             </button>
             <button
               type='button'
-              aria-label='Thu nhỏ Kiến'
+              aria-label={t('corner.minimize')}
               onClick={() => {
                 setBubble(null);
                 updateMascotPrefs((p) => ({ ...p, mode: 'minimized' }));

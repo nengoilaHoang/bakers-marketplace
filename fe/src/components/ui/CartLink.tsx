@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { useCart } from '@/hooks/useCart';
@@ -16,8 +17,9 @@ export function bumpCartLink() {
 
 // Icon giỏ hàng trên header, kèm số món đang có trong giỏ.
 export default function CartLink() {
+  const t = useTranslations('shop.cartLink');
   const { count } = useCart();
-  const label = count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng';
+  const label = count > 0 ? t('withCount', { count }) : t('label');
   // Tăng mỗi lần có sự kiện: đổi key để chạy lại hiệu ứng nảy.
   const [bump, setBump] = useState(0);
 

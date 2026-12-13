@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useSyncExternalStore } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -8,6 +9,7 @@ const noopSubscribe = () => () => {};
 
 // Nút "Hiện lại Kiến Thợ" — chỉ xuất hiện khi người dùng đã ẩn Kiến.
 export default function MascotRestore({ className }: { className?: string }) {
+  const t = useTranslations('mascot');
   const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const prefs = useMascotPrefs();
   if (!isClient || prefs.mode !== 'hidden') return null;
@@ -20,7 +22,7 @@ export default function MascotRestore({ className }: { className?: string }) {
         className,
       )}
     >
-      Hiện lại Kiến Thợ
+      {t('restore')}
     </button>
   );
 }

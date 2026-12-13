@@ -1,18 +1,24 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import CoverImage from '@/components/ui/CoverImage';
 import Icon from '@/components/ui/Icon';
 import type { PreOrderListItem } from '@/types/preOrder';
-import { formatDate, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
+import { useStatusLabel } from '@/components/orders/OrderStatus';
 import { PRE_ORDER_STATUS_ICONS, StatusChip } from '@/components/orders/SiteOrderStatus';
 
-import { describeSchedule, PRE_ORDER_STATUS, preOrderCode } from './PreOrderStatus';
+import { PRE_ORDER_STATUS, preOrderCode, useDescribeSchedule } from './PreOrderStatus';
 
 const PREVIEW_COUNT = 3;
 
 // Một yêu cầu trong "Đặt định kỳ của tôi": mã, lịch giao, kỳ tới, vài món đầu, tiền mỗi kỳ. Cả thẻ bấm được.
 export default function PreOrderCard({ preOrder }: { preOrder: PreOrderListItem }) {
+  const t = useTranslations('shop.preOrderCard');
+  const statusLabel = useStatusLabel();
+  const describeSchedule = useDescribeSchedule();
+  const { formatDate, formatMoney } = useFormat();
   const [first, ...rest] = preOrder.items;
 
   return (
@@ -21,7 +27,7 @@ export default function PreOrderCard({ preOrder }: { preOrder: PreOrderListItem 
         <div>
           <h2 className='font-semibold text-ink'>
             <Link href={`/pre-orders/${preOrder.id}`} className='outline-none after:absolute after:inset-0'>
-              Đặt định kỳ {preOrderCode(preOrder.id)}
+              {t('title', { code: preOrderCode(preOrder.id) })}
             </Link>
           </h2>
           <p className='flex items-center gap-1.5 text-caption text-ink-muted'>
@@ -30,7 +36,7 @@ export default function PreOrderCard({ preOrder }: { preOrder: PreOrderListItem 
           </p>
         </div>
         <StatusChip
-          label={PRE_ORDER_STATUS[preOrder.currentStatus].label}
+          label={statusLabel(PRE_ORDER_STATUS[preOrder.currentStatus])}
           tone={PRE_ORDER_STATUS[preOrder.currentStatus].tone}
           icon={PRE_ORDER_STATUS_ICONS[preOrder.currentStatus]}
         />
@@ -52,18 +58,20 @@ export default function PreOrderCard({ preOrder }: { preOrder: PreOrderListItem 
         </ul>
         <p className='min-w-0 flex-1 text-body-sm text-ink'>
           <span className='line-clamp-1'>{first?.productTitle}</span>
-          {rest.length > 0 && <span className='text-ink-muted'>và {rest.length} món khác</span>}
+          {rest.length > 0 && <span className='text-ink-muted'>{t('moreItems', { count: rest.length })}</span>}
         </p>
       </div>
 
       <div className='flex flex-wrap items-baseline justify-between gap-3 border-t border-dashed border-border-soft pt-3'>
         <p className='flex items-center gap-1.5 text-body-sm text-ink-muted'>
           <Icon name='calendar' className='size-4' />
-          {preOrder.nextCycleAt ? `Kỳ tới: ${formatDate(preOrder.nextCycleAt)}` : 'Không còn kỳ nào sắp tới'}
+          {preOrder.nextCycleAt
+            ? t('nextCycle', { date: formatDate(preOrder.nextCycleAt) ?? '' })
+            : t('noUpcoming')}
         </p>
         <p className='text-lead font-bold text-primary-strong tabular-nums'>
           {formatMoney(preOrder.cycleSubtotal, preOrder.currency)}
-          <span className='text-body-sm font-normal text-ink-muted'> / kỳ</span>
+          <span className='text-body-sm font-normal text-ink-muted'> {t('perCycle')}</span>
         </p>
       </div>
     </article>

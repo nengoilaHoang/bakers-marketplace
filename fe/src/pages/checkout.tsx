@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
@@ -8,6 +9,7 @@ import OrderTotals from '@/components/orders/OrderTotals';
 import {
   countCycles,
   FREQUENCY_LABELS,
+  useFrequencyLabel,
   vnDateInput,
 } from '@/components/pre-orders/PreOrderStatus';
 import { maxSkippedCycles } from '@/components/pre-orders/skipLimit';
@@ -35,7 +37,7 @@ import {
   type PaymentMethodType,
 } from '@/services/payments';
 import { createPreOrder, type RecurrenceFrequency } from '@/services/preOrders';
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { loadWards, VN_PROVINCES, type VnWard } from '@/utils/vnAddress';
 
 // Địa chỉ lần đặt trước, để điền sẵn lần sau (chỉ lưu trên trình duyệt này).
@@ -47,19 +49,16 @@ const DURATION_OPTIONS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 type OrderMode = 'once' | 'recurring';
 
+type T = ReturnType<typeof useTranslations<'shop.checkout'>>;
+
 type AddressField = keyof ShippingAddress;
 type FieldErrors = Partial<Record<AddressField, string>>;
 
 // Ô nhập tay; tỉnh và phường chọn từ danh sách (không cho gõ tay).
+// Nhãn, gợi ý và lỗi "chưa nhập" của từng ô: shop.checkout.fields.<name>.
 const TEXT_FIELDS: {
   name: 'recipientName' | 'phone' | 'streetAddress';
-  label: string;
-  placeholder: string;
-}[] = [
-  { name: 'recipientName', label: 'Người nhận', placeholder: 'Họ và tên' },
-  { name: 'phone', label: 'Số điện thoại', placeholder: 'Ví dụ: 0901234567' },
-  { name: 'streetAddress', label: 'Địa chỉ', placeholder: 'Số nhà, tên đường' },
-];
+}[] = [{ name: 'recipientName' }, { name: 'phone' }, { name: 'streetAddress' }];
 
 function loadSavedAddress(fallbackName: string): ShippingAddress {
   const empty = {
@@ -84,40 +83,40 @@ function loadSavedAddress(fallbackName: string): ShippingAddress {
   }
 }
 
-function validate(address: ShippingAddress): FieldErrors {
+function validate(address: ShippingAddress, t: T): FieldErrors {
   const errors: FieldErrors = {};
 
   for (const field of TEXT_FIELDS) {
     if (!address[field.name].trim())
-      errors[field.name] = `Vui lòng nhập ${field.label.toLowerCase()}.`;
+      errors[field.name] = t(`fields.${field.name}.required`);
   }
-  if (!address.province) errors.province = 'Vui lòng chọn tỉnh / thành phố.';
-  if (!address.ward) errors.ward = 'Vui lòng chọn phường / xã.';
+  if (!address.province) errors.province = t('fields.province.required');
+  if (!address.ward) errors.ward = t('fields.ward.required');
   if (address.phone.trim() && !PHONE_PATTERN.test(address.phone.trim())) {
-    errors.phone = 'Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0 hoặc +84.';
+    errors.phone = t('fields.phone.invalid');
   }
 
   return errors;
 }
 
-function getOrderErrorMessage(error: unknown): string {
+function getOrderErrorMessage(error: unknown, t: T): string {
   if (error instanceof ApiError) {
     if (error.code === 'INSUFFICIENT_STOCK') {
-      return 'Một số món không còn đủ hàng. Hãy quay lại giỏ hàng để cập nhật số lượng.';
+      return t('errors.insufficientStock');
     }
     if (error.code === 'PRODUCT_NOT_FOUND') {
-      return 'Một số món đã ngừng bán. Hãy quay lại giỏ hàng để cập nhật.';
+      return t('errors.productNotFound');
     }
     if (error.code === 'INVALID_PAYMENT_METHOD') {
-      return 'Thẻ đã chọn không dùng được cho đặt định kỳ. Hãy chọn một thẻ đã lưu của bạn.';
+      return t('errors.invalidPaymentMethod');
     }
     if (error.code === 'INVALID_START_DATE') {
-      return `Ngày bắt đầu phải từ hôm nay tới ${PRE_ORDER_MAX_START_DAYS} ngày sau.`;
+      return t('errors.invalidStartDate', { days: PRE_ORDER_MAX_START_DAYS });
     }
-    if (error.status === 403) return 'Tài khoản này không thể đặt hàng.';
+    if (error.status === 403) return t('errors.forbidden');
   }
 
-  return 'Không thể đặt hàng lúc này. Vui lòng thử lại.';
+  return t('errors.generic');
 }
 
 // Tiêu đề mục trong form. Không đánh số: thanh bước phía trên đã đánh số 1–2 cho hai bước thật của trang.
@@ -125,13 +124,15 @@ function SectionHeading({ children }: Readonly<{ children: React.ReactNode }>) {
   return <h2 className='text-h4 font-semibold text-primary-deep'>{children}</h2>;
 }
 
-const STEPS = ['Địa chỉ giao hàng', 'Phương thức thanh toán'];
+const STEPS = ['address', 'payment'] as const;
 
 // Thanh hai bước phía trên form: bước đang làm tô đậm, bước đã qua có dấu tick.
 function CheckoutSteps({ step }: Readonly<{ step: number }>) {
+  const t = useTranslations('shop.checkout.steps');
   return (
-    <ol aria-label='Các bước đặt hàng' className='flex items-center gap-3 text-body-sm'>
-      {STEPS.map((label, index) => {
+    <ol aria-label={t('label')} className='flex items-center gap-3 text-body-sm'>
+      {STEPS.map((key, index) => {
+        const label = t(key);
         const number = index + 1;
         const isDone = number < step;
         const isCurrent = number === step;
@@ -166,6 +167,9 @@ function CheckoutForm({
   items: CartItem[];
   subtotal: number;
 }>) {
+  const t = useTranslations('shop.checkout');
+  const { formatMoney } = useFormat();
+  const frequencyLabel = useFrequencyLabel();
   const router = useRouter();
   const { account } = useAuth();
   const [address, setAddress] = useState<ShippingAddress>(() =>
@@ -267,7 +271,7 @@ function CheckoutForm({
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const fieldErrors = validate(values);
+    const fieldErrors = validate(values, t);
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length > 0) return;
 
@@ -303,7 +307,7 @@ function CheckoutForm({
       if (isRecurring) {
         // Mỗi kỳ hệ thống tự trừ tiền, nên chỉ nhận thẻ đã lưu (không tiền mặt, không VNPAY một lần)
         if (!selectedPaymentMethodId) {
-          setSubmitError('Đặt định kỳ cần một thẻ đã lưu để trừ tiền mỗi kỳ. Hãy chọn hoặc thêm thẻ quốc tế.');
+          setSubmitError(t('errors.needSavedCard'));
           setIsSubmitting(false);
           return;
         }
@@ -346,7 +350,7 @@ function CheckoutForm({
       await router.replace(target);
       removeFromCart(items.map((item) => item.productId));
     } catch (error) {
-      setSubmitError(getOrderErrorMessage(error));
+      setSubmitError(getOrderErrorMessage(error, t));
       setIsSubmitting(false);
     }
   }
@@ -355,7 +359,7 @@ function CheckoutForm({
     return (
       <Field
         key={field.name}
-        label={field.label}
+        label={t(`fields.${field.name}.label`)}
         htmlFor={`checkout-${field.name}`}
         required
         size='sm'
@@ -365,7 +369,7 @@ function CheckoutForm({
         <Input
           id={`checkout-${field.name}`}
           value={values[field.name]}
-          placeholder={field.placeholder}
+          placeholder={t(`fields.${field.name}.placeholder`)}
           maxLength={
             field.name === 'phone'
               ? 15
@@ -391,8 +395,7 @@ function CheckoutForm({
   if (!canOrder) {
     return (
       <Alert tone='info' className='mt-8'>
-        Tài khoản cửa hàng và quản trị viên không đặt hàng được. Hãy dùng tài
-        khoản khách hàng.
+        {t('cannotOrder')}
       </Alert>
     );
   }
@@ -409,33 +412,36 @@ function CheckoutForm({
           <>
             {account?.role === 'CUSTOMER' && (
               <p className='rounded-card bg-highlight-soft px-5 py-3 text-body-sm text-ink'>
-                Muốn đặt hàng giao định kỳ mỗi tháng?{' '}
-                <Link
-                  href='/baker-registration'
-                  className='font-semibold text-primary-deep underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
-                >
-                  Trở thành Baker
-                </Link>
+                {t.rich('becomeBaker', {
+                  link: (chunks) => (
+                    <Link
+                      href='/baker-registration'
+                      className='font-semibold text-primary-deep underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
               </p>
             )}
             {canPreOrder && (
               <fieldset className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8'>
-                <legend className='sr-only'>Cách đặt</legend>
-                <SectionHeading>Cách đặt</SectionHeading>
+                <legend className='sr-only'>{t('mode.title')}</legend>
+                <SectionHeading>{t('mode.title')}</SectionHeading>
                 <div className='grid gap-3 sm:grid-cols-2'>
                   {(
                     [
                       {
                         value: 'once',
                         icon: 'cart',
-                        title: 'Mua một lần',
-                        hint: 'Đặt một đơn như bình thường.',
+                        title: t('mode.once.title'),
+                        hint: t('mode.once.hint'),
                       },
                       {
                         value: 'recurring',
                         icon: 'repeat',
-                        title: 'Đặt định kỳ',
-                        hint: 'Các tiệm duyệt một lần, mỗi kỳ hệ thống tự tạo đơn.',
+                        title: t('mode.recurring.title'),
+                        hint: t('mode.recurring.hint'),
                       },
                     ] as const
                   ).map((option) => (
@@ -474,7 +480,7 @@ function CheckoutForm({
                 {isRecurring && (
                   <div className='grid gap-5 sm:grid-cols-3'>
                     <Field
-                      label='Tần suất'
+                      label={t('recurring.frequency')}
                       htmlFor='preorder-frequency'
                       size='sm'
                     >
@@ -493,12 +499,12 @@ function CheckoutForm({
                           Object.keys(FREQUENCY_LABELS) as RecurrenceFrequency[]
                         ).map((value) => (
                           <option key={value} value={value}>
-                            {FREQUENCY_LABELS[value]}
+                            {frequencyLabel(value)}
                           </option>
                         ))}
                       </Select>
                     </Field>
-                    <Field label='Trong' htmlFor='preorder-duration' size='sm'>
+                    <Field label={t('recurring.duration')} htmlFor='preorder-duration' size='sm'>
                       <Select
                         id='preorder-duration'
                         tone='field'
@@ -510,13 +516,13 @@ function CheckoutForm({
                       >
                         {DURATION_OPTIONS.map((months) => (
                           <option key={months} value={months}>
-                            {months} tháng
+                            {t('recurring.months', { count: months })}
                           </option>
                         ))}
                       </Select>
                     </Field>
                     <Field
-                      label='Ngày giao kỳ đầu'
+                      label={t('recurring.startDate')}
                       htmlFor='preorder-start'
                       size='sm'
                     >
@@ -531,25 +537,26 @@ function CheckoutForm({
                       />
                     </Field>
                     <p className='text-body-sm font-light text-ink-muted sm:col-span-3'>
-                      {cycleCount} kỳ, giá giữ như hôm nay. Mỗi kỳ đơn được tạo
-                      lúc 00:00 ngày giao; bạn có thể{' '}
-                      <strong className='font-semibold text-danger'>
-                        bỏ qua tối đa {maxSkippedCycles(cycleCount)} kỳ
-                      </strong>{' '}
-                      (trước ngày giao của kỳ đó) hoặc huỷ cả đặt định kỳ.
+                      {t.rich('recurring.summary', {
+                        cycles: cycleCount,
+                        maxSkips: maxSkippedCycles(cycleCount),
+                        strong: (chunks) => (
+                          <strong className='font-semibold text-danger'>
+                            {chunks}
+                          </strong>
+                        ),
+                      })}
                     </p>
                   </div>
                 )}
               </fieldset>
             )}
             <div className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8'>
-              <SectionHeading>
-                Địa chỉ giao hàng
-              </SectionHeading>
+              <SectionHeading>{t('steps.address')}</SectionHeading>
               <div className='grid gap-5 sm:grid-cols-2'>
                 {TEXT_FIELDS.slice(0, 2).map(renderTextField)}
                 <Field
-                  label='Tỉnh / thành phố'
+                  label={t('fields.province.label')}
                   htmlFor='checkout-province'
                   required
                   size='sm'
@@ -567,7 +574,7 @@ function CheckoutForm({
                       setField('ward', '');
                     }}
                   >
-                    <option value=''>Chọn tỉnh / thành phố</option>
+                    <option value=''>{t('fields.province.placeholder')}</option>
                     {VN_PROVINCES.map((province) => (
                       <option key={province.code} value={province.name}>
                         {province.name}
@@ -576,7 +583,7 @@ function CheckoutForm({
                   </Select>
                 </Field>
                 <Field
-                  label='Phường / xã'
+                  label={t('fields.ward.label')}
                   htmlFor='checkout-ward'
                   required
                   size='sm'
@@ -593,10 +600,10 @@ function CheckoutForm({
                   >
                     <option value=''>
                       {!provinceCode
-                        ? 'Chọn tỉnh / thành phố trước'
+                        ? t('fields.ward.provinceFirst')
                         : !wards
-                          ? 'Đang tải danh sách...'
-                          : 'Chọn phường / xã'}
+                          ? t('fields.ward.loading')
+                          : t('fields.ward.placeholder')}
                     </option>
                     {wardOptions.map((option) => (
                       <option key={option.code} value={option.name}>
@@ -607,7 +614,7 @@ function CheckoutForm({
                 </Field>
                 {renderTextField(TEXT_FIELDS[2])}
                 <Field
-                  label='Ghi chú giao hàng'
+                  label={t('fields.note.label')}
                   htmlFor='checkout-note'
                   size='sm'
                   className='sm:col-span-2'
@@ -616,7 +623,7 @@ function CheckoutForm({
                     id='checkout-note'
                     rows={3}
                     maxLength={500}
-                    placeholder='Ví dụ: giao giờ hành chính, gọi trước khi đến'
+                    placeholder={t('fields.note.placeholder')}
                     value={address.note ?? ''}
                     onChange={(event) => setField('note', event.target.value)}
                   />
@@ -628,8 +635,9 @@ function CheckoutForm({
 
         {step === 2 && isRecurring && (
           <Alert tone='info'>
-            Đặt định kỳ trừ tiền tự động mỗi kỳ, nên cần chọn một <strong>thẻ quốc tế đã lưu</strong>. Không dùng được
-            tiền mặt hay VNPAY một lần.
+            {t.rich('recurringCardNotice', {
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </Alert>
         )}
         {step === 2 && (
@@ -646,7 +654,9 @@ function CheckoutForm({
 
       <aside className='flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-rest sm:px-6 lg:sticky lg:top-28'>
         <h2 className='font-heading text-h4 font-semibold text-primary-deep'>
-          {isRecurring ? 'Mỗi kỳ' : 'Đơn hàng'} ({items.length} món)
+          {isRecurring
+            ? t('summary.perCycle', { count: items.length })
+            : t('summary.order', { count: items.length })}
         </h2>
         {groupByBrand(items).map((group) => (
           <div
@@ -655,7 +665,7 @@ function CheckoutForm({
           >
             <h3 className='flex items-center gap-2 text-caption font-semibold text-ink-muted'>
               <Icon name='store' className='size-4' />
-              {group.brandName ?? 'Tiệm khác'}
+              {group.brandName ?? t('otherShop')}
             </h3>
             <ul className='flex flex-col gap-2'>
               {group.items.map((item) => (
@@ -682,30 +692,28 @@ function CheckoutForm({
         {isInternationalCardVnd && usdChargeAmount && (
           <div className='flex flex-col gap-1.5 rounded-box border border-line bg-page px-4 py-3 text-body-sm'>
             <div className='flex justify-between gap-3'>
-              <span className='text-ink-muted'>Số tiền thanh toán (USD)</span>
+              <span className='text-ink-muted'>{t('usd.amount')}</span>
               <span className='font-semibold text-ink'>
                 ${usdChargeAmount} USD
               </span>
             </div>
             <div className='flex justify-between gap-3 text-caption text-ink-muted'>
-              <span>Ước tính theo VND</span>
+              <span>{t('usd.estimate')}</span>
               <span>≈ {formatMoney(totalAmount, 'VND')}</span>
             </div>
             <p className='mt-1 text-caption font-light text-ink-muted'>
-              Bạn sẽ được thanh toán bằng ${usdChargeAmount} USD. Số tiền VND
-              thực tế phụ thuộc vào tỷ giá và phí giao dịch ngoại tệ của ngân
-              hàng phát hành thẻ.
+              {t('usd.note', { amount: usdChargeAmount })}
             </p>
           </div>
         )}
         {isRecurring && (
           <dl className='flex flex-col gap-2 rounded-box bg-highlight-soft px-5 py-4 text-body-sm'>
             <div className='flex justify-between gap-3'>
-              <dt className='text-ink-muted'>Số kỳ</dt>
-              <dd className='font-medium text-ink'>{cycleCount} kỳ</dd>
+              <dt className='text-ink-muted'>{t('summary.cycles')}</dt>
+              <dd className='font-medium text-ink'>{t('summary.cyclesValue', { count: cycleCount })}</dd>
             </div>
             <div className='flex justify-between gap-3'>
-              <dt className='text-ink-muted'>Dự kiến cả đợt</dt>
+              <dt className='text-ink-muted'>{t('summary.estimatedTotal')}</dt>
               <dd className='font-semibold text-ink'>
                 {formatMoney(totalAmount * cycleCount, currency)}
               </dd>
@@ -714,15 +722,15 @@ function CheckoutForm({
         )}
         <p className='text-caption font-light text-ink-muted'>
           {isRecurring
-            ? 'Chưa trừ tiền lúc này. Yêu cầu được gửi tới các tiệm để duyệt một lần; mỗi kỳ khi đơn được tạo, hệ thống trừ tiền vào thẻ đã chọn.'
-            : 'Chưa cần thanh toán lúc này. Đơn được gửi tới các tiệm để xác nhận.'}
+            ? t('summary.recurringHint')
+            : t('summary.onceHint')}
         </p>
         {submitError && (
           <Alert
             tone='danger'
             action={
               <ButtonLink href='/cart' variant='outline' size='sm'>
-                Về giỏ hàng
+                {t('backToCart')}
               </ButtonLink>
             }
           >
@@ -737,7 +745,7 @@ function CheckoutForm({
             disabled={isSubmitting || isStep1Incomplete}
             onClick={() => setStep((prev) => prev + 1)}
           >
-            Tiếp tục
+            {t('continue')}
           </Button>
         )}
         {step === 2 && (
@@ -750,10 +758,10 @@ function CheckoutForm({
             >
               <span>
                 {isSubmitting
-                  ? 'Đang gửi...'
+                  ? t('submitting')
                   : isRecurring
-                    ? 'Gửi đặt định kỳ'
-                    : 'Đặt hàng'}
+                    ? t('submitRecurring')
+                    : t('submit')}
               </span>
             </Button>
             <Button
@@ -764,7 +772,7 @@ function CheckoutForm({
               disabled={isSubmitting}
               onClick={() => setStep(1)}
             >
-              Quay lại
+              {t('back')}
             </Button>
           </>
         )}
@@ -772,7 +780,7 @@ function CheckoutForm({
           href='/cart'
           className='rounded-full text-center text-body-sm text-ink-muted hover:text-ink hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
         >
-          Sửa giỏ hàng
+          {t('editCart')}
         </Link>
       </aside>
     </form>
@@ -780,15 +788,16 @@ function CheckoutForm({
 }
 
 export default function CheckoutPage() {
+  const t = useTranslations('shop.checkout');
   const { selectedItems, selectedSubtotal } = useCart();
 
   return (
     <>
-      <PageTitle title='Đặt hàng' />
+      <PageTitle title={t('title')} />
 
       <Container size='content' className='pt-10 pb-20 sm:pt-14'>
         <h1 className='font-heading text-h1 font-semibold text-primary-deep'>
-          Đặt hàng
+          {t('title')}
         </h1>
 
         {selectedItems.length === 0 ? (
@@ -797,12 +806,12 @@ export default function CheckoutPage() {
             <span className='grid size-16 place-items-center rounded-full bg-highlight-soft text-primary-deep'>
               <Icon name='cart' className='size-8' />
             </span>
-            <h2 className='font-heading text-h4 font-semibold text-primary-deep'>Chưa chọn món nào để đặt</h2>
+            <h2 className='font-heading text-h4 font-semibold text-primary-deep'>{t('empty.title')}</h2>
             <p className='max-w-md text-body-sm text-ink-muted'>
-              Vào giỏ hàng, tick các món muốn đặt rồi quay lại nhé.
+              {t('empty.description')}
             </p>
             <div className='mt-2'>
-              <ButtonLink href='/cart'>Về giỏ hàng</ButtonLink>
+              <ButtonLink href='/cart'>{t('backToCart')}</ButtonLink>
             </div>
           </section>
         ) : (

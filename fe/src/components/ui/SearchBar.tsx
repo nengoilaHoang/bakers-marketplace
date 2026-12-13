@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -20,9 +21,11 @@ export default function SearchBar({
   onSearch,
   formClassName,
   className,
-  placeholder = 'Tìm công thức',
+  placeholder: placeholderProp,
   ...props
 }: SearchBarProps) {
+  const t = useTranslations('community.searchBar');
+  const placeholder = placeholderProp ?? t('placeholder');
   const isHero = variant === 'hero';
   const isPill = variant === 'pill';
   return (
@@ -63,7 +66,7 @@ export default function SearchBar({
         <button
           type='button'
           onClick={onFilterClick}
-          aria-label='Bộ lọc'
+          aria-label={t('filter')}
           className='grid size-6.5 place-items-center rounded-tick bg-highlight text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent'
         >
           <Icon name='filter' strokeWidth={2} className='size-4.5' />
@@ -71,7 +74,7 @@ export default function SearchBar({
       )}
       <button
         type='submit'
-        aria-label='Tìm kiếm'
+        aria-label={t('submit')}
         className='grid place-items-center text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent'
       >
         <Icon name='search' className={isPill ? 'size-5 text-ink-muted' : 'size-4'} />

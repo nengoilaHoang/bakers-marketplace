@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import Mascot from '@/components/mascot/Mascot';
@@ -10,9 +11,9 @@ import { productImageUrl } from '@/utils/shop';
 
 const GRID_CLASSES = 'grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5 lg:grid-cols-4';
 
-const GROUPS: Array<{ kind: RecipeSuggestedProduct['kind']; title: string }> = [
-  { kind: 'INGREDIENT', title: 'Nguyên liệu' },
-  { kind: 'TOOL', title: 'Dụng cụ' },
+const GROUPS: Array<{ kind: RecipeSuggestedProduct['kind']; titleKey: 'ingredients' | 'tools' }> = [
+  { kind: 'INGREDIENT', titleKey: 'ingredients' },
+  { kind: 'TOOL', titleKey: 'tools' },
 ];
 
 type LoadResult = { recipeId: string; items: RecipeSuggestedProduct[] | null };
@@ -22,6 +23,7 @@ type RecipeShoppingListProps = Readonly<{ recipeId: string }>;
 // "Mua nguyên liệu & dụng cụ": sản phẩm đang bán hợp với nguyên liệu, dụng cụ của công thức.
 // Không có gợi ý nào (hoặc tải lỗi) thì ẩn cả mục, vì đây là phần phụ của trang.
 export default function RecipeShoppingList({ recipeId }: RecipeShoppingListProps) {
+  const t = useTranslations('community.recipeDetail.shopping');
   const [result, setResult] = useState<LoadResult | null>(null);
 
   useEffect(() => {
@@ -55,12 +57,12 @@ export default function RecipeShoppingList({ recipeId }: RecipeShoppingListProps
         </div>
         <div className='min-w-0 flex-1'>
           <SectionHeading
-            title={<span id='recipe-shopping-title'>Mua nguyên liệu &amp; dụng cụ</span>}
+            title={<span id='recipe-shopping-title'>{t('title')}</span>}
             actionHref='/products'
-            actionLabel='Xem cửa hàng'
+            actionLabel={t('browse')}
           />
           <p className='mt-2 text-body text-ink-muted'>
-            Gợi ý từ các tiệm trên Bakers Marketplace, dựa theo nguyên liệu và dụng cụ của công thức này.
+            {t('description')}
           </p>
         </div>
       </div>
@@ -74,13 +76,13 @@ export default function RecipeShoppingList({ recipeId }: RecipeShoppingListProps
           ))}
         </ul>
       ) : (
-        GROUPS.map(({ kind, title }) => {
+        GROUPS.map(({ kind, titleKey }) => {
           const group = items.filter((item) => item.kind === kind);
           if (group.length === 0) return null;
 
           return (
             <div key={kind} className='mt-8'>
-              <h3 className='font-heading text-h4 font-semibold text-ink'>{title}</h3>
+              <h3 className='font-heading text-h4 font-semibold text-ink'>{t(titleKey)}</h3>
               <ul className={`mt-5 ${GRID_CLASSES}`}>
                 {group.map(({ product, matchedItems }) => (
                   <li key={product.id}>
@@ -94,7 +96,7 @@ export default function RecipeShoppingList({ recipeId }: RecipeShoppingListProps
                         currency: product.currency,
                         unit: product.unit,
                         stock: product.stock?.stock ?? null,
-                        description: `Dùng cho: ${matchedItems.join(', ')}`,
+                        description: t('usedFor', { items: matchedItems.join(', ') }),
                         brandName: product.brand?.name,
                       }}
                     />

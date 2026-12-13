@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/cn';
 
@@ -6,13 +7,12 @@ export type PaymentArtKind = 'international' | 'domestic';
 
 // Ảnh minh hoạ cho từng phương thức thanh toán: ảnh thẻ Visa/Mastercard lấp đầy khung,
 // logo VNPAY nằm gọn giữa nền sáng.
-const ART: Record<PaymentArtKind, { src: string; alt: string; fit: 'cover' | 'contain' }> = {
+const ART: Record<PaymentArtKind, { src: string; fit: 'cover' | 'contain' }> = {
   international: {
     src: '/images/payments/international-cards.png',
-    alt: 'Thẻ Visa và Mastercard',
     fit: 'cover',
   },
-  domestic: { src: '/images/payments/vnpay.png', alt: 'Logo VNPAY', fit: 'contain' },
+  domestic: { src: '/images/payments/vnpay.png', fit: 'contain' },
 };
 
 type PaymentMethodArtProps = Readonly<{
@@ -21,6 +21,7 @@ type PaymentMethodArtProps = Readonly<{
 }>;
 
 export default function PaymentMethodArt({ kind, size = 'md' }: PaymentMethodArtProps) {
+  const t = useTranslations('shop.paymentArt');
   const art = ART[kind];
 
   return (
@@ -32,7 +33,7 @@ export default function PaymentMethodArt({ kind, size = 'md' }: PaymentMethodArt
     >
       <Image
         src={art.src}
-        alt={art.alt}
+        alt={t(kind)}
         fill
         sizes={size === 'md' ? '80px' : '64px'}
         className={art.fit === 'cover' ? 'object-cover' : 'object-contain p-1'}

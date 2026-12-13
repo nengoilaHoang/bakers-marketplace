@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -22,6 +23,7 @@ export default function SocialButton({
   type = 'button',
   ...props
 }: SocialButtonProps) {
+  const t = useTranslations('common');
   return (
     <button
       type={type}
@@ -31,7 +33,7 @@ export default function SocialButton({
       )}
       {...props}
     >
-      {action} với {PROVIDERS[provider]}
+      {t('socialAction', { action, provider: PROVIDERS[provider] })}
     </button>
   );
 }

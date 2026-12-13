@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { BRAND } from '@/lib/brand';
@@ -54,10 +55,11 @@ export default function Logo({
   showWordmark = true,
   className,
 }: LogoProps) {
+  const t = useTranslations('common.brand');
   return (
     <Link
       href={href}
-      aria-label={`${BRAND.name} — trang chủ`}
+      aria-label={t('homeLabel', { name: BRAND.name })}
       className={cn(
         'inline-flex items-center gap-3 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-accent',
         boxed && 'rounded-modal border-3 border-ink px-3 py-2',

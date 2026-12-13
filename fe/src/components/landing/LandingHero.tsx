@@ -1,31 +1,33 @@
 import { m } from 'motion/react';
+import { useTranslations } from 'next-intl';
 
 import Mascot from '@/components/mascot/Mascot';
 import { SPRINGS } from '@/components/mascot/springs';
 import { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
-import { BRAND } from '@/lib/brand';
 
 // Hero trang chủ khách (hướng B): chữ bên trái; bên phải Kiến lớn cầm bánh vẫy chào trên đĩa giấy ren.
 export default function LandingHero() {
+  const t = useTranslations('shop.landing.hero');
+  const tb = useTranslations('common.brand');
   return (
     <section className='relative overflow-hidden'>
       <Container className='grid items-center gap-8 pt-10 pb-16 md:grid-cols-2 md:gap-10 md:pt-14 lg:min-h-136 lg:pb-20'>
         <div className='flex flex-col gap-5'>
           <p className='inline-flex w-fit items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-caption font-medium text-primary-strong shadow-rest'>
             <span aria-hidden className='size-2 rounded-full bg-secondary' />
-            Cộng đồng làm bánh và sàn nguyên liệu
+            {t('eyebrow')}
           </p>
           <h1 className='max-w-xl font-heading text-display font-bold text-balance text-primary-deep'>
-            Khám phá thế giới làm bánh
+            {t('title')}
           </h1>
-          <p className='max-w-md text-lead text-ink-muted'>{BRAND.tagline}</p>
+          <p className='max-w-md text-lead text-ink-muted'>{tb('tagline')}</p>
           <div className='mt-2 flex flex-wrap gap-3'>
             <ButtonLink href='/authen/register' size='lg'>
-              Đăng ký miễn phí
+              {t('signUp')}
             </ButtonLink>
             <ButtonLink href='/recipes' variant='outline' size='lg'>
-              Khám phá công thức
+              {t('explore')}
             </ButtonLink>
           </div>
         </div>
@@ -53,7 +55,7 @@ export default function LandingHero() {
             transition={{ ...SPRINGS.pop, delay: 0.5 }}
             className='absolute top-[4%] right-0 max-w-52 origin-bottom-left rounded-t-card rounded-br-card rounded-bl-tick bg-card px-4 py-3 text-body-sm font-medium text-primary-deep shadow-lift sm:-right-2'
           >
-            Chào bạn! Hôm nay mình nướng gì nè?
+            {t('kienGreeting')}
           </m.p>
         </div>
       </Container>

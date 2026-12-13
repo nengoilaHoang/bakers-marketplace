@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { cn } from '@/lib/cn';
 
 import RecipeCard, { type RecipeCardData, RecipeCardSkeleton } from './RecipeCard';
@@ -48,8 +50,9 @@ export function RecipeGridSkeleton({
   columns = 4,
   className,
 }: RecipeGridSkeletonProps) {
+  const t = useTranslations('community.recipeGrid');
   return (
-    <div role='status' aria-label='Đang tải công thức' className={gridClasses(columns, className)}>
+    <div role='status' aria-label={t('loading')} className={gridClasses(columns, className)}>
       {Array.from({ length: count }, (_, index) => (
         <RecipeCardSkeleton key={index} />
       ))}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
@@ -20,7 +21,7 @@ import { readString } from '@/hooks/useUrlFilters';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { getProductBySlug } from '@/services/products';
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { productImageUrl, productStock, toCartItem } from '@/utils/shop';
 
 function ProductDetailSkeleton() {
@@ -38,6 +39,8 @@ function ProductDetailSkeleton() {
 }
 
 export default function ProductDetailPage() {
+  const t = useTranslations('shop.productDetail');
+  const { formatMoney } = useFormat();
   const router = useRouter();
   const slug = readString(router.query.slug);
   const { data: product, isLoading, error, reload } = useApiData(
@@ -90,16 +93,16 @@ export default function ProductDetailPage() {
   return (
     <>
       <PageTitle
-        title={product?.title ?? 'Sản phẩm'}
-        description={product?.description ?? 'Chi tiết sản phẩm trên Bakers Marketplace.'}
+        title={product?.title ?? t('title')}
+        description={product?.description ?? t('metaDescription')}
       />
 
       <Container size='content' className='pt-6 pb-20'>
         <Breadcrumb
           className='-ml-2'
           items={[
-            { label: 'Cửa hàng', href: '/products' },
-            { label: product?.title ?? 'Sản phẩm' },
+            { label: t('breadcrumb'), href: '/products' },
+            { label: product?.title ?? t('title') },
           ]}
         />
 
@@ -107,22 +110,22 @@ export default function ProductDetailPage() {
           <ProductDetailSkeleton />
         ) : error ? (
           <div className='mt-8'>
-            <ErrorState title='Không thể tải sản phẩm' message={error} onRetry={reload} />
+            <ErrorState title={t('loadError')} message={error} onRetry={reload} />
           </div>
         ) : !product ? (
           <ShopEmpty
             className='mt-8'
-            title='Không tìm thấy sản phẩm'
-            description='Sản phẩm này không tồn tại hoặc đã ngừng bán.'
+            title={t('notFound.title')}
+            description={t('notFound.description')}
             kien={{ pose: 'scratch', prop: 'magnifier', expression: 'surprised' }}
-            action={<ButtonLink href='/products'>Xem sản phẩm khác</ButtonLink>}
+            action={<ButtonLink href='/products'>{t('notFound.action')}</ButtonLink>}
           />
         ) : (
           <div className='mt-6 grid items-start gap-6 md:grid-cols-2 md:gap-x-10 md:gap-y-8 lg:gap-x-14'>
             <div className='overflow-hidden rounded-card bg-card shadow-rest md:col-start-1 md:row-start-1'>
               <CoverImage
                 src={productImageUrl(product)}
-                alt={`Ảnh ${product.title}`}
+                alt={t('imageAlt', { title: product.title })}
                 sizes='(min-width: 768px) 45vw, 100vw'
                 iconSize='lg'
                 className={cn('aspect-square w-full', stock <= 0 && 'opacity-80')}
@@ -143,7 +146,7 @@ export default function ProductDetailPage() {
                         href={`/store/${encodeURIComponent(product.brand.storefrontDomain)}`}
                         className='inline-flex items-center gap-0.5 rounded-full text-body-sm font-semibold text-rose-700 hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
                       >
-                        Xem cửa hàng
+                        {t('visitStorefront')}
                         <Icon name='chevron-right' className='size-4' />
                       </Link>
                     )}
@@ -158,9 +161,9 @@ export default function ProductDetailPage() {
                 </p>
                 <span>
                   {stock > 0 ? (
-                    <Badge casing='sentence' tone='success'>Còn {stock} {product.unit}</Badge>
+                    <Badge casing='sentence' tone='success'>{t('inStock', { stock, unit: product.unit })}</Badge>
                   ) : (
-                    <Badge casing='sentence' tone='neutral'>Hết hàng</Badge>
+                    <Badge casing='sentence' tone='neutral'>{t('soldOut')}</Badge>
                   )}
                 </span>
               </div>
@@ -190,19 +193,19 @@ export default function ProductDetailPage() {
                         onClick={() => add(false)}
                       >
                         <Icon name='cart' className='size-5' />
-                        Thêm vào giỏ
+                        {t('addToCart')}
                       </Button>
                       {added && (
                         <span aria-hidden className='pointer-events-none absolute -top-3 right-3 rounded-full shadow-soft'>
                           <Badge casing='sentence' tone='success'>
                             <Icon name='check' className='mr-1 size-3' />
-                            Đã thêm
+                            {t('added')}
                           </Badge>
                         </span>
                       )}
                     </span>
                     <span role='status' className='sr-only'>
-                      {added ? 'Đã thêm vào giỏ hàng' : ''}
+                      {added ? t('addedStatus') : ''}
                     </span>
                     <Button
                       size='lg'
@@ -210,14 +213,14 @@ export default function ProductDetailPage() {
                       disabled={canAdd === 0}
                       onClick={() => add(true)}
                     >
-                      Mua ngay
+                      {t('buyNow')}
                     </Button>
                   </div>
                   {inCart > 0 && (
                     <p className='text-body-sm text-ink-muted'>
                       {canAdd === 0
-                        ? `Bạn đã bỏ vào giỏ toàn bộ ${inCart} ${product.unit} còn lại.`
-                        : `Đã có ${inCart} ${product.unit} trong giỏ.`}
+                        ? t('allInCart', { count: inCart, unit: product.unit })
+                        : t('inCart', { count: inCart, unit: product.unit })}
                     </p>
                   )}
                 </div>
@@ -236,7 +239,7 @@ export default function ProductDetailPage() {
                   <div className='rounded-card bg-highlight-soft px-6 py-5'>
                     <h2 className='flex items-center gap-2 text-body-sm font-semibold text-primary-deep'>
                       <Icon name='info' className='size-4' />
-                      Lưu ý
+                      {t('notes')}
                     </h2>
                     <ul className='mt-2 flex list-disc flex-col gap-1 pl-5 text-body-sm text-ink'>
                       {product.notes.map((note) => (
@@ -247,7 +250,7 @@ export default function ProductDetailPage() {
                 )}
 
                 {product.tags.length > 0 && (
-                  <ul className='flex flex-wrap gap-2' aria-label='Thẻ'>
+                  <ul className='flex flex-wrap gap-2' aria-label={t('tags')}>
                     {product.tags.map((tag) => (
                       <li key={tag.id}>
                         <Badge casing='sentence' tone='light' className='border border-line'>#{tag.name}</Badge>

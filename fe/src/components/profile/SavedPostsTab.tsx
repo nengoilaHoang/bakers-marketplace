@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import PostCard, { PostCardSkeleton } from '@/components/posts/PostCard';
@@ -9,11 +10,10 @@ import { getSavedPosts, unsavePost } from '@/services/posts';
 import type { Post, PostCursor } from '@/types/post';
 import { errorMessage } from '@/lib/api';
 
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
-}
-
 export default function SavedPostsTab() {
+  const t = useTranslations('community.savedPosts');
+  const tErrors = useTranslations('community.errors');
+  const tCommon = useTranslations('common');
   const [posts, setPosts] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<PostCursor | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,7 +32,7 @@ export default function SavedPostsTab() {
           setCursor(page.cursor);
         }
       } catch (requestError) {
-        if (!ignore) setError(getErrorMessage(requestError));
+        if (!ignore) setError(errorMessage(requestError, tErrors('generic')));
       } finally {
         if (!ignore) setIsLoading(false);
       }
@@ -43,7 +43,7 @@ export default function SavedPostsTab() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [tErrors]);
 
   async function handleLoadMore() {
     if (!cursor) return;
@@ -55,7 +55,7 @@ export default function SavedPostsTab() {
       setPosts((current) => [...current, ...page.posts]);
       setCursor(page.cursor);
     } catch (requestError) {
-      window.alert(getErrorMessage(requestError));
+      window.alert(errorMessage(requestError, tErrors('generic')));
     } finally {
       setIsLoadingMore(false);
     }
@@ -66,13 +66,13 @@ export default function SavedPostsTab() {
       await unsavePost(post.id);
       setPosts((current) => current.filter((item) => item.id !== post.id));
     } catch (requestError) {
-      window.alert(getErrorMessage(requestError));
+      window.alert(errorMessage(requestError, tErrors('generic')));
     }
   }
 
   if (isLoading) {
     return (
-      <div role='status' aria-label='Đang tải bài viết đã lưu' className='flex flex-col gap-5'>
+      <div role='status' aria-label={t('loading')} className='flex flex-col gap-5'>
         <PostCardSkeleton />
         <PostCardSkeleton />
       </div>
@@ -84,11 +84,11 @@ export default function SavedPostsTab() {
   if (posts.length === 0) {
     return (
       <KienEmpty
-        title='Bạn chưa lưu bài viết nào'
-        description='Bấm "Lưu" trên bài viết ở diễn đàn để xem lại sau.'
-        line='Túi tạp dề của Kiến còn trống.'
+        title={t('empty.title')}
+        description={t('empty.description')}
+        line={t('empty.kien')}
         kien={{ pose: 'idle', expression: 'smile', holding: KIEN_BOOKMARK }}
-        action={<ButtonLink href='/'>Đến diễn đàn</ButtonLink>}
+        action={<ButtonLink href='/'>{t('empty.action')}</ButtonLink>}
       />
     );
   }
@@ -106,7 +106,7 @@ export default function SavedPostsTab() {
       {cursor && (
         <div className='mt-8 flex justify-center'>
           <Button variant='outline' onClick={() => void handleLoadMore()} disabled={isLoadingMore}>
-            {isLoadingMore ? 'Đang tải...' : 'Tải thêm'}
+            {isLoadingMore ? tCommon('states.loading') : t('loadMore')}
           </Button>
         </div>
       )}

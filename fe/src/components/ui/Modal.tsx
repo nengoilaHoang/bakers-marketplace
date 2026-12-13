@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -18,6 +19,7 @@ type ModalProps = Readonly<{
 // Hộp thoại nổi giữa màn hình, dùng <dialog> gốc của trình duyệt: khoá cuộn nền,
 // giữ focus bên trong, đóng bằng Esc, nút X hoặc bấm ra ngoài.
 export default function Modal({ open, onClose, title, children, size = 'narrow' }: ModalProps) {
+  const t = useTranslations('common.actions');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -51,7 +53,7 @@ export default function Modal({ open, onClose, title, children, size = 'narrow' 
           <h2 id={titleId} className='font-heading text-h4 font-semibold text-ink'>
             {title}
           </h2>
-          <IconButton label='Đóng' variant='ghost' size='sm' onClick={onClose}>
+          <IconButton label={t('close')} variant='ghost' size='sm' onClick={onClose}>
             <Icon name='close' className='size-4' />
           </IconButton>
         </div>

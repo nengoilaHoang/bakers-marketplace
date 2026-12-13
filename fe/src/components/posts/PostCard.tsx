@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import Avatar from '@/components/ui/Avatar';
@@ -5,7 +6,7 @@ import Chip from '@/components/ui/Chip';
 import Icon from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import type { Post } from '@/types/post';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { stripRecipeToken } from '@/utils/postContent';
 
 import { BookmarkIcon, HeartIcon, usePulse } from './ReactionIcons';
@@ -24,6 +25,8 @@ const ACTION_CLASSES =
 // Thẻ bài viết diễn đàn (hướng B): thẻ trắng bo mềm; tác giả + ngày, tiêu đề, trích đoạn,
 // công thức đính kèm thu nhỏ, tag, tương tác.
 export default function PostCard({ post, onToggleLike, onToggleSave, className }: PostCardProps) {
+  const t = useTranslations('community.post');
+  const { formatDate } = useFormat();
   const href = `/posts/${post.id}`;
   const postedAt = formatDate(post.createdAt);
   const likePulse = usePulse();
@@ -40,7 +43,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
         <Avatar
           size='sm'
           src={post.author?.avatarImgUrl ?? null}
-          label={post.author ? `Ảnh đại diện ${post.author.displayName}` : 'Ảnh đại diện'}
+          label={post.author ? t('avatar', { name: post.author.displayName }) : t('avatarFallback')}
         />
         <p className='flex min-w-0 flex-col text-body-sm leading-tight'>
           {post.author ? (
@@ -51,7 +54,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
               {post.author.displayName}
             </Link>
           ) : (
-            <span className='font-semibold text-ink-muted'>Người dùng đã xoá</span>
+            <span className='font-semibold text-ink-muted'>{t('deletedUser')}</span>
           )}
           {postedAt && (
             <time dateTime={post.createdAt} className='mt-0.5 text-caption text-ink-subtle'>
@@ -95,19 +98,19 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
           )}
           <span className='flex min-w-0 flex-col'>
             <span className='truncate text-body-sm font-semibold text-ink group-hover/recipe:underline group-hover/recipe:underline-offset-4'>
-              <span className='sr-only'>Công thức: </span>
+              <span className='sr-only'>{t('recipePrefix')} </span>
               {post.recipe.title}
             </span>
             <span aria-hidden className='inline-flex items-center gap-1 text-caption text-ink-muted'>
               <Icon name='chef-hat' className='size-3.5' />
-              Công thức đính kèm
+              {t('attachedRecipe')}
             </span>
           </span>
         </Link>
       )}
 
       {post.tags.length > 0 && (
-        <ul aria-label='Tag' className='flex flex-wrap gap-2'>
+        <ul aria-label={t('tags')} className='flex flex-wrap gap-2'>
           {post.tags.map((tag) => (
             <li key={tag.id}>
               <Chip size='sm' href={{ pathname: '/', query: { tag: tag.name } }}>
@@ -124,7 +127,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
             <button
               type='button'
               aria-pressed={post.isLiked}
-              aria-label={`${post.isLiked ? 'Bỏ thích' : 'Thích'} · ${post.likeCount} lượt thích`}
+              aria-label={t(post.isLiked ? 'unlikeLabel' : 'likeLabel', { count: post.likeCount })}
               onClick={() => {
                 likePulse.fire();
                 onToggleLike(post);
@@ -138,13 +141,13 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
             <span className='inline-flex h-9 items-center gap-1.5 px-3 font-medium text-ink-muted'>
               <Icon name='heart' className='size-4.5' />
               {post.likeCount}
-              <span className='sr-only'>lượt thích</span>
+              <span className='sr-only'>{t('likesSr')}</span>
             </span>
           )}
           <Link href={`${href}#comments`} className={ACTION_CLASSES}>
             <Icon name='message' className='size-4.5' />
             {post.commentCount}
-            <span className='sr-only'>bình luận</span>
+            <span className='sr-only'>{t('commentsSr')}</span>
           </Link>
         </div>
         {onToggleSave && (
@@ -158,7 +161,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
             className={cn(ACTION_CLASSES, '-mr-3', post.isSaved && 'text-primary-deep')}
           >
             <BookmarkIcon filled={post.isSaved} pulse={savePulse.key} className='size-4.5' />
-            {post.isSaved ? 'Đã lưu' : 'Lưu'}
+            {post.isSaved ? t('saved') : t('save')}
           </button>
         )}
       </div>

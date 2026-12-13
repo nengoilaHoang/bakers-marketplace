@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
@@ -18,7 +19,7 @@ import { createPost } from '@/services/posts';
 import { getMyRecipes } from '@/services/recipes';
 import type { Recipe } from '@/types/recipe';
 
-function getErrorMessage(error: unknown): string {
+function getErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError && Array.isArray(error.details)) {
     const details = (error.details as { message: string }[])
       .map((detail) => detail.message)
@@ -27,10 +28,12 @@ function getErrorMessage(error: unknown): string {
     return details ? `${error.message} ${details}` : error.message;
   }
 
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
+  return errorMessage(error, fallback);
 }
 
 export default function NewPostPage() {
+  const t = useTranslations('community.postForm');
+  const tErrors = useTranslations('community.errors');
   const router = useRouter();
 
   const [title, setTitle] = useState('');
@@ -65,7 +68,7 @@ export default function NewPostPage() {
 
   async function handleSubmit() {
     if (!title.trim() || !content.trim()) {
-      setError('Vui lòng nhập tiêu đề và nội dung bài viết.');
+      setError(t('required'));
       setErrorKey((value) => value + 1);
       return;
     }
@@ -88,7 +91,7 @@ export default function NewPostPage() {
       void celebrate('published');
       await router.push(`/posts/${post.id}`);
     } catch (submitError) {
-      setError(getErrorMessage(submitError));
+      setError(getErrorMessage(submitError, tErrors('generic')));
       setErrorKey((value) => value + 1);
       setIsSubmitting(false);
     }
@@ -96,15 +99,15 @@ export default function NewPostPage() {
 
   return (
     <>
-      <PageTitle title='Viết bài mới' />
+      <PageTitle title={t('newTitle')} />
 
       <Container size='narrow' className='pt-10 pb-20 lg:pt-14'>
         <div className='mx-auto max-w-3xl'>
           <div className='flex items-end justify-between gap-4'>
             <div>
-              <h1 className='font-heading text-h1 font-bold text-primary-deep'>Viết bài mới</h1>
+              <h1 className='font-heading text-h1 font-bold text-primary-deep'>{t('newTitle')}</h1>
               <p className='mt-2 text-body text-ink-muted'>
-                Đặt câu hỏi, chia sẻ kinh nghiệm hoặc đăng kèm một công thức của bạn.
+                {t('newSubtitle')}
               </p>
             </div>
             <Mascot
@@ -127,24 +130,26 @@ export default function NewPostPage() {
             />
 
             <Field
-              label='Đính kèm công thức'
+              label={t('recipe.label')}
               htmlFor='post-recipe'
-              hint='Chọn một công thức của bạn. Bài viết giữ bản lưu lúc đăng, sửa công thức sau này không ảnh hưởng tới bài. Bản đính kèm luôn công khai.'
+              hint={t('recipe.hint')}
             >
               {recipesError ? (
                 <p className='rounded-box bg-danger-soft px-4 py-3 text-body-sm text-danger-strong'>
-                  Không tải được danh sách công thức của bạn. Bạn vẫn có thể đăng bài không kèm công thức.
+                  {t('recipe.loadError')}
                 </p>
               ) : myRecipes !== null && myRecipes.length === 0 ? (
                 <p className='rounded-box bg-highlight-soft/70 px-4 py-3 text-body-sm text-ink-muted'>
-                  Bạn chưa có công thức nào.{' '}
-                  <Link
-                    href='/recipes/new'
-                    className='rounded-control font-semibold text-rose-700 underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                  >
-                    Tạo công thức
-                  </Link>{' '}
-                  trước rồi quay lại đính kèm.
+                  {t.rich('recipe.none', {
+                    link: (chunks) => (
+                      <Link
+                        href='/recipes/new'
+                        className='rounded-control font-semibold text-rose-700 underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
                 </p>
               ) : (
                 <Select
@@ -156,12 +161,12 @@ export default function NewPostPage() {
                   disabled={isSubmitting || myRecipes === null}
                 >
                   <option value=''>
-                    {myRecipes === null ? 'Đang tải công thức...' : 'Không đính kèm công thức'}
+                    {myRecipes === null ? t('recipe.loading') : t('recipe.noneOption')}
                   </option>
                   {myRecipes?.map((recipe) => (
                     <option key={recipe.id} value={recipe.id}>
                       {recipe.title}
-                      {recipe.isPublic ? '' : ' (riêng tư)'}
+                      {recipe.isPublic ? '' : ` ${t('recipe.private')}`}
                     </option>
                   ))}
                 </Select>
@@ -176,10 +181,10 @@ export default function NewPostPage() {
                 size='lg'
                 className='min-w-38'
               >
-                {isSubmitting ? 'Đang đăng...' : 'Đăng bài'}
+                {isSubmitting ? t('publishing') : t('publish')}
               </Button>
               <ButtonLink href='/' variant='ghost' size='lg'>
-                Hủy
+                {t('cancel')}
               </ButtonLink>
             </div>
           </div>

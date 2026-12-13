@@ -1,8 +1,9 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import Icon from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 // Hệ thống chốt đơn quá hạn mỗi 10 giây (BE), nên hết giờ thì tải lại đơn vài giây một lần.
 const RELOAD_AFTER_EXPIRY_MS = 5000;
@@ -44,6 +45,8 @@ export default function ApprovalCountdown({
   leading,
   className,
 }: ApprovalCountdownProps) {
+  const t = useTranslations('shop.approvalCountdown');
+  const { formatDateTime } = useFormat();
   const deadlineMs = new Date(deadline).getTime();
   const [now, setNow] = useState(() => Date.now());
   const remaining = deadlineMs - now;
@@ -87,21 +90,21 @@ export default function ApprovalCountdown({
         {leading}
         <div className='flex min-w-0 flex-col gap-1'>
           <p className='text-body-sm font-semibold text-primary-deep'>
-            {isExpired ? 'Đã hết thời gian duyệt' : 'Thời gian chờ tiệm duyệt'}
+            {isExpired ? t('expired') : t('waiting')}
           </p>
           {isExpired ? (
-            <p className='font-medium text-ink'>Đang cập nhật đơn hàng...</p>
+            <p className='font-medium text-ink'>{t('updating')}</p>
           ) : (
             <p
               role='timer'
-              aria-label={`Còn ${formatRemaining(remaining)} để các tiệm duyệt đơn`}
+              aria-label={t('remainingLabel', { time: formatRemaining(remaining) })}
               className='text-h1 leading-none font-bold text-primary-deep tabular-nums'
             >
               {formatRemaining(remaining)}
             </p>
           )}
           <p className='text-body-sm text-ink-muted'>
-            Hạn duyệt {formatDateTime(deadline)}. {hint}
+            {t('deadline', { time: formatDateTime(deadline) ?? '' })} {hint}
           </p>
         </div>
       </div>
@@ -126,21 +129,21 @@ export default function ApprovalCountdown({
       </span>
       <div className='flex min-w-0 flex-col gap-1'>
         <p className='text-caption font-medium uppercase text-ink-muted'>
-          {isExpired ? 'Đã hết thời gian duyệt' : 'Thời gian chờ tiệm duyệt'}
+          {isExpired ? t('expired') : t('waiting')}
         </p>
         {isExpired ? (
-          <p className='font-medium text-ink'>Đang cập nhật đơn hàng...</p>
+          <p className='font-medium text-ink'>{t('updating')}</p>
         ) : (
           <p
             role='timer'
-            aria-label={`Còn ${formatRemaining(remaining)} để các tiệm duyệt đơn`}
+            aria-label={t('remainingLabel', { time: formatRemaining(remaining) })}
             className='text-h2 leading-none font-bold text-warning-strong tabular-nums'
           >
             {formatRemaining(remaining)}
           </p>
         )}
         <p className='text-body-sm font-light text-ink-muted'>
-          Hạn duyệt {formatDateTime(deadline)}. {hint}
+          {t('deadline', { time: formatDateTime(deadline) ?? '' })} {hint}
         </p>
       </div>
     </div>

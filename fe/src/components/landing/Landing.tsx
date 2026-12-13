@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import PostCard, { PostCardSkeleton } from '@/components/posts/PostCard';
 import { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
@@ -7,6 +9,7 @@ import PageTitle from '@/components/ui/PageTitle';
 import RecipeGrid, { RecipeGridSkeleton } from '@/components/ui/RecipeGrid';
 import { useLatestPosts } from '@/hooks/useLatestPosts';
 import { useLatestRecipes } from '@/hooks/useLatestRecipes';
+import { useFormat } from '@/utils/format';
 import { toRecipeCardData } from '@/utils/recipeCard';
 
 import HomeHeading from './HomeHeading';
@@ -16,14 +19,17 @@ import TopicSection from './TopicSection';
 
 // Trang chủ cho khách (hướng B): hero có Kiến, chủ đề, công thức mới, bài viết diễn đàn, lời mời đăng ký.
 export default function Landing() {
+  const t = useTranslations('shop.landing');
+  const tRecipeCard = useTranslations('community.recipeCard');
+  const format = useFormat();
   const { recipes, isLoading, error, retry } = useLatestRecipes(8);
   const latestPosts = useLatestPosts(3);
 
   return (
     <>
       <PageTitle
-        title='Cộng đồng làm bánh'
-        description='Tìm công thức, học hỏi từ cộng đồng và chuẩn bị nguyên liệu cho món bánh tiếp theo.'
+        title={t('pageTitle')}
+        description={t('pageDescription')}
       />
 
       <LandingHero />
@@ -32,7 +38,7 @@ export default function Landing() {
 
       <Container as='section' className='pt-20 pb-20 lg:pt-24'>
         <HomeHeading
-          title='Mới cập nhật'
+          title={t('latest.title')}
           actionHref='/recipes'
           aside={<PeekKien className='-mb-1 hidden w-16 sm:block' size={64} />}
         />
@@ -40,11 +46,11 @@ export default function Landing() {
           {isLoading ? (
             <RecipeGridSkeleton />
           ) : error ? (
-            <ErrorState title='Không thể tải công thức mới nhất' message={error} onRetry={retry} />
+            <ErrorState title={t('latest.error')} message={error} onRetry={retry} />
           ) : recipes.length === 0 ? (
-            <EmptyState title='Chưa có công thức nào để hiển thị' />
+            <EmptyState title={t('latest.empty')} />
           ) : (
-            <RecipeGrid recipes={recipes.map(toRecipeCardData)} savable={false} />
+            <RecipeGrid recipes={recipes.map((recipe) => toRecipeCardData(recipe, tRecipeCard, format))} savable={false} />
           )}
         </div>
       </Container>
@@ -55,19 +61,19 @@ export default function Landing() {
       >
         <Container>
           <HomeHeading
-            title='Từ diễn đàn'
-            description='Hỏi đáp, mẹo hay và thành phẩm từ những người làm bánh tại nhà.'
+            title={t('forum.title')}
+            description={t('forum.description')}
             actionHref='/authen/login?next=%2F'
-            actionLabel='Tham gia thảo luận'
+            actionLabel={t('forum.action')}
           />
           <div className='mt-8'>
             {latestPosts.isLoading ? (
-              <div role='status' aria-label='Đang tải bài viết' className='grid gap-5 lg:grid-cols-3'>
+              <div role='status' aria-label={t('forum.loading')} className='grid gap-5 lg:grid-cols-3'>
                 <PostCardSkeleton />
                 <PostCardSkeleton />
               </div>
             ) : latestPosts.hasError || latestPosts.posts.length === 0 ? (
-              <EmptyState icon='message' title='Chưa có bài viết nào để hiển thị' className='bg-card' />
+              <EmptyState icon='message' title={t('forum.empty')} className='bg-card' />
             ) : (
               <ul className='grid gap-5 lg:grid-cols-3'>
                 {latestPosts.posts.map((post) => (
@@ -86,10 +92,10 @@ export default function Landing() {
           <div className='relative flex flex-col items-center gap-6 overflow-hidden rounded-card bg-highlight-soft px-6 pt-10 pb-0 text-center shadow-rest sm:flex-row sm:items-end sm:gap-10 sm:px-12 sm:pt-12 sm:text-left'>
             <div className='flex flex-col items-center gap-5 sm:items-start sm:pb-12'>
               <p className='max-w-sm font-heading text-h1 font-bold text-balance text-primary-deep'>
-                Chia sẻ công thức của bạn
+                {t('cta.title')}
               </p>
               <ButtonLink href='/authen/register' size='lg'>
-                + Tạo tài khoản
+                {t('cta.action')}
               </ButtonLink>
             </div>
             <PeekKien

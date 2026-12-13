@@ -1,6 +1,12 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
-import { greetingFor } from '../greeting';
+import { messages } from '@/i18n/messages';
+
+import { greetingFor as greetingWithT } from '../greeting';
+
+const t = createTranslator({ locale: 'vi', messages: messages.vi, namespace: 'community.feed.greeting' });
+const greetingFor = (hour: number | null) => greetingWithT(hour, t);
 
 describe('greetingFor', () => {
   it('chào buổi sáng từ 5h tới trước 11h', () => {

@@ -1,4 +1,5 @@
 import { m } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { celebrate } from '@/components/mascot/celebrate';
@@ -16,9 +17,9 @@ const STEP_IMAGE_SIZES = '(min-width: 1280px) 1220px, 100vw';
 
 type ViewMode = 'all' | 'single';
 
-const VIEW_MODES: { value: ViewMode; label: string; icon: IconName }[] = [
-  { value: 'all', label: 'Tất cả bước', icon: 'list' },
-  { value: 'single', label: 'Từng bước', icon: 'gallery' },
+const VIEW_MODES: { value: ViewMode; icon: IconName }[] = [
+  { value: 'all', icon: 'list' },
+  { value: 'single', icon: 'gallery' },
 ];
 
 // Kiểu xem người dùng chọn được nhớ trên trình duyệt (chỉ là tiện ích, đọc/ghi lỗi thì bỏ qua).
@@ -63,6 +64,7 @@ function stepImage(step: RecipeStep) {
 
 // Số bước to (font tiêu đề) + mô tả cỡ lead, dễ đọc khi đứng bếp nhìn từ xa.
 function StepText({ step }: { step: RecipeStep }) {
+  const t = useTranslations('community.recipeDetail.steps');
   return (
     <div className='flex min-w-0 gap-4'>
       <span
@@ -72,7 +74,7 @@ function StepText({ step }: { step: RecipeStep }) {
         {step.stepOrder}
       </span>
       <p className='min-w-0 pt-1.5 text-lead wrap-break-word whitespace-pre-wrap text-ink'>
-        <span className='sr-only'>Bước {step.stepOrder}. </span>
+        <span className='sr-only'>{t('stepSr', { number: step.stepOrder })} </span>
         {step.description}
       </p>
     </div>
@@ -83,10 +85,11 @@ function StepText({ step }: { step: RecipeStep }) {
 const STEP_LAYOUT = 'flex flex-col gap-5';
 
 function ViewModeSwitch({ value, onChange }: { value: ViewMode; onChange: (mode: ViewMode) => void }) {
+  const t = useTranslations('community.recipeDetail.steps');
   return (
     <div
       role='group'
-      aria-label='Kiểu hiển thị các bước'
+      aria-label={t('viewModeLabel')}
       className='relative inline-grid grid-cols-2 rounded-full bg-surface-soft/60 p-1'
     >
       {/* Nền trượt dưới nút đang chọn (hai nút rộng bằng nhau nên dịch đúng 100%) */}
@@ -112,7 +115,7 @@ function ViewModeSwitch({ value, onChange }: { value: ViewMode; onChange: (mode:
             )}
           >
             <Icon name={mode.icon} className='size-4' />
-            {mode.label}
+            {t(`viewModes.${mode.value}`)}
           </button>
         );
       })}
@@ -122,6 +125,7 @@ function ViewModeSwitch({ value, onChange }: { value: ViewMode; onChange: (mode:
 
 // Kiểu 1: hiện hết các bước, mỗi bước ảnh to ở trên, chữ ở dưới.
 function AllSteps({ steps }: { steps: RecipeStep[] }) {
+  const t = useTranslations('community.recipeDetail.steps');
   return (
     <ol className='mt-6 flex flex-col divide-y divide-line'>
       {steps.map((step) => {
@@ -131,7 +135,7 @@ function AllSteps({ steps }: { steps: RecipeStep[] }) {
             {imageUrl && (
               <CoverImage
                 src={imageUrl}
-                alt={`Ảnh minh hoạ bước ${step.stepOrder}`}
+                alt={t('imageAlt', { number: step.stepOrder })}
                 sizes={STEP_IMAGE_SIZES}
                 className='aspect-video w-full rounded-media'
               />
@@ -151,6 +155,7 @@ function isTypingTarget(target: EventTarget | null) {
 
 // Kiểu 2: mỗi lần một bước; bấm vào bước (hoặc "Bước tiếp", phím →) để sang bước sau.
 function SingleStep({ steps }: { steps: RecipeStep[] }) {
+  const t = useTranslations('community.recipeDetail.steps');
   const [index, setIndex] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const total = steps.length;
@@ -190,7 +195,7 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
     <div ref={panelRef} className='mt-5 flex scroll-mt-28 flex-col gap-6'>
       <div className='flex flex-col gap-1'>
         <p className='font-heading text-h4 font-semibold text-primary-deep' aria-live='polite'>
-          Bước {index + 1} / {total}
+          {t('progress', { current: index + 1, total })}
         </p>
         {/* Thanh tiến độ: Kiến đi trên thanh tới bước hiện tại; bước cuối thì bưng bánh ra. */}
         {/* overflow-x-clip: lớp chạy của Kiến không được làm trang cuộn ngang */}
@@ -229,7 +234,7 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <Button variant='outline' disabled={isFirst} onClick={() => goTo(index - 1)} className='max-sm:px-3'>
           <Icon name='chevron-left' className='size-4' />
-          Bước trước
+          {t('previous')}
         </Button>
 
         <ol className='order-first flex w-full flex-wrap justify-center gap-2'>
@@ -238,7 +243,7 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
               <button
                 type='button'
                 onClick={() => goTo(itemIndex)}
-                aria-label={`Đến bước ${itemIndex + 1}`}
+                aria-label={t('goTo', { number: itemIndex + 1 })}
                 aria-current={itemIndex === index ? 'step' : undefined}
                 className={cn(
                   'inline-flex size-8 items-center justify-center rounded-full text-caption font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent',
@@ -259,11 +264,11 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
           <Button variant='outline' onClick={() => goTo(0)} className='max-sm:px-3'>
             {/* Điện thoại: bỏ icon, lề hẹp để hai nút luôn vừa một hàng, ảnh bên dưới không bị đẩy xuống. */}
             <Icon name='rotate-ccw' className='size-4 max-sm:hidden' />
-            Xem lại từ đầu
+            {t('restart')}
           </Button>
         ) : (
           <Button onClick={() => goTo(index + 1)} className='max-sm:px-3'>
-            Bước tiếp
+            {t('next')}
             <Icon name='chevron-right' className='size-4' />
           </Button>
         )}
@@ -275,7 +280,7 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
           <CoverImage
             key={step.id}
             src={imageUrl}
-            alt={`Ảnh minh hoạ bước ${step.stepOrder}`}
+            alt={t('imageAlt', { number: step.stepOrder })}
             sizes={STEP_IMAGE_SIZES}
             className='aspect-video w-full rounded-media'
           />
@@ -295,17 +300,18 @@ type RecipeStepsProps = Readonly<{ steps: RecipeStep[] }>;
 
 // Phần "Cách thực hiện": người xem tự chọn xem hết các bước hoặc từng bước một.
 export default function RecipeSteps({ steps }: RecipeStepsProps) {
+  const t = useTranslations('community.recipeDetail.steps');
   // Server luôn render "Tất cả bước"; trên trình duyệt đọc kiểu đã chọn lần trước.
   const mode = useSyncExternalStore(subscribeViewMode, readViewMode, () => 'all' as ViewMode);
 
   return (
     <div className='rounded-card bg-card p-5 shadow-rest sm:p-7'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
-        <h3 className='font-heading text-h3 font-semibold text-ink'>Cách thực hiện</h3>
+        <h3 className='font-heading text-h3 font-semibold text-ink'>{t('title')}</h3>
         {steps.length > 1 && <ViewModeSwitch value={mode} onChange={saveViewMode} />}
       </div>
       {steps.length === 0 ? (
-        <p className='mt-4 text-body-sm text-ink-muted'>Chưa có hướng dẫn thực hiện.</p>
+        <p className='mt-4 text-body-sm text-ink-muted'>{t('empty')}</p>
       ) : mode === 'single' && steps.length > 1 ? (
         <SingleStep steps={steps} />
       ) : (

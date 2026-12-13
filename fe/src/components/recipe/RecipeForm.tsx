@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 
 import { celebrate } from '@/components/mascot/celebrate';
@@ -139,6 +140,8 @@ export default function RecipeForm({
   cancelHref,
   onSubmit,
 }: Readonly<RecipeFormProps>) {
+  const t = useTranslations('community.recipeForm');
+  const tCommon = useTranslations('common');
   const initialValues = initialRecipe
     ? recipeDetailToFormValues(initialRecipe)
     : EMPTY_FORM_VALUES;
@@ -223,7 +226,7 @@ export default function RecipeForm({
     const parsedPortion = portion === '' ? null : Number(portion);
 
     if (!title.trim()) {
-      setError('Vui lòng nhập tên công thức.');
+      setError(t('errors.title'));
       return null;
     }
 
@@ -231,28 +234,28 @@ export default function RecipeForm({
       parsedPortion !== null &&
       (!Number.isInteger(parsedPortion) || parsedPortion <= 0)
     ) {
-      setError('Khẩu phần phải là một số nguyên lớn hơn 0.');
+      setError(t('errors.portion'));
       return null;
     }
 
     if (tags.some((tag) => !tag.name.trim())) {
-      setError('Mỗi nhãn cần có tên. Hãy nhập tên hoặc xóa hàng trống.');
+      setError(t('errors.tagName'));
       return null;
     }
 
     const normalizedTagNames = tags.map((tag) => tag.name.trim());
     if (new Set(normalizedTagNames).size !== normalizedTagNames.length) {
-      setError('Các nhãn trong công thức không được trùng nhau.');
+      setError(t('errors.tagDuplicate'));
       return null;
     }
 
     if (ingredients.some((ingredient) => !ingredient.name.trim())) {
-      setError('Mỗi nguyên liệu cần có tên. Hãy nhập tên hoặc xóa hàng trống.');
+      setError(t('errors.ingredientName'));
       return null;
     }
 
     if (tools.some((tool) => !tool.name.trim())) {
-      setError('Mỗi dụng cụ cần có tên. Hãy nhập tên hoặc xóa hàng trống.');
+      setError(t('errors.toolName'));
       return null;
     }
 
@@ -266,7 +269,7 @@ export default function RecipeForm({
         (amount) => Number.isNaN(amount) || (amount !== null && amount < 0),
       )
     ) {
-      setError('Số lượng nguyên liệu phải là số lớn hơn hoặc bằng 0.');
+      setError(t('errors.ingredientAmount'));
       return null;
     }
 
@@ -275,17 +278,17 @@ export default function RecipeForm({
         (amount) => Number.isNaN(amount) || (amount !== null && amount < 0),
       )
     ) {
-      setError('Số lượng dụng cụ phải là số lớn hơn hoặc bằng 0.');
+      setError(t('errors.toolAmount'));
       return null;
     }
 
     if (steps.some((step) => !step.text.trim())) {
-      setError('Mỗi bước thực hiện cần có nội dung.');
+      setError(t('errors.step'));
       return null;
     }
 
     if (notes.some((note) => !note.text.trim())) {
-      setError('Mỗi ghi chú cần có nội dung.');
+      setError(t('errors.note'));
       return null;
     }
 
@@ -351,7 +354,7 @@ export default function RecipeForm({
       setError(
         submitError instanceof Error
           ? submitError.message
-          : 'Không thể lưu công thức. Vui lòng thử lại.',
+          : t('errors.save'),
       );
       setErrorPulse((current) => current + 1);
       setIsSubmitting(false);
@@ -360,10 +363,10 @@ export default function RecipeForm({
 
   return (
     <form onSubmit={handleSubmit} className='flex flex-col gap-6'>
-      <FormSection step={1} title='Thông tin chung' hint='Tên món, lời giới thiệu, ảnh bìa và khẩu phần'>
+      <FormSection step={1} title={t('general.title')} hint={t('general.hint')}>
         <div className='grid gap-7 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8'>
           <div className='flex min-w-0 flex-col gap-6'>
-            <Field label='Tên công thức' htmlFor='recipe-title' required>
+            <Field label={t('general.name')} htmlFor='recipe-title' required>
               <Input
                 id='recipe-title'
                 size='lg'
@@ -372,21 +375,21 @@ export default function RecipeForm({
                 required
                 maxLength={255}
                 disabled={isSubmitting}
-                placeholder='Ví dụ: Bánh cookie chocolate'
+                placeholder={t('general.namePlaceholder')}
               />
             </Field>
-            <Field label='Giới thiệu ngắn' htmlFor='recipe-description'>
+            <Field label={t('general.description')} htmlFor='recipe-description'>
               <Textarea
                 id='recipe-description'
                 rows={4}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 disabled={isSubmitting}
-                placeholder='Giới thiệu đôi nét về công thức của bạn!'
+                placeholder={t('general.descriptionPlaceholder')}
               />
             </Field>
             <div className='flex flex-col gap-4 rounded-box bg-highlight-soft/50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5'>
-              <Field label='Khẩu phần' htmlFor='recipe-portion' inline>
+              <Field label={t('general.portion')} htmlFor='recipe-portion' inline>
                 <div className='w-40'>
                   <Input
                     id='recipe-portion'
@@ -398,12 +401,12 @@ export default function RecipeForm({
                     value={portion}
                     onChange={(event) => setPortion(event.target.value)}
                     disabled={isSubmitting}
-                    placeholder='Số người ăn'
+                    placeholder={t('general.portionPlaceholder')}
                   />
                 </div>
               </Field>
               <Checkbox
-                label='Công khai công thức này'
+                label={t('general.public')}
                 labelClassName='text-body font-medium text-ink'
                 checked={isPublic}
                 onChange={(event) => setIsPublic(event.target.checked)}
@@ -411,7 +414,7 @@ export default function RecipeForm({
               />
             </div>
           </div>
-          <Field label='Ảnh bìa' htmlFor='recipe-cover-image'>
+          <Field label={t('general.cover')} htmlFor='recipe-cover-image'>
             <FileSelect
               id='recipe-cover-image'
               name='coverImage'
@@ -428,21 +431,21 @@ export default function RecipeForm({
 
       <FormSection
         step={2}
-        title='Nhãn'
-        hint='Thêm các nhãn để dễ phân loại và tìm kiếm công thức'
+        title={t('tags.title')}
+        hint={t('tags.hint')}
       >
         <fieldset disabled={isSubmitting} className='min-w-0'>
-          <legend className='sr-only'>Danh sách nhãn</legend>
+          <legend className='sr-only'>{t('tags.legend')}</legend>
           <ListPanel>
             {tags.length === 0 ? (
-              <EmptyRows>Chưa có nhãn nào.</EmptyRows>
+              <EmptyRows>{t('tags.empty')}</EmptyRows>
             ) : (
               <ul className='flex flex-col gap-4'>
                 {tags.map((tag, index) => (
                   <li key={tag.key} className='flex items-center gap-3'>
                     <Input
                       id={`recipe-tag-${tag.key}`}
-                      aria-label={`Nhãn ${index + 1}`}
+                      aria-label={t('tags.item', { number: index + 1 })}
                       tone='accent'
                       size='sm'
                       value={tag.name}
@@ -450,10 +453,10 @@ export default function RecipeForm({
                         updateTag(tag.key, event.target.value)
                       }
                       required
-                      placeholder='Ví dụ: Món chay'
+                      placeholder={t('tags.placeholder')}
                     />
                     <RemoveButton
-                      label={`Xóa nhãn ${index + 1}`}
+                      label={t('tags.remove', { number: index + 1 })}
                       onClick={() =>
                         setTags((current) =>
                           current.filter((item) => item.key !== tag.key),
@@ -465,7 +468,7 @@ export default function RecipeForm({
               </ul>
             )}
             <AddRowButton
-              label='Thêm nhãn'
+              label={t('tags.add')}
               onClick={() =>
                 setTags((current) => [
                   ...current,
@@ -479,14 +482,14 @@ export default function RecipeForm({
 
       <FormSection
         step={3}
-        title='Nguyên liệu'
-        hint='Tên, số lượng và đơn vị của từng nguyên liệu'
+        title={t('ingredients.title')}
+        hint={t('ingredients.hint')}
       >
         <fieldset disabled={isSubmitting} className='min-w-0'>
-          <legend className='sr-only'>Danh sách nguyên liệu</legend>
+          <legend className='sr-only'>{t('ingredients.legend')}</legend>
           <ListPanel>
             {ingredients.length === 0 ? (
-              <EmptyRows>Chưa có nguyên liệu nào.</EmptyRows>
+              <EmptyRows>{t('ingredients.empty')}</EmptyRows>
             ) : (
               <ul className='flex flex-col gap-4'>
                 {ingredients.map((ingredient, index) => (
@@ -498,7 +501,7 @@ export default function RecipeForm({
                       id={`ingredient-image-${ingredient.key}`}
                       name={`ingredient-image-${index}`}
                       variant='compact'
-                      label={`Chọn ảnh nguyên liệu ${index + 1}`}
+                      label={t('ingredients.image', { number: index + 1 })}
                       value={ingredient.coverFile}
                       previewUrl={ingredient.coverImgUrl ?? null}
                       onChange={(file) =>
@@ -513,7 +516,7 @@ export default function RecipeForm({
                     />
                     <Input
                       id={`ingredient-name-${ingredient.key}`}
-                      aria-label={`Tên nguyên liệu ${index + 1}`}
+                      aria-label={t('ingredients.name', { number: index + 1 })}
                       tone='accent'
                       size='sm'
                       value={ingredient.name}
@@ -523,12 +526,12 @@ export default function RecipeForm({
                         })
                       }
                       required
-                      placeholder='Tên nguyên liệu'
+                      placeholder={t('ingredients.namePlaceholder')}
                       className='max-sm:col-span-3'
                     />
                     <Input
                       id={`ingredient-amount-${ingredient.key}`}
-                      aria-label={`Số lượng nguyên liệu ${index + 1}`}
+                      aria-label={t('ingredients.amount', { number: index + 1 })}
                       type='number'
                       min='0'
                       step='0.001'
@@ -540,11 +543,11 @@ export default function RecipeForm({
                           amount: event.target.value,
                         })
                       }
-                      placeholder='Số lượng'
+                      placeholder={t('ingredients.amountPlaceholder')}
                     />
                     <Input
                       id={`ingredient-unit-${ingredient.key}`}
-                      aria-label={`Đơn vị nguyên liệu ${index + 1}`}
+                      aria-label={t('ingredients.unit', { number: index + 1 })}
                       tone='accent'
                       size='sm'
                       value={ingredient.unit ?? ''}
@@ -553,10 +556,10 @@ export default function RecipeForm({
                           unit: event.target.value,
                         })
                       }
-                      placeholder='g, ml…'
+                      placeholder={t('ingredients.unitPlaceholder')}
                     />
                     <RemoveButton
-                      label={`Xóa nguyên liệu ${index + 1}`}
+                      label={t('ingredients.remove', { number: index + 1 })}
                       onClick={() =>
                         setIngredients((current) =>
                           current.filter(
@@ -570,7 +573,7 @@ export default function RecipeForm({
               </ul>
             )}
             <AddRowButton
-              label='Thêm nguyên liệu'
+              label={t('ingredients.add')}
               onClick={() =>
                 setIngredients((current) => [
                   ...current,
@@ -591,14 +594,14 @@ export default function RecipeForm({
 
       <FormSection
         step={4}
-        title='Dụng cụ'
-        hint='Các dụng cụ và số lượng cần chuẩn bị'
+        title={t('tools.title')}
+        hint={t('tools.hint')}
       >
         <fieldset disabled={isSubmitting} className='min-w-0'>
-          <legend className='sr-only'>Danh sách dụng cụ</legend>
+          <legend className='sr-only'>{t('tools.legend')}</legend>
           <ListPanel>
             {tools.length === 0 ? (
-              <EmptyRows>Chưa có dụng cụ nào.</EmptyRows>
+              <EmptyRows>{t('tools.empty')}</EmptyRows>
             ) : (
               <ul className='flex flex-col gap-4'>
                 {tools.map((tool, index) => (
@@ -610,7 +613,7 @@ export default function RecipeForm({
                       id={`tool-image-${tool.key}`}
                       name={`tool-image-${index}`}
                       variant='compact'
-                      label={`Chọn ảnh dụng cụ ${index + 1}`}
+                      label={t('tools.image', { number: index + 1 })}
                       value={tool.coverFile}
                       previewUrl={tool.coverImgUrl ?? null}
                       onChange={(file) =>
@@ -623,7 +626,7 @@ export default function RecipeForm({
                     />
                     <Input
                       id={`tool-name-${tool.key}`}
-                      aria-label={`Tên dụng cụ ${index + 1}`}
+                      aria-label={t('tools.name', { number: index + 1 })}
                       tone='accent'
                       size='sm'
                       value={tool.name}
@@ -631,11 +634,11 @@ export default function RecipeForm({
                         updateTool(tool.key, { name: event.target.value })
                       }
                       required
-                      placeholder='Tên dụng cụ'
+                      placeholder={t('tools.namePlaceholder')}
                     />
                     <Input
                       id={`tool-amount-${tool.key}`}
-                      aria-label={`Số lượng dụng cụ ${index + 1}`}
+                      aria-label={t('tools.amount', { number: index + 1 })}
                       type='number'
                       min='0'
                       step='0.001'
@@ -645,10 +648,10 @@ export default function RecipeForm({
                       onChange={(event) =>
                         updateTool(tool.key, { amount: event.target.value })
                       }
-                      placeholder='Số lượng'
+                      placeholder={t('ingredients.amountPlaceholder')}
                     />
                     <RemoveButton
-                      label={`Xóa dụng cụ ${index + 1}`}
+                      label={t('tools.remove', { number: index + 1 })}
                       onClick={() =>
                         setTools((current) =>
                           current.filter((item) => item.key !== tool.key),
@@ -660,7 +663,7 @@ export default function RecipeForm({
               </ul>
             )}
             <AddRowButton
-              label='Thêm dụng cụ'
+              label={t('tools.add')}
               onClick={() =>
                 setTools((current) => [
                   ...current,
@@ -678,10 +681,10 @@ export default function RecipeForm({
         </fieldset>
       </FormSection>
 
-      <FormSection step={5} title='Các bước' hint='Hướng dẫn từng bước thực hiện'>
+      <FormSection step={5} title={t('steps.title')} hint={t('steps.hint')}>
         <SortableTextList
-          label='Thứ tự các bước'
-          itemLabel='Bước'
+          label={t('steps.order')}
+          itemLabel={t('steps.item')}
           items={steps}
           createItem={(): StepDraft => ({
             key: createClientKey('step'),
@@ -693,14 +696,14 @@ export default function RecipeForm({
           renderExtra={(step, index) => (
             <div className='mt-2 flex flex-col gap-1.5'>
               <span className='text-body-sm text-ink-muted'>
-                Ảnh minh hoạ bước {index + 1} (không bắt buộc)
+                {t('steps.image', { number: index + 1 })}
               </span>
               {/* Khung chọn ảnh vừa một cột hẹp, không cần to bằng cả dòng */}
               <div className='max-w-64 mx-auto'>
                 <FileSelect
                   value={step.coverFile ?? null}
                   previewUrl={step.coverImgUrl ?? null}
-                  label='Thêm ảnh cho bước'
+                  label={t('steps.addImage')}
                   hint='JPG, PNG, WEBP'
                   disabled={isSubmitting}
                   onChange={(file) =>
@@ -725,27 +728,27 @@ export default function RecipeForm({
               </div>
             </div>
           )}
-          addLabel='Thêm bước'
-          emptyMessage='Chưa có bước thực hiện nào.'
-          placeholder='Hướng dẫn rõ ràng cho người đọc'
+          addLabel={t('steps.add')}
+          emptyMessage={t('steps.empty')}
+          placeholder={t('steps.placeholder')}
           required
           disabled={isSubmitting}
         />
       </FormSection>
 
-      <FormSection step={6} title='Ghi chú' hint='Mẹo nhỏ giúp người đọc nấu dễ hơn'>
+      <FormSection step={6} title={t('notes.title')} hint={t('notes.hint')}>
         <SortableTextList
-          label='Thứ tự ghi chú'
-          itemLabel='Ghi chú'
+          label={t('notes.order')}
+          itemLabel={t('notes.item')}
           items={notes}
           createItem={() => ({
             key: createClientKey('note'),
             text: '',
           })}
           onChange={setNotes}
-          addLabel='Thêm ghi chú'
-          emptyMessage='Chưa có ghi chú nào.'
-          placeholder='Ví dụ: Có thể thay bơ bằng dầu dừa'
+          addLabel={t('notes.add')}
+          emptyMessage={t('notes.empty')}
+          placeholder={t('notes.placeholder')}
           rows={2}
           required
           disabled={isSubmitting}
@@ -770,7 +773,7 @@ export default function RecipeForm({
 
         <div className='flex flex-wrap items-center gap-3'>
           <Button type='submit' disabled={isSubmitting} className='min-w-38'>
-            {isSubmitting ? 'Đang lưu...' : submitLabel}
+            {isSubmitting ? tCommon('states.saving') : submitLabel}
           </Button>
           <ButtonLink
             href={cancelHref}
@@ -781,7 +784,7 @@ export default function RecipeForm({
               isSubmitting ? 'pointer-events-none opacity-50' : undefined
             }
           >
-            Hủy
+            {t('cancel')}
           </ButtonLink>
         </div>
       </div>

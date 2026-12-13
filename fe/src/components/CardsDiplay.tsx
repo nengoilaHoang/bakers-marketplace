@@ -17,6 +17,7 @@ import {
   useStripe,
 } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
+import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PaymentMethodArt, { type PaymentArtKind } from './payment/PaymentMethodArt';
 import Alert from './ui/Alert';
@@ -85,6 +86,7 @@ const AddInternationalCardForm = ({
   onSuccess,
   onCancel,
 }: AddInternationalCardFormProps) => {
+  const t = useTranslations('shop.payment');
   const stripe = useStripe();
   const elements = useElements();
 
@@ -97,13 +99,13 @@ const AddInternationalCardForm = ({
   const handleSubmit = async () => {
     const trimmedName = cardHolderName.trim();
     if (!trimmedName) {
-      setAddCardError('Vui lòng nhập tên chủ thẻ.');
+      setAddCardError(t('errors.holderRequired'));
       return;
     }
 
     const cardNumberEl = elements?.getElement(CardNumberElement);
     if (!stripe || !cardNumberEl) {
-      setAddCardError('Stripe chưa sẵn sàng. Vui lòng thử lại.');
+      setAddCardError(t('errors.stripeNotReady'));
       return;
     }
 
@@ -118,7 +120,7 @@ const AddInternationalCardForm = ({
       });
 
       if (error || !paymentMethod) {
-        setAddCardError(error?.message ?? 'Không thể xác thực thẻ.');
+        setAddCardError(error?.message ?? t('errors.verifyFailed'));
         return;
       }
 
@@ -134,7 +136,7 @@ const AddInternationalCardForm = ({
       setAddCardError(
         error instanceof ApiError
           ? error.message
-          : 'Không thể thêm phương thức thanh toán.',
+          : t('errors.addFailed'),
       );
     } finally {
       setIsAddingCard(false);
@@ -145,7 +147,7 @@ const AddInternationalCardForm = ({
     <div className='flex flex-col gap-4'>
       {addCardError && <Alert tone='danger'>{addCardError}</Alert>}
 
-      <Field label='Tên chủ thẻ' htmlFor='card-holder-name' required size='sm'>
+      <Field label={t('form.holder')} htmlFor='card-holder-name' required size='sm'>
         <Input
           id='card-holder-name'
           value={cardHolderName}
@@ -156,7 +158,7 @@ const AddInternationalCardForm = ({
         />
       </Field>
 
-      <Field label='Số thẻ' htmlFor='card-number' required size='sm'>
+      <Field label={t('form.number')} htmlFor='card-number' required size='sm'>
         <div className={cn(fieldClasses(), 'flex h-10 items-center')}>
           <CardNumberElement
             id='card-number'
@@ -167,7 +169,7 @@ const AddInternationalCardForm = ({
       </Field>
 
       <div className='grid grid-cols-2 gap-3'>
-        <Field label='Ngày hết hạn' htmlFor='card-expiry' required size='sm'>
+        <Field label={t('form.expiry')} htmlFor='card-expiry' required size='sm'>
           <div className={cn(fieldClasses(), 'flex h-10 items-center')}>
             <CardExpiryElement
               id='card-expiry'
@@ -194,7 +196,7 @@ const AddInternationalCardForm = ({
           checked={isDefaultCard}
           onChange={(e) => setIsDefaultCard(e.target.checked)}
         />
-        Đặt làm phương thức mặc định
+        {t('form.makeDefault')}
       </label>
 
       <div className='flex justify-end gap-2 pt-2'>
@@ -205,7 +207,7 @@ const AddInternationalCardForm = ({
           disabled={isAddingCard}
           onClick={onCancel}
         >
-          Huỷ
+          {t('form.cancel')}
         </Button>
         <Button
           type='button'
@@ -213,7 +215,7 @@ const AddInternationalCardForm = ({
           disabled={isAddingCard || !stripe}
           onClick={() => void handleSubmit()}
         >
-          {isAddingCard ? 'Đang lưu...' : 'Lưu thẻ'}
+          {isAddingCard ? t('form.saving') : t('form.save')}
         </Button>
       </div>
     </div>
@@ -231,6 +233,8 @@ const CardsDisplay = ({
   selectedMethodType,
   onSelect,
 }: CardsDisplayProps) => {
+  const t = useTranslations('shop.payment');
+  const locale = useLocale();
   const [selectionModalOpen, setSelectionModalOpen] = useState(false);
   const [isAddInternationalPaymentOpen, setIsAddInternationalPaymentOpen] =
     useState(false);
@@ -246,6 +250,7 @@ const CardsDisplay = ({
   >([]);
 
   const [isLoading, setIsLoading] = useState(false);
+  // '' = lỗi không có câu từ BE: hiện câu mặc định theo ngôn ngữ lúc render
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const onSelectRef = useRef(onSelect);
 
@@ -286,7 +291,7 @@ const CardsDisplay = ({
           setPaymentError(
             error instanceof ApiError
               ? error.message
-              : 'Không thể tải danh sách phương thức thanh toán đã lưu.',
+              : '',
           );
         })
         .finally(() => {
@@ -324,10 +329,10 @@ const CardsDisplay = ({
   return (
     <>
       <fieldset className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8'>
-        <legend className='sr-only'>Phương thức thanh toán</legend>
+        <legend className='sr-only'>{t('title')}</legend>
         <div className='flex items-center justify-between gap-3'>
           <h2 className='text-h4 font-semibold text-primary-deep'>
-            Phương thức thanh toán
+            {t('title')}
           </h2>
           {(selectedIcMethod ||
             selectedDcMethod ||
@@ -338,13 +343,13 @@ const CardsDisplay = ({
               size='md'
               onClick={handleOpenModal}
             >
-              Thay đổi
+              {t('change')}
             </Button>
           )}
         </div>
 
-        {paymentError ? (
-          <Alert tone='danger'>{paymentError}</Alert>
+        {paymentError !== null ? (
+          <Alert tone='danger'>{paymentError || t('errors.loadFailed')}</Alert>
         ) : isLoading ? (
           <div className='grid gap-3 sm:grid-cols-2'>
             {[0, 1].map((idx) => (
@@ -362,7 +367,7 @@ const CardsDisplay = ({
                 {selectedIcMethod.maskedNumber}
                 {selectedIcMethod.isDefault && (
                   <span className='rounded-tick bg-primary/10 px-1.5 py-0.5 font-body text-micro font-medium text-primary'>
-                    Mặc định
+                    {t('default')}
                   </span>
                 )}
               </span>
@@ -370,7 +375,10 @@ const CardsDisplay = ({
                 {selectedIcMethod.cardHolderName}
               </span>
               <span className='text-caption font-light text-ink-muted'>
-                {`${selectedIcMethod.network} · Hết hạn ${String(selectedIcMethod.expiryMonth).padStart(2, '0')}/${String(selectedIcMethod.expiryYear).slice(-2)}`}
+                {t('cardSubtitle', {
+                  network: selectedIcMethod.network,
+                  expiry: `${String(selectedIcMethod.expiryMonth).padStart(2, '0')}/${String(selectedIcMethod.expiryYear).slice(-2)}`,
+                })}
               </span>
             </span>
           </div>
@@ -380,17 +388,17 @@ const CardsDisplay = ({
             <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
               <span className='text-body-sm font-medium text-ink'>
                 {selectedDcMethod
-                  ? 'Thẻ nội địa đã chọn'
-                  : 'Thanh toán qua VNPAY'}
+                  ? t('domesticSelected')
+                  : t('viaVnpay')}
               </span>
               <span className='text-caption font-light text-ink-muted'>
-                Thẻ ATM ngân hàng trong nước
+                {t('domesticHint')}
               </span>
             </span>
             {!selectedDcMethod && (
               <span className='inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-micro font-medium text-on-primary'>
                 <Icon name='check' className='size-3.5' />
-                Đã chọn
+                {t('selected')}
               </span>
             )}
           </div>
@@ -403,7 +411,7 @@ const CardsDisplay = ({
               block
               onClick={handleOpenModal}
             >
-              Chọn phương thức thanh toán
+              {t('choose')}
             </Button>
           </div>
         )}
@@ -414,10 +422,10 @@ const CardsDisplay = ({
         onClose={handleCloseModal}
         title={
           isAddInternationalPaymentOpen
-            ? 'Thêm thẻ quốc tế mới'
+            ? t('modal.addInternational')
             : icOpen
-              ? 'Chọn thẻ quốc tế'
-              : 'Chọn phương thức thanh toán'
+              ? t('modal.chooseInternational')
+              : t('choose')
         }
         size='content'
       >
@@ -426,8 +434,8 @@ const CardsDisplay = ({
             <div className='flex flex-col gap-3'>
               <MethodOption
                 kind='international'
-                title='Thẻ quốc tế (Visa, Mastercard)'
-                description='Lưu thẻ một lần, lần sau chọn lại nhanh.'
+                title={t('methods.international.title')}
+                description={t('methods.international.description')}
                 onClick={() => {
                   setDcOpen(false);
                   setIcOpen(true);
@@ -436,8 +444,8 @@ const CardsDisplay = ({
 
               <MethodOption
                 kind='domestic'
-                title='Thẻ nội địa (VNPAY)'
-                description='Thanh toán qua cổng VNPAY bằng thẻ ATM trong nước.'
+                title={t('methods.domestic.title')}
+                description={t('methods.domestic.description')}
                 onClick={() => {
                   setIcOpen(false);
                   setDcOpen(false);
@@ -454,12 +462,15 @@ const CardsDisplay = ({
                 <>
                   {icSavedMethods.length === 0 ? (
                     <p className='text-body-sm text-ink-muted'>
-                      Chưa có thẻ quốc tế nào được lưu.
+                      {t('modal.noInternational')}
                     </p>
                   ) : (
                     icSavedMethods.map((method) => {
                       const isSelected = selectedId === method.id;
-                      const subtitle = `${method.network} · Hết hạn ${String(method.expiryMonth).padStart(2, '0')}/${String(method.expiryYear).slice(-2)}`;
+                      const subtitle = t('cardSubtitle', {
+                        network: method.network,
+                        expiry: `${String(method.expiryMonth).padStart(2, '0')}/${String(method.expiryYear).slice(-2)}`,
+                      });
                       return (
                         <label
                           key={method.id}
@@ -485,7 +496,7 @@ const CardsDisplay = ({
                               {method.maskedNumber}
                               {method.isDefault && (
                                 <span className='rounded-tick bg-primary/10 px-1.5 py-0.5 font-body text-micro font-medium text-primary'>
-                                  Mặc định
+                                  {t('default')}
                                 </span>
                               )}
                             </span>
@@ -511,7 +522,7 @@ const CardsDisplay = ({
                       setIsAddInternationalPaymentOpen(true);
                     }}
                   >
-                    + Thêm thẻ quốc tế mới
+                    {t('modal.addInternationalButton')}
                   </Button>
 
                   <div className='flex justify-end gap-2 pt-2'>
@@ -521,17 +532,17 @@ const CardsDisplay = ({
                       size='md'
                       onClick={() => setIcOpen(false)}
                     >
-                      Quay lại
+                      {t('modal.back')}
                     </Button>
                     <Button type='button' size='md' onClick={handleCloseModal}>
-                      Xác nhận
+                      {t('modal.confirm')}
                     </Button>
                   </div>
                 </>
               )}
 
               {isAddInternationalPaymentOpen && (
-                <Elements stripe={stripePromise} options={{ locale: 'vi' }}>
+                <Elements stripe={stripePromise} options={{ locale: locale === 'en' ? 'en' : 'vi' }}>
                   <AddInternationalCardForm
                     onCancel={() => setIsAddInternationalPaymentOpen(false)}
                     onSuccess={(createdCard) => {

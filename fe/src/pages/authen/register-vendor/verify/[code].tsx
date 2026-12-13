@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
@@ -5,22 +6,26 @@ import AuthShell from '@/components/authen/AuthShell';
 import StatusMascot from '@/components/authen/StatusMascot';
 import { celebrate } from '@/components/mascot/celebrate';
 import Button, { ButtonLink } from '@/components/ui/Button';
+import { useErrorMessage } from '@/hooks/useErrorMessage';
 import { ApiError } from '@/lib/api';
 import { verifyVendorSignupEmail } from '@/services/vendorApplications';
 
-const TITLES = {
-  loading: 'Đang xác minh email',
-  success: 'Đơn đã được gửi',
-  error: 'Không thể xác minh',
-} as const;
+// Câu dưới tiêu đề: key dịch, kết quả xác minh, hoặc lỗi từ API (dịch lúc render).
+type Message =
+  | { key: 'verifying' | 'invalidLink' | 'failed' }
+  | { email: string; brandName: string }
+  | { error: ApiError };
 
 // Liên kết trong email xác minh của đơn đăng ký bán hàng: xác minh xong thì đơn tới ban quản trị.
 export default function VerifyVendorSignupPage() {
+  const t = useTranslations('auth.verifyVendor');
+  const tv = useTranslations('auth.verify');
+  const getErrorMessage = useErrorMessage();
   const router = useRouter();
   const requested = useRef<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('Đang xác minh địa chỉ email của bạn...');
+  const [message, setMessage] = useState<Message>({ key: 'verifying' });
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -30,7 +35,7 @@ export default function VerifyVendorSignupPage() {
     const timer = window.setTimeout(() => {
       if (!code) {
         setStatus('error');
-        setMessage('Liên kết xác minh không hợp lệ.');
+        setMessage({ key: 'invalidLink' });
         return;
       }
       // React Strict Mode chạy effect 2 lần: mỗi lượt thử chỉ gọi một lần
@@ -42,18 +47,12 @@ export default function VerifyVendorSignupPage() {
         .then(({ data }) => {
           void celebrate('email-verified');
           setStatus('success');
-          setMessage(
-            `Email ${data.email} đã được xác minh. Đơn mở tiệm "${data.brandName}" đã tới ban quản trị; bạn sẽ nhận email khi có kết quả.`,
-          );
+          setMessage({ email: data.email, brandName: data.brandName });
         })
         .catch((error: unknown) => {
           if (error instanceof DOMException && error.name === 'AbortError') return;
           setStatus('error');
-          setMessage(
-            error instanceof ApiError
-              ? error.message
-              : 'Không thể xác minh email. Liên kết có thể đã hết hạn.',
-          );
+          setMessage(error instanceof ApiError ? { error } : { key: 'failed' });
         });
     }, 0);
 
@@ -65,23 +64,29 @@ export default function VerifyVendorSignupPage() {
 
   return (
     <AuthShell
-      title={TITLES[status]}
+      title={status === 'success' ? t('successTitle') : tv(`titles.${status}`)}
       status={status}
-      description={message}
+      description={
+        'error' in message
+          ? getErrorMessage(message.error)
+          : 'key' in message
+            ? tv(`messages.${message.key}`)
+            : t('success', { email: message.email, brandName: message.brandName })
+      }
       mascot={<StatusMascot status={status} success='cheer' error='sad' />}
     >
       {status === 'success' && (
         <ButtonLink href='/' size='lg' block>
-          Về trang chủ
+          {t('backHome')}
         </ButtonLink>
       )}
       {status === 'error' && (
         <div className='flex flex-col gap-3'>
           <Button size='lg' block onClick={() => setAttempt((current) => current + 1)}>
-            Thử lại
+            {tv('retry')}
           </Button>
           <ButtonLink href='/authen/register-vendor' variant='outline' size='lg' block>
-            Gửi đơn mới
+            {t('newApplication')}
           </ButtonLink>
         </div>
       )}

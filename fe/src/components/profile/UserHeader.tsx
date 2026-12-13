@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import Avatar from '@/components/ui/Avatar';
 import Container from '@/components/ui/Container';
 import Icon from '@/components/ui/Icon';
@@ -8,11 +10,12 @@ import type { ReactNode } from 'react';
 
 export type UserSection = 'posts' | 'recipes' | 'saved' | 'settings';
 
-const SECTIONS: Array<{ id: UserSection; label: string; href: string }> = [
-  { id: 'posts', label: 'Bài viết', href: '/me?tab=posts' },
-  { id: 'recipes', label: 'Công thức', href: '/me?tab=recipes' },
-  { id: 'saved', label: 'Đã lưu', href: '/me?tab=saved' },
-  { id: 'settings', label: 'Cài đặt', href: '/settings' },
+// Nhãn tab dịch lúc render (key trong community.userHeader.tabs)
+const SECTIONS: Array<{ id: UserSection; href: string }> = [
+  { id: 'posts', href: '/me?tab=posts' },
+  { id: 'recipes', href: '/me?tab=recipes' },
+  { id: 'saved', href: '/me?tab=saved' },
+  { id: 'settings', href: '/settings' },
 ];
 
 type UserHeaderProfile = Readonly<{
@@ -38,14 +41,17 @@ type UserHeaderProps = Readonly<{
 // thông tin + số liệu, nút thao tác, tab chuyển mục có thanh chọn trượt.
 export default function UserHeader({
   title,
-  tabsFilter = () => SECTIONS,
+  tabsFilter = (tabs) => tabs,
   active,
   account,
   profile,
   loading,
   actions,
 }: UserHeaderProps) {
-  const userTabs = tabsFilter(SECTIONS);
+  const t = useTranslations('community.userHeader');
+  const userTabs = tabsFilter(
+    SECTIONS.map((section) => ({ ...section, label: t(`tabs.${section.id}`) })),
+  );
   const displayName = account?.displayName ?? profile?.displayName;
   const isLoading = loading ?? (!account && !profile);
 
@@ -66,7 +72,7 @@ export default function UserHeader({
                   size='md'
                   src={account?.avatarImgUrl ?? profile?.avatarImgUrl ?? null}
                   label={
-                    displayName ? `Ảnh đại diện ${displayName}` : 'Ảnh đại diện'
+                    displayName ? t('avatar', { name: displayName }) : t('avatarFallback')
                   }
                 />
               </div>
@@ -83,7 +89,7 @@ export default function UserHeader({
                       href={`/users/${account.id}`}
                       className='mt-1 inline-flex items-center gap-1 rounded-control text-body-sm font-semibold text-rose-700 outline-none hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
                     >
-                      Xem hồ sơ công khai
+                      {t('viewPublicProfile')}
                       <Icon name='chevron-right' className='size-4' />
                     </Link>
                   </>
@@ -94,16 +100,20 @@ export default function UserHeader({
                     </p>
                     <p className='mt-1 flex flex-wrap gap-x-5 gap-y-1 text-body-sm text-ink-muted'>
                       <span>
-                        <strong className='font-semibold text-ink'>
-                          {profile.followerCount.toLocaleString('vi-VN')}
-                        </strong>{' '}
-                        người theo dõi
+                        {t.rich('followers', {
+                          count: profile.followerCount,
+                          strong: (chunks) => (
+                            <strong className='font-semibold text-ink'>{chunks}</strong>
+                          ),
+                        })}
                       </span>
                       <span>
-                        <strong className='font-semibold text-ink'>
-                          {profile.followingCount.toLocaleString('vi-VN')}
-                        </strong>{' '}
-                        đang theo dõi
+                        {t.rich('following', {
+                          count: profile.followingCount,
+                          strong: (chunks) => (
+                            <strong className='font-semibold text-ink'>{chunks}</strong>
+                          ),
+                        })}
                       </span>
                     </p>
                   </>
@@ -124,7 +134,7 @@ export default function UserHeader({
           </div>
           <div className='border-t border-line px-3 py-3 sm:px-6'>
             <PillTabs
-              label='Mục tài khoản'
+              label={t('tabsLabel')}
               items={userTabs.map((section) => ({
                 label: section.label,
                 href: section.href,

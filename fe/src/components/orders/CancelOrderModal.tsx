@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import Mascot from '@/components/mascot/Mascot';
@@ -18,6 +19,7 @@ type CancelOrderModalProps = Readonly<{
 
 // Xác nhận huỷ đơn (chỉ khi đơn còn chờ xác nhận), kèm lý do tuỳ chọn.
 export default function CancelOrderModal({ orderId, open, onClose, onCancelled }: CancelOrderModalProps) {
+  const t = useTranslations('shop.cancelOrder');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -33,8 +35,8 @@ export default function CancelOrderModal({ orderId, open, onClose, onCancelled }
     } catch (requestError) {
       setError(
         requestError instanceof ApiError && requestError.code === 'ORDER_NOT_PENDING'
-          ? 'Đơn đã được tiệm xác nhận nên không huỷ được nữa.'
-          : 'Không huỷ được đơn. Vui lòng thử lại.',
+          ? t('errors.notPending')
+          : t('errors.generic'),
       );
     } finally {
       setIsSending(false);
@@ -42,35 +44,33 @@ export default function CancelOrderModal({ orderId, open, onClose, onCancelled }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title='Huỷ đơn hàng?'>
+    <Modal open={open} onClose={onClose} title={t('title')}>
       <form onSubmit={(event) => void handleSubmit(event)} className='flex flex-col gap-5'>
         {/* Trang trí: Kiến buồn hỏi lại (chữ thật của hộp vẫn là câu bên dưới) */}
         <div aria-hidden className='flex items-end gap-1'>
           <Mascot size={88} expression='sad' reaction='tilt' className='h-auto w-18' />
           <p className='mb-10 rounded-t-card rounded-br-card rounded-bl-tick bg-highlight-soft px-3.5 py-2 text-caption font-medium text-primary-deep'>
-            Chắc chưa bạn?
+            {t('kienAsk')}
           </p>
         </div>
-        <p className='text-body-sm text-ink-muted'>
-          Đơn sẽ bị huỷ và các tiệm không chuẩn bị hàng nữa. Bạn không thể hoàn tác.
-        </p>
-        <Field label='Lý do (tuỳ chọn)' htmlFor='cancel-reason' size='sm'>
+        <p className='text-body-sm text-ink-muted'>{t('body')}</p>
+        <Field label={t('reasonLabel')} htmlFor='cancel-reason' size='sm'>
           <Textarea
             id='cancel-reason'
             rows={3}
             maxLength={500}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            placeholder='Ví dụ: đặt nhầm số lượng'
+            placeholder={t('reasonPlaceholder')}
           />
         </Field>
         {error && <Alert tone='danger'>{error}</Alert>}
         <div className='flex justify-end gap-3'>
           <Button variant='ghost' onClick={onClose} disabled={isSending}>
-            Giữ đơn
+            {t('keep')}
           </Button>
           <Button type='submit' variant='danger' disabled={isSending}>
-            {isSending ? 'Đang huỷ...' : 'Huỷ đơn'}
+            {isSending ? t('cancelling') : t('confirm')}
           </Button>
         </div>
       </form>

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+import { createTranslator } from 'next-intl';
+
+import { messages } from '@/i18n/messages';
+
 import { DEFAULT_PREFS } from '../prefs';
-import { pickTip, TIPS } from '../tips';
+import { pickTip, TIPS, type TipKey } from '../tips';
+
+// TIPS giữ key; câu thật nằm trong mascot.json (vi và en).
+const translators = (['vi', 'en'] as const).map((locale) =>
+  createTranslator({ locale, messages: messages[locale], namespace: 'mascot.tips' }),
+);
+const tVi = translators[0];
 
 describe('pickTip', () => {
   it('uses the longest matching route prefix', () => {
@@ -56,17 +66,21 @@ describe('pickTip — editor pages', () => {
 });
 
 describe('câu mẹo', () => {
-  it('mỗi câu tối đa 12 từ, không emoji', () => {
+  it('mỗi câu tối đa 12 từ, không emoji (cả vi và en)', () => {
     for (const [key, tips] of Object.entries(TIPS)) {
-      for (const tip of tips) {
-        expect(tip.split(/\s+/).length, `${key}: ${tip}`).toBeLessThanOrEqual(12);
-        expect(/\p{Extended_Pictographic}/u.test(tip), tip).toBe(false);
+      for (const tipKey of tips) {
+        for (const t of translators) {
+          const tip = t(tipKey);
+          expect(tip.split(/\s+/).length, `${key}: ${tip}`).toBeLessThanOrEqual(12);
+          expect(/\p{Extended_Pictographic}/u.test(tip), tip).toBe(false);
+        }
       }
     }
   });
   it('có mẹo riêng cho định kỳ, chi tiêu, bài viết, thông báo', () => {
     for (const path of ['/pre-orders', '/spending', '/posts/abc', '/notifications']) {
-      expect(pickTip(path, DEFAULT_PREFS, '2026-12-12').tip, path).not.toMatch(/Rây bột|Trứng|lò|Bơ mềm|Cân nguyên liệu/);
+      const tip = pickTip(path, DEFAULT_PREFS, '2026-12-12').tip as TipKey;
+      expect(tVi(tip), path).not.toMatch(/Rây bột|Trứng|lò|Bơ mềm|Cân nguyên liệu/);
     }
   });
 });

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { useRef, useState } from 'react';
 
@@ -58,6 +59,7 @@ export function Textarea({ tone, className, rows = 4, ...props }: TextareaProps)
 type PasswordInputProps = Omit<InputProps, 'type'>;
 
 export function PasswordInput({ className, size = 'md', ...props }: PasswordInputProps) {
+  const t = useTranslations('common.password');
   const [visible, setVisible] = useState(false);
   return (
     <div className='relative'>
@@ -70,7 +72,7 @@ export function PasswordInput({ className, size = 'md', ...props }: PasswordInpu
       <button
         type='button'
         onClick={() => setVisible((current) => !current)}
-        aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        aria-label={visible ? t('hide') : t('show')}
         aria-pressed={visible}
         className='absolute inset-y-0 right-3 grid place-items-center px-1 text-ink-subtle outline-none hover:text-ink focus-visible:text-ink'
       >

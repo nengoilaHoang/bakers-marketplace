@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
@@ -8,7 +9,7 @@ import CancelOrderModal from '@/components/orders/CancelOrderModal';
 import OrderCode from '@/components/orders/OrderCode';
 import OrderItemRow from '@/components/orders/OrderItemRow';
 import { KIEN_CLOCK, KienPop, ShopEmpty } from '@/components/orders/kienShop';
-import { ORDER_STATUS, SHIPMENT_STATUS_LABELS } from '@/components/orders/OrderStatus';
+import { ORDER_STATUS, useShipmentStatusLabel, useStatusLabel } from '@/components/orders/OrderStatus';
 import OrderTotals from '@/components/orders/OrderTotals';
 import RateItemModal from '@/components/orders/RateItemModal';
 import { ORDER_STATUS_ICONS, StatusBand } from '@/components/orders/SiteOrderStatus';
@@ -28,7 +29,7 @@ import { readString } from '@/hooks/useUrlFilters';
 import { ApiError } from '@/lib/api';
 import { getOrder, getReorderItems, type OrderDetail, type OrderItem } from '@/services/orders';
 import type { OrderStatus } from '@/types/order';
-import { formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 type Notice = { tone: 'success' | 'warning' | 'danger'; text: string; toCart?: boolean };
 
@@ -54,6 +55,10 @@ function OrderDetailSkeleton() {
 const QUIET_STATUSES: OrderStatus[] = ['DECLINED', 'CANCELLED', 'EXPIRED'];
 
 export default function OrderDetailPage() {
+  const t = useTranslations('shop.orderDetail');
+  const { formatDateTime } = useFormat();
+  const statusLabel = useStatusLabel();
+  const shipmentLabel = useShipmentStatusLabel();
   const router = useRouter();
   const id = readString(router.query.id);
   const justPlaced = router.query.placed === '1';
@@ -93,21 +98,23 @@ export default function OrderDetailPage() {
       selectOnly(result.items.map((item) => item.productId));
 
       const skipped = result.skipped.map((entry) =>
-        entry.reason === 'DELETED' ? `${entry.productTitle} (ngừng bán)` : `${entry.productTitle} (hết hàng)`,
+        entry.reason === 'DELETED'
+          ? t('reorder.discontinued', { title: entry.productTitle })
+          : t('reorder.soldOut', { title: entry.productTitle }),
       );
       if (result.items.length === 0) {
-        setNotice({ tone: 'warning', text: `Không món nào còn mua được: ${skipped.join(', ')}.` });
+        setNotice({ tone: 'warning', text: t('reorder.none', { items: skipped.join(', ') }) });
       } else {
         setNotice({
           tone: skipped.length > 0 ? 'warning' : 'success',
           text:
-            `Đã thêm ${result.items.length} món vào giỏ theo giá hiện tại.` +
-            (skipped.length > 0 ? ` Bỏ qua: ${skipped.join(', ')}.` : ''),
+            t('reorder.added', { count: result.items.length }) +
+            (skipped.length > 0 ? ` ${t('reorder.skipped', { items: skipped.join(', ') })}` : ''),
           toCart: true,
         });
       }
     } catch {
-      setNotice({ tone: 'danger', text: 'Không đặt lại được. Vui lòng thử lại.' });
+      setNotice({ tone: 'danger', text: t('reorder.error') });
     } finally {
       setIsReordering(false);
     }
@@ -125,7 +132,7 @@ export default function OrderDetailPage() {
 
   return (
     <>
-      <PageTitle title={order ? `Đơn ${order.orderNumber}` : 'Chi tiết đơn hàng'} />
+      <PageTitle title={order ? t('titleWithNumber', { number: order.orderNumber }) : t('title')} />
 
       {/* Đơn bị huỷ / từ chối / quá hạn: Kiến góc màn hình giữ im lặng. */}
       {order && QUIET_STATUSES.includes(order.currentStatus) && <span hidden data-mascot-quiet='' />}
@@ -133,8 +140,8 @@ export default function OrderDetailPage() {
         <Breadcrumb
           className='-ml-2'
           items={[
-            { label: 'Đơn hàng của tôi', href: '/orders' },
-            { label: order ? `Đơn ${order.orderNumber}` : 'Chi tiết' },
+            { label: t('breadcrumb.list'), href: '/orders' },
+            { label: order ? t('titleWithNumber', { number: order.orderNumber }) : t('breadcrumb.detail') },
           ]}
         />
 
@@ -142,41 +149,41 @@ export default function OrderDetailPage() {
           <OrderDetailSkeleton />
         ) : error ? (
           <div className='mt-8'>
-            <ErrorState title='Không thể tải đơn hàng' message={error} onRetry={reload} />
+            <ErrorState title={t('loadError')} message={error} onRetry={reload} />
           </div>
         ) : !order ? (
           <ShopEmpty
             className='mt-8'
             kien={{ pose: 'scratch', prop: 'magnifier', expression: 'surprised' }}
-            title='Không tìm thấy đơn hàng'
-            description='Đơn này không tồn tại hoặc không phải của bạn.'
-            action={<ButtonLink href='/orders'>Xem đơn của tôi</ButtonLink>}
+            title={t('notFound.title')}
+            description={t('notFound.description')}
+            action={<ButtonLink href='/orders'>{t('notFound.action')}</ButtonLink>}
           />
         ) : (
           <>
             {/* Dải trạng thái, tiêu đề và nút chung một khối (lưới) để nhãn trạng thái đi liền với tiêu đề đơn. */}
             <section className='mt-6 grid grid-cols-1 overflow-hidden rounded-card bg-card shadow-rest sm:grid-cols-[1fr_auto]'>
               <StatusBand
-                label={ORDER_STATUS[order.currentStatus].label}
+                label={statusLabel(ORDER_STATUS[order.currentStatus])}
                 tone={ORDER_STATUS[order.currentStatus].tone}
                 icon={ORDER_STATUS_ICONS[order.currentStatus]}
                 className='sm:col-span-2'
               />
               <h1 className='px-5 pt-5 font-heading text-h2 font-semibold text-primary-deep sm:col-start-1 sm:px-7'>
-                Đơn <OrderCode>{order.orderNumber}</OrderCode>
+                {t.rich('heading', { code: () => <OrderCode>{order.orderNumber}</OrderCode> })}
               </h1>
               <p className='px-5 pt-1 text-body-sm text-ink-muted sm:col-start-1 sm:px-7 sm:pb-5'>
-                Đặt lúc {formatDateTime(order.placedAt)}
+                {t('placedAt', { time: formatDateTime(order.placedAt) ?? '' })}
               </p>
               <div className='flex flex-wrap items-start gap-3 px-5 pt-4 pb-5 sm:col-start-2 sm:row-span-2 sm:row-start-2 sm:px-7 sm:pt-5'>
                 {canCancel && (
                   <Button variant='danger' onClick={() => setIsCancelOpen(true)}>
-                    Huỷ đơn
+                    {t('cancel')}
                   </Button>
                 )}
                 <Button variant='outline' disabled={isReordering} onClick={() => void reorder(order)}>
                   <Icon name='refresh' className='size-4' />
-                  {isReordering ? 'Đang thêm...' : 'Đặt lại'}
+                  {isReordering ? t('reordering') : t('reorderButton')}
                 </Button>
               </div>
             </section>
@@ -195,7 +202,7 @@ export default function OrderDetailPage() {
                   }
                   deadline={order.approvalDeadline}
                   onExpire={reload}
-                  hint='Hết giờ mà tiệm nào chưa duyệt thì món của tiệm đó bị bỏ khỏi đơn.'
+                  hint={t('approvalHint')}
                 />
               )}
               {order.preOrder && (
@@ -203,12 +210,15 @@ export default function OrderDetailPage() {
                   tone='info'
                   action={
                     <ButtonLink href={`/pre-orders/${order.preOrder.requestId}`} variant='outline' size='sm'>
-                      Xem đặt định kỳ
+                      {t('preOrder.view')}
                     </ButtonLink>
                   }
                 >
-                  Đơn tạo tự động cho kỳ {order.preOrder.cycleNumber}/{order.preOrder.cycleCount} của đặt định kỳ{' '}
-                  {preOrderCode(order.preOrder.requestId)}.
+                  {t('preOrder.notice', {
+                    number: order.preOrder.cycleNumber,
+                    total: order.preOrder.cycleCount,
+                    code: preOrderCode(order.preOrder.requestId),
+                  })}
                 </Alert>
               )}
               {justPlaced && !notice && (
@@ -219,18 +229,18 @@ export default function OrderDetailPage() {
                   )}
                   <Alert
                     tone='success'
-                    title={justPaidVnpay ? 'Thanh toán VNPAY thành công!' : 'Đặt hàng thành công!'}
+                    title={justPaidVnpay ? t('placed.paidTitle') : t('placed.title')}
                     className='flex-1'
                   >
                     {justPaidVnpay
-                      ? 'Đơn đã được thanh toán và đang chờ các tiệm xác nhận.'
-                      : 'Đơn đang chờ các tiệm xác nhận. Bạn có thể huỷ khi đơn còn ở trạng thái chờ xác nhận.'}
+                      ? t('placed.paidBody')
+                      : t('placed.body')}
                   </Alert>
                 </div>
               )}
               {order.currentStatus === 'EXPIRED' && (
                 <Alert tone='warning'>
-                  Các tiệm không duyệt đơn trước hạn nên đơn đã hết hạn. Bạn có thể bấm Đặt lại để đặt đơn mới.
+                  {t('expired')}
                 </Alert>
               )}
               {notice && (
@@ -239,7 +249,7 @@ export default function OrderDetailPage() {
                   action={
                     notice.toCart && (
                       <ButtonLink href='/cart' variant='outline' size='sm'>
-                        Xem giỏ hàng
+                        {t('viewCart')}
                       </ButtonLink>
                     )
                   }
@@ -252,7 +262,7 @@ export default function OrderDetailPage() {
             <div className='mt-8 grid items-start gap-8 lg:grid-cols-3 lg:gap-10'>
               <div className='flex flex-col gap-8 lg:col-span-2'>
                 {order.shipment ? (
-                  <Section title='Theo dõi giao hàng'>
+                  <Section title={t('shipment.title')}>
                     <div className='flex flex-col gap-5 rounded-card bg-card px-4 py-5 shadow-rest sm:px-6'>
                       <SiteShipmentStepper
                         currentStatus={order.shipment.currentStatus}
@@ -261,25 +271,25 @@ export default function OrderDetailPage() {
                       />
                       <dl className='grid gap-3 text-body-sm sm:grid-cols-2'>
                         <div>
-                          <dt className='text-ink-muted'>Đơn vị vận chuyển</dt>
+                          <dt className='text-ink-muted'>{t('shipment.carrier')}</dt>
                           <dd className='font-medium text-ink'>{order.shipment.carrier}</dd>
                         </div>
                         {order.shipment.trackingNumber && (
                           <div>
-                            <dt className='text-ink-muted'>Mã vận đơn</dt>
+                            <dt className='text-ink-muted'>{t('shipment.trackingNumber')}</dt>
                             <dd className='font-medium text-ink tabular-nums'>{order.shipment.trackingNumber}</dd>
                           </div>
                         )}
                         <div>
-                          <dt className='text-ink-muted'>Trạng thái</dt>
+                          <dt className='text-ink-muted'>{t('shipment.status')}</dt>
                           <dd className='font-medium text-ink'>
-                            {SHIPMENT_STATUS_LABELS[order.shipment.currentStatus]}
+                            {shipmentLabel(order.shipment.currentStatus)}
                           </dd>
                         </div>
                         {order.shipment.estimatedDelivery && (
                           <div>
                             <dt className='text-ink-muted'>
-                              {order.shipment.currentStatus === 'DELIVERED' ? 'Đã giao lúc' : 'Dự kiến giao'}
+                              {order.shipment.currentStatus === 'DELIVERED' ? t('shipment.deliveredAt') : t('shipment.estimated')}
                             </dt>
                             <dd className='font-medium text-ink'>
                               {formatDateTime(order.shipment.estimatedDelivery)}
@@ -293,7 +303,7 @@ export default function OrderDetailPage() {
                           className='border-t border-line pt-5'
                           entries={order.shipment.events.map((event) => ({
                             id: event.id,
-                            title: SHIPMENT_STATUS_LABELS[event.status],
+                            title: shipmentLabel(event.status),
                             description: [event.description, event.locationName].filter(Boolean).join(' · '),
                             timestamp: event.timestamp,
                           }))}
@@ -303,11 +313,11 @@ export default function OrderDetailPage() {
                   </Section>
                 ) : (
                   order.currentStatus === 'APPROVED' && (
-                    <Alert tone='info'>Các tiệm đã xác nhận đơn và đang chuẩn bị hàng.</Alert>
+                    <Alert tone='info'>{t('preparing')}</Alert>
                   )
                 )}
 
-                <Section title={`Sản phẩm (${order.items.length})`}>
+                <Section title={t('items', { count: order.items.length })}>
                   <ul className='flex flex-col divide-y divide-line rounded-card bg-card px-5 shadow-rest sm:px-6'>
                     {order.items.map((item) => (
                       <OrderItemRow
@@ -325,14 +335,14 @@ export default function OrderDetailPage() {
                   </ul>
                 </Section>
 
-                <Section title='Lịch sử đơn hàng'>
+                <Section title={t('history')}>
                   <div className='rounded-card bg-card px-5 py-5 shadow-rest sm:px-6'>
                     <Timeline
                       highlightFirst
                       entries={[...order.statusHistory].reverse().map((entry) => ({
                         id: entry.id,
-                        title: ORDER_STATUS[entry.status].label,
-                        description: entry.note ? `Ghi chú: ${entry.note}` : undefined,
+                        title: statusLabel(ORDER_STATUS[entry.status]),
+                        description: entry.note ? t('note', { note: entry.note }) : undefined,
                         timestamp: entry.timestamp,
                       }))}
                     />
@@ -350,7 +360,7 @@ export default function OrderDetailPage() {
                 <div className='flex flex-col gap-1 rounded-card bg-card px-6 py-5 text-body-sm shadow-rest'>
                   <h2 className='flex items-center gap-2 text-body-sm font-semibold text-primary-deep'>
                     <Icon name='location' className='size-4' />
-                    Giao tới
+                    {t('shipTo')}
                   </h2>
                   <p className='mt-1 font-medium text-ink'>{order.shippingAddress.recipientName}</p>
                   <p className='text-ink tabular-nums'>{order.shippingAddress.phone}</p>
@@ -359,7 +369,7 @@ export default function OrderDetailPage() {
                     {order.shippingAddress.province}
                   </p>
                   {order.shippingAddress.note && (
-                    <p className='mt-1 text-ink-muted'>Ghi chú: {order.shippingAddress.note}</p>
+                    <p className='mt-1 text-ink-muted'>{t('note', { note: order.shippingAddress.note })}</p>
                   )}
                 </div>
               </aside>
@@ -371,7 +381,7 @@ export default function OrderDetailPage() {
               onClose={() => setIsCancelOpen(false)}
               onCancelled={(updated) => {
                 setIsCancelOpen(false);
-                showUpdated(updated, 'Đã huỷ đơn hàng.');
+                showUpdated(updated, t('notices.cancelled'));
               }}
             />
             <RateItemModal
@@ -380,7 +390,7 @@ export default function OrderDetailPage() {
               onClose={() => setRatingItem(null)}
               onRated={(updated) => {
                 setRatingItem(null);
-                showUpdated(updated, 'Cảm ơn bạn đã đánh giá!');
+                showUpdated(updated, t('notices.rated'));
               }}
             />
           </>

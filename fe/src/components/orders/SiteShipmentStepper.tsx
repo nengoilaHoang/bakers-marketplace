@@ -1,13 +1,14 @@
 import { m } from 'motion/react';
+import { useTranslations } from 'next-intl';
 
 import Mascot from '@/components/mascot/Mascot';
 import { SPRINGS } from '@/components/mascot/springs';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import type { ShipmentStatus, TrackingEvent } from '@/types/order';
-import { formatDate, formatDayMonth, formatTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
-import { SHIPMENT_STATUS_LABELS, SHIPMENT_STEPS } from './OrderStatus';
+import { SHIPMENT_STEPS, useShipmentStatusLabel } from './OrderStatus';
 import { truckProgress } from './shopMood';
 
 const STEP_ICONS: Record<ShipmentStatus, IconName> = {
@@ -54,6 +55,9 @@ function DeliveryVan({ delivered }: Readonly<{ delivered: boolean }>) {
 // Thanh 5 bước giao hàng của khách: giống ShipmentStepper (vendor/admin giữ bản đó), thêm làn đường
 // phía trên có xe Kiến lái chạy từ bước đầu tới bước hiện tại.
 export default function SiteShipmentStepper({ currentStatus, events, className }: SiteShipmentStepperProps) {
+  const t = useTranslations('shop.shipment');
+  const shipmentLabel = useShipmentStatusLabel();
+  const { formatDate, formatDayMonth, formatTime } = useFormat();
   const currentIndex = SHIPMENT_STEPS.indexOf(currentStatus);
   const progress = truckProgress(currentIndex, SHIPMENT_STEPS.length);
   const start = truckProgress(0, SHIPMENT_STEPS.length);
@@ -81,7 +85,7 @@ export default function SiteShipmentStepper({ currentStatus, events, className }
         </m.div>
       </div>
 
-      <ol className='grid grid-cols-5' aria-label='Tiến trình giao hàng'>
+      <ol className='grid grid-cols-5' aria-label={t('progress')}>
         {SHIPMENT_STEPS.map((step, index) => {
           const isReached = index <= currentIndex;
           const isCurrent = index === currentIndex;
@@ -118,7 +122,7 @@ export default function SiteShipmentStepper({ currentStatus, events, className }
                   isCurrent ? 'font-semibold text-primary-deep' : isReached ? 'text-ink' : 'text-ink-subtle',
                 )}
               >
-                {SHIPMENT_STATUS_LABELS[step]}
+                {shipmentLabel(step)}
               </span>
               {isReached && event && (
                 // Giờ và ngày xuống 2 dòng; điện thoại bỏ năm cho vừa cột hẹp
@@ -134,7 +138,7 @@ export default function SiteShipmentStepper({ currentStatus, events, className }
       </ol>
       {currentIndex >= 0 && (
         <p aria-hidden className='mt-2 text-center text-body-sm sm:hidden'>
-          <span className='font-semibold text-primary-deep'>{SHIPMENT_STATUS_LABELS[currentStatus]}</span>
+          <span className='font-semibold text-primary-deep'>{shipmentLabel(currentStatus)}</span>
           {currentEvent && (
             <span className='block text-caption text-ink-muted tabular-nums'>
               {formatTime(currentEvent.timestamp)} {formatDayMonth(currentEvent.timestamp)}

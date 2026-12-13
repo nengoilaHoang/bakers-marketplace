@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
@@ -19,6 +20,7 @@ const PAGE_SIZE = 20;
 type MorePages = { base: PaginatedProducts; items: Product[]; nextCursor: string | null };
 
 export default function ProductsPage() {
+  const t = useTranslations('shop.products');
   const { data: firstPage, error, reload } = useApiData(
     (signal) =>
       getProducts(undefined, undefined, PAGE_SIZE, 1, undefined, signal).then(
@@ -46,7 +48,7 @@ export default function ProductsPage() {
         nextCursor: data.nextCursor,
       });
     } catch (requestError) {
-      setMoreError(errorMessage(requestError, 'Không thể tải thêm sản phẩm. Vui lòng thử lại.'));
+      setMoreError(errorMessage(requestError, t('loadMoreErrorMessage')));
     } finally {
       setIsLoadingMore(false);
     }
@@ -55,23 +57,23 @@ export default function ProductsPage() {
   return (
     <>
       <PageTitle
-        title='Cửa hàng'
-        description='Bánh ngọt và đồ nướng từ các tiệm bánh trên Bakers Marketplace.'
+        title={t('title')}
+        description={t('metaDescription')}
       />
 
       <Container className='pt-10 pb-20 sm:pt-14'>
         <header className='flex flex-col gap-2 border-b border-line pb-6 sm:pb-8'>
-          <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Cửa hàng</h1>
+          <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
           <p className='max-w-2xl text-body text-ink-muted'>
-            Bánh ngọt và đồ nướng từ các tiệm bánh. Bỏ vào giỏ món của nhiều tiệm và đặt một lần.
+            {t('intro')}
           </p>
         </header>
 
         <div className='mt-8 sm:mt-10'>
           {error ? (
-            <ErrorState title='Không thể tải sản phẩm' message={error} onRetry={reload} />
+            <ErrorState title={t('loadError')} message={error} onRetry={reload} />
           ) : !products ? (
-            <ul aria-label='Đang tải sản phẩm' className={GRID_CLASSES}>
+            <ul aria-label={t('loading')} className={GRID_CLASSES}>
               {Array.from({ length: 8 }, (_, index) => (
                 <li key={index}>
                   <ProductCardSkeleton />
@@ -80,8 +82,8 @@ export default function ProductsPage() {
             </ul>
           ) : products.length === 0 ? (
             <ShopEmpty
-              title='Chưa có sản phẩm nào'
-              description='Các tiệm bánh chưa đăng bán sản phẩm. Quay lại sau nhé!'
+              title={t('empty.title')}
+              description={t('empty.description')}
               kien={{ holding: KIEN_BASKET, expression: 'surprised' }}
             />
           ) : (
@@ -111,7 +113,7 @@ export default function ProductsPage() {
             <div className='mt-12 flex flex-col items-center gap-4 text-center' aria-live='polite'>
               {moreError && (
                 <ErrorState
-                  title='Không thể tải thêm sản phẩm'
+                  title={t('loadMoreError')}
                   message={moreError}
                   onRetry={() => void loadMore()}
                   compact
@@ -119,11 +121,11 @@ export default function ProductsPage() {
               )}
               {nextCursor ? (
                 <Button variant='outline' disabled={isLoadingMore} onClick={() => void loadMore()}>
-                  {isLoadingMore ? 'Đang tải…' : 'Tải thêm sản phẩm'}
+                  {isLoadingMore ? t('loadingMore') : t('loadMore')}
                 </Button>
               ) : (
                 <p className='text-body-sm text-ink-muted'>
-                  Bạn đã xem hết {products.length} sản phẩm.
+                  {t('end', { count: products.length })}
                 </p>
               )}
             </div>

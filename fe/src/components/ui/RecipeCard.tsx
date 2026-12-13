@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
@@ -42,6 +43,7 @@ export default function RecipeCard({
   savable = true,
   className,
 }: RecipeCardProps) {
+  const t = useTranslations('community.recipeCard');
   const quickFact = recipe.duration
     ? { icon: 'clock' as const, text: recipe.duration }
     : recipe.servings
@@ -60,12 +62,12 @@ export default function RecipeCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={recipe.coverImgUrl}
-            alt={`Ảnh món ${recipe.title}`}
+            alt={t('imageAlt', { title: recipe.title })}
             loading='lazy'
             className='size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'
           />
         ) : (
-          <ImagePlaceholder label={`Ảnh món ${recipe.title}`} className='size-full' />
+          <ImagePlaceholder label={t('imageAlt', { title: recipe.title })} className='size-full' />
         )}
         {recipe.level && (
           <span className='absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-card/90 px-2.5 py-1 text-meta font-medium text-ink shadow-rest'>
@@ -75,7 +77,7 @@ export default function RecipeCard({
         {savable && (
           <button
             type='button'
-            aria-label={saved ? 'Bỏ lưu công thức' : 'Lưu công thức'}
+            aria-label={saved ? t('unsave') : t('save')}
             aria-pressed={saved}
             className='absolute top-2.5 right-2.5 z-10 grid size-9 place-items-center rounded-full bg-card/90 text-ink shadow-rest outline-none transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-accent'
           >

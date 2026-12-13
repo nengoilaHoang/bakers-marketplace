@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 import type { OrderStatus } from '@/types/order';
 import type { PreOrderStatus } from '@/types/preOrder';
 
-import { ORDER_STATUS } from './OrderStatus';
+import { ORDER_STATUS, useStatusLabel } from './OrderStatus';
 
 // Trạng thái đơn ở khu người dùng: icon + chữ thường (không viết hoa), màu theo tone của ORDER_STATUS.
 // Vendor/admin vẫn dùng OrderStatusBadge.
@@ -39,8 +39,9 @@ export function StatusChip({ label, tone, icon }: Readonly<{ label: string; tone
 }
 
 export function OrderStatusChip({ status }: Readonly<{ status: OrderStatus }>) {
+  const label = useStatusLabel();
   const style = ORDER_STATUS[status];
-  return <StatusChip label={style.label} tone={style.tone} icon={ORDER_STATUS_ICONS[status]} />;
+  return <StatusChip label={label(style)} tone={style.tone} icon={ORDER_STATUS_ICONS[status]} />;
 }
 
 // Dải trạng thái nổi bật trên đầu thẻ chi tiết.

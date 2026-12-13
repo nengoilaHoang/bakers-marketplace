@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
@@ -5,20 +6,22 @@ import AuthShell from '@/components/authen/AuthShell';
 import StatusMascot from '@/components/authen/StatusMascot';
 import { celebrate } from '@/components/mascot/celebrate';
 import Button, { ButtonLink } from '@/components/ui/Button';
+import { useErrorMessage } from '@/hooks/useErrorMessage';
 import request, { ApiError } from '@/lib/api';
 
-const TITLES = {
-  loading: 'Đang xác minh email',
-  success: 'Xác minh thành công',
-  error: 'Không thể xác minh',
-} as const;
+// Câu dưới tiêu đề: key dịch, hoặc lỗi từ API (dịch lúc render để đổi ngôn ngữ vẫn đúng).
+type Message =
+  | { key: 'verifying' | 'invalidLink' | 'success' | 'failed' }
+  | { error: ApiError };
 
 export default function VerifyEmailPage() {
+  const t = useTranslations('auth.verify');
+  const getErrorMessage = useErrorMessage();
   const router = useRouter();
   const requestedCode = useRef<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('Đang xác minh địa chỉ email của bạn...');
+  const [message, setMessage] = useState<Message>({ key: 'verifying' });
 
   useEffect(() => {
     if (!router.isReady) {
@@ -30,7 +33,7 @@ export default function VerifyEmailPage() {
     const requestTimer = window.setTimeout(() => {
       if (!code) {
         setStatus('error');
-        setMessage('Liên kết xác minh không hợp lệ.');
+        setMessage({ key: 'invalidLink' });
         return;
       }
 
@@ -40,7 +43,7 @@ export default function VerifyEmailPage() {
 
       requestedCode.current = `${code}:${attempt}`;
       setStatus('loading');
-      setMessage('Đang xác minh địa chỉ email của bạn...');
+      setMessage({ key: 'verifying' });
 
       void request(`/authen/verify/${encodeURIComponent(code)}`, {
         method: 'GET',
@@ -49,7 +52,7 @@ export default function VerifyEmailPage() {
         .then(() => {
           void celebrate('email-verified');
           setStatus('success');
-          setMessage('Email đã được xác minh và tài khoản của bạn đã sẵn sàng.');
+          setMessage({ key: 'success' });
         })
         .catch((requestError: unknown) => {
           if (requestError instanceof DOMException && requestError.name === 'AbortError') {
@@ -59,8 +62,8 @@ export default function VerifyEmailPage() {
           setStatus('error');
           setMessage(
             requestError instanceof ApiError
-              ? requestError.message
-              : 'Không thể xác minh email. Liên kết có thể đã hết hạn.',
+              ? { error: requestError }
+              : { key: 'failed' },
           );
         });
     }, 0);
@@ -73,14 +76,18 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthShell
-      title={TITLES[status]}
+      title={t(`titles.${status}`)}
       status={status}
-      description={message}
+      description={
+        'error' in message
+          ? getErrorMessage(message.error)
+          : t(`messages.${message.key}`)
+      }
       mascot={<StatusMascot status={status} success='cheer' error='sad' />}
     >
       {status === 'success' && (
         <ButtonLink href='/' size='lg' block>
-          Tiếp tục
+          {t('continue')}
         </ButtonLink>
       )}
 
@@ -92,10 +99,10 @@ export default function VerifyEmailPage() {
             block
             onClick={() => setAttempt((current) => current + 1)}
           >
-            Thử lại
+            {t('retry')}
           </Button>
           <ButtonLink href='/authen/register' variant='outline' size='lg' block>
-            Đăng ký lại
+            {t('registerAgain')}
           </ButtonLink>
         </div>
       )}

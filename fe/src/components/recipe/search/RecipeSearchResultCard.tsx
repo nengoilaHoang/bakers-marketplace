@@ -1,4 +1,5 @@
 import { m } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { SPRINGS } from '@/components/mascot/springs';
@@ -18,6 +19,7 @@ function MatchRow({
   total: number;
   missing: string[];
 }) {
+  const t = useTranslations('community.recipeSearch.card');
   const isComplete = missing.length === 0;
   const ratio = total === 0 ? 1 : matched / total;
 
@@ -27,7 +29,7 @@ function MatchRow({
         <span className='font-medium text-ink'>{label}</span>
         <span className={cn('inline-flex shrink-0 items-center gap-1 font-medium whitespace-nowrap', isComplete ? 'text-success-strong' : 'text-warning-strong')}>
           <Icon name={isComplete ? 'circle-check' : 'circle-alert'} className='size-3.5' />
-          {matched}/{total} phù hợp
+          {t('matched', { matched, total })}
         </span>
       </div>
       <div className='mt-2 h-1.5 overflow-hidden rounded-full bg-line'>
@@ -41,7 +43,7 @@ function MatchRow({
       </div>
       {missing.length > 0 && (
         <p className='mt-2 truncate text-micro text-ink-muted'>
-          Thiếu: {missing.join(', ')}
+          {t('missing', { items: missing.join(', ') })}
         </p>
       )}
     </div>
@@ -53,6 +55,7 @@ export default function RecipeSearchResultCard({
 }: {
   result: RecipeSearchResult;
 }) {
+  const t = useTranslations('community.recipeSearch.card');
   const isComplete = result.matchMode === 'complete';
 
   return (
@@ -62,11 +65,11 @@ export default function RecipeSearchResultCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={result.coverImgUrl}
-            alt={`Ảnh món ${result.title}`}
+            alt={t('imageAlt', { title: result.title })}
             className='size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'
           />
         ) : (
-          <ImagePlaceholder label={`Ảnh món ${result.title}`} className='size-full' />
+          <ImagePlaceholder label={t('imageAlt', { title: result.title })} className='size-full' />
         )}
         <span
           className={cn(
@@ -75,7 +78,7 @@ export default function RecipeSearchResultCard({
           )}
         >
           <Icon name={isComplete ? 'check' : 'repeat'} className='size-3.5' />
-          {isComplete ? 'Khớp đầy đủ' : 'Khớp linh hoạt'}
+          {isComplete ? t('complete') : t('flexible')}
         </span>
       </div>
 
@@ -92,17 +95,17 @@ export default function RecipeSearchResultCard({
           {result.portion ? (
             <p className='inline-flex shrink-0 items-center gap-1 pt-1 text-meta text-ink-muted'>
               <Icon name='users' className='size-3.5' />
-              {result.portion} phần
+              {t('servings', { count: result.portion })}
             </p>
           ) : null}
         </div>
         <p className='line-clamp-2 text-caption text-ink-muted'>
-          {result.description || 'Công thức này chưa có mô tả.'}
+          {result.description || t('noDescription')}
         </p>
 
         <div className='mt-auto grid gap-2 pt-1'>
-          <MatchRow label='Nguyên liệu' {...result.ingredientMatch} />
-          <MatchRow label='Dụng cụ' {...result.toolMatch} />
+          <MatchRow label={t('ingredients')} {...result.ingredientMatch} />
+          <MatchRow label={t('tools')} {...result.toolMatch} />
         </div>
       </div>
     </article>

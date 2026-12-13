@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
@@ -9,16 +10,17 @@ import Icon from '@/components/ui/Icon';
 import { IconLink } from '@/components/ui/IconButton';
 import Logo from '@/components/ui/Logo';
 import useAuth from '@/hooks/user/useAuthContext';
+import LanguageSwitch from '@/components/ui/LanguageSwitch';
 import NotificationBell from '@/components/ui/NotificationBell';
 import SearchBar from '@/components/ui/SearchBar';
 import { cn } from '@/lib/cn';
 
-type NavItem = { label: string; href: string };
+type NavItem = { labelKey: 'forum' | 'recipes' | 'shop'; href: string };
 
 const MAIN_NAV: NavItem[] = [
-  { label: 'Diễn đàn', href: '/' },
-  { label: 'Công thức', href: '/recipes' },
-  { label: 'Cửa hàng', href: '/products' },
+  { labelKey: 'forum', href: '/' },
+  { labelKey: 'recipes', href: '/recipes' },
+  { labelKey: 'shop', href: '/products' },
 ];
 
 type SiteHeaderBProps = Readonly<{
@@ -26,14 +28,15 @@ type SiteHeaderBProps = Readonly<{
 }>;
 
 function IngredientLink({ className }: { className?: string }) {
+  const t = useTranslations('common.siteHeader');
   return (
     <p className={cn('text-caption text-ink-muted', className)}>
-      Có sẵn nguyên liệu?{' '}
+      {t('ingredientPrompt')}{' '}
       <Link
         href='/recipes'
         className='rounded-control font-semibold text-primary-strong outline-none hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
       >
-        Tìm công thức phù hợp ›
+        {t('ingredientLink')}
       </Link>
     </p>
   );
@@ -42,6 +45,7 @@ function IngredientLink({ className }: { className?: string }) {
 // Header khu người dùng theo hướng B: nền thẻ trắng, dính trên cùng, nav dạng viên thuốc.
 // Giữ đủ chức năng của ui/SiteHeader (header cũ vẫn dùng cho trang mockup).
 export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
+  const t = useTranslations('common.siteHeader');
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const { isAuthenticated } = useAuth();
@@ -50,7 +54,7 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
     <SearchBar
       id={id}
       variant='pill'
-      placeholder='Tìm công thức'
+      placeholder={t('searchPlaceholder')}
       formClassName={formClassName}
       onSearch={(query) =>
         void router.push({
@@ -74,16 +78,16 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
             </div>
           </div>
 
-          <nav aria-label='Điều hướng chính' className='hidden lg:block'>
+          <nav aria-label={t('mainNav')} className='hidden lg:block'>
             <ul className='flex items-center gap-1'>
               {MAIN_NAV.map((item) => (
-                <li key={item.label}>
+                <li key={item.href}>
                   <Link
                     href={item.href}
                     aria-current={activeHref === item.href ? 'page' : undefined}
                     className='inline-block rounded-full px-2.5 py-2 font-medium whitespace-nowrap xl:px-3.5 text-ink-muted outline-none transition-colors hover:bg-primary-tint hover:text-ink focus-visible:ring-2 focus-visible:ring-accent aria-[current=page]:bg-primary-tint aria-[current=page]:text-primary-deep'
                   >
-                    {item.label}
+                    {t(`nav.${item.labelKey}`)}
                   </Link>
                 </li>
               ))}
@@ -98,11 +102,12 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
           <div className='ml-auto flex items-center gap-1 sm:gap-2'>
             <IconLink
               href='/me?tab=saved'
-              label='Bài viết đã lưu'
+              label={t('savedPosts')}
               variant='ghost'
             >
               <Icon name='bookmark' className='size-6' />
             </IconLink>
+            <LanguageSwitch className='hidden sm:inline-flex' />
             <CartLink />
             <NotificationBell />
             <div className='hidden lg:block'>
@@ -111,7 +116,7 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
             <AccountMenu uppercaseLogin={false} />
             <button
               type='button'
-              aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
+              aria-label={menuOpen ? t('closeMenu') : t('openMenu')}
               aria-expanded={menuOpen}
               aria-controls='mobile-nav'
               onClick={() => setMenuOpen((open) => !open)}
@@ -125,7 +130,7 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
         {/* Menu mobile */}
         <nav
           id='mobile-nav'
-          aria-label='Điều hướng chính (di động)'
+          aria-label={t('mobileNav')}
           className={cn(
             'border-t border-line lg:hidden',
             !menuOpen && 'hidden',
@@ -133,14 +138,14 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
         >
           <ul className='flex flex-col gap-1 px-3 py-2'>
             {MAIN_NAV.map((item) => (
-              <li key={item.label}>
+              <li key={item.href}>
                 <Link
                   href={item.href}
                   aria-current={activeHref === item.href ? 'page' : undefined}
                   onClick={() => setMenuOpen(false)}
                   className='block rounded-full px-4 py-2.5 font-medium text-ink-muted hover:bg-primary-tint aria-[current=page]:bg-primary-tint aria-[current=page]:text-primary-deep'
                 >
-                  {item.label}
+                  {t(`nav.${item.labelKey}`)}
                 </Link>
               </li>
             ))}

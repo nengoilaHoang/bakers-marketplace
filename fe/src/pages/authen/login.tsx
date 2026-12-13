@@ -8,11 +8,13 @@ import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
 import Input, { PasswordInput } from '@/components/ui/Input';
+import { useErrorMessage } from '@/hooks/useErrorMessage';
 import useAuth from '@/hooks/user/useAuthContext';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { postLoginDestination } from '@/lib/roleHome';
 import { normalLogin } from '@/services/users';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
@@ -30,6 +32,8 @@ const EXPRESSIONS = {
 } as const;
 
 export default function LoginPage() {
+  const t = useTranslations('auth');
+  const getErrorMessage = useErrorMessage();
   const router = useRouter();
   const { setAccount } = useAuth();
   const [email, setEmail] = useState('');
@@ -65,8 +69,8 @@ export default function LoginPage() {
       if (nextMood === 'wrong') setReactionKey((key) => key + 1);
       setError(
         requestError instanceof ApiError
-          ? requestError.message
-          : 'Không thể đăng nhập. Vui lòng thử lại.',
+          ? getErrorMessage(requestError)
+          : t('login.error'),
       );
     } finally {
       setSubmitting(false);
@@ -86,15 +90,15 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title='Đăng nhập'
-      description='Chào bạn quay lại gian bếp.'
+      title={t('login.title')}
+      description={t('login.description')}
       mascot={mascot}
       social={
-        <GoogleOAuthButton flow='login' action='Đăng nhập' onError={setError} />
+        <GoogleOAuthButton flow='login' action={t('login.submit')} onError={setError} />
       }
     >
       <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
-        <Field label='Địa chỉ email' htmlFor='login-email' size='sm'>
+        <Field label={t('fields.email')} htmlFor='login-email' size='sm'>
           <Input
             id='login-email'
             name='email'
@@ -108,10 +112,10 @@ export default function LoginPage() {
               setEmail(event.target.value);
               calm();
             }}
-            placeholder='Nhập email của bạn'
+            placeholder={t('fields.emailPlaceholder')}
           />
         </Field>
-        <Field label='Mật khẩu' htmlFor='login-password' size='sm'>
+        <Field label={t('fields.password')} htmlFor='login-password' size='sm'>
           <PasswordInput
             id='login-password'
             name='password'
@@ -123,14 +127,14 @@ export default function LoginPage() {
               setPassword(event.target.value);
               calm();
             }}
-            placeholder='Nhập mật khẩu'
+            placeholder={t('fields.passwordPlaceholder')}
           />
         </Field>
         <Link
           href='/authen/forgot-password'
           className={cn('-mt-1 self-end text-body-sm', LINK_CLASSES)}
         >
-          Quên mật khẩu?
+          {t('links.forgotPassword')}
         </Link>
 
         {error && <Alert tone='danger'>{error}</Alert>}
@@ -142,18 +146,18 @@ export default function LoginPage() {
           disabled={submitting}
           className='mt-2'
         >
-          {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+          {submitting ? t('login.submitting') : t('login.submit')}
         </Button>
         <p className='mt-2 text-center text-body-sm text-ink-muted'>
-          Chưa có tài khoản?{' '}
+          {t('links.noAccount')}{' '}
           <Link href='/authen/register' className={LINK_CLASSES}>
-            Đăng ký
+            {t('links.signUp')}
           </Link>
         </p>
         <p className='-mt-2 text-center text-body-sm text-ink-muted'>
-          Muốn mở tiệm bánh?{' '}
+          {t('links.wantShop')}{' '}
           <Link href='/authen/register-vendor' className={LINK_CLASSES}>
-            Đăng ký bán hàng
+            {t('links.applyToSell')}
           </Link>
         </p>
       </form>

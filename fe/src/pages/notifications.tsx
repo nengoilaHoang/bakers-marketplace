@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { m } from 'motion/react';
 import { useEffect, useRef } from 'react';
@@ -14,16 +15,19 @@ import Icon from '@/components/ui/Icon';
 import PageTitle from '@/components/ui/PageTitle';
 import { useInbox, type InboxItem } from '@/hooks/notifications/NotificationsProvider';
 import { cn } from '@/lib/cn';
+import { useFormat } from '@/utils/format';
+
+type T = ReturnType<typeof useTranslations<'community.notifications'>>;
 
 const dayKey = (date: Date) => date.toLocaleDateString('en-CA');
 
-function dayLabel(key: string) {
+function dayLabel(key: string, t: T, locale: string) {
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  if (key === dayKey(today)) return 'Hôm nay';
-  if (key === dayKey(yesterday)) return 'Hôm qua';
-  return new Date(`${key}T00:00:00`).toLocaleDateString('vi-VN', {
+  if (key === dayKey(today)) return t('today');
+  if (key === dayKey(yesterday)) return t('yesterday');
+  return new Date(`${key}T00:00:00`).toLocaleDateString(locale === 'en' ? 'en-GB' : 'vi-VN', {
     weekday: 'long',
     day: '2-digit',
     month: '2-digit',
@@ -45,6 +49,10 @@ function groupByDay(items: InboxItem[]) {
 
 // Trang xem toàn bộ thông báo (mở từ "Xem tất cả" ở chuông): chia theo ngày, cuộn tới đâu tải tới đó.
 export default function NotificationsPage() {
+  const t = useTranslations('community.notifications');
+  const tCommon = useTranslations('common');
+  const locale = useLocale();
+  const { formatTime } = useFormat();
   const inbox = useInbox();
   const router = useRouter();
   const sentinel = useRef<HTMLDivElement>(null);
@@ -73,7 +81,7 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <PageTitle title='Thông báo' />
+      <PageTitle title={t('title')} />
 
       <Container size='narrow' className='pt-10 pb-20 lg:pt-14'>
         <div className='mx-auto max-w-3xl'>
@@ -88,13 +96,13 @@ export default function NotificationsPage() {
                 <Icon name='bell' className='size-6' />
               </m.span>
               <div>
-                <h1 className='font-heading text-h1 font-bold text-primary-deep'>Thông báo</h1>
+                <h1 className='font-heading text-h1 font-bold text-primary-deep'>{t('title')}</h1>
                 <p className='mt-1 text-body text-ink-muted' aria-live='polite'>
                   {!ready
-                    ? 'Đang tải thông báo…'
+                    ? t('loadingText')
                     : unreadCount
-                      ? `Bạn có ${unreadCount} thông báo chưa đọc.`
-                      : 'Bạn đã đọc hết thông báo.'}
+                      ? t('unreadCount', { count: unreadCount })
+                      : t('allReadText')}
                 </p>
               </div>
             </div>
@@ -106,32 +114,32 @@ export default function NotificationsPage() {
                 onClick={() => void inbox?.read()}
               >
                 <Icon name='check' className='size-4' />
-                Đọc tất cả
+                {t('readAll')}
               </Button>
               <ButtonLink href='/settings#notifications' variant='ghost' size='sm'>
-                Cài đặt thông báo
+                {t('settings')}
               </ButtonLink>
             </div>
           </div>
 
           <div className='mt-8'>
             {!ready ? (
-              <ul aria-label='Đang tải thông báo' className='flex flex-col gap-px overflow-hidden rounded-card bg-card shadow-rest'>
+              <ul aria-label={t('loading')} className='flex flex-col gap-px overflow-hidden rounded-card bg-card shadow-rest'>
                 {Array.from({ length: 5 }, (_, index) => (
                   <li key={index} className='h-18 bg-plum-50/60 motion-safe:animate-pulse' />
                 ))}
               </ul>
             ) : inbox?.error && !items.length ? (
               <ErrorState
-                title='Không thể tải thông báo'
+                title={t('loadError')}
                 message={inbox.error}
                 onRetry={() => void inbox.refresh()}
               />
             ) : !items.length ? (
               <KienEmpty
-                title='Bạn chưa có thông báo'
-                description='Khi có đơn hàng, bình luận, người theo dõi mới… thông báo sẽ hiện ở đây.'
-                line='Hết việc rồi, Kiến đi nghỉ nha.'
+                title={t('empty.title')}
+                description={t('empty.description')}
+                line={t('kienRest')}
                 kien={{ pose: 'sleep', expression: 'closed' }}
               />
             ) : (
@@ -140,7 +148,7 @@ export default function NotificationsPage() {
                   <div className='flex items-center gap-3 rounded-card bg-sage-100 px-4 py-3 sm:px-5'>
                     <Mascot size={56} pose='sleep' expression='closed' className='h-auto w-14 shrink-0' />
                     <p className='text-body-sm font-medium text-primary-deep'>
-                      Hết việc rồi, Kiến đi nghỉ nha.
+                      {t('kienRest')}
                     </p>
                   </div>
                 )}
@@ -153,7 +161,7 @@ export default function NotificationsPage() {
                         type='button'
                         onClick={() => void (inbox.nextCursor ? inbox.more() : inbox.refresh())}
                       >
-                        Thử lại
+                        {tCommon('actions.retry')}
                       </button>
                     }
                   >
@@ -167,7 +175,7 @@ export default function NotificationsPage() {
                       id={`day-${group.key}`}
                       className='mb-3 px-1 text-body-sm font-semibold text-ink-muted first-letter:uppercase'
                     >
-                      {dayLabel(group.key)}
+                      {dayLabel(group.key, t, locale)}
                     </h2>
                     <ul className='divide-y divide-line overflow-hidden rounded-card bg-card shadow-rest'>
                       {group.items.map((item) => (
@@ -191,7 +199,7 @@ export default function NotificationsPage() {
                               <Icon name={notificationIcon(item.type)} className='size-5' />
                             </span>
                             <span className='min-w-0 flex-1'>
-                              {!item.readAt && <span className='sr-only'>Chưa đọc: </span>}
+                              {!item.readAt && <span className='sr-only'>{t('unread')} </span>}
                               <span
                                 className={cn(
                                   'block text-body',
@@ -204,10 +212,7 @@ export default function NotificationsPage() {
                                 className='mt-1 block text-caption text-ink-subtle'
                                 dateTime={item.createdAt}
                               >
-                                {new Date(item.createdAt).toLocaleTimeString('vi-VN', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
+                                {formatTime(item.createdAt)}
                               </time>
                             </span>
                             {!item.readAt && (
@@ -227,11 +232,11 @@ export default function NotificationsPage() {
                       disabled={inbox.loading}
                       onClick={() => void inbox.more()}
                     >
-                      {inbox.loading ? 'Đang tải…' : 'Tải thêm'}
+                      {inbox.loading ? tCommon('states.loading') : t('loadMore')}
                     </Button>
                   </div>
                 ) : (
-                  <p className='text-center text-body-sm text-ink-muted'>Bạn đã xem hết thông báo.</p>
+                  <p className='text-center text-body-sm text-ink-muted'>{t('end')}</p>
                 )}
               </div>
             )}

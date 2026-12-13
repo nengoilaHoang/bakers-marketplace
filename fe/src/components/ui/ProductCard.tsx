@@ -1,8 +1,9 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/cn';
 
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 import Badge from './Badge';
 import CoverImage from './CoverImage';
@@ -29,6 +30,8 @@ type ProductCardProps = Readonly<{
 // Thẻ sản phẩm (khu người dùng, hướng B): thẻ trắng bo `card`, ảnh vuông, tên tiệm dòng nhỏ,
 // tên 2 dòng, giá đậm plum / đơn vị; một nhãn "Hết hàng" khi đúng là hết.
 export default function ProductCard({ product, className }: ProductCardProps) {
+  const t = useTranslations('shop.productCard');
+  const { formatMoney } = useFormat();
   const isSoldOut = !product.stock;
 
   return (
@@ -41,7 +44,7 @@ export default function ProductCard({ product, className }: ProductCardProps) {
       <div className='relative overflow-hidden'>
         <CoverImage
           src={product.imageUrl}
-          alt={`Ảnh ${product.title}`}
+          alt={t('imageAlt', { title: product.title })}
           sizes='(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw'
           className={cn(
             'aspect-square w-full transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100',
@@ -50,7 +53,7 @@ export default function ProductCard({ product, className }: ProductCardProps) {
         />
         {isSoldOut && (
           <Badge casing='sentence' tone='neutral' className='absolute top-3 left-3 shadow-rest'>
-            Hết hàng
+            {t('soldOut')}
           </Badge>
         )}
       </div>

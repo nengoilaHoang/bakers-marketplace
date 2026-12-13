@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Icon from '@/components/ui/Icon';
 import PlusCircle from '@/components/ui/PlusCircle';
 import { cn } from '@/lib/cn';
@@ -32,14 +33,17 @@ export default function FileSelect({
   value = null,
   previewUrl = null,
   accept = 'image/jpeg,image/png,image/webp,image/gif',
-  label = 'Tải ảnh lên',
-  hint = 'Kéo thả hoặc bấm để chọn tệp (JPG, PNG, WEBP, GIF)',
+  label: labelProp,
+  hint: hintProp,
   variant = 'default',
   disabled = false,
   className,
   onChange,
   onRemoveExisting,
 }: FileSelectProps) {
+  const t = useTranslations('community.fileSelect');
+  const label = labelProp ?? t('label');
+  const hint = hintProp ?? t('hint');
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -127,8 +131,8 @@ export default function FileSelect({
             <button
               type='button'
               onClick={handleRemove}
-              aria-label='Xóa ảnh đã chọn'
-              title='Xóa ảnh đã chọn'
+              aria-label={t('removeImage')}
+              title={t('removeImage')}
               className='absolute top-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-card/90 text-ink-muted opacity-0 shadow-rest transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink'
             >
               <Icon name='close' className='size-2.5' />
@@ -194,7 +198,7 @@ export default function FileSelect({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={activePreviewUrl}
-              alt={value?.name ?? 'Ảnh đã chọn'}
+              alt={value?.name ?? t('selectedImage')}
               className='size-full object-cover'
             />
           ) : (
@@ -212,13 +216,13 @@ export default function FileSelect({
                 htmlFor={inputId}
                 className='cursor-pointer rounded-full bg-card/90 px-3 py-1 text-caption font-medium text-ink shadow-rest transition-colors hover:bg-card'
               >
-                Đổi tệp
+                {t('change')}
               </label>
               <button
                 type='button'
                 onClick={handleRemove}
-                aria-label='Xóa tệp đã chọn'
-                title='Xóa tệp đã chọn'
+                aria-label={t('removeFile')}
+                title={t('removeFile')}
                 className='grid size-7 place-items-center rounded-full bg-card/90 text-ink-muted shadow-rest transition-colors hover:bg-card hover:text-ink'
               >
                 <Icon name='close' className='size-4' />

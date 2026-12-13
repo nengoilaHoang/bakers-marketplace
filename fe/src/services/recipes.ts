@@ -164,7 +164,8 @@ export async function getRecipes({
     !Array.isArray(payload.data) ||
     (payload.cursor !== null && !isRecipeCursor(payload.cursor))
   ) {
-    throw new Error('Dữ liệu recipes trả về không đúng định dạng.');
+    // Câu lỗi định dạng để dev đọc; giao diện hiện câu dự phòng đã dịch (errorMessage bỏ qua câu không phải tiếng Việt)
+    throw new Error('Invalid recipes response.');
   }
 
   return {
@@ -195,7 +196,7 @@ export async function searchRecipes(
     !Array.isArray(response.data) ||
     !response.data.every(isRecipeSearchResult)
   ) {
-    throw new Error('Dữ liệu tìm kiếm công thức trả về không đúng định dạng.');
+    throw new Error('Invalid recipe search response.');
   }
 
   return response.data;
@@ -244,7 +245,7 @@ export async function getRecipeById(
   );
   return parseRecipeDetail(
     response.data,
-    'Dữ liệu chi tiết công thức không đúng định dạng.',
+    'Invalid recipe detail response.',
   );
 }
 
@@ -259,7 +260,7 @@ export async function getRecipeSuggestedProducts(
   );
 
   if (!Array.isArray(response.data)) {
-    throw new Error('Dữ liệu sản phẩm gợi ý không đúng định dạng.');
+    throw new Error('Invalid suggested products response.');
   }
 
   return response.data;
@@ -272,7 +273,7 @@ export async function getMyRecipes(signal?: AbortSignal): Promise<Recipe[]> {
   });
 
   if (!Array.isArray(response.data)) {
-    throw new Error('Dữ liệu công thức của bạn không đúng định dạng.');
+    throw new Error('Invalid recipes response.');
   }
 
   return response.data;
@@ -291,7 +292,7 @@ export async function getUserPublicRecipes(
   );
 
   if (!Array.isArray(response.data)) {
-    throw new Error('Dữ liệu công thức của bạn không đúng định dạng.');
+    throw new Error('Invalid recipes response.');
   }
 
   return response.data;
@@ -308,7 +309,7 @@ export async function createRecipe(
 
   return parseRecipeDetail(
     response.data,
-    'Không thể tạo công thức. Vui lòng thử lại.',
+    'Invalid created recipe response.',
   );
 }
 
@@ -341,7 +342,7 @@ export async function updateRecipe(
 
   return parseRecipeDetail(
     response.data,
-    'Không thể cập nhật công thức. Vui lòng thử lại.',
+    'Invalid updated recipe response.',
   );
 }
 

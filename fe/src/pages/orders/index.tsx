@@ -1,8 +1,10 @@
+import { useTranslations } from 'next-intl';
+
 import AppLayout from '@/components/layout/AppLayout';
 import { KIEN_BASKET, ShopEmpty } from '@/components/orders/kienShop';
 import MyOrdersTabs from '@/components/orders/MyOrdersTabs';
 import OrderCard from '@/components/orders/OrderCard';
-import { ORDER_STATUS } from '@/components/orders/OrderStatus';
+import { ORDER_STATUS, useStatusLabel } from '@/components/orders/OrderStatus';
 import { ButtonLink } from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Container from '@/components/ui/Container';
@@ -19,6 +21,8 @@ const FILTERS: OrderStatus[] = ['PENDING', 'APPROVED', 'COMPLETED', 'CANCELLED',
 const PAGE_SIZE = 10;
 
 export default function MyOrdersPage() {
+  const t = useTranslations('shop.myOrders');
+  const statusLabel = useStatusLabel();
   const { query, isReady, update } = useUrlFilters();
   const status = readEnum(query.status, FILTERS);
   const page = readPage(query.page);
@@ -35,24 +39,24 @@ export default function MyOrdersPage() {
 
   return (
     <>
-      <PageTitle title='Đơn hàng của tôi' />
+      <PageTitle title={t('title')} />
 
       <Container size='narrow' className='pt-10 pb-20 sm:pt-14'>
-        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Đơn hàng của tôi</h1>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
 
         <MyOrdersTabs active='single' className='mt-6' />
 
-        <nav aria-label='Lọc theo trạng thái' className='mt-6'>
+        <nav aria-label={t('filterLabel')} className='mt-6'>
           <ul className='flex flex-wrap gap-2'>
             <li>
               <Chip href='/orders' active={!status} scroll={false}>
-                Tất cả
+                {t('all')}
               </Chip>
             </li>
             {FILTERS.map((item) => (
               <li key={item}>
                 <Chip href={`/orders?status=${item}`} active={status === item} scroll={false}>
-                  {ORDER_STATUS[item].label}
+                  {statusLabel(ORDER_STATUS[item])}
                 </Chip>
               </li>
             ))}
@@ -61,25 +65,25 @@ export default function MyOrdersPage() {
 
         <div className='mt-8'>
           {!isReady || isLoading ? (
-            <ul aria-label='Đang tải đơn hàng' className='flex flex-col gap-4'>
+            <ul aria-label={t('loading')} className='flex flex-col gap-4'>
               {Array.from({ length: 3 }, (_, index) => (
                 <li key={index} className='h-44 animate-pulse rounded-card bg-card shadow-rest' />
               ))}
             </ul>
           ) : error || !data ? (
-            <ErrorState title='Không thể tải đơn hàng' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />
+            <ErrorState title={t('loadError')} message={error ?? t('genericError')} onRetry={reload} />
           ) : data.data.length === 0 ? (
             <ShopEmpty
               kien={{ holding: KIEN_BASKET, expression: status ? 'smile' : 'surprised' }}
               title={
                 status
-                  ? 'Không có đơn nào ở trạng thái này'
+                  ? t('empty.filtered')
                   : isBaker
-                    ? 'Bạn chưa có đơn mua lẻ nào'
-                    : 'Bạn chưa có đơn hàng nào'
+                    ? t('empty.noSingle')
+                    : t('empty.none')
               }
-              description='Các đơn bạn đặt sẽ hiện ở đây để theo dõi.'
-              action={<ButtonLink href='/products'>Đến cửa hàng</ButtonLink>}
+              description={t('empty.description')}
+              action={<ButtonLink href='/products'>{t('empty.action')}</ButtonLink>}
             />
           ) : (
             <div className='flex flex-col gap-6'>

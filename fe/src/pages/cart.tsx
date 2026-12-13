@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
@@ -27,7 +28,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { getProductById } from '@/services/products';
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { toCartItem } from '@/utils/shop';
 
 // Các món còn hàng (chọn được) trong một danh sách.
@@ -37,13 +38,15 @@ const allSelected = (items: CartItem[]) =>
 const ids = (items: CartItem[]) => items.map((item) => item.productId);
 
 function CartItemRow({ item }: { item: CartItem }) {
+  const t = useTranslations('shop.cart');
+  const { formatMoney } = useFormat();
   const isSoldOut = item.stock <= 0;
 
   return (
     <li className='flex gap-3 py-5 sm:gap-4'>
       <div className='pt-7 sm:pt-9'>
         <Checkbox
-          aria-label={`Chọn ${item.title}`}
+          aria-label={t('item.select', { title: item.title })}
           checked={item.selected}
           disabled={isSoldOut}
           onChange={(event) => setCartSelection([item.productId], event.target.checked)}
@@ -51,7 +54,7 @@ function CartItemRow({ item }: { item: CartItem }) {
       </div>
       <CoverImage
         src={item.imageUrl}
-        alt={`Ảnh ${item.title}`}
+        alt={t('item.imageAlt', { title: item.title })}
         sizes='96px'
         iconSize='sm'
         className={cn('size-18 shrink-0 rounded-box sm:size-24', isSoldOut && 'opacity-60')}
@@ -70,7 +73,7 @@ function CartItemRow({ item }: { item: CartItem }) {
             </p>
           </div>
           <IconButton
-            label={`Bỏ ${item.title} khỏi giỏ`}
+            label={t('item.remove', { title: item.title })}
             variant='ghost'
             size='sm'
             onClick={() => removeFromCart([item.productId])}
@@ -81,7 +84,7 @@ function CartItemRow({ item }: { item: CartItem }) {
 
         {isSoldOut ? (
           <span>
-            <Badge casing='sentence' tone='neutral'>Hết hàng</Badge>
+            <Badge casing='sentence' tone='neutral'>{t('item.soldOut')}</Badge>
           </span>
         ) : (
           <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -101,8 +104,8 @@ function CartItemRow({ item }: { item: CartItem }) {
         {!isSoldOut && (
           <Input
             size='sm'
-            aria-label={`Ghi chú cho ${item.title}`}
-            placeholder='Ghi chú cho tiệm'
+            aria-label={t('item.noteFor', { title: item.title })}
+            placeholder={t('item.notePlaceholder')}
             maxLength={500}
             value={item.note ?? ''}
             onChange={(event) => updateCartItem(item.productId, { note: event.target.value })}
@@ -114,6 +117,8 @@ function CartItemRow({ item }: { item: CartItem }) {
 }
 
 export default function CartPage() {
+  const t = useTranslations('shop.cart');
+  const { formatMoney } = useFormat();
   const { items, selectedItems, selectedSubtotal } = useCart();
   const [removedTitles, setRemovedTitles] = useState<string[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(true);
@@ -165,31 +170,31 @@ export default function CartPage() {
 
   return (
     <>
-      <PageTitle title='Giỏ hàng' />
+      <PageTitle title={t('title')} />
 
       <Container size='content' className='pt-10 pb-20 sm:pt-14'>
-        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Giỏ hàng</h1>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
 
         {removedTitles.length > 0 && (
           <Alert tone='warning' className='mt-6'>
-            Đã bỏ khỏi giỏ vì sản phẩm không còn bán: {removedTitles.join(', ')}.
+            {t('removed', { titles: removedTitles.join(', ') })}
           </Alert>
         )}
 
         {items.length === 0 ? (
           <ShopEmpty
             className='mt-8'
-            title='Giỏ hàng đang trống'
-            description='Ghé cửa hàng và chọn vài món bánh bạn thích nhé.'
+            title={t('empty.title')}
+            description={t('empty.description')}
             kien={{ holding: KIEN_BASKET, expression: 'surprised', reaction: 'tilt' }}
-            action={<ButtonLink href='/products'>Đến cửa hàng</ButtonLink>}
+            action={<ButtonLink href='/products'>{t('empty.action')}</ButtonLink>}
           />
         ) : (
           <div className='mt-8 grid items-start gap-5 lg:grid-cols-3 lg:gap-8'>
             <div className='flex flex-col gap-5 lg:col-span-2'>
               <div className='flex flex-wrap items-center justify-between gap-3 rounded-card bg-card px-5 py-3 shadow-rest sm:px-6'>
                 <Checkbox
-                  label={`Chọn tất cả (${selectable(items).length})`}
+                  label={t('selectAll', { count: selectable(items).length })}
                   checked={allSelected(items)}
                   disabled={selectable(items).length === 0}
                   onChange={(event) => setCartSelection(ids(items), event.target.checked)}
@@ -197,7 +202,7 @@ export default function CartPage() {
                 {selectedCount > 0 && (
                   <Button variant='ghost' size='sm' onClick={() => removeFromCart(ids(selectedItems))}>
                     <Icon name='trash' className='size-4' />
-                    Xoá {selectedCount} món đã chọn
+                    {t('removeSelected', { count: selectedCount })}
                   </Button>
                 )}
               </div>
@@ -205,12 +210,16 @@ export default function CartPage() {
               {groups.map((group) => (
                 <section
                   key={group.brandId ?? 'unknown'}
-                  aria-label={group.brandName ?? 'Tiệm khác'}
+                  aria-label={group.brandName ?? t('otherShop')}
                   className='rounded-card bg-card px-5 shadow-rest sm:px-6'
                 >
                   <div className='flex items-center gap-3 border-b border-line py-4'>
                     <Checkbox
-                      aria-label={`Chọn tất cả món của ${group.brandName ?? 'tiệm này'}`}
+                      aria-label={
+                        group.brandName
+                          ? t('selectShop', { shop: group.brandName })
+                          : t('selectThisShop')
+                      }
                       checked={allSelected(group.items)}
                       disabled={selectable(group.items).length === 0}
                       onChange={(event) => setCartSelection(ids(group.items), event.target.checked)}
@@ -218,7 +227,7 @@ export default function CartPage() {
                     <span className='grid size-8 place-items-center rounded-full bg-highlight-soft text-primary-deep'>
                       <Icon name='store' className='size-4' />
                     </span>
-                    <h2 className='font-semibold text-ink'>{group.brandName ?? 'Tiệm khác'}</h2>
+                    <h2 className='font-semibold text-ink'>{group.brandName ?? t('otherShop')}</h2>
                   </div>
                   <ul className='flex flex-col divide-y divide-line'>
                     {group.items.map((item) => (
@@ -242,23 +251,23 @@ export default function CartPage() {
               {/* Chừa góc phải cho Kiến trên điện thoại để không đè nút */}
               <div data-sticky-bar='' className='sticky bottom-3 z-10 mr-24 flex flex-col gap-1.5 rounded-card bg-card px-4 py-3 shadow-lift sm:mr-28 lg:static lg:mr-0 lg:bg-transparent lg:p-0 lg:shadow-none'>
                 <p aria-hidden className='flex items-baseline justify-between gap-3 text-body-sm text-ink-muted lg:hidden'>
-                  <span>Tổng cộng</span>
+                  <span>{t('total')}</span>
                   <span className='text-lead font-bold text-primary-strong'>{formatMoney(selectedSubtotal, currency)}</span>
                 </p>
                 {selectedCount === 0 || isRefreshing ? (
                   <Button size='lg' block disabled>
-                    {isRefreshing ? 'Đang cập nhật giá...' : 'Chọn món để đặt hàng'}
+                    {isRefreshing ? t('refreshing') : t('selectToOrder')}
                   </Button>
                 ) : (
                   <ButtonLink href='/checkout' size='lg' block>
-                    Đặt hàng ({selectedCount})
+                    {t('placeOrder', { count: selectedCount })}
                   </ButtonLink>
                 )}
               </div>
 
               <ButtonLink href='/products' variant='ghost' className='justify-self-start lg:self-center'>
                 <Icon name='chevron-left' className='size-4' />
-                Tiếp tục mua sắm
+                {t('continueShopping')}
               </ButtonLink>
             </div>
           </div>

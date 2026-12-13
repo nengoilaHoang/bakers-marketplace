@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 
 import { OrderStatusBadge } from '@/components/orders/OrderStatus';
 import Button from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import type { PreOrderCycle } from '@/types/preOrder';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 import { CycleStatusBadge } from './PreOrderStatus';
 import { skipsLeft } from './skipLimit';
@@ -29,6 +30,8 @@ export default function PreOrderCycleList({
   skippingId,
   renderMarker,
 }: PreOrderCycleListProps) {
+  const t = useTranslations('shop.preOrderCycles');
+  const { formatDate } = useFormat();
   // Mốc so sánh lấy một lần khi dựng; kỳ vừa tới ngày mà còn nút thì BE vẫn chặn (CYCLE_NOT_SCHEDULED).
   const [now] = useState(() => Date.now());
   const nextId = cycles.find((cycle) => cycle.currentStatus === 'SCHEDULED')?.id;
@@ -67,20 +70,20 @@ export default function PreOrderCycleList({
                 <p className='font-medium text-ink'>
                   {formatDate(cycle.scheduledAt)}
                   {isNext && (
-                    <span className='ml-2 text-caption font-normal text-ink-muted uppercase'>Kỳ tới</span>
+                    <span className='ml-2 text-caption font-normal text-ink-muted uppercase'>{t('next')}</span>
                   )}
                 </p>
                 {cycle.generatedOrder ? (
                   <p className='flex flex-wrap items-center gap-2 text-body-sm text-ink-muted'>
                     <Link href={orderHref(cycle.generatedOrder.id)} className='text-ink hover:underline'>
-                      Đơn {cycle.generatedOrder.orderNumber}
+                      {t('order', { number: cycle.generatedOrder.orderNumber })}
                     </Link>
                     <OrderStatusBadge status={cycle.generatedOrder.currentStatus} />
                   </p>
                 ) : (
                   cycle.currentStatus === 'SCHEDULED' && (
                     <p className='text-body-sm font-light text-ink-muted'>
-                      Đơn được tạo tự động lúc 00:00 ngày này
+                      {t('autoCreated')}
                     </p>
                   )
                 )}
@@ -94,7 +97,7 @@ export default function PreOrderCycleList({
                   disabled={skippingId === cycle.id}
                   onClick={() => onSkip(cycle)}
                 >
-                  {skippingId === cycle.id ? 'Đang bỏ qua...' : 'Bỏ qua kỳ này'}
+                  {skippingId === cycle.id ? t('skipping') : t('skip')}
                 </Button>
               )}
               <CycleStatusBadge status={cycle.currentStatus} />

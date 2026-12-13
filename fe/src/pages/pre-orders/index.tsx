@@ -1,6 +1,9 @@
+import { useTranslations } from 'next-intl';
+
 import AppLayout from '@/components/layout/AppLayout';
 import { KIEN_CALENDAR, ShopEmpty } from '@/components/orders/kienShop';
 import MyOrdersTabs from '@/components/orders/MyOrdersTabs';
+import { useStatusLabel } from '@/components/orders/OrderStatus';
 import PreOrderCard from '@/components/pre-orders/PreOrderCard';
 import { PRE_ORDER_STATUS } from '@/components/pre-orders/PreOrderStatus';
 import { ButtonLink } from '@/components/ui/Button';
@@ -26,6 +29,8 @@ const PAGE_SIZE = 10;
 
 // Các yêu cầu đặt định kỳ của Baker.
 export default function MyPreOrdersPage() {
+  const t = useTranslations('shop.myPreOrders');
+  const statusLabel = useStatusLabel();
   const { query, isReady, update } = useUrlFilters();
   const status = readEnum(query.status, FILTERS);
   const page = readPage(query.page);
@@ -38,30 +43,29 @@ export default function MyPreOrdersPage() {
 
   return (
     <>
-      <PageTitle title='Đặt định kỳ của tôi' />
+      <PageTitle title={t('pageTitle')} />
 
       <Container size='narrow' className='pt-10 pb-20 sm:pt-14'>
         {/* Cùng tiêu đề và vị trí với trang đơn mua lẻ để chuyển tab không bị nhảy */}
-        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>Đơn hàng của tôi</h1>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
 
         <MyOrdersTabs active='recurring' className='mt-6' />
 
         <p className='mt-4 text-body-sm text-ink-muted'>
-          Các tiệm duyệt một lần, sau đó mỗi kỳ hệ thống tự tạo đơn cho bạn. Đơn của từng kỳ xem trong chi tiết đặt định
-          kỳ. Đặt định kỳ ở bước Đặt hàng trong giỏ.
+          {t('intro')}
         </p>
 
-        <nav aria-label='Lọc theo trạng thái' className='mt-6'>
+        <nav aria-label={t('filterLabel')} className='mt-6'>
           <ul className='flex flex-wrap gap-2'>
             <li>
               <Chip href='/pre-orders' active={!status} scroll={false}>
-                Tất cả
+                {t('all')}
               </Chip>
             </li>
             {FILTERS.map((item) => (
               <li key={item}>
                 <Chip href={`/pre-orders?status=${item}`} active={status === item} scroll={false}>
-                  {PRE_ORDER_STATUS[item].label}
+                  {statusLabel(PRE_ORDER_STATUS[item])}
                 </Chip>
               </li>
             ))}
@@ -70,23 +74,23 @@ export default function MyPreOrdersPage() {
 
         <div className='mt-8'>
           {!isReady || isLoading ? (
-            <ul aria-label='Đang tải' className='flex flex-col gap-4'>
+            <ul aria-label={t('loading')} className='flex flex-col gap-4'>
               {Array.from({ length: 3 }, (_, index) => (
                 <li key={index} className='h-44 animate-pulse rounded-card bg-card shadow-rest' />
               ))}
             </ul>
           ) : error || !data ? (
             <ErrorState
-              title='Không thể tải đặt định kỳ'
-              message={error ?? 'Đã có lỗi xảy ra.'}
+              title={t('loadError')}
+              message={error ?? t('genericError')}
               onRetry={reload}
             />
           ) : data.data.length === 0 ? (
             <ShopEmpty
               kien={{ holding: KIEN_CALENDAR, expression: status ? 'smile' : 'surprised' }}
-              title={status ? 'Không có yêu cầu nào ở trạng thái này' : 'Bạn chưa đặt định kỳ lần nào'}
-              description='Chọn món vào giỏ, tới bước Đặt hàng rồi chọn "Đặt định kỳ".'
-              action={<ButtonLink href='/products'>Đến cửa hàng</ButtonLink>}
+              title={status ? t('empty.filtered') : t('empty.none')}
+              description={t('empty.description')}
+              action={<ButtonLink href='/products'>{t('empty.action')}</ButtonLink>}
             />
           ) : (
             <div className='flex flex-col gap-6'>

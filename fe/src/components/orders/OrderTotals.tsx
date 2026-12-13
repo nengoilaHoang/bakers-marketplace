@@ -1,5 +1,7 @@
+import { useTranslations } from 'next-intl';
+
 import { cn } from '@/lib/cn';
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 type OrderTotalsProps = Readonly<{
   subtotal: number;
@@ -20,6 +22,8 @@ export default function OrderTotals({
   surface = 'card',
   className,
 }: OrderTotalsProps) {
+  const t = useTranslations('shop.orderTotals');
+  const { formatMoney } = useFormat();
   return (
     <dl
       className={cn(
@@ -29,15 +33,15 @@ export default function OrderTotals({
       )}
     >
       <div className='flex justify-between gap-4'>
-        <dt className='text-ink-muted'>Tạm tính</dt>
+        <dt className='text-ink-muted'>{t('subtotal')}</dt>
         <dd className='text-ink'>{formatMoney(subtotal, currency)}</dd>
       </div>
       <div className='flex justify-between gap-4'>
-        <dt className='text-ink-muted'>Phí giao hàng</dt>
-        <dd className='text-ink'>{deliveryFee > 0 ? formatMoney(deliveryFee, currency) : 'Chưa tính'}</dd>
+        <dt className='text-ink-muted'>{t('deliveryFee')}</dt>
+        <dd className='text-ink'>{deliveryFee > 0 ? formatMoney(deliveryFee, currency) : t('notCalculated')}</dd>
       </div>
       <div className='mt-1 flex items-baseline justify-between gap-4 border-t border-dashed border-border-soft pt-3.5'>
-        <dt className='font-semibold text-ink'>Tổng cộng</dt>
+        <dt className='font-semibold text-ink'>{t('total')}</dt>
         <dd className='text-h4 font-bold text-primary-strong tabular-nums'>{formatMoney(totalAmount, currency)}</dd>
       </div>
     </dl>

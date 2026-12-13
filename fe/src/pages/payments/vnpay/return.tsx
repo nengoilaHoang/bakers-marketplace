@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
@@ -15,8 +16,10 @@ import {
 } from '@/services/payments';
 
 export default function VnpayReturnPage() {
+  const t = useTranslations('shop.vnpayReturn');
   const router = useRouter();
   const [result, setResult] = useState<VnpayReturnResult | null>(null);
+  // '' = lỗi không có câu từ BE: hiện câu mặc định theo ngôn ngữ lúc render
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function VnpayReturnPage() {
         setError(
           err instanceof ApiError
             ? err.message
-            : 'Không thể xác thực kết quả thanh toán VNPAY.',
+            : '',
         );
       });
 
@@ -49,30 +52,30 @@ export default function VnpayReturnPage() {
 
   return (
     <>
-      <PageTitle title='Kết quả thanh toán VNPAY' />
+      <PageTitle title={t('pageTitle')} />
       <Container size='narrow' className='pt-10 pb-20 sm:pt-14'>
         <h1 className='font-heading text-h1 font-semibold text-primary-deep'>
-          Kết quả thanh toán
+          {t('title')}
         </h1>
 
         <div className='mt-8 flex flex-col items-center gap-2 rounded-card bg-card px-6 py-10 text-center shadow-rest sm:px-10'>
-          {error ? (
+          {error !== null ? (
             <>
               {/* Lỗi thanh toán: Kiến buồn, đứng yên */}
               <Mascot size={128} expression='sad' idle={false} className='h-auto w-28' />
               <Alert
                 tone='danger'
                 className='mt-4 w-full text-left'
-                action={<ButtonLink href='/orders'>Về đơn hàng</ButtonLink>}
+                action={<ButtonLink href='/orders'>{t('backToOrders')}</ButtonLink>}
               >
-                {error}
+                {error || t('verifyError')}
               </Alert>
             </>
           ) : !result ? (
             <>
               <span aria-hidden className='size-10 animate-spin rounded-full border-4 border-line border-t-primary motion-reduce:animate-none' />
               <p className='mt-3 text-body text-ink-muted'>
-                Đang xác thực kết quả thanh toán VNPAY...
+                {t('verifying')}
               </p>
             </>
           ) : result.isSuccess ? (
@@ -83,11 +86,11 @@ export default function VnpayReturnPage() {
                 className='mt-4 w-full text-left'
                 action={
                   <ButtonLink href={`/orders/${result.orderId}?placed=1`}>
-                    Xem đơn hàng
+                    {t('viewOrder')}
                   </ButtonLink>
                 }
               >
-                Thanh toán VNPAY thành công!
+                {t('success')}
               </Alert>
             </>
           ) : (
@@ -98,13 +101,13 @@ export default function VnpayReturnPage() {
                 className='mt-4 w-full text-left'
                 action={
                   <ButtonLink href={`/orders/${result.orderId}`}>
-                    Xem đơn hàng
+                    {t('viewOrder')}
                   </ButtonLink>
                 }
               >
                 {result.responseCode === '24'
-                  ? 'Bạn đã hủy thanh toán VNPAY.'
-                  : `Thanh toán VNPAY không thành công (mã lỗi: ${result.responseCode}).`}
+                  ? t('cancelled')
+                  : t('failed', { code: result.responseCode })}
               </Alert>
             </>
           )}

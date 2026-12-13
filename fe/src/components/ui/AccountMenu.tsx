@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
@@ -13,6 +14,7 @@ const MENU_ITEM_CLASSES =
 // Khu vực tài khoản trên header: tự kiểm tra phiên đăng nhập rồi hiện nút đăng nhập hoặc menu tài khoản.
 // uppercaseLogin: header cũ viết hoa nút đăng nhập; header khu người dùng tắt (không viết hoa nhãn).
 export default function AccountMenu({ uppercaseLogin = true }: Readonly<{ uppercaseLogin?: boolean }>) {
+  const t = useTranslations('common.accountMenu');
   const { account, isAuthenticated, isAuthenticating, logout } = useAuth();
   const { ref, isOpen, toggle, close } = useDropdown();
 
@@ -22,7 +24,7 @@ export default function AccountMenu({ uppercaseLogin = true }: Readonly<{ upperc
   if (!isAuthenticated || !account) {
     return (
       <ButtonLink href='/authen/login' size='sm' className={uppercaseLogin ? 'uppercase' : undefined}>
-        Đăng nhập<span className='hidden sm:inline'>/ Đăng ký</span>
+        {t('login')}<span className='hidden sm:inline'>{t('signUpSuffix')}</span>
       </ButtonLink>
     );
   }
@@ -30,7 +32,7 @@ export default function AccountMenu({ uppercaseLogin = true }: Readonly<{ upperc
   if (isAuthenticating) {
     return (
       <span
-        aria-label='Đang kiểm tra trạng thái đăng nhập'
+        aria-label={t('checkingSession')}
         className='size-9.5 animate-pulse rounded-full bg-media'
       />
     );
@@ -43,7 +45,7 @@ export default function AccountMenu({ uppercaseLogin = true }: Readonly<{ upperc
         onClick={toggle}
         aria-expanded={isOpen}
         aria-haspopup='menu'
-        aria-label='Mở tùy chọn tài khoản'
+        aria-label={t('open')}
         title={account.displayName}
         className='grid size-9.5 place-items-center rounded-full text-ink outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent'
       >
@@ -53,7 +55,7 @@ export default function AccountMenu({ uppercaseLogin = true }: Readonly<{ upperc
       {isOpen && (
         <div
           role='menu'
-          aria-label='Tùy chọn tài khoản'
+          aria-label={t('label')}
           className='absolute top-full right-0 z-30 mt-2 w-56 overflow-hidden rounded-box bg-page py-1 shadow-soft'
         >
           <p className='truncate border-b border-line px-4 py-2 text-meta text-ink-muted uppercase'>
@@ -61,44 +63,44 @@ export default function AccountMenu({ uppercaseLogin = true }: Readonly<{ upperc
           </p>
           {isAdmin ? (
             <Link href='/admin' className={MENU_ITEM_CLASSES}>
-              Trang quản trị
+              {t('admin')}
             </Link>
           ) : isVendor ? (
             <Link href='/vendors' className={MENU_ITEM_CLASSES}>
-              Quản lý cửa hàng
+              {t('vendor')}
             </Link>
           ) : (
             <>
               <Link href='/me' className={MENU_ITEM_CLASSES}>
-                Trang cá nhân
+                {t('profile')}
               </Link>
               <Link href='/orders' className={MENU_ITEM_CLASSES} onClick={close}>
-                Đơn hàng của tôi
+                {t('orders')}
               </Link>
               <Link href='/spending' className={MENU_ITEM_CLASSES} onClick={close}>
-                Thống kê chi tiêu
+                {t('spending')}
               </Link>
               {account.role === 'BAKER' && (
                 <Link href='/pre-orders' className={MENU_ITEM_CLASSES} onClick={close}>
-                  Đặt định kỳ
+                  {t('preOrders')}
                 </Link>
               )}
               {account.role === 'CUSTOMER' && (
                 <Link href='/baker-registration' className={MENU_ITEM_CLASSES} onClick={close}>
-                  Trở thành Baker
+                  {t('becomeBaker')}
                 </Link>
               )}
             </>
           )}
           <Link href='/settings' className={MENU_ITEM_CLASSES} onClick={close}>
-            Cài đặt
+            {t('settings')}
           </Link>
 
           <button
             onClick={() => void logout()}
             className={cn(MENU_ITEM_CLASSES, 'border-t border-line')}
           >
-            Đăng xuất
+            {t('logout')}
           </button>
         </div>
       )}

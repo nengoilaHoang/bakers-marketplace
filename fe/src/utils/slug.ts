@@ -3,7 +3,7 @@ export function toSlug(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/gi, 'd')
+    .replace(/đ/gi, 'd') // i18n-ignore: bỏ dấu khi làm slug
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');

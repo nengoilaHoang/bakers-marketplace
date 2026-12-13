@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Switch from '@/components/ui/Switch';
@@ -20,10 +22,13 @@ type Result = { data: { items: Preference[] } };
 const endpoint = '/users/me/notification-preferences';
 
 export default function NotificationPreferences() {
+  const t = useTranslations('community.notificationPreferences');
+  const tCommon = useTranslations('common');
   const [items, setItems] = useState<Preference[]>([]);
   const [changes, setChanges] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(true);
-  const [error, setError] = useState('');
+  // Khoá câu lỗi (dịch lúc render), rỗng = không lỗi
+  const [error, setError] = useState<'' | 'load' | 'save'>('');
   const [saved, setSaved] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -52,7 +57,7 @@ export default function NotificationPreferences() {
         }
       } catch {
         if (!controller.signal.aborted) {
-          setError('Không tải được tùy chọn.');
+          setError('load');
           setLoadFailed(true);
         }
       } finally {
@@ -92,7 +97,7 @@ export default function NotificationPreferences() {
       }
     } catch {
       if (!signal.aborted)
-        setError('Chưa lưu được tùy chọn. Bạn có thể thử lại.');
+        setError('save');
     } finally {
       if (!signal.aborted) setBusy(false);
     }
@@ -106,11 +111,10 @@ export default function NotificationPreferences() {
     >
       <div className='flex flex-col gap-2'>
         <SettingsHeading id='notifications-title' icon='bell'>
-          Thông báo
+          {t('title')}
         </SettingsHeading>
         <p className='text-body-sm text-ink-muted'>
-          Chọn những loại thông báo bạn muốn nhận ở chuông trên đầu trang. Bấm
-          “Lưu tùy chọn” để áp dụng.
+          {t('description')}
         </p>
       </div>
       {error && (
@@ -118,20 +122,20 @@ export default function NotificationPreferences() {
           tone='danger'
           action={
             loadFailed && (
-              <button onClick={() => setAttempt((i) => i + 1)}>Thử lại</button>
+              <button onClick={() => setAttempt((i) => i + 1)}>{tCommon('actions.retry')}</button>
             )
           }
         >
-          {error}
+          {t(`errors.${error}`)}
         </Alert>
       )}
-      {saved && <Alert tone='success'>Đã lưu tùy chọn nhận thông báo.</Alert>}
+      {saved && <Alert tone='success'>{t('saved')}</Alert>}
       {busy && (
-        <output className='text-body-sm text-ink-muted'>Đang xử lý…</output>
+        <output className='text-body-sm text-ink-muted'>{tCommon('states.processing')}</output>
       )}
       {!busy && !error && !items.length && (
         <p className='text-body-sm text-ink-muted'>
-          Chưa có tùy chọn nhận thông báo.
+          {t('empty')}
         </p>
       )}
       {groups.map((group) => (
@@ -157,7 +161,7 @@ export default function NotificationPreferences() {
                       {item.label}
                       {!item.available && (
                         <small className='block text-meta text-ink-muted'>
-                          Chưa hỗ trợ bình luận công thức độc lập.
+                          {t('unavailable')}
                         </small>
                       )}
                     </label>
@@ -185,7 +189,7 @@ export default function NotificationPreferences() {
           disabled={!dirty || busy || loadFailed}
           onClick={() => void save()}
         >
-          Lưu tùy chọn
+          {t('save')}
         </Button>
         <Button
           variant='outline'
@@ -196,7 +200,7 @@ export default function NotificationPreferences() {
             setSaved(false);
           }}
         >
-          Hủy thay đổi
+          {t('discard')}
         </Button>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import Mascot from '@/components/mascot/Mascot';
@@ -22,6 +23,7 @@ type RateItemModalProps = Readonly<{
 
 // Chấm sao (1–5) và nhận xét một món trong đơn đã hoàn thành; mỗi món chỉ đánh giá một lần.
 export default function RateItemModal({ orderId, item, onClose, onRated }: RateItemModalProps) {
+  const t = useTranslations('shop.rateItem');
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   // Chỉ cho mặt Kiến: số sao đang chọn và số sao đang rê chuột (0 = không rê).
@@ -50,7 +52,7 @@ export default function RateItemModal({ orderId, item, onClose, onRated }: RateI
     const comment = String(form.get('comment') ?? '').trim();
 
     if (!rating) {
-      setError('Hãy chọn số sao.');
+      setError(t('errors.noStars'));
       return;
     }
 
@@ -66,8 +68,8 @@ export default function RateItemModal({ orderId, item, onClose, onRated }: RateI
     } catch (requestError) {
       setError(
         requestError instanceof ApiError && requestError.code === 'ALREADY_RATED'
-          ? 'Bạn đã đánh giá món này rồi.'
-          : 'Không gửi được đánh giá. Vui lòng thử lại.',
+          ? t('errors.alreadyRated')
+          : t('errors.generic'),
       );
     } finally {
       setIsSending(false);
@@ -75,7 +77,7 @@ export default function RateItemModal({ orderId, item, onClose, onRated }: RateI
   }
 
   return (
-    <Modal open={item !== null} onClose={onClose} title='Đánh giá sản phẩm'>
+    <Modal open={item !== null} onClose={onClose} title={t('title')}>
       {item && (
         // key: mở cho món khác thì form trống lại
         <form
@@ -98,27 +100,27 @@ export default function RateItemModal({ orderId, item, onClose, onRated }: RateI
               className='h-auto w-14 shrink-0'
             />
             <div onPointerOver={(event) => setHovered(starOf(event.target))} onPointerLeave={() => setHovered(0)}>
-              <Field label='Số sao' size='sm'>
-                <RatingInput name='rating' label={`Số sao cho ${item.productTitle}`} />
+              <Field label={t('starsLabel')} size='sm'>
+                <RatingInput name='rating' label={t('starsFor', { title: item.productTitle })} />
               </Field>
             </div>
           </div>
-          <Field label='Nhận xét' htmlFor='rate-comment' size='sm'>
+          <Field label={t('commentLabel')} htmlFor='rate-comment' size='sm'>
             <Textarea
               id='rate-comment'
               name='comment'
               rows={4}
               maxLength={1000}
-              placeholder='Bánh có ngon không, giao có đúng hẹn không...'
+              placeholder={t('commentPlaceholder')}
             />
           </Field>
           {error && <Alert tone='danger'>{error}</Alert>}
           <div className='flex justify-end gap-3'>
             <Button variant='ghost' onClick={onClose} disabled={isSending}>
-              Để sau
+              {t('later')}
             </Button>
             <Button type='submit' disabled={isSending}>
-              {isSending ? 'Đang gửi...' : 'Gửi đánh giá'}
+              {isSending ? t('sending') : t('submit')}
             </Button>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -12,7 +13,8 @@ type SeeMoreLinkProps = Readonly<{
 }>;
 
 // Link "Xem thêm ›" cạnh tiêu đề section (chữ thường, đậm vừa — không viết hoa nhãn).
-export function SeeMoreLink({ href, label = 'Xem thêm', className }: SeeMoreLinkProps) {
+export function SeeMoreLink({ href, label, className }: SeeMoreLinkProps) {
+  const t = useTranslations('common.actions');
   return (
     <Link
       href={href}
@@ -21,7 +23,7 @@ export function SeeMoreLink({ href, label = 'Xem thêm', className }: SeeMoreLin
         className,
       )}
     >
-      {label}
+      {label ?? t('seeMore')}
       <Icon name='chevron-right' className='size-4' />
     </Link>
   );

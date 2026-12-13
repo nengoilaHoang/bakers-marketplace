@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -33,14 +34,16 @@ import {
   unsavePost,
 } from '@/services/posts';
 import type { Post, PostComment, SessionUser } from '@/types/post';
-import { formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { stripRecipeToken } from '@/utils/postContent';
 
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
-}
-
 export default function PostDetailPage() {
+  const t = useTranslations('community.postDetail');
+  const tPost = useTranslations('community.post');
+  const tErrors = useTranslations('community.errors');
+  const tCommon = useTranslations('common');
+  const { formatDateTime } = useFormat();
+  const getErrorMessage = (error: unknown) => errorMessage(error, tErrors('generic'));
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
 
@@ -88,8 +91,8 @@ export default function PostDetailPage() {
         if (!ignore) {
           setError(
             requestError instanceof ApiError && requestError.status === 404
-              ? 'Không tìm thấy bài viết.'
-              : getErrorMessage(requestError),
+              ? t('notFound')
+              : errorMessage(requestError, tErrors('generic')),
           );
         }
       } finally {
@@ -104,7 +107,7 @@ export default function PostDetailPage() {
     return () => {
       ignore = true;
     };
-  }, [id, router.isReady]);
+  }, [id, router.isReady, t, tErrors]);
 
   async function reloadComments(postId: string) {
     const loadedComments = await getPostComments(postId);
@@ -162,7 +165,7 @@ export default function PostDetailPage() {
   }
 
   async function handleDeletePost() {
-    if (!post || !window.confirm('Xoá bài viết này?')) return;
+    if (!post || !window.confirm(t('confirmDelete'))) return;
 
     try {
       await deletePost(post.id);
@@ -179,7 +182,7 @@ export default function PostDetailPage() {
     try {
       await reportPost(post.id, reportReason.trim());
       setReportReason('');
-      setReportMessage({ tone: 'success', text: 'Đã gửi báo cáo. Cảm ơn bạn!' });
+      setReportMessage({ tone: 'success', text: t('report.sent') });
     } catch (requestError) {
       setReportMessage({ tone: 'danger', text: getErrorMessage(requestError) });
     }
@@ -218,7 +221,7 @@ export default function PostDetailPage() {
   async function handleDeleteComment(commentId: string) {
     if (
       !post ||
-      !window.confirm('Xoá bình luận này? Các trả lời bên dưới cũng bị xoá.')
+      !window.confirm(t('comments.confirmDelete'))
     ) {
       return;
     }
@@ -255,7 +258,7 @@ export default function PostDetailPage() {
         }
       >
         {items.map((comment) => {
-          const authorName = comment.author?.displayName ?? 'Người dùng đã xoá';
+          const authorName = comment.author?.displayName ?? tPost('deletedUser');
           const canDelete = Boolean(
             currentUser &&
             (comment.userId === currentUser.id ||
@@ -268,7 +271,7 @@ export default function PostDetailPage() {
                 <Avatar
                   size='sm'
                   src={comment.author?.avatarImgUrl}
-                  label={`Ảnh đại diện ${authorName}`}
+                  label={tPost('avatar', { name: authorName })}
                 />
                 <div className='flex min-w-0 flex-1 flex-col gap-1.5'>
                   <div className='flex flex-wrap items-baseline gap-x-3 gap-y-0.5'>
@@ -306,7 +309,7 @@ export default function PostDetailPage() {
                           className='inline-flex h-8 items-center gap-1.5 rounded-full px-2 font-medium text-ink-muted outline-none transition-colors hover:bg-plum-50 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent'
                         >
                           <Icon name='reply' className='size-4' />
-                          Trả lời
+                          {t('comments.reply')}
                         </button>
                       )}
                       {canDelete && (
@@ -316,7 +319,7 @@ export default function PostDetailPage() {
                           className='inline-flex h-8 items-center gap-1.5 rounded-full px-2 font-medium text-danger-strong outline-none transition-colors hover:bg-danger-soft focus-visible:ring-2 focus-visible:ring-accent'
                         >
                           <Icon name='trash' className='size-4' />
-                          Xoá
+                          {tCommon('actions.delete')}
                         </button>
                       )}
                     </div>
@@ -330,15 +333,15 @@ export default function PostDetailPage() {
                       className='flex flex-col gap-2 sm:flex-row'
                     >
                       <Input
-                        aria-label={`Trả lời ${authorName}`}
+                        aria-label={t('comments.replyTo', { name: authorName })}
                         size='sm'
                         autoFocus
                         value={replyInput}
                         onChange={(event) => setReplyInput(event.target.value)}
-                        placeholder={`Trả lời ${authorName}...`}
+                        placeholder={t('comments.replyPlaceholder', { name: authorName })}
                       />
                       <Button type='submit' disabled={!replyInput.trim()}>
-                        Gửi
+                        {t('comments.send')}
                       </Button>
                     </form>
                   )}
@@ -355,22 +358,22 @@ export default function PostDetailPage() {
 
   return (
     <>
-      <PageTitle title={post?.title ?? 'Bài viết'} />
+      <PageTitle title={post?.title ?? t('post')} />
 
       <Container size='content' className='pt-6 pb-20'>
         <div className='mx-auto max-w-3xl'>
           <Breadcrumb
             className='-ml-2'
             items={[
-              { label: 'Diễn đàn', href: '/' },
-              { label: post?.title ?? 'Bài viết' },
+              { label: t('forum'), href: '/' },
+              { label: post?.title ?? t('post') },
             ]}
           />
 
           {isLoading ? (
             <div
               role='status'
-              aria-label='Đang tải bài viết'
+              aria-label={t('loading')}
               className='mt-4 flex flex-col gap-4 rounded-card bg-card p-6 shadow-rest motion-safe:animate-pulse sm:p-10'
             >
               <div className='h-10 w-2/3 rounded-full bg-plum-50' />
@@ -387,7 +390,7 @@ export default function PostDetailPage() {
               icon='search'
               className='mt-8 bg-card'
               title={error}
-              action={<ButtonLink href='/'>Về diễn đàn</ButtonLink>}
+              action={<ButtonLink href='/'>{t('backToForum')}</ButtonLink>}
             />
           ) : post ? (
             <>
@@ -401,28 +404,31 @@ export default function PostDetailPage() {
                     src={post.author?.avatarImgUrl ?? null}
                     label={
                       post.author
-                        ? `Ảnh đại diện ${post.author.displayName}`
-                        : 'Ảnh đại diện'
+                        ? tPost('avatar', { name: post.author.displayName })
+                        : tPost('avatarFallback')
                     }
                   />
                   <p className='flex flex-col text-caption text-ink-subtle'>
                     <span className='text-body-sm text-ink-muted'>
-                      Bởi{' '}
-                      <AuthorProfileButton
-                        author={post.author}
-                        currentUserId={currentUser?.id ?? null}
-                      >
-                        <span className='font-semibold text-ink'>
-                          {post.author?.displayName ?? 'Người dùng đã xoá'}
-                        </span>
-                      </AuthorProfileButton>
+                      {t.rich('byAuthor', {
+                        author: () => (
+                          <AuthorProfileButton
+                            author={post.author}
+                            currentUserId={currentUser?.id ?? null}
+                          >
+                            <span className='font-semibold text-ink'>
+                              {post.author?.displayName ?? tPost('deletedUser')}
+                            </span>
+                          </AuthorProfileButton>
+                        ),
+                      })}
                     </span>
                     <span className='flex flex-wrap items-center gap-x-1.5'>
                       <time dateTime={post.createdAt}>
                         {formatDateTime(post.createdAt)}
                       </time>
                       {post.updatedAt !== post.createdAt && (
-                        <span>· đã chỉnh sửa</span>
+                        <span>{t('edited')}</span>
                       )}
                     </span>
                   </p>
@@ -443,7 +449,7 @@ export default function PostDetailPage() {
                         pulse={likePulse.key}
                         className={post.isLiked ? 'size-5 text-accent-strong' : 'size-5'}
                       />
-                      {post.isLiked ? 'Đã thích' : 'Thích'} · {post.likeCount}
+                      {t(post.isLiked ? 'liked' : 'like', { count: post.likeCount })}
                     </Button>
                     <Button
                       variant='outline'
@@ -458,21 +464,21 @@ export default function PostDetailPage() {
                         pulse={savePulse.key}
                         className={post.isSaved ? 'size-5 text-primary' : 'size-5'}
                       />
-                      {post.isSaved ? 'Đã lưu' : 'Lưu'}
+                      {post.isSaved ? tPost('saved') : tPost('save')}
                     </Button>
                   </div>
                   {isOwner && (
                     <div className='flex flex-wrap gap-1'>
                       <ButtonLink href={`/posts/${post.id}/edit`} variant='ghost'>
                         <Icon name='edit' className='size-5' />
-                        Sửa
+                        {tCommon('actions.edit')}
                       </ButtonLink>
                       <Button
                         variant='ghost'
                         onClick={() => void handleDeletePost()}
                       >
                         <Icon name='trash' className='size-5' />
-                        Xoá bài
+                        {t('deletePost')}
                       </Button>
                     </div>
                   )}
@@ -501,7 +507,7 @@ export default function PostDetailPage() {
                     <div className='min-w-0 flex-1 px-1 sm:px-0'>
                       <p className='inline-flex items-center gap-1.5 text-caption text-ink-muted'>
                         <Icon name='chef-hat' className='size-4' />
-                        Công thức đính kèm
+                        {tPost('attachedRecipe')}
                       </p>
                       <p className='mt-0.5 font-heading text-h5 font-semibold text-primary-deep'>
                         {post.recipe.title}
@@ -512,14 +518,14 @@ export default function PostDetailPage() {
                       variant='outline'
                       className='mx-1 mb-1 sm:m-0'
                     >
-                      Xem công thức
+                      {t('viewRecipe')}
                     </ButtonLink>
                   </section>
                 )}
 
                 {post.tags.length > 0 && (
                   <section className='mt-8'>
-                    <h2 className='text-body-sm font-semibold text-ink-muted'>Tag</h2>
+                    <h2 className='text-body-sm font-semibold text-ink-muted'>{tPost('tags')}</h2>
                     <ul className='mt-2 flex flex-wrap gap-2'>
                       {post.tags.map((tag) => (
                         <li key={tag.id}>
@@ -546,7 +552,7 @@ export default function PostDetailPage() {
                   id='comments-title'
                   className='font-heading text-h3 font-semibold text-primary-deep'
                 >
-                  Bình luận ({post.commentCount})
+                  {t('comments.title', { count: post.commentCount })}
                 </h2>
 
                 {currentUser ? (
@@ -554,13 +560,13 @@ export default function PostDetailPage() {
                     onSubmit={handleCommentSubmit}
                     className='flex flex-col gap-3 rounded-box bg-page p-4 sm:p-5'
                   >
-                    <Field label='Bình luận của bạn' htmlFor='comment-input'>
+                    <Field label={t('comments.yourComment')} htmlFor='comment-input'>
                       <Textarea
                         id='comment-input'
                         rows={3}
                         value={commentInput}
                         onChange={(event) => setCommentInput(event.target.value)}
-                        placeholder='Chia sẻ cảm nhận hoặc câu hỏi của bạn...'
+                        placeholder={t('comments.placeholder')}
                       />
                     </Field>
                     <Button
@@ -568,21 +574,24 @@ export default function PostDetailPage() {
                       className='self-end'
                       disabled={!commentInput.trim()}
                     >
-                      Gửi bình luận
+                      {t('comments.submit')}
                     </Button>
                   </form>
                 ) : (
                   <p className='rounded-box bg-page px-4 py-5 text-body-sm text-ink sm:px-5'>
-                    <Link
-                      href={{
-                        pathname: '/authen/login',
-                        query: { next: `/posts/${post.id}` },
-                      }}
-                      className='rounded-control font-semibold text-rose-700 underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                    >
-                      Đăng nhập
-                    </Link>{' '}
-                    để tham gia bình luận.
+                    {t.rich('comments.loginPrompt', {
+                      link: (chunks) => (
+                        <Link
+                          href={{
+                            pathname: '/authen/login',
+                            query: { next: `/posts/${post.id}` },
+                          }}
+                          className='rounded-control font-semibold text-rose-700 underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    })}
                   </p>
                 )}
 
@@ -590,8 +599,8 @@ export default function PostDetailPage() {
                   <KienEmpty
                     surface='plain'
                     as='h3'
-                    title='Chưa có bình luận nào.'
-                    line='Bạn mở lời đầu tiên nha!'
+                    title={t('comments.empty')}
+                    line={t('comments.emptyKien')}
                     kien={{ pose: 'wave', expression: 'happy', holding: KIEN_NOTE }}
                     className='py-4'
                   />
@@ -608,7 +617,7 @@ export default function PostDetailPage() {
                 >
                   <summary className='flex w-fit cursor-pointer list-none items-center gap-2 rounded-control text-body-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent'>
                     <Icon name='flag' className='size-4' />
-                    Báo cáo bài viết
+                    {t('report.title')}
                   </summary>
                   {/* Đang báo cáo vi phạm: Kiến ở góc im lặng. */}
                   {reportOpenFor != null && reportOpenFor === id && <span hidden data-mascot-quiet='' />}
@@ -617,18 +626,18 @@ export default function PostDetailPage() {
                     className='mt-4 flex flex-col gap-3 sm:flex-row'
                   >
                     <Input
-                      aria-label='Lý do báo cáo'
+                      aria-label={t('report.reasonLabel')}
                       size='sm'
                       value={reportReason}
                       onChange={(event) => setReportReason(event.target.value)}
-                      placeholder='Lý do (vd: spam, sai thông tin...)'
+                      placeholder={t('report.placeholder')}
                     />
                     <Button
                       type='submit'
                       variant='outline'
                       disabled={!reportReason.trim()}
                     >
-                      Gửi báo cáo
+                      {t('report.submit')}
                     </Button>
                   </form>
                   {reportMessage && (

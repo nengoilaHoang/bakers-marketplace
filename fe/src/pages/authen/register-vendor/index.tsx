@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -36,6 +37,7 @@ type Restored = {
 // Đăng ký bán hàng từ đầu (chưa có tài khoản): một form gồm tài khoản + tiệm + giấy tờ.
 // Tài khoản cửa hàng chỉ được tạo khi quản trị viên duyệt đơn.
 export default function RegisterVendorPage() {
+  const t = useTranslations('auth.registerVendor');
   // sessionStorage chỉ có ở trình duyệt: đọc sau khi mount rồi mới vẽ form
   const [restored, setRestored] = useState<Restored | null>(null);
   const [result, setResult] = useState<VendorSignupResult | null>(null);
@@ -60,7 +62,7 @@ export default function RegisterVendorPage() {
   if (result) {
     return (
       <AuthShell
-        title={result.needsEmailVerification ? 'Kiểm tra email của bạn' : 'Đã gửi đơn đăng ký'}
+        title={result.needsEmailVerification ? t('checkEmailTitle') : t('submittedTitle')}
         status='success'
         mascot={
           result.needsEmailVerification ? (
@@ -71,28 +73,26 @@ export default function RegisterVendorPage() {
         }
         description={
           result.needsEmailVerification ? (
-            <>
-              Chúng tôi đã gửi liên kết xác minh tới{' '}
-              <strong className='font-semibold text-ink'>{result.email}</strong>. Mở email và bấm
-              vào liên kết để chuyển đơn tới ban quản trị.
-            </>
+            t.rich('checkEmailDescription', {
+              email: result.email,
+              strong: (chunks) => <strong className='font-semibold text-ink'>{chunks}</strong>,
+            })
           ) : (
-            <>
-              Đơn đã tới ban quản trị. Khi đơn được duyệt, tài khoản cửa hàng được tạo và chúng tôi
-              báo kết quả qua{' '}
-              <strong className='font-semibold text-ink'>{result.email}</strong>.
-            </>
+            t.rich('submittedDescription', {
+              email: result.email,
+              strong: (chunks) => <strong className='font-semibold text-ink'>{chunks}</strong>,
+            })
           )
         }
       >
         <div className='flex flex-col gap-4'>
           {result.needsEmailVerification && (
             <Alert tone='info'>
-              Liên kết có hạn 24 giờ. Nếu chưa thấy email, hãy kiểm tra thư mục Spam hoặc Thư rác.
+              {t('linkHint')}
             </Alert>
           )}
           <ButtonLink href='/' size='lg' block>
-            Về trang chủ
+            {t('backHome')}
           </ButtonLink>
         </div>
       </AuthShell>
@@ -101,8 +101,8 @@ export default function RegisterVendorPage() {
 
   return (
     <AuthShell
-      title='Đăng ký bán hàng'
-      description='Mở tiệm trên chợ bánh: điền thông tin tài khoản, cửa hàng và giấy tờ. Quản trị viên duyệt xong thì tài khoản cửa hàng mới được tạo.'
+      title={t('title')}
+      description={t('description')}
       status={restored ? undefined : 'loading'}
       layout='stacked'
       mascot={<Mascot pose='wave' prop='cake' expression='happy' size={208} />}
@@ -116,9 +116,9 @@ export default function RegisterVendorPage() {
             onSubmitted={handleSubmitted}
           />
           <p className='text-center text-body-sm text-ink-muted'>
-            Đã có tài khoản cửa hàng?{' '}
+            {t('haveShopAccount')}{' '}
             <Link href='/authen/login' className={LINK_CLASSES}>
-              Đăng nhập
+              {t('logIn')}
             </Link>
           </p>
         </div>

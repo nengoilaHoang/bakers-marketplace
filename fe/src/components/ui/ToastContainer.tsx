@@ -5,6 +5,7 @@ import type { MascotExpression } from '@/components/mascot/types';
 import { isCustomerArea } from '@/components/site/area';
 import { toastStore } from '@/hooks/toastStore';
 import { m } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { cn } from '@/lib/cn';
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -81,6 +82,7 @@ interface ToastItemProps {
 }
 
 const ToastItem = memo(function ToastItem({ toast, withMascot }: ToastItemProps) {
+  const t = useTranslations('common.toast');
   const [mounted, setMounted] = useState(false);
   const itemRef = useRef<HTMLDivElement>(null);
 
@@ -181,7 +183,7 @@ const ToastItem = memo(function ToastItem({ toast, withMascot }: ToastItemProps)
         type='button'
         onClick={() => toastStore.removeToast(toast.id)}
         className='absolute top-3 right-3 text-ink-muted hover:text-ink transition-colors'
-        aria-label='Close toast'
+        aria-label={t('close')}
       >
         <Icon name='close' className='size-4'></Icon>
       </button>

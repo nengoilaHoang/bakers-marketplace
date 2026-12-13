@@ -1,4 +1,5 @@
 import { AnimatePresence } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
 import Mascot, { type MascotReaction } from '@/components/mascot/Mascot';
@@ -20,6 +21,7 @@ const BUBBLE_MS = 2200;
 // Kiến nhỏ ngó qua mép thẻ.
 // Mỗi lần tick Kiến gật đầu; tick đủ mọi mục thì nhảy lên và nói "Đủ đồ rồi!".
 export default function PrepChecklist({ ingredients, tools }: PrepChecklistProps) {
+  const t = useTranslations('community.recipeDetail.prep');
   const total = ingredients.length + tools.length;
   const [checked, setChecked] = useState(0);
   const [reaction, setReaction] = useState<{ kind: MascotReaction; key: number }>({ kind: 'none', key: 0 });
@@ -49,7 +51,7 @@ export default function PrepChecklist({ ingredients, tools }: PrepChecklistProps
         <AnimatePresence>
           {bubble && (
             <MascotBubble side='right' className='mb-12'>
-              Đủ đồ rồi!
+              {t('allSet')}
             </MascotBubble>
           )}
         </AnimatePresence>
@@ -63,13 +65,13 @@ export default function PrepChecklist({ ingredients, tools }: PrepChecklistProps
       </div>
       <div className='grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
         <ChecklistCard
-          title='Nguyên liệu'
+          title={t('ingredients')}
           items={ingredients}
-          emptyText='Chưa có nguyên liệu.'
+          emptyText={t('noIngredients')}
           onToggle={handleToggle}
           columns
         />
-        <ChecklistCard title='Dụng cụ' items={tools} emptyText='Chưa có dụng cụ.' onToggle={handleToggle} />
+        <ChecklistCard title={t('tools')} items={tools} emptyText={t('noTools')} onToggle={handleToggle} />
       </div>
     </div>
   );

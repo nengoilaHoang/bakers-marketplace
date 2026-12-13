@@ -1,10 +1,12 @@
 import Head from 'next/head';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import Mascot from '@/components/mascot/Mascot';
 import MotionProvider from '@/components/mascot/MotionProvider';
 import Icon from '@/components/ui/Icon';
 import { IconLink } from '@/components/ui/IconButton';
+import LanguageSwitch from '@/components/ui/LanguageSwitch';
 import Logo from '@/components/ui/Logo';
 import ThemeRoot from '@/components/ui/ThemeRoot';
 import { BRAND } from '@/lib/brand';
@@ -79,6 +81,7 @@ export default function AuthShell({
   topBar = true,
   children,
 }: AuthShellProps) {
+  const t = useTranslations('auth.shell');
   const kien = mascot ?? <Mascot pose='wave' prop='cake' />;
   const stacked = layout === 'stacked';
 
@@ -91,9 +94,12 @@ export default function AuthShell({
         {topBar && (
           <div className='mx-auto flex w-full max-w-page items-center justify-between px-4 pt-4 sm:px-6 lg:pt-6'>
             <Logo size='sm' />
-            <IconLink href='/' label='Về trang chủ' variant='ghost' size='md'>
-              <Icon name='close' className='size-5.5' />
-            </IconLink>
+            <div className='flex items-center gap-2'>
+              <LanguageSwitch />
+              <IconLink href='/' label={t('backHome')} variant='ghost' size='md'>
+                <Icon name='close' className='size-5.5' />
+              </IconLink>
+            </div>
           </div>
         )}
 
@@ -125,7 +131,7 @@ export default function AuthShell({
                   <>
                     <div className='mt-7 flex w-full items-center gap-4 text-body-sm text-ink-subtle'>
                       <span className='h-px flex-1 bg-line' />
-                      hoặc
+                      {t('or')}
                       <span className='h-px flex-1 bg-line' />
                     </div>
                     <div className='mt-5 flex w-full flex-col gap-2.5 sm:flex-row'>{social}</div>
