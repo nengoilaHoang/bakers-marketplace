@@ -5,10 +5,12 @@ import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontCo
 import { toastStore } from '@/hooks/toastStore';
 import { ApiError } from '@/lib/api';
 import { StorefrontRelease } from '@/types/storefront';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import TypeableSelect from './config-sections/inputs/TypeableSelect';
 
 const ReleaseSelect = () => {
+  const t = useTranslations('storefront.release');
   const {
     storefront,
     currentRelease,
@@ -40,7 +42,7 @@ const ReleaseSelect = () => {
 
   const openCopyModal = () => {
     if (!currentRelease) return;
-    setDisplayName(`${currentRelease.displayName} (Copy)`);
+    setDisplayName(t('copyName', { name: currentRelease.displayName }));
     setCopyError(null);
     setIsCopyModalOpen(true);
   };
@@ -57,7 +59,7 @@ const ReleaseSelect = () => {
 
     const trimmedName = displayName.trim();
     if (trimmedName.length > 0 && trimmedName.length < 3) {
-      setCopyError('Release name must be at least 3 characters.');
+      setCopyError(t('nameTooShort'));
       return;
     }
 
@@ -71,13 +73,13 @@ const ReleaseSelect = () => {
       setIsCopyModalOpen(false);
       toastStore.addToast({
         type: 'success',
-        message: `Created release v${copied.version} - ${copied.displayName}.`,
+        message: t('created', {
+          version: copied.version,
+          name: copied.displayName,
+        }),
       });
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : 'Failed to copy release. Please try again.';
+      const message = err instanceof ApiError ? err.message : t('copyFailed');
       setCopyError(message);
     } finally {
       setIsCopying(false);
@@ -106,13 +108,10 @@ const ReleaseSelect = () => {
       setIsDeleteModalOpen(false);
       toastStore.addToast({
         type: 'success',
-        message: `Deleted release ${label}.`,
+        message: t('deleted', { label }),
       });
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : 'Failed to delete release. Please try again.';
+      const message = err instanceof ApiError ? err.message : t('deleteFailed');
       setDeleteError(message);
     } finally {
       setIsDeleting(false);
@@ -140,7 +139,7 @@ const ReleaseSelect = () => {
 
     const trimmedName = renameValue.trim();
     if (trimmedName.length < 3) {
-      setRenameError('Release name must be at least 3 characters.');
+      setRenameError(t('nameTooShort'));
       return;
     }
 
@@ -156,13 +155,13 @@ const ReleaseSelect = () => {
       setRenameTarget(null);
       toastStore.addToast({
         type: 'success',
-        message: `Renamed release v${updated.version} to ${updated.displayName}.`,
+        message: t('renamed', {
+          version: updated.version,
+          name: updated.displayName,
+        }),
       });
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : 'Failed to update release name. Please try again.';
+      const message = err instanceof ApiError ? err.message : t('renameFailed');
       setRenameError(message);
     } finally {
       setIsRenaming(false);
@@ -176,13 +175,14 @@ const ReleaseSelect = () => {
       const activated = await activateRelease(currentRelease.id);
       toastStore.addToast({
         type: 'success',
-        message: `Activated release v${activated.version} - ${activated.displayName}.`,
+        message: t('activated', {
+          version: activated.version,
+          name: activated.displayName,
+        }),
       });
     } catch (err) {
       const message =
-        err instanceof ApiError
-          ? err.message
-          : 'Failed to activate release. Please try again.';
+        err instanceof ApiError ? err.message : t('activateFailed');
       toastStore.addToast({
         type: 'error',
         message,
@@ -212,7 +212,7 @@ const ReleaseSelect = () => {
           htmlFor='release-selector'
           className='text-sm font-semibold uppercase text-ink-muted'
         >
-          Release:
+          {t('label')}
         </label>
         <TypeableSelect
           id='release-selector'
@@ -231,8 +231,8 @@ const ReleaseSelect = () => {
                 e.stopPropagation();
                 openRenameModal(releaseId);
               }}
-              title={`Rename ${label}`}
-              aria-label={`Rename ${label}`}
+              title={t('renameAria', { label })}
+              aria-label={t('renameAria', { label })}
               className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
             >
               <Icon name='edit' className='size-3.5' />
@@ -243,15 +243,9 @@ const ReleaseSelect = () => {
           type='button'
           onClick={() => void handleActivate()}
           disabled={currentRelease.isActive || isActivating}
-          title={
-            currentRelease.isActive
-              ? 'This release is currently live'
-              : 'Set as active storefront release'
-          }
+          title={currentRelease.isActive ? t('liveTitle') : t('activateTitle')}
           aria-label={
-            currentRelease.isActive
-              ? 'Active release'
-              : 'Activate current release'
+            currentRelease.isActive ? t('activeAria') : t('activateAria')
           }
           className='inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-border hover:bg-highlight-soft hover:text-ink disabled:pointer-events-none disabled:opacity-75'
         >
@@ -261,51 +255,53 @@ const ReleaseSelect = () => {
           />
           <span>
             {currentRelease.isActive
-              ? 'Active'
+              ? t('active')
               : isActivating
-                ? 'Activating...'
-                : 'Activate'}
+                ? t('activating')
+                : t('activate')}
           </span>
         </button>
         <button
           type='button'
           onClick={openCopyModal}
-          title='Duplicate current release'
-          aria-label='Duplicate current release'
+          title={t('duplicateTitle')}
+          aria-label={t('duplicateTitle')}
           className='inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-border hover:bg-highlight-soft hover:text-ink'
         >
           <Icon name='copy-plus' className='size-3.5' />
-          <span>Copy</span>
+          <span>{t('copy')}</span>
         </button>
         <button
           type='button'
           onClick={openDeleteModal}
           disabled={currentRelease.isActive}
           title={
-            currentRelease.isActive
-              ? 'Cannot delete the active release'
-              : 'Delete current release'
+            currentRelease.isActive ? t('cannotDeleteActive') : t('deleteTitle')
           }
-          aria-label='Delete current release'
+          aria-label={t('deleteTitle')}
           className='inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:pointer-events-none disabled:opacity-40'
         >
           <Icon name='trash' className='size-3.5' />
-          <span>Delete</span>
+          <span>{t('delete')}</span>
         </button>
       </div>
 
       <Modal
         open={isDeleteModalOpen}
         onClose={closeDeleteModal}
-        title='Delete Release'
+        title={t('deleteModalTitle')}
       >
         <div className='flex flex-col gap-4'>
           <p className='text-sm text-ink-muted'>
-            Are you sure you want to delete{' '}
-            <span className='font-semibold text-ink'>
-              v{currentRelease.version} - {currentRelease.displayName}
-            </span>
-            ? This action cannot be undone.
+            {t.rich('deleteConfirm', {
+              label: t('optionLabel', {
+                version: currentRelease.version,
+                name: currentRelease.displayName,
+              }),
+              strong: (chunks) => (
+                <span className='font-semibold text-ink'>{chunks}</span>
+              ),
+            })}
           </p>
 
           {deleteError && <p className='text-xs text-danger'>{deleteError}</p>}
@@ -318,7 +314,7 @@ const ReleaseSelect = () => {
               onClick={closeDeleteModal}
               disabled={isDeleting}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               type='button'
@@ -327,7 +323,7 @@ const ReleaseSelect = () => {
               onClick={handleDeleteConfirm}
               disabled={isDeleting}
             >
-              {isDeleting ? 'Deleting...' : 'Delete Release'}
+              {isDeleting ? t('deleting') : t('deleteButton')}
             </Button>
           </div>
         </div>
@@ -336,15 +332,19 @@ const ReleaseSelect = () => {
       <Modal
         open={isCopyModalOpen}
         onClose={closeCopyModal}
-        title='Copy Release'
+        title={t('copyModalTitle')}
       >
         <form onSubmit={handleCopySubmit} className='flex flex-col gap-4'>
           <p className='text-sm text-ink-muted'>
-            Create a new draft release copied from{' '}
-            <span className='font-semibold text-ink'>
-              v{currentRelease.version} - {currentRelease.displayName}
-            </span>
-            .
+            {t.rich('copyDescription', {
+              label: t('optionLabel', {
+                version: currentRelease.version,
+                name: currentRelease.displayName,
+              }),
+              strong: (chunks) => (
+                <span className='font-semibold text-ink'>{chunks}</span>
+              ),
+            })}
           </p>
 
           <div className='flex flex-col gap-1.5'>
@@ -352,7 +352,7 @@ const ReleaseSelect = () => {
               htmlFor='copy-release-name'
               className='text-xs font-semibold text-ink'
             >
-              Release name
+              {t('nameLabel')}
             </label>
             <input
               id='copy-release-name'
@@ -360,15 +360,13 @@ const ReleaseSelect = () => {
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={255}
-              placeholder='Optional display name'
+              placeholder={t('namePlaceholder')}
               className='w-full rounded-lg border border-border bg-highlight-soft/70 px-3 py-2 text-sm text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
             />
             {copyError ? (
               <p className='text-xs text-danger'>{copyError}</p>
             ) : (
-              <p className='text-xs text-ink-subtle'>
-                Leave blank to let the server generate a name automatically.
-              </p>
+              <p className='text-xs text-ink-subtle'>{t('nameHint')}</p>
             )}
           </div>
 
@@ -380,10 +378,10 @@ const ReleaseSelect = () => {
               onClick={closeCopyModal}
               disabled={isCopying}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type='submit' size='sm' disabled={isCopying}>
-              {isCopying ? 'Copying...' : 'Create Copy'}
+              {isCopying ? t('copying') : t('createCopy')}
             </Button>
           </div>
         </form>
@@ -392,15 +390,19 @@ const ReleaseSelect = () => {
       <Modal
         open={Boolean(renameTarget)}
         onClose={closeRenameModal}
-        title='Rename Release'
+        title={t('renameModalTitle')}
       >
         <form onSubmit={handleRenameSubmit} className='flex flex-col gap-4'>
           <p className='text-sm text-ink-muted'>
-            Update the display name for{' '}
-            <span className='font-semibold text-ink'>
-              v{renameTarget?.version} - {renameTarget?.displayName}
-            </span>
-            .
+            {t.rich('renameDescription', {
+              label: t('optionLabel', {
+                version: renameTarget?.version ?? '',
+                name: renameTarget?.displayName ?? '',
+              }),
+              strong: (chunks) => (
+                <span className='font-semibold text-ink'>{chunks}</span>
+              ),
+            })}
           </p>
 
           <div className='flex flex-col gap-1.5'>
@@ -408,7 +410,7 @@ const ReleaseSelect = () => {
               htmlFor='rename-release-name'
               className='text-xs font-semibold text-ink'
             >
-              Release name
+              {t('nameLabel')}
             </label>
             <input
               id='rename-release-name'
@@ -432,10 +434,10 @@ const ReleaseSelect = () => {
               onClick={closeRenameModal}
               disabled={isRenaming}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type='submit' size='sm' disabled={isRenaming}>
-              {isRenaming ? 'Saving...' : 'Save Name'}
+              {isRenaming ? t('saving') : t('saveName')}
             </Button>
           </div>
         </form>

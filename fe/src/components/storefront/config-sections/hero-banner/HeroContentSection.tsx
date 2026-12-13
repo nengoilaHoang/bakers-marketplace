@@ -1,6 +1,7 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { resolveResponsiveValue } from '@/utils/layoutClasses';
 import { HeroBannerContent } from '@/types/layout-component/commerce-component';
+import { useTranslations } from 'next-intl';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -35,13 +36,6 @@ const AddSectionButton = ({
   );
 };
 
-const CONTENT_SIZE_OPTIONS = {
-  compact: 'Compact',
-  medium: 'Medium',
-  large: 'Large',
-  impact: 'Impact',
-} as const;
-
 type HeroContentSectionProps = {
   isOpen: boolean;
   toggleSection: () => void;
@@ -61,10 +55,16 @@ const HeroContentSection = ({
   zIndex,
   currentBp,
 }: HeroContentSectionProps) => {
+  const t = useTranslations('storefront.sections.heroContent');
   const id: SectionId = 'hero-content';
-  const title = 'Content';
-  const description =
-    'Configure the content and typography of the hero banner.';
+  const title = t('title');
+  const description = t('description');
+  const contentSizeOptions = {
+    compact: t('compact'),
+    medium: t('medium'),
+    large: t('large'),
+    impact: t('impact'),
+  };
 
   return (
     <ConfigSectionWrapper
@@ -78,9 +78,9 @@ const HeroContentSection = ({
       <div className='flex flex-col gap-4'>
         {/* Alignment 3x3 Matrix */}
         <PositionConfig
-          label='Content Alignment'
+          label={t('alignment')}
           forId='content-position'
-          ariaLabel='Align content'
+          ariaLabel={t('alignAria')}
           onClick={(position) =>
             onUpdate('contentPosition', position, currentBp)
           }
@@ -93,12 +93,12 @@ const HeroContentSection = ({
 
         {/* Content Sizing */}
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Content Sizing' forId={`content-size`} />
+          <ConfigLabel label={t('sizing')} forId={`content-size`} />
           <ConfigInput
             id='banner-content-size'
             name='contentSize'
             inputType='select'
-            selectOptions={CONTENT_SIZE_OPTIONS}
+            selectOptions={contentSizeOptions}
             currentValue={content.contentSize}
             onValueChange={(val) => onUpdate('contentSize', val)}
           />
@@ -107,7 +107,7 @@ const HeroContentSection = ({
         {/* Eyebrow Controls */}
         {content.eyebrow !== undefined ? (
           <TextConfigGroup
-            label='Eyebrow'
+            label={t('eyebrow')}
             fieldPrefix='eyebrow'
             item={content.eyebrow}
             defaultColor='#71717A'
@@ -117,7 +117,7 @@ const HeroContentSection = ({
           />
         ) : (
           <AddSectionButton
-            label='Add Eyebrow'
+            label={t('addEyebrow')}
             onClick={() => onUpdate('eyebrow', DEFAULT_TEXT_ITEM)}
           />
         )}
@@ -125,7 +125,7 @@ const HeroContentSection = ({
         {/* Title Controls */}
         {content.title !== undefined && (
           <TextConfigGroup
-            label='Title'
+            label={t('titleField')}
             fieldPrefix='title'
             item={content.title}
             defaultColor='#000000'
@@ -138,7 +138,7 @@ const HeroContentSection = ({
         {/* Subtitle Controls */}
         {content.subtitle !== undefined && (
           <TextConfigGroup
-            label='Subtitle'
+            label={t('subtitle')}
             fieldPrefix='subtitle'
             item={content.subtitle}
             defaultColor='#71717A'

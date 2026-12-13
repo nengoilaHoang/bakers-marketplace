@@ -6,6 +6,7 @@ import {
   type CollisionDetector,
 } from '@dnd-kit/abstract';
 import { useDroppable } from '@dnd-kit/react';
+import { useTranslations } from 'next-intl';
 import React, {
   CSSProperties,
   createContext,
@@ -41,7 +42,8 @@ const iframeAwareCollisionDetector: CollisionDetector = ({
   const iframe = document.getElementById(
     'canvas-iframe',
   ) as HTMLIFrameElement | null;
-  const sidebar = document.querySelector('[aria-label="Component Library"]');
+  // Found by a data attribute: its aria-label is translated
+  const sidebar = document.querySelector('[data-component-library]');
   if (!iframe) return null;
 
   const { position } = dragOperation;
@@ -108,6 +110,7 @@ const DropZone = ({
   className,
   style,
 }: DropZoneProps) => {
+  const t = useTranslations('storefront.dropZone');
   const { depth } = useContext(DropZoneContext);
   const { isDragging, selectedComponentId } = useStorefrontCanvasContext();
 
@@ -162,7 +165,7 @@ const DropZone = ({
   return (
     <DropZoneContext.Provider value={value}>
       <div
-        aria-label={children ? 'Occupied' : 'Empty drop slot'}
+        aria-label={children ? t('occupied') : t('empty')}
         aria-controls={sourceParentId}
         data-slot={sourceSlot}
         className={combinedClassName}

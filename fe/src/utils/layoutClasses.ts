@@ -71,10 +71,12 @@ export function resolveResponsiveValue<T>(
 export function formatUnitSuffix(
   separator: '/' | '.' | 'per' | undefined,
   unit: string,
+  // Chữ "per kg" theo ngôn ngữ giao diện (mặc định tiếng Anh như trước)
+  perUnit: (unit: string) => string = (value) => `per ${value}`,
 ): string {
   switch (separator) {
     case 'per':
-      return `per ${unit}`;
+      return perUnit(unit);
     case '.':
       return `· ${unit}`;
     default:

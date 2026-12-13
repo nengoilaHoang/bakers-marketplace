@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import type { Collection } from '@/types/collection';
 import type { PageLayoutSummary } from '@/types/page-layout';
 import { Product } from '@/types/product';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -22,20 +23,6 @@ type UrlPickerProps = {
   onOpenStateChange?: (isOpen: boolean) => void;
 };
 
-const CATEGORY_OPTIONS: Record<string, string> = {
-  '': 'All Categories',
-  bread: 'Bread',
-  pastry: 'Pastry',
-  cake: 'Cake',
-};
-
-const SORT_OPTIONS: Record<string, string> = {
-  '': 'Default',
-  price_asc: 'Price: Low to High',
-  price_desc: 'Price: High to Low',
-  newest: 'Newest',
-};
-
 const UrlPicker = ({
   id,
   name,
@@ -43,6 +30,19 @@ const UrlPicker = ({
   onValueChange,
   onOpenStateChange,
 }: UrlPickerProps) => {
+  const t = useTranslations('storefront.urlPicker');
+  const categoryOptions: Record<string, string> = {
+    '': t('allCategories'),
+    bread: t('bread'),
+    pastry: t('pastry'),
+    cake: t('cake'),
+  };
+  const sortOptions: Record<string, string> = {
+    '': t('sortDefault'),
+    price_asc: t('priceAsc'),
+    price_desc: t('priceDesc'),
+    newest: t('newest'),
+  };
   const { storefront, currentRelease } = useVendorStorefrontContext();
   const {
     collections,
@@ -262,13 +262,13 @@ const UrlPicker = ({
       <Modal
         open={isModalOpen}
         onClose={closeModal}
-        title='URL Picker'
+        title={t('title')}
         size='content'
       >
         <div className='flex flex-col gap-4'>
           {/* 1. URL Type */}
           <div className='flex flex-col gap-1.5'>
-            <ConfigLabel label='URL Type' size='md' />
+            <ConfigLabel label={t('urlType')} size='md' />
             <div className='grid grid-cols-3 gap-1.5 rounded-lg bg-surface-soft p-1'>
               {(['page', 'collection', 'product'] as const).map((type) => (
                 <button
@@ -282,7 +282,7 @@ const UrlPicker = ({
                       : 'text-ink-muted hover:text-ink',
                   )}
                 >
-                  {type}
+                  {t(`types.${type}`)}
                 </button>
               ))}
             </div>
@@ -292,7 +292,7 @@ const UrlPicker = ({
           {urlType === 'page' && (
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel
-                label='Select Page'
+                label={t('selectPage')}
                 forId={`${id}-page-select`}
                 size='md'
               />
@@ -311,7 +311,7 @@ const UrlPicker = ({
           {urlType === 'collection' && (
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel
-                label='Select Collection'
+                label={t('selectCollection')}
                 forId={`${id}-collection-select`}
                 size='md'
               />
@@ -330,12 +330,12 @@ const UrlPicker = ({
           {urlType === 'product' && (
             <div className='flex flex-col gap-4'>
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label='Product Target Type' size='md' />
+                <ConfigLabel label={t('productTargetType')} size='md' />
                 <div className='grid grid-cols-2 gap-1.5 rounded-lg bg-surface-soft p-1'>
                   {(
                     [
-                      { id: 'direct', label: 'Direct Target' },
-                      { id: 'filters', label: 'Filters Target' },
+                      { id: 'direct', label: t('direct') },
+                      { id: 'filters', label: t('filters') },
                     ] as const
                   ).map((option) => (
                     <button
@@ -358,7 +358,7 @@ const UrlPicker = ({
               {productTargetType === 'direct' ? (
                 <div className='flex flex-col gap-1.5'>
                   <ConfigLabel
-                    label='Select Product'
+                    label={t('selectProduct')}
                     forId={`${id}-product-select`}
                     size='md'
                   />
@@ -384,7 +384,7 @@ const UrlPicker = ({
                 <div className='grid grid-cols-2 gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
                   <div className='col-span-2 flex flex-col gap-1'>
                     <ConfigLabel
-                      label='Category'
+                      label={t('category')}
                       forId={`${id}-filter-category`}
                       size='md'
                     />
@@ -392,7 +392,7 @@ const UrlPicker = ({
                       id={`${id}-filter-category`}
                       name={`${name}.filterCategory`}
                       inputType='select'
-                      selectOptions={CATEGORY_OPTIONS}
+                      selectOptions={categoryOptions}
                       currentValue={filterCategory}
                       onValueChange={(val) => setFilterCategory(String(val))}
                     />
@@ -400,7 +400,7 @@ const UrlPicker = ({
 
                   <div className='flex flex-col gap-1'>
                     <ConfigLabel
-                      label='Min Price'
+                      label={t('minPrice')}
                       forId={`${id}-filter-min-price`}
                       size='md'
                     />
@@ -420,7 +420,7 @@ const UrlPicker = ({
 
                   <div className='flex flex-col gap-1'>
                     <ConfigLabel
-                      label='Max Price'
+                      label={t('maxPrice')}
                       forId={`${id}-filter-max-price`}
                       size='md'
                     />
@@ -440,7 +440,7 @@ const UrlPicker = ({
 
                   <div className='flex flex-col gap-1'>
                     <ConfigLabel
-                      label='Sort By'
+                      label={t('sortBy')}
                       forId={`${id}-filter-sort`}
                       size='md'
                     />
@@ -448,7 +448,7 @@ const UrlPicker = ({
                       id={`${id}-filter-sort`}
                       name={`${name}.filterSort`}
                       inputType='select'
-                      selectOptions={SORT_OPTIONS}
+                      selectOptions={sortOptions}
                       currentValue={filterSort}
                       onValueChange={(val) => setFilterSort(String(val))}
                     />
@@ -460,7 +460,7 @@ const UrlPicker = ({
                       checked={filterInStock}
                       onChange={(e) => setFilterInStock(e.target.checked)}
                     />
-                    In stock only
+                    {t('inStockOnly')}
                   </label>
                 </div>
               )}
@@ -470,7 +470,7 @@ const UrlPicker = ({
           {/* Resulting URL Preview */}
           <div className='flex flex-col gap-1 rounded-md border border-line bg-highlight-soft px-3 py-2'>
             <span className='text-[11px] font-medium text-ink-muted'>
-              Generated URL
+              {t('generatedUrl')}
             </span>
             <code className='break-all text-xs text-ink'>{builtUrl}</code>
           </div>
@@ -482,14 +482,14 @@ const UrlPicker = ({
               onClick={closeModal}
               className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft'
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type='button'
               onClick={handleApply}
               className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted'
             >
-              Apply URL
+              {t('apply')}
             </button>
           </div>
         </div>

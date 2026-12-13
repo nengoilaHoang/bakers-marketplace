@@ -3,6 +3,7 @@ import { saveLayoutComponentsBatch } from '@/services/storefront';
 import { DeviceBreakpoint } from '@/types/canvas';
 import { FlattenComponent, NewFlattenComponent } from '@/utils/flattenLayout';
 import { buildPageLayoutMutationWithUrls } from '@/utils/pageLayoutMutation';
+import { useTranslations } from 'next-intl';
 import React, {
   useCallback,
   useEffect,
@@ -29,6 +30,7 @@ const StorefrontLayoutProvider = ({
   initialState: LayoutState;
   onSaved?: () => Promise<void> | void;
 }) => {
+  const t = useTranslations('storefront.layout');
   const baselineStateRef = useRef<LayoutState>(initialState);
   const { state, canUndo, canRedo, dispatch } = useLayoutReducer(initialState);
   const canvasCtx = useOptionalStorefrontCanvasContext();
@@ -127,8 +129,7 @@ const StorefrontLayoutProvider = ({
       if (isOccupiedComposite || isOccupiedRepeater) {
         toastStore.addToast({
           type: 'warning',
-          message:
-            'You cannot place new items in occupied slots. Delete the item in the slot first and then retry.',
+          message: t('slotOccupied'),
         });
         return;
       }
@@ -138,7 +139,7 @@ const StorefrontLayoutProvider = ({
         payload: { targetParentId, newComponent, breakpoint, slot },
       });
     },
-    [dispatch, state.components],
+    [dispatch, state.components, t],
   );
 
   const updateComponent = useCallback(

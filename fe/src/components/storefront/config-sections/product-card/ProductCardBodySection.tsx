@@ -1,5 +1,6 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { ProductCardBodyItem } from '@/types/layout-component/commerce-component';
+import { useTranslations } from 'next-intl';
 import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
@@ -7,18 +8,7 @@ import ConfigLabel from '../ConfigLabel';
 import ConfigSectionWrapper from '../ConfigSectionWrapper';
 import DataPlaceholderPicker from '../inputs/DataPlaceholderPicker';
 import TextConfigGroup, { DEFAULT_TEXT_CONFIG } from '../TextConfigGroup';
-import { SAMPLE_PRODUCT_SOURCE } from './sampleProductSource';
-
-const RATING_TYPE_OPTIONS = {
-  stars: 'Stars',
-  numeral: 'Numeral',
-} as const;
-
-const UNIT_SEPARATOR_OPTIONS = {
-  '/': '/ (slash)',
-  '.': '· (dot)',
-  per: 'per',
-} as const;
+import { useSampleProductSource } from './sampleProductSource';
 
 const QUICK_PALETTE = ['#EAB308', '#F59E0B', '#18181B', '#52525B', '#B91C1C'];
 
@@ -75,6 +65,14 @@ const ProductCardBodySection = ({
   onActiveSectionChange,
   zIndex,
 }: ProductCardBodySectionProps) => {
+  const t = useTranslations('storefront.sections.cardBody');
+  const sampleSource = useSampleProductSource();
+  const ratingTypeOptions = { stars: t('stars'), numeral: t('numeral') };
+  const unitSeparatorOptions = {
+    '/': t('separatorSlash'),
+    '.': t('separatorDot'),
+    per: t('separatorPer'),
+  };
   const id: SectionId = 'product-card-body';
 
   const existingTypes = new Set(body.map((item) => item.type));
@@ -107,8 +105,8 @@ const ProductCardBodySection = ({
   return (
     <ConfigSectionWrapper
       id={id}
-      title='Product Card Body'
-      description='Configure the description, ratings, and price tag shown in the card body.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
@@ -119,11 +117,11 @@ const ProductCardBodySection = ({
             return (
               <TextConfigGroup
                 key={item.type}
-                label='Description'
+                label={t('descriptionField')}
                 fieldPrefix={`body-desc-${index}`}
                 item={{ value: item.value, ...item.style }}
                 defaultColor='#52525B'
-                dataSource={SAMPLE_PRODUCT_SOURCE}
+                dataSource={sampleSource}
                 currentBp={currentBp}
                 onUpdate={makeStyleProxyUpdate(index)}
                 onActiveSectionChange={onActiveSectionChange}
@@ -140,13 +138,13 @@ const ProductCardBodySection = ({
               >
                 <div className='flex items-center justify-between'>
                   <span className='text-xs font-semibold uppercase tracking-wide text-ink'>
-                    Ratings
+                    {t('ratings')}
                   </span>
                   <button
                     type='button'
                     onClick={() => handleRemoveItem(index)}
-                    aria-label='Remove Ratings'
-                    title='Remove Ratings'
+                    aria-label={t('removeRatings')}
+                    title={t('removeRatings')}
                     className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
                   >
                     <Icon name='trash' className='size-3.5' />
@@ -155,14 +153,14 @@ const ProductCardBodySection = ({
 
                 <div className='flex flex-col gap-1.5'>
                   <ConfigLabel
-                    label='Value'
+                    label={t('value')}
                     forId={`pc-ratings-value-${index}`}
                   />
                   <DataPlaceholderPicker
                     id={`pc-ratings-value-${index}`}
                     name={`content.body.${index}.value`}
                     currentValue={item.value}
-                    source={SAMPLE_PRODUCT_SOURCE}
+                    source={sampleSource}
                     onValueChange={(val) =>
                       onUpdate(`content.body.${index}.value`, val)
                     }
@@ -172,14 +170,14 @@ const ProductCardBodySection = ({
 
                 <div className='flex flex-col gap-1.5'>
                   <ConfigLabel
-                    label='Display Type'
+                    label={t('displayType')}
                     forId={`pc-ratings-type-${index}`}
                   />
                   <ConfigInput
                     id={`pc-ratings-type-${index}`}
                     name={`content.body.${index}.ratingType`}
                     inputType='select'
-                    selectOptions={RATING_TYPE_OPTIONS}
+                    selectOptions={ratingTypeOptions}
                     currentValue={item.ratingType}
                     onValueChange={(val) => {
                       if (val === 'stars') {
@@ -207,7 +205,7 @@ const ProductCardBodySection = ({
                 {item.ratingType === 'stars' ? (
                   <div className='flex flex-col gap-1.5'>
                     <ConfigLabel
-                      label='Star Color'
+                      label={t('starColor')}
                       forId={`pc-ratings-color-${index}`}
                     />
                     <ConfigInput
@@ -224,10 +222,10 @@ const ProductCardBodySection = ({
                   </div>
                 ) : (
                   <TextConfigGroup
-                    label='Numeral Style'
+                    label={t('numeralStyle')}
                     fieldPrefix={`body-ratings-${index}`}
                     item={{ value: item.value, ...item.style }}
-                    dataSource={SAMPLE_PRODUCT_SOURCE}
+                    dataSource={sampleSource}
                     onUpdate={makeStyleProxyUpdate(index)}
                     onActiveSectionChange={onActiveSectionChange}
                   />
@@ -244,13 +242,13 @@ const ProductCardBodySection = ({
               >
                 <div className='flex items-center justify-between'>
                   <span className='text-xs font-semibold uppercase tracking-wide text-ink'>
-                    Price Tag
+                    {t('priceTag')}
                   </span>
                   <button
                     type='button'
                     onClick={() => handleRemoveItem(index)}
-                    aria-label='Remove Price Tag'
-                    title='Remove Price Tag'
+                    aria-label={t('removePriceTag')}
+                    title={t('removePriceTag')}
                     className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
                   >
                     <Icon name='trash' className='size-3.5' />
@@ -259,14 +257,14 @@ const ProductCardBodySection = ({
 
                 <div className='flex flex-col gap-1.5'>
                   <ConfigLabel
-                    label='Price Value'
+                    label={t('priceValue')}
                     forId={`pc-price-value-${index}`}
                   />
                   <DataPlaceholderPicker
                     id={`pc-price-value-${index}`}
                     name={`content.body.${index}.value`}
                     currentValue={item.value}
-                    source={SAMPLE_PRODUCT_SOURCE}
+                    source={sampleSource}
                     onValueChange={(val) =>
                       onUpdate(`content.body.${index}.value`, val)
                     }
@@ -277,14 +275,14 @@ const ProductCardBodySection = ({
                 <div className='grid grid-cols-2 gap-2'>
                   <div className='flex flex-col gap-1.5'>
                     <ConfigLabel
-                      label='Currency'
+                      label={t('currency')}
                       forId={`pc-price-currency-${index}`}
                     />
                     <DataPlaceholderPicker
                       id={`pc-price-currency-${index}`}
                       name={`content.body.${index}.currency`}
                       currentValue={item.currency}
-                      source={SAMPLE_PRODUCT_SOURCE}
+                      source={sampleSource}
                       onValueChange={(val) =>
                         onUpdate(`content.body.${index}.currency`, val)
                       }
@@ -294,14 +292,14 @@ const ProductCardBodySection = ({
 
                   <div className='flex flex-col gap-1.5'>
                     <ConfigLabel
-                      label='Unit'
+                      label={t('unit')}
                       forId={`pc-price-unit-${index}`}
                     />
                     <DataPlaceholderPicker
                       id={`pc-price-unit-${index}`}
                       name={`content.body.${index}.unit`}
                       currentValue={item.unit}
-                      source={SAMPLE_PRODUCT_SOURCE}
+                      source={sampleSource}
                       onValueChange={(val) =>
                         onUpdate(`content.body.${index}.unit`, val)
                       }
@@ -312,14 +310,14 @@ const ProductCardBodySection = ({
 
                 <div className='flex flex-col gap-1.5'>
                   <ConfigLabel
-                    label='Unit Separator'
+                    label={t('unitSeparator')}
                     forId={`pc-price-sep-${index}`}
                   />
                   <ConfigInput
                     id={`pc-price-sep-${index}`}
                     name={`content.body.${index}.format.unitSeparator`}
                     inputType='select'
-                    selectOptions={UNIT_SEPARATOR_OPTIONS}
+                    selectOptions={unitSeparatorOptions}
                     currentValue={item.format.unitSeparator}
                     onValueChange={(val) =>
                       onUpdate(
@@ -333,7 +331,7 @@ const ProductCardBodySection = ({
 
                 <div className='flex items-center justify-between'>
                   <ConfigLabel
-                    label='Show Currency'
+                    label={t('showCurrency')}
                     forId={`pc-price-show-currency-${index}`}
                   />
                   <ConfigInput
@@ -352,7 +350,7 @@ const ProductCardBodySection = ({
 
                 <div className='flex items-center justify-between'>
                   <ConfigLabel
-                    label='Show Unit'
+                    label={t('showUnit')}
                     forId={`pc-price-show-unit-${index}`}
                   />
                   <ConfigInput
@@ -379,7 +377,7 @@ const ProductCardBodySection = ({
               onClick={() => handleAddItem('description')}
               className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
-              Add Description
+              {t('addDescription')}
             </button>
           )}
           {!existingTypes.has('ratings') && (
@@ -388,7 +386,7 @@ const ProductCardBodySection = ({
               onClick={() => handleAddItem('ratings')}
               className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
-              Add Ratings
+              {t('addRatings')}
             </button>
           )}
           {!existingTypes.has('priceTag') && (
@@ -397,7 +395,7 @@ const ProductCardBodySection = ({
               onClick={() => handleAddItem('priceTag')}
               className='text-[11px] font-medium text-ink-muted hover:text-ink'
             >
-              Add Price Tag
+              {t('addPriceTag')}
             </button>
           )}
         </div>

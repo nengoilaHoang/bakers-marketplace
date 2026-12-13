@@ -7,18 +7,11 @@ import {
   MediaFocalPoint,
 } from '@/types/layout-component/aspect-ratio';
 import { SectionId } from '../../ComponentInspector';
-import { RATIO_OPTIONS } from '../aspectRatioOptions';
+import { useTranslations } from 'next-intl';
+import { getFitOptions, getRatioOptions } from '../aspectRatioOptions';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
 import ConfigSectionWrapper from '../ConfigSectionWrapper';
-
-const FIT_OPTIONS: Record<MediaFit, string> = {
-  cover: 'Cover',
-  contain: 'Contain',
-  fill: 'Fill',
-  none: 'None',
-  'scale-down': 'Scale Down',
-};
 
 type HeroBannerImageSectionProps = {
   isOpen: boolean;
@@ -45,10 +38,11 @@ const HeroBannerImageSection = ({
   zIndex,
   currentBp,
 }: HeroBannerImageSectionProps) => {
+  const t = useTranslations('storefront.sections.heroImage');
+  const tOptions = useTranslations('storefront.options');
   const id: SectionId = 'hero-banner-image';
-  const title = 'Banner Image';
-  const description =
-    'Configure the image and its display settings for the hero banner.';
+  const title = t('title');
+  const description = t('description');
   const activeAspect =
     resolveResponsiveValue(banner.aspect, currentBp) ?? '16:9';
 
@@ -68,7 +62,7 @@ const HeroBannerImageSection = ({
     >
       {/* 1. Desktop Image */}
       <div className='flex flex-col justify-center items-start gap-2'>
-        <ConfigLabel label='Desktop Image' forId='desktop-image' />
+        <ConfigLabel label={t('desktopImage')} forId='desktop-image' />
         <ConfigInput
           id='desktop-image'
           name='desktopMediaUrl'
@@ -81,7 +75,7 @@ const HeroBannerImageSection = ({
 
       {/* 2. Mobile Image */}
       <div className='flex flex-col justify-center items-start gap-2'>
-        <ConfigLabel label='Mobile Image' forId='mobile-image' />
+        <ConfigLabel label={t('mobileImage')} forId='mobile-image' />
         <ConfigInput
           id='mobile-image'
           name='mobileMediaUrl'
@@ -95,7 +89,7 @@ const HeroBannerImageSection = ({
       {/* 3. Aspect Ratio */}
       <div className='flex flex-col gap-2'>
         <ConfigLabel
-          label='Aspect Ratio'
+          label={t('aspectRatio')}
           forId='banner-aspect'
           breakpoint={currentBp}
         />
@@ -103,7 +97,7 @@ const HeroBannerImageSection = ({
           id='banner-aspect'
           name='aspect'
           inputType='select'
-          selectOptions={RATIO_OPTIONS}
+          selectOptions={getRatioOptions(tOptions)}
           currentValue={String(activeAspect)}
           onValueChange={(val) => onUpdate('aspect', val, currentBp)}
           onOpenStateChange={onActiveSectionChange}
@@ -112,12 +106,12 @@ const HeroBannerImageSection = ({
 
       {/* 4. Image Scale */}
       <div className='flex flex-col gap-2'>
-        <ConfigLabel label='Image Scale' forId='hero-banner-fit' />
+        <ConfigLabel label={t('imageScale')} forId='hero-banner-fit' />
         <ConfigInput
           id='hero-banner-fit'
           name='fit'
           inputType='select'
-          selectOptions={FIT_OPTIONS}
+          selectOptions={getFitOptions(tOptions)}
           currentValue={banner.fit}
           onValueChange={(val) => onUpdate('fit', val)}
           onOpenStateChange={onActiveSectionChange}

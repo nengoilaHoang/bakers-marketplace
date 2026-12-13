@@ -10,13 +10,14 @@ import {
   ProductCardBodyItem,
   ProductCardCommerceComponent,
 } from '@/types/layout-component/commerce-component';
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import {
   formatUnitSuffix,
   getAspectRatio,
   getImageScaleClass,
   getTextStyle,
 } from '@/utils/layoutClasses';
+import { useFormatter, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback } from 'react';
@@ -37,6 +38,7 @@ const ProductCardComponent = ({
   sourceSlot,
   mode,
 }: ProductCardComponentProps) => {
+  const t = useTranslations('storefront.product');
   const repeaterCtx = useOptionalRepeaterItem();
   const renderCtx = useOptionalStorefrontRenderContext();
   const product = repeaterCtx?.item;
@@ -88,13 +90,16 @@ const ProductCardComponent = ({
           style={isAutoRatio ? undefined : { aspectRatio }}
           className={cn('w-full shrink-0', isAutoRatio && 'aspect-square')}
         >
-          <ImagePlaceholder label='Ảnh sản phẩm' className='size-full' />
+          <ImagePlaceholder
+            label={t('imagePlaceholder')}
+            className='size-full'
+          />
         </div>
       ) : isAutoRatio ? (
         <Image
           unoptimized={true}
           src={resolvedThumbnailUrl}
-          alt='Thumbnail Image'
+          alt={t('thumbnailAlt')}
           width={600}
           height={400}
           preload
@@ -112,7 +117,7 @@ const ProductCardComponent = ({
           <Image
             unoptimized={true}
             src={resolvedThumbnailUrl}
-            alt='Thumbnail Image'
+            alt={t('thumbnailAlt')}
             fill
             preload
             sizes='100vw'
@@ -155,6 +160,9 @@ const ProductCardSimpleLayout = ({
   config: ProductCardCommerceComponent['config'];
   resolver: (value: string) => unknown;
 }) => {
+  const t = useTranslations('storefront.product');
+  const { formatMoney } = useFormat();
+  const formatter = useFormatter();
   const { content } = config;
   const { header, body } = content;
   const { title, subtitle } = header;
@@ -209,7 +217,7 @@ const ProductCardSimpleLayout = ({
         const formattedPrice = Number.isFinite(numericPrice)
           ? item.format.showCurrency
             ? formatMoney(numericPrice, resolvedCurrency)
-            : numericPrice.toLocaleString('vi-VN')
+            : formatter.number(numericPrice)
           : `${item.format.showCurrency ? `${resolvedCurrency} ` : ''}${String(rawPrice)}`;
 
         // "/kg" sits right after the price; "per kg" and "· kg" need a space
@@ -228,6 +236,7 @@ const ProductCardSimpleLayout = ({
                 {formatUnitSuffix(
                   item.format.unitSeparator,
                   String(resolver(item.unit)),
+                  (unit) => t('perUnit', { unit }),
                 )}
               </span>
             )}

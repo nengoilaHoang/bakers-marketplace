@@ -6,6 +6,7 @@ import {
   HeroBannerCta,
 } from '@/types/layout-component/commerce-component';
 import { ButtonStyle } from '@/types/layout-component/leaf-component';
+import { useTranslations } from 'next-intl';
 import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ButtonSection from '../ButtonSection';
@@ -26,8 +27,7 @@ const DEFAULT_CTA: HeroBannerCta = {
 };
 
 // Nút mới thêm có sẵn chữ để hiện ngay trên banner (banner chỉ vẽ nút có chữ); vendor sửa lại sau.
-const NEW_PRIMARY_CTA: HeroBannerCta = { ...DEFAULT_CTA, label: 'Mua ngay' };
-const NEW_SECONDARY_CTA: HeroBannerCta = { ...DEFAULT_CTA, label: 'Xem thêm' };
+// Chữ đó là dữ liệu khởi tạo: lấy theo ngôn ngữ vendor đang dùng lúc thêm nút.
 
 type CtaConfigGroupProps = {
   label: string;
@@ -48,6 +48,7 @@ const CtaConfigGroup = ({
   onActiveSectionChange,
   currentBp,
 }: CtaConfigGroupProps) => {
+  const t = useTranslations('storefront.sections');
   const current = cta ?? {
     ...DEFAULT_CTA,
     style: defaultStyle,
@@ -63,8 +64,8 @@ const CtaConfigGroup = ({
           <button
             type='button'
             onClick={() => onUpdate(fieldPrefix, undefined)}
-            aria-label={`Remove ${label}`}
-            title={`Remove ${label}`}
+            aria-label={t('removeItem', { label })}
+            title={t('removeItem', { label })}
             className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
           >
             <Icon name='trash' className='size-3.5' />
@@ -84,13 +85,14 @@ const CtaConfigGroup = ({
 };
 
 const AddCtaButton = ({ onClick }: { onClick: () => void }) => {
+  const t = useTranslations('storefront.sections.heroCta');
   return (
     <button
       type='button'
       onClick={onClick}
       className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-highlight-soft/70 px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-border hover:bg-surface-soft hover:text-ink cursor-pointer'
     >
-      + Add CTA
+      {t('add')}
     </button>
   );
 };
@@ -118,15 +120,24 @@ const HeroCtaSection = ({
   zIndex,
   currentBp,
 }: HeroCtaSectionProps) => {
+  const t = useTranslations('storefront.sections.heroCta');
   const id: SectionId = 'hero-cta';
+  const newPrimaryCta: HeroBannerCta = {
+    ...DEFAULT_CTA,
+    label: t('newPrimaryLabel'),
+  };
+  const newSecondaryCta: HeroBannerCta = {
+    ...DEFAULT_CTA,
+    label: t('newSecondaryLabel'),
+  };
   const activePosition =
     resolveResponsiveValue(ctaPosition, currentBp) ?? 'middle-center'; // default to middle-center
 
   return (
     <ConfigSectionWrapper
       id={id}
-      title='Call to Action'
-      description='Configure primary and secondary action buttons and their placement.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
@@ -135,9 +146,9 @@ const HeroCtaSection = ({
         <div className='flex flex-col gap-4'>
           {/* CTA Alignment 3x3 Matrix */}
           <PositionConfig
-            label='CTA Alignment'
+            label={t('alignment')}
             forId='cta-position'
-            ariaLabel='Align CTA'
+            ariaLabel={t('alignAria')}
             onClick={(pos) => onUpdate('ctaPosition', pos, currentBp)}
             position={activePosition}
             breakpoint={currentBp}
@@ -145,7 +156,7 @@ const HeroCtaSection = ({
 
           {primaryCta ? (
             <CtaConfigGroup
-              label='Primary CTA'
+              label={t('primary')}
               fieldPrefix='primaryCta'
               cta={primaryCta}
               defaultStyle='solid'
@@ -154,12 +165,12 @@ const HeroCtaSection = ({
               currentBp={currentBp}
             />
           ) : (
-            <AddCtaButton onClick={() => onUpdate('primaryCta', NEW_PRIMARY_CTA)} />
+            <AddCtaButton onClick={() => onUpdate('primaryCta', newPrimaryCta)} />
           )}
 
           {secondaryCta ? (
             <CtaConfigGroup
-              label='Secondary CTA'
+              label={t('secondary')}
               fieldPrefix='secondaryCta'
               cta={secondaryCta}
               defaultStyle='outline'
@@ -169,13 +180,13 @@ const HeroCtaSection = ({
             />
           ) : (
             <AddCtaButton
-              onClick={() => onUpdate('secondaryCta', NEW_SECONDARY_CTA)}
+              onClick={() => onUpdate('secondaryCta', newSecondaryCta)}
             />
           )}
         </div>
       ) : (
         // A banner without buttons still needs a way to add the first one
-        <AddCtaButton onClick={() => onUpdate('primaryCta', NEW_PRIMARY_CTA)} />
+        <AddCtaButton onClick={() => onUpdate('primaryCta', newPrimaryCta)} />
       )}
     </ConfigSectionWrapper>
   );

@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useTranslations } from 'next-intl';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
 import DropZone from '../DropZone';
 import NodeRenderer, { NodeRendererMode } from '../NodeRenderer';
@@ -33,6 +34,7 @@ const CollectionGridComponent = ({
   sourceSlot,
   mode,
 }: CollectionGridComponentProps) => {
+  const t = useTranslations('storefront.render');
   const layoutCtx = useOptionalStorefrontLayoutContext();
   const renderCtx = useOptionalStorefrontRenderContext();
 
@@ -124,7 +126,7 @@ const CollectionGridComponent = ({
       className='min-h-48 w-full'
     >
       <div className='flex items-center justify-center p-6 text-xs text-zinc-500'>
-        Drop a Product Card here to use as the repeated item template
+        {t('collectionDropHint')}
       </div>
     </DropZone>
   ) : isPreview ? (
@@ -276,6 +278,7 @@ const PaginationCollectionGridComponent = ({
   isLoading,
   gridStyle,
 }: CollectionGridModeProps) => {
+  const t = useTranslations('storefront.render');
   const isEditor = mode === NodeRendererMode.Editor;
 
   const handleClickCapture = useCallback(
@@ -313,7 +316,7 @@ const PaginationCollectionGridComponent = ({
               onClick={() => setPage(Math.max(1, page - 1))}
               className='rounded-md border border-zinc-200 px-3 py-1.5 text-xs hover:bg-zinc-50 disabled:opacity-40'
             >
-              Previous
+              {t('previousPage')}
             </button>
           )}
 
@@ -363,7 +366,7 @@ const PaginationCollectionGridComponent = ({
               onClick={() => setPage(page + 1)}
               className='rounded-md border border-zinc-200 px-3 py-1.5 text-xs hover:bg-zinc-50 disabled:opacity-40'
             >
-              Next
+              {t('nextPage')}
             </button>
           )}
         </div>

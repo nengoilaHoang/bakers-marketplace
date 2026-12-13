@@ -1,8 +1,8 @@
 import { DeviceBreakpoint } from '@/types/canvas';
-import { MediaFit } from '@/types/layout-component/aspect-ratio';
 import { ProductDetailsGallery } from '@/types/layout-component/commerce-component';
 import { SectionId } from '../../ComponentInspector';
-import { RATIO_OPTIONS } from '../aspectRatioOptions';
+import { useTranslations } from 'next-intl';
+import { getFitOptions, getRatioOptions } from '../aspectRatioOptions';
 import BreakpointContainer from '../BreakpointContainer';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -18,20 +18,6 @@ type ProductDetailsGallerySectionProps = {
   zIndex?: number;
 };
 
-const FIT_OPTIONS: Record<MediaFit, string> = {
-  cover: 'Cover',
-  contain: 'Contain',
-  fill: 'Fill',
-  none: 'None',
-  'scale-down': 'Scale Down',
-};
-
-const THUMB_POS_OPTIONS = {
-  bottom: 'Bottom',
-  left: 'Left',
-  none: 'Hidden',
-} as const;
-
 const ProductDetailsGallerySection = ({
   isOpen,
   toggleSection,
@@ -41,6 +27,13 @@ const ProductDetailsGallerySection = ({
   onActiveSectionChange,
   zIndex,
 }: ProductDetailsGallerySectionProps) => {
+  const t = useTranslations('storefront.sections.pdGallery');
+  const tOptions = useTranslations('storefront.options');
+  const thumbPosOptions = {
+    bottom: tOptions('bottom'),
+    left: tOptions('left'),
+    none: tOptions('hidden'),
+  };
   const currentRatio =
     gallery.aspectRatio[currentBp] ?? gallery.aspectRatio.desktop ?? '1:1';
   const currentThumbPos =
@@ -51,23 +44,23 @@ const ProductDetailsGallerySection = ({
   return (
     <ConfigSectionWrapper
       id={'product-details-gallery' as SectionId}
-      title='Gallery Settings'
-      description='Configure image aspect ratio, thumbnail placement, fit, and zoom.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
       <div className='flex flex-col gap-3'>
-        <BreakpointContainer breakpoint={currentBp} label='Gallery'>
+        <BreakpointContainer breakpoint={currentBp} label={t('gallery')}>
           <div className='flex flex-col gap-2'>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Aspect Ratio' forId='pd-gallery-ratio' />
+              <ConfigLabel label={t('aspectRatio')} forId='pd-gallery-ratio' />
               <ConfigInput
                 id='pd-gallery-ratio'
                 name='gallery.aspectRatio'
                 inputType='select'
                 currentValue={currentRatio}
-                selectOptions={RATIO_OPTIONS}
+                selectOptions={getRatioOptions(tOptions)}
                 onValueChange={(val) =>
                   onUpdate('gallery.aspectRatio', val, currentBp)
                 }
@@ -77,7 +70,7 @@ const ProductDetailsGallerySection = ({
 
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel
-                label='Thumbnail Position'
+                label={t('thumbnailPosition')}
                 forId='pd-gallery-thumb'
               />
               <ConfigInput
@@ -85,7 +78,7 @@ const ProductDetailsGallerySection = ({
                 name='gallery.thumbnailPosition'
                 inputType='select'
                 currentValue={currentThumbPos}
-                selectOptions={THUMB_POS_OPTIONS}
+                selectOptions={thumbPosOptions}
                 onValueChange={(val) =>
                   onUpdate('gallery.thumbnailPosition', val, currentBp)
                 }
@@ -96,20 +89,20 @@ const ProductDetailsGallerySection = ({
         </BreakpointContainer>
 
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Image Fit' forId='pd-gallery-fit' />
+          <ConfigLabel label={t('imageFit')} forId='pd-gallery-fit' />
           <ConfigInput
             id='pd-gallery-fit'
             name='gallery.fit'
             inputType='select'
             currentValue={gallery.fit}
-            selectOptions={FIT_OPTIONS}
+            selectOptions={getFitOptions(tOptions)}
             onValueChange={(val) => onUpdate('gallery.fit', val)}
             onOpenStateChange={onActiveSectionChange}
           />
         </div>
 
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Border Radius' forId='pd-gallery-radius' />
+          <ConfigLabel label={t('borderRadius')} forId='pd-gallery-radius' />
           <ConfigInput
             id='pd-gallery-radius'
             name='gallery.borderRadius'

@@ -1,4 +1,5 @@
 import Icon from '@/components/ui/Icon';
+import { useTranslations } from 'next-intl';
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import React, {
@@ -50,6 +51,7 @@ const CanvasSelectionOverlay = ({
   defaultView,
   onEnsureVisible,
 }: CanvasSelectionOverlayProps) => {
+  const t = useTranslations('storefront.canvas');
   const { state, updateComponent: updateConfig } = useStorefrontLayoutContext();
   const { selectComponent, breakpoint } = useStorefrontCanvasContext();
   const { selectedComponentId, isDragging, isResizing, setIsResizing } =
@@ -658,7 +660,7 @@ const CanvasSelectionOverlay = ({
       >
         <div className='flex min-w-0 items-center justify-center gap-2 leading-none'>
           <span className='min-w-0 truncate text-ellipsis text-[11px] leading-none'>
-            {activeComponent?.name || 'Component'}
+            {activeComponent?.name || t('componentFallback')}
           </span>
           <span className='shrink-0 mt-0.5 font-mono text-[9px] leading-none text-blue-200'>
             {Math.round(overlayRect.width)} &#215;{' '}

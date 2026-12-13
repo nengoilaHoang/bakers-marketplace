@@ -1,4 +1,5 @@
 import { DeviceBreakpoint } from '@/types/canvas';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { SectionId } from '../ComponentInspector';
 import BreakpointContainer from './BreakpointContainer';
@@ -28,9 +29,10 @@ const BentoSection = ({
   zIndex,
   currentBp,
 }: BentoSectionProps) => {
+  const t = useTranslations('storefront.sections.bento');
   const id: SectionId = 'bento';
-  const title = 'Bento';
-  const description = 'Adjust the bento layout of the component.';
+  const title = t('title');
+  const description = t('description');
   const spans = useMemo<
     Array<{
       key: keyof BentoSectionProps['span'];
@@ -44,16 +46,16 @@ const BentoSection = ({
         key: 'col',
         id: 'col-span',
         name: 'colSpan',
-        label: 'Column Span',
+        label: t('colSpan'),
       },
       {
         key: 'row',
         id: 'row-span',
         name: 'rowSpan',
-        label: 'Row Span',
+        label: t('rowSpan'),
       },
     ],
-    [],
+    [t],
   );
 
   return (
@@ -65,7 +67,7 @@ const BentoSection = ({
       onToggle={toggleSection}
       zIndex={zIndex}
     >
-      <BreakpointContainer label='Span' breakpoint={currentBp}>
+      <BreakpointContainer label={t('span')} breakpoint={currentBp}>
         <div className='flex flex-row w-full gap-2'>
           {spans.map(({ key, name, id, label }) => (
             <div

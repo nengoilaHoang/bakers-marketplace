@@ -1,5 +1,6 @@
 // components/storefront/config-sections/BaseLayoutSections.tsx
 import { DeviceBreakpoint } from '@/types/canvas';
+import { useTranslations } from 'next-intl';
 import { resolveResponsiveValue } from '@/utils/layoutClasses';
 import { BaseLayoutComponentConfig } from '@/types/layout-component';
 import { SectionId } from '../ComponentInspector';
@@ -27,6 +28,7 @@ const BaseLayoutSections = ({
   getSectionZIndex,
   currentBp,
 }: BaseLayoutSectionsProps) => {
+  const t = useTranslations('storefront.sections.dimensions');
   const hasPadding = 'padding' in config && config.padding !== undefined;
   const hasSurfaceTheme =
     'surfaceTheme' in config && config.surfaceTheme !== undefined;
@@ -48,9 +50,7 @@ const BaseLayoutSections = ({
         )
       : undefined;
   const heightNote =
-    aspect !== undefined && aspect !== 'auto'
-      ? 'Height applies only when the banner Aspect Ratio is Auto.'
-      : undefined;
+    aspect !== undefined && aspect !== 'auto' ? t('heightNote') : undefined;
 
   return (
     <>

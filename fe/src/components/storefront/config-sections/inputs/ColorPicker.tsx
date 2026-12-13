@@ -1,5 +1,7 @@
 import VendorStorefrontContext from '@/hooks/storefront/VendorStorefrontContext';
 import { cn } from '@/lib/cn';
+import { PALETTE_COLOR_TOKENS } from '@/types/layout-component';
+import { useTranslations } from 'next-intl';
 import React, {
   useCallback,
   useContext,
@@ -115,12 +117,17 @@ const ColorPicker = ({
   isOpen,
   onOpenChange,
 }: ColorPickerProps) => {
+  const t = useTranslations('storefront');
   const vendorCtx = useContext(VendorStorefrontContext);
   const colorPalette = vendorCtx?.currentRelease?.themeSettings.colorPalette;
 
-  const normalizedPresets = useMemo(
-    () =>
-      (presets ?? []).map((p) => {
+  const normalizedPresets = useMemo(() => {
+    // Theme colour tokens get a readable name in the current language; other presets keep theirs
+    const tokenLabel = (token: string) =>
+      PALETTE_COLOR_TOKENS.includes(token)
+        ? t(`colorTokens.${token as 'colorPrimary'}`)
+        : token;
+    return (presets ?? []).map((p) => {
         const rawColor = typeof p === 'string' ? p : p.color;
         const resolved =
           colorPalette &&
@@ -130,11 +137,14 @@ const ColorPicker = ({
             : rawColor;
 
         return typeof p === 'string'
-          ? { value: p, color: resolved, label: p }
-          : { value: p.value, color: resolved, label: p.label ?? p.value };
-      }),
-    [colorPalette, presets],
-  );
+          ? { value: p, color: resolved, label: tokenLabel(p) }
+          : {
+              value: p.value,
+              color: resolved,
+              label: p.label ?? tokenLabel(p.value),
+            };
+    });
+  }, [colorPalette, presets, t]);
   const matchedPreset = useMemo(
     () => normalizedPresets.find((p) => p.value === currentValue),
     [currentValue, normalizedPresets],
@@ -409,7 +419,7 @@ const ColorPicker = ({
           type='button'
           disabled={disabled}
           onClick={() => onOpenChange(!isOpen)}
-          aria-label='Toggle color picker'
+          aria-label={t('inputs.toggleColorPicker')}
           aria-haspopup='true'
           aria-controls={`${id}-color-picker`}
           aria-expanded={isOpen}
@@ -438,7 +448,7 @@ const ColorPicker = ({
               <button
                 key={preset.value}
                 type='button'
-                aria-label={`Select ${preset.label}`}
+                aria-label={t('inputs.selectColor', { label: preset.label })}
                 onClick={() => onColorChange(preset.value)}
                 className='group relative flex items-center justify-center focus:outline-none'
               >

@@ -11,26 +11,26 @@ import {
 } from '@/services/storefront';
 import { BREAKPOINT_PRESETS, DeviceBreakpointWithFluid } from '@/types/canvas';
 import { PageLayout, PageLayoutType } from '@/types/page-layout';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ConfigInput from '../config-sections/ConfigInput';
 import ConfigLabel from '../config-sections/ConfigLabel';
 import TypeableSelect from '../config-sections/inputs/TypeableSelect';
 
-const PAGE_TYPE_OPTIONS: Record<PageLayoutType, string> = {
-  ABOUT_US: 'About Us',
-  COLLECTION: 'Collection',
-  COLLECTION_LIST: 'Collection List',
-  HOME: 'Home',
-  PRODUCT: 'Product',
-  SEARCH: 'Search',
-  CUSTOM: 'Custom',
-};
+// Page types a vendor can add (labels come from storefront.pageTypes)
+const PAGE_TYPES: PageLayoutType[] = [
+  'ABOUT_US',
+  'COLLECTION',
+  'COLLECTION_LIST',
+  'HOME',
+  'PRODUCT',
+  'SEARCH',
+  'CUSTOM',
+];
 
 // Same rule as the API's PageSlugSchema: the slug becomes the page's URL path
 const PAGE_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const INVALID_SLUG_MESSAGE =
-  'Slug may only contain lowercase letters, numbers and single hyphens';
 
 // The API returns a release's pages in no particular order: list them in a fixed one, home first.
 const PAGE_TYPE_ORDER: PageLayoutType[] = [
@@ -57,21 +57,23 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPage, setEditingPage] = useState<PageLayout | null>(null);
 
+  const t = useTranslations('storefront');
   const { ref, isOpen, toggle, close } = useDropdown();
   const { currentRelease } = useVendorStorefrontContext();
 
   const availablePageTypes = useMemo(() => {
     const existingPageTypes = new Set(
       (currentRelease?.pages?.map((layout) => layout.type) || []).filter(
-        (type) => PAGE_TYPE_OPTIONS[type] !== undefined && type !== 'CUSTOM',
+        (type) => PAGE_TYPES.includes(type) && type !== 'CUSTOM',
       ),
     );
     return Object.fromEntries(
-      Object.entries(PAGE_TYPE_OPTIONS).filter(
-        ([type, _]) => !existingPageTypes.has(type as PageLayoutType),
-      ),
+      PAGE_TYPES.filter((type) => !existingPageTypes.has(type)).map((type) => [
+        type,
+        t(`pageTypes.${type}`),
+      ]),
     ) as Record<PageLayoutType, string>;
-  }, [currentRelease?.pages]);
+  }, [currentRelease?.pages, t]);
 
   const usedSlugs = new Set(
     (currentRelease?.pages?.map((layout) => layout.slug) || []).filter(Boolean),
@@ -108,8 +110,8 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
               close();
               setEditingPage(target);
             }}
-            title={`Edit ${label}`}
-            aria-label={`Edit ${label}`}
+            title={t('topBar.editPageAria', { name: label })}
+            aria-label={t('topBar.editPageAria', { name: label })}
             className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
           >
             <Icon name='edit' className='size-3.5' />
@@ -126,7 +128,7 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
             className='flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left font-medium text-ink hover:bg-surface-soft transition-colors cursor-pointer'
           >
             <Icon name='plus' className='size-3.5' />
-            <span>Add new page</span>
+            <span>{t('topBar.addPage')}</span>
           </button>
         }
       />
@@ -162,17 +164,19 @@ const NewPageModal = ({
   options: Record<PageLayoutType, string>;
   usedSlugs: Set<string>;
 }) => {
+  const t = useTranslations('storefront');
   const { currentRelease, revalidatePages } = useVendorStorefrontContext();
   const [pageType, setPageType] = useState<PageLayoutType>(
     (Object.keys(options)[0] as PageLayoutType) ?? 'CUSTOM',
   );
-  const [pageName, setPageName] = useState('New Page');
+  // Initial name of the new page (data the vendor keeps): in the vendor's current language
+  const [pageName, setPageName] = useState(() => t('pageModal.defaultName'));
   const [pageSlug, setPageSlug] = useState('new-page');
   const [isSaving, setIsSaving] = useState(false);
 
   const resetForm = () => {
     setPageType((Object.keys(options)[0] as PageLayoutType) ?? 'CUSTOM');
-    setPageName('New Page');
+    setPageName(t('pageModal.defaultName'));
     setPageSlug('new-page');
   };
 
@@ -187,14 +191,17 @@ const NewPageModal = ({
       return;
 
     if (!PAGE_SLUG_PATTERN.test(pageSlug.trim())) {
-      toastStore.addToast({ type: 'warning', message: INVALID_SLUG_MESSAGE });
+      toastStore.addToast({
+        type: 'warning',
+        message: t('pageModal.invalidSlug'),
+      });
       return;
     }
 
     if (usedSlugs.has(pageSlug.trim())) {
       toastStore.addToast({
         type: 'warning',
-        message: 'Slug already exists',
+        message: t('pageModal.slugTaken'),
       });
       return;
     }
@@ -210,12 +217,13 @@ const NewPageModal = ({
       setOpen(false);
       toastStore.addToast({
         type: 'success',
-        message: 'Page created successfully',
+        message: t('pageModal.created'),
       });
     } catch (err) {
       toastStore.addToast({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to create page',
+        message:
+          err instanceof Error ? err.message : t('pageModal.createFailed'),
       });
     } finally {
       setIsSaving(false);
@@ -228,10 +236,19 @@ const NewPageModal = ({
     setOpen(false);
   };
   return (
-    <Modal open={open} onClose={closeModal} title='New Page' size='content'>
+    <Modal
+      open={open}
+      onClose={closeModal}
+      title={t('pageModal.newTitle')}
+      size='content'
+    >
       <div className='flex flex-col gap-4'>
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Page Type' forId='page-type-select' size='md' />
+          <ConfigLabel
+            label={t('pageModal.type')}
+            forId='page-type-select'
+            size='md'
+          />
           <ConfigInput
             id='page-type-select'
             name='type'
@@ -243,7 +260,11 @@ const NewPageModal = ({
         </div>
 
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Page Name' forId='page-name' size='md' />
+          <ConfigLabel
+            label={t('pageModal.name')}
+            forId='page-name'
+            size='md'
+          />
           <ConfigInput
             id='page-name'
             name='name'
@@ -254,7 +275,11 @@ const NewPageModal = ({
         </div>
 
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Page Slug' forId='page-slug' size='md' />
+          <ConfigLabel
+            label={t('pageModal.slug')}
+            forId='page-slug'
+            size='md'
+          />
           <ConfigInput
             id='page-slug'
             name='slug'
@@ -272,7 +297,7 @@ const NewPageModal = ({
             disabled={isSaving}
             className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
           >
-            Cancel
+            {t('pageModal.cancel')}
           </button>
           <button
             type='button'
@@ -282,7 +307,7 @@ const NewPageModal = ({
             onClick={() => void handleSave()}
             className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
           >
-            {isSaving ? 'Saving...' : 'Save'}
+            {isSaving ? t('pageModal.saving') : t('pageModal.save')}
           </button>
         </div>
       </div>
@@ -301,6 +326,7 @@ const EditPageModal = ({
   open: boolean;
   onClose: () => void;
 }) => {
+  const t = useTranslations('storefront');
   const router = useRouter();
   const { revalidatePages } = useVendorStorefrontContext();
   const [pageName, setPageName] = useState(page.name);
@@ -313,14 +339,17 @@ const EditPageModal = ({
     if (!trimmedName || !trimmedSlug || isSaving) return;
 
     if (trimmedSlug !== page.slug && !PAGE_SLUG_PATTERN.test(trimmedSlug)) {
-      toastStore.addToast({ type: 'warning', message: INVALID_SLUG_MESSAGE });
+      toastStore.addToast({
+        type: 'warning',
+        message: t('pageModal.invalidSlug'),
+      });
       return;
     }
 
     if (trimmedSlug !== page.slug && usedSlugs.has(trimmedSlug)) {
       toastStore.addToast({
         type: 'warning',
-        message: 'Slug already exists',
+        message: t('pageModal.slugTaken'),
       });
       return;
     }
@@ -352,12 +381,13 @@ const EditPageModal = ({
       onClose();
       toastStore.addToast({
         type: 'success',
-        message: 'Page updated successfully',
+        message: t('pageModal.updated'),
       });
     } catch (err) {
       toastStore.addToast({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to update page',
+        message:
+          err instanceof Error ? err.message : t('pageModal.updateFailed'),
       });
     } finally {
       setIsSaving(false);
@@ -370,12 +400,16 @@ const EditPageModal = ({
       onClose={() => {
         if (!isSaving) onClose();
       }}
-      title='Edit Page'
+      title={t('pageModal.editTitle')}
       size='content'
     >
       <div className='flex flex-col gap-4'>
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Page Name' forId='edit-page-name' size='md' />
+          <ConfigLabel
+            label={t('pageModal.name')}
+            forId='edit-page-name'
+            size='md'
+          />
           <ConfigInput
             id='edit-page-name'
             name='name'
@@ -386,7 +420,11 @@ const EditPageModal = ({
         </div>
 
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Page Slug' forId='edit-page-slug' size='md' />
+          <ConfigLabel
+            label={t('pageModal.slug')}
+            forId='edit-page-slug'
+            size='md'
+          />
           <ConfigInput
             id='edit-page-slug'
             name='slug'
@@ -404,7 +442,7 @@ const EditPageModal = ({
             disabled={isSaving}
             className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
           >
-            Cancel
+            {t('pageModal.cancel')}
           </button>
           <button
             type='button'
@@ -412,7 +450,7 @@ const EditPageModal = ({
             onClick={() => void handleSave()}
             className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
           >
-            {isSaving ? 'Saving...' : 'Save Changes'}
+            {isSaving ? t('pageModal.saving') : t('pageModal.saveChanges')}
           </button>
         </div>
       </div>
@@ -424,17 +462,18 @@ type PendingNavigation = { kind: 'page'; pageId: string } | { kind: 'back' };
 
 const UnsavedChangesModal = ({
   open,
-  leavingLabel,
+  leaving,
   onCancel,
   onDiscard,
   onSave,
 }: {
   open: boolean;
-  leavingLabel: string;
+  leaving: boolean;
   onCancel: () => void;
   onDiscard: () => void;
   onSave: () => Promise<void>;
 }) => {
+  const t = useTranslations('storefront');
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
@@ -444,7 +483,7 @@ const UnsavedChangesModal = ({
     } catch {
       toastStore.addToast({
         type: 'error',
-        message: 'Could not save the changes. Please try again.',
+        message: t('unsaved.saveFailed'),
       });
     } finally {
       setIsSaving(false);
@@ -457,12 +496,11 @@ const UnsavedChangesModal = ({
       onClose={() => {
         if (!isSaving) onCancel();
       }}
-      title='Unsaved changes'
+      title={t('unsaved.title')}
     >
       <div className='flex flex-col gap-4'>
         <p className='text-sm text-ink-muted'>
-          This page has changes that are not saved yet. They will be lost when{' '}
-          {leavingLabel}.
+          {leaving ? t('unsaved.bodyLeave') : t('unsaved.bodySwitch')}
         </p>
         <div className='flex justify-end gap-2 pt-1'>
           <button
@@ -471,7 +509,7 @@ const UnsavedChangesModal = ({
             disabled={isSaving}
             className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
           >
-            Cancel
+            {t('pageModal.cancel')}
           </button>
           <button
             type='button'
@@ -479,7 +517,7 @@ const UnsavedChangesModal = ({
             disabled={isSaving}
             className='rounded-md border border-danger-border bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger-strong transition hover:border-danger-strong disabled:opacity-50 select-none'
           >
-            Discard changes
+            {t('unsaved.discard')}
           </button>
           <button
             type='button'
@@ -487,7 +525,7 @@ const UnsavedChangesModal = ({
             disabled={isSaving}
             className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
           >
-            {isSaving ? 'Saving...' : 'Save and continue'}
+            {isSaving ? t('pageModal.saving') : t('unsaved.saveAndContinue')}
           </button>
         </div>
       </div>
@@ -496,6 +534,7 @@ const UnsavedChangesModal = ({
 };
 
 const CanvasTopBar = () => {
+  const t = useTranslations('storefront');
   const canvasCtx = useStorefrontCanvasContext();
   const layoutCtx = useOptionalStorefrontLayoutContext();
 
@@ -664,12 +703,12 @@ const CanvasTopBar = () => {
     <div className='flex h-12 w-full shrink-0 items-center justify-between border-b border-line bg-surface px-4 z-20 shadow-sx'>
       <div className='flex items-center gap-3'>
         <button
-          aria-label='Back to storefront'
+          aria-label={t('topBar.backAria')}
           onClick={handleBackClick}
           className='inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink'
         >
           <Icon name='chevron-left' className='size-3.5' />
-          <span>Back</span>
+          <span>{t('topBar.back')}</span>
         </button>
 
         <div className='flex items-center gap-1 rounded-lg border border-line bg-surface-soft p-1'>
@@ -682,7 +721,7 @@ const CanvasTopBar = () => {
                 onClick={() => onBreakpointChange(bp)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${currentBreakpoint === bp ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted not-disabled:hover:text-ink'} `}
               >
-                {bp.charAt(0).toUpperCase() + bp.slice(1)}
+                {t(`breakpoints.${bp}`)}
               </button>
             ),
           )}
@@ -694,8 +733,8 @@ const CanvasTopBar = () => {
         <div className='flex items-center gap-1'>
           <button
             type='button'
-            aria-label='Undo'
-            title='Undo (Ctrl+Z)'
+            aria-label={t('topBar.undo')}
+            title={t('topBar.undoTitle')}
             disabled={!canUndo}
             onClick={undo}
             className='inline-flex items-center justify-center rounded border border-line p-1.5 text-ink-muted transition-colors hover:bg-highlight-soft disabled:pointer-events-none disabled:opacity-40'
@@ -704,8 +743,8 @@ const CanvasTopBar = () => {
           </button>
           <button
             type='button'
-            aria-label='Redo'
-            title='Redo (Ctrl+Shift+Z)'
+            aria-label={t('topBar.redo')}
+            title={t('topBar.redoTitle')}
             disabled={!canRedo}
             onClick={redo}
             className='inline-flex items-center justify-center rounded border border-line p-1.5 text-ink-muted transition-colors hover:bg-highlight-soft disabled:pointer-events-none disabled:opacity-40'
@@ -723,7 +762,7 @@ const CanvasTopBar = () => {
         <div className='flex items-center gap-1 text-xs text-ink-muted'>
           <button
             type='button'
-            aria-label='Zoom out'
+            aria-label={t('topBar.zoomOut')}
             onClick={() => onZoomChange(zoom - 0.1)}
             className='rounded border border-line px-2 py-0.5 hover:bg-highlight-soft'
           >
@@ -731,8 +770,8 @@ const CanvasTopBar = () => {
           </button>
           <button
             type='button'
-            aria-label='Reset zoom'
-            title='Reset zoom (Ctrl+0)'
+            aria-label={t('topBar.resetZoom')}
+            title={t('topBar.resetZoomTitle')}
             disabled={zoom === 1}
             onClick={() => onZoomChange(1)}
             className='font-mono w-12 rounded px-1 py-0.5 text-center transition-colors hover:bg-surface-soft hover:text-ink disabled:pointer-events-none disabled:opacity-60'
@@ -741,7 +780,7 @@ const CanvasTopBar = () => {
           </button>
           <button
             type='button'
-            aria-label='Zoom in'
+            aria-label={t('topBar.zoomIn')}
             onClick={() => onZoomChange(zoom + 0.1)}
             className='rounded border border-line px-2 py-0.5 hover:bg-highlight-soft'
           >
@@ -752,11 +791,7 @@ const CanvasTopBar = () => {
 
       <UnsavedChangesModal
         open={pendingNavigation !== null}
-        leavingLabel={
-          pendingNavigation?.kind === 'back'
-            ? 'leaving the editor'
-            : 'switching pages'
-        }
+        leaving={pendingNavigation?.kind === 'back'}
         onCancel={() => setPendingNavigation(null)}
         onDiscard={() => {
           const navigation = pendingNavigation;

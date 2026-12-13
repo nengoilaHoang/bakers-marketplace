@@ -13,6 +13,7 @@ import {
   HERO_TYPOGRAPHY_PRESETS,
   resolveColorValue,
 } from '@/utils/layoutClasses';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { CSSProperties, useMemo } from 'react';
 import { NodeRendererMode } from '../NodeRenderer';
@@ -49,6 +50,7 @@ const HeroBannerComponent = ({
   sourceSlot,
   mode,
 }: HeroBannerProps) => {
+  const t = useTranslations('storefront.render');
   const isEditor = mode === NodeRendererMode.Editor;
   const { config } = component;
   const {
@@ -231,7 +233,7 @@ const HeroBannerComponent = ({
   );
 
   const editorProps = {
-    'aria-label': 'Hero Banner',
+    'aria-label': t('heroBannerAria'),
   };
 
   return (
@@ -253,7 +255,7 @@ const HeroBannerComponent = ({
               <Image
                 src={mobileMediaUrl}
                 draggable={false}
-                alt={altText || 'Hero Banner'}
+                alt={altText || t('heroBannerAlt')}
                 width={1600}
                 height={900}
                 preload
@@ -269,7 +271,7 @@ const HeroBannerComponent = ({
               <Image
                 src={mobileMediaUrl}
                 draggable={false}
-                alt={altText || 'Hero Banner'}
+                alt={altText || t('heroBannerAlt')}
                 fill
                 preload
                 sizes='100vw'
@@ -286,7 +288,7 @@ const HeroBannerComponent = ({
               <Image
                 src={desktopMediaUrl}
                 draggable={false}
-                alt={altText || 'Hero Banner'}
+                alt={altText || t('heroBannerAlt')}
                 width={1600}
                 height={900}
                 preload
@@ -302,7 +304,7 @@ const HeroBannerComponent = ({
               <Image
                 src={desktopMediaUrl}
                 draggable={false}
-                alt={altText || 'Hero Banner'}
+                alt={altText || t('heroBannerAlt')}
                 fill
                 preload
                 sizes='100vw'

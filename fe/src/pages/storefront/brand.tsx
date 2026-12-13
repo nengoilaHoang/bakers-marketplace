@@ -8,6 +8,7 @@ import { errorMessage } from '@/lib/api';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { getMyBrand, updateMyBrand } from '@/services/storefront';
 import type { VendorBrandSettings } from '@/types/brand';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 
@@ -15,6 +16,8 @@ const LOGO_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
 function BrandForm({ initial }: { initial: VendorBrandSettings }) {
+  const t = useTranslations('vendor.brand');
+  const tc = useTranslations('common');
   const [brand, setBrand] = useState(initial);
   const [domain, setDomain] = useState(initial.domain ?? '');
   const [logo, setLogo] = useState<File>();
@@ -43,7 +46,7 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
       file.size === 0 ||
       file.size > MAX_LOGO_BYTES
     ) {
-      setError('Hãy chọn ảnh PNG, JPG hoặc WebP có dung lượng tối đa 5 MB.');
+      setError(t('logoInvalid'));
       return;
     }
     setError('');
@@ -89,7 +92,7 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
                 width={96}
                 height={96}
                 src={logoUrl}
-                alt={`Logo ${brand.name}`}
+                alt={t('logoAlt', { name: brand.name })}
                 className='size-full object-contain'
               />
             ) : (
@@ -100,13 +103,13 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
           </div>
           <div className='min-w-0 flex-1 space-y-1'>
             <label htmlFor='brand-logo' className='block font-semibold'>
-              Logo thương hiệu
+              {t('logo')}
             </label>
             <p id='logo-help' className='text-body-sm text-ink-muted'>
-              PNG, JPG hoặc WebP, tối đa 5 MB.
+              {t('logoHelp')}
             </p>
             <label className='relative inline-flex cursor-pointer rounded-control border border-line px-3 py-1.5 text-body-sm font-medium focus-within:ring-2 focus-within:ring-accent'>
-              {logo ? 'Chọn ảnh khác' : 'Chọn ảnh'}
+              {logo ? t('chooseAnother') : t('choose')}
               <input
                 id='brand-logo'
                 type='file'
@@ -120,7 +123,7 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
         </div>
         <div data-tour='brand-domain' className='space-y-2 border-t border-line pt-5'>
           <label htmlFor='brand-domain' className='block font-semibold'>
-            Tên miền cửa hàng
+            {t('domain')}
           </label>
           <Input
             id='brand-domain'
@@ -142,27 +145,26 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
             id='domain-help'
             className='break-words text-body-sm text-ink-muted'
           >
-            Địa chỉ cửa hàng có dạng{' '}
-            <span className='font-medium'>
-              /store/{(domainChanged ? normalizedDomain : brand.domain) || 'tiem-banh.vn'}
-            </span>
-            .
-            {brand.domain &&
-              domainChanged &&
-              ' Khi lưu, các liên kết dùng tên miền cũ sẽ hết hiệu lực.'}
+            {t.rich('domainHelp', {
+              path: `/store/${(domainChanged ? normalizedDomain : brand.domain) || 'tiem-banh.vn'}`,
+              strong: (chunks) => <span className='font-medium'>{chunks}</span>,
+            })}
+            {brand.domain && domainChanged && ` ${t('domainChangeWarning')}`}
           </p>
         </div>
       </fieldset>
       {error && <Alert tone='danger'>{error}</Alert>}
-      {saved && <Alert tone='success'>Đã lưu thay đổi thương hiệu.</Alert>}
+      {saved && <Alert tone='success'>{t('saved')}</Alert>}
       <Button type='submit' disabled={saving || (!logo && !domainChanged)}>
-        {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
+        {saving ? tc('states.saving') : tc('actions.saveChanges')}
       </Button>
     </form>
   );
 }
 
 function BrandSettings() {
+  const t = useTranslations('vendor.brand');
+  const tc = useTranslations('common');
   const [brand, setBrand] = useState<VendorBrandSettings>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -180,7 +182,7 @@ function BrandSettings() {
 
   return (
     <section className='mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8'>
-      <h1 className='font-heading text-h2 text-ink'>Thương hiệu</h1>
+      <h1 className='font-heading text-h2 text-ink'>{t('title')}</h1>
       {error ? (
         <Alert
           tone='danger'
@@ -193,7 +195,7 @@ function BrandSettings() {
                 setAttempt((prev) => prev + 1);
               }}
             >
-              Thử lại
+              {tc('actions.retry')}
             </Button>
           }
         >
@@ -202,7 +204,7 @@ function BrandSettings() {
       ) : brand ? (
         <BrandForm initial={brand} />
       ) : (
-        <p role='status'>Đang tải thương hiệu…</p>
+        <p role='status'>{t('loading')}</p>
       )}
     </section>
   );
@@ -213,9 +215,15 @@ const BrandPage: NextPageWithLayout = () => {
   return <BrandSettings key={account?.id} />;
 };
 
+// getLayout không gọi hook được: tiêu đề dịch trong component riêng
+function BrandLayout({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('vendor.brand');
+  return <VendorLayout title={t('title')}>{children}</VendorLayout>;
+}
+
 BrandPage.getLayout = (page) => (
   <VendorGuard>
-    <VendorLayout title='Thương hiệu'>{page}</VendorLayout>
+    <BrandLayout>{page}</BrandLayout>
   </VendorGuard>
 );
 
