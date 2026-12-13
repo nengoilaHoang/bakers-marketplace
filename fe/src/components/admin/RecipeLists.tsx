@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import Badge from '@/components/ui/Badge';
 import type {
   RecipeIngredient,
@@ -21,7 +23,8 @@ function Empty({ children }: { children: string }) {
 }
 
 export function IngredientList({ items }: { items: RecipeIngredient[] }) {
-  if (items.length === 0) return <Empty>Chưa có nguyên liệu.</Empty>;
+  const t = useTranslations('admin.recipe');
+  if (items.length === 0) return <Empty>{t('noIngredients')}</Empty>;
 
   return (
     <ul className='flex flex-col gap-2 text-body-sm text-ink'>
@@ -36,7 +39,8 @@ export function IngredientList({ items }: { items: RecipeIngredient[] }) {
 }
 
 export function ToolList({ items }: { items: RecipeTool[] }) {
-  if (items.length === 0) return <Empty>Chưa có dụng cụ.</Empty>;
+  const t = useTranslations('admin.recipe');
+  if (items.length === 0) return <Empty>{t('noTools')}</Empty>;
 
   return (
     <ul className='flex flex-col gap-2 text-body-sm text-ink'>
@@ -50,7 +54,8 @@ export function ToolList({ items }: { items: RecipeTool[] }) {
 }
 
 export function StepList({ items }: { items: RecipeStep[] }) {
-  if (items.length === 0) return <Empty>Chưa có bước nào.</Empty>;
+  const t = useTranslations('admin.recipe');
+  if (items.length === 0) return <Empty>{t('noSteps')}</Empty>;
 
   const steps = [...items].sort((a, b) => a.stepOrder - b.stepOrder);
 

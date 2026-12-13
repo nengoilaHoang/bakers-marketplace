@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import GoogleOAuthButton from '@/components/authen/GoogleOAuthButton';
@@ -20,7 +21,9 @@ import {
 } from '@/services/vendorApplications';
 import type { CompanyEntityType, VendorBusinessType } from '@/types/user';
 
-import { BUSINESS_TYPE_LABELS, ENTITY_TYPE_LABELS } from './ApplicationStatus';
+import { ENTITY_TYPES } from './ApplicationStatus';
+
+type T = ReturnType<typeof useTranslations<'auth.application.form'>>;
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp';
@@ -29,26 +32,14 @@ const PHONE_PATTERN = /^(0|\+84)\d{9,10}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CURRENT_YEAR = new Date().getFullYear();
 
+// Nhãn và gợi ý của từng loại hình: auth.application.businessType / form.businessTypeHints.
 const BUSINESS_TYPES: {
   value: VendorBusinessType;
   icon: IconName;
-  hint: string;
 }[] = [
-  {
-    value: 'INDIVIDUAL',
-    icon: 'user',
-    hint: 'Bán hàng bằng tên cá nhân, cần ảnh CCCD 2 mặt.',
-  },
-  {
-    value: 'HOUSEHOLD',
-    icon: 'store',
-    hint: 'Hộ kinh doanh có giấy đăng ký, cần bản PDF.',
-  },
-  {
-    value: 'COMPANY',
-    icon: 'clipboard',
-    hint: 'Công ty có giấy phép kinh doanh, cần bản PDF.',
-  },
+  { value: 'INDIVIDUAL', icon: 'user' },
+  { value: 'HOUSEHOLD', icon: 'store' },
+  { value: 'COMPANY', icon: 'clipboard' },
 ];
 
 type Values = {
@@ -116,63 +107,71 @@ const EMPTY_VALUES: Values = {
 function validateAccount(
   account: AccountValues,
   google: VendorGoogleSignup | null,
+  t: T,
 ): Errors {
   if (google) return {};
 
   const errors: Errors = {};
   if (!EMAIL_PATTERN.test(account.email.trim()))
-    errors.email = 'Email chưa đúng định dạng.';
+    errors.email = t('errors.emailFormat');
   if (account.password.length < 8 || account.password.length > 72)
-    errors.password = 'Mật khẩu từ 8 đến 72 ký tự.';
+    errors.password = t('errors.passwordLength');
   if (account.confirmPassword !== account.password)
-    errors.confirmPassword = 'Mật khẩu nhập lại không khớp.';
+    errors.confirmPassword = t('errors.passwordMismatch');
   return errors;
 }
 
-function validate(values: Values, files: FileValues): Errors {
+type RequiredField =
+  | 'brandName'
+  | 'representativeName'
+  | 'representativeRole'
+  | 'businessAddress'
+  | 'legalBusinessName'
+  | 'businessDescription';
+
+function validate(values: Values, files: FileValues, t: T): Errors {
   const errors: Errors = {};
-  const required = (field: keyof Values, label: string) => {
-    if (!values[field].trim()) errors[field] = `Vui lòng nhập ${label}.`;
+  const required = (field: RequiredField) => {
+    if (!values[field].trim()) errors[field] = t(`errors.required.${field}`);
   };
   const isIndividual = values.businessType === 'INDIVIDUAL';
 
-  required('brandName', 'tên thương hiệu');
+  required('brandName');
   if (!/^\d{10}(\d{3})?$/.test(values.taxCode.trim()))
-    errors.taxCode = 'Mã số thuế gồm 10 hoặc 13 chữ số.';
-  required('representativeName', 'người đại diện');
-  required('representativeRole', 'chức vụ');
-  required('businessAddress', 'địa chỉ kinh doanh');
+    errors.taxCode = t('errors.taxCode');
+  required('representativeName');
+  required('representativeRole');
+  required('businessAddress');
   if (!EMAIL_PATTERN.test(values.businessEmail.trim()))
-    errors.businessEmail = 'Email chưa đúng định dạng.';
+    errors.businessEmail = t('errors.emailFormat');
   if (!PHONE_PATTERN.test(values.businessPhone.trim())) {
-    errors.businessPhone =
-      'Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0 hoặc +84.';
+    errors.businessPhone = t('errors.phone');
   }
 
   if (isIndividual) {
     if (!/^\d{12}$/.test(values.citizenId.trim()))
-      errors.citizenId = 'Số CCCD gồm 12 chữ số.';
+      errors.citizenId = t('errors.citizenId');
     if (!files.identityCardFrontDoc) {
-      errors.identityCardFrontDoc = 'Vui lòng chọn ảnh mặt trước.';
+      errors.identityCardFrontDoc = t('errors.idFrontMissing');
     }
     if (!files.identityCardBackDoc) {
-      errors.identityCardBackDoc = 'Vui lòng chọn ảnh mặt sau.';
+      errors.identityCardBackDoc = t('errors.idBackMissing');
     }
   } else {
-    required('legalBusinessName', 'tên pháp lý');
-    required('businessDescription', 'mô tả kinh doanh');
+    required('legalBusinessName');
+    required('businessDescription');
     const year = Number(values.yearOfEstablishment);
     if (!Number.isInteger(year) || year < 1900 || year > CURRENT_YEAR) {
-      errors.yearOfEstablishment = `Năm thành lập từ 1900 tới ${CURRENT_YEAR}.`;
+      errors.yearOfEstablishment = t('errors.year', { max: CURRENT_YEAR });
     }
     if (
       values.businessWebsiteUrl.trim() &&
       !/^https?:\/\/\S+$/.test(values.businessWebsiteUrl.trim())
     ) {
-      errors.businessWebsiteUrl = 'Website bắt đầu bằng http:// hoặc https://';
+      errors.businessWebsiteUrl = t('errors.website');
     }
     if (!files.businessLicenseDoc) {
-      errors.businessLicenseDoc = 'Vui lòng chọn bản PDF giấy phép.';
+      errors.businessLicenseDoc = t('errors.licenseMissing');
     }
   }
 
@@ -180,7 +179,7 @@ function validate(values: Values, files: FileValues): Errors {
     keyof FileValues,
     File | null,
   ][]) {
-    if (file && file.size > MAX_FILE_BYTES) errors[field] = 'Tệp lớn hơn 10MB.';
+    if (file && file.size > MAX_FILE_BYTES) errors[field] = t('errors.fileTooLarge');
   }
 
   return errors;
@@ -225,8 +224,8 @@ function toInput(values: Values, files: FileValues): VendorApplicationInput {
   return businessInput;
 }
 
-// Mã lỗi BE → câu tiếng Việt, kèm ô cần sửa (nếu có).
-function getSubmitError(error: unknown): {
+// Mã lỗi BE → câu theo ngôn ngữ đang chọn, kèm ô cần sửa (nếu có).
+function getSubmitError(error: unknown, t: T): {
   message: string;
   field?: keyof Errors;
   // Tài khoản Google đã chọn không dùng được nữa: bỏ chọn để chọn lại
@@ -236,66 +235,61 @@ function getSubmitError(error: unknown): {
     switch (error.code) {
       case 'EMAIL_TAKEN':
         return {
-          message:
-            'Email này đã có tài khoản. Hãy dùng một email khác cho tài khoản cửa hàng.',
+          message: t('submitErrors.emailTaken'),
           field: 'email',
           dropGoogle: true,
         };
       case 'GOOGLE_ACCOUNT_TAKEN':
         return {
-          message: 'Tài khoản Google này đã được dùng cho một tài khoản khác.',
+          message: t('submitErrors.googleTaken'),
           dropGoogle: true,
         };
       case 'GOOGLE_SIGNUP_EXPIRED':
         return {
-          message:
-            'Phiên chọn tài khoản Google đã hết hạn. Hãy chọn lại tài khoản Google.',
+          message: t('submitErrors.googleExpired'),
           dropGoogle: true,
         };
       case 'APPLICATION_PENDING':
         return {
-          message:
-            'Email này đang có một đơn đăng ký chờ duyệt. Bạn sẽ nhận email khi có kết quả.',
+          message: t('submitErrors.applicationPending'),
           field: 'email',
         };
       case 'TAX_CODE_TAKEN':
         return {
-          message: 'Mã số thuế này đã thuộc về một cửa hàng khác.',
+          message: t('submitErrors.taxCodeTaken'),
           field: 'taxCode',
         };
       case 'BRAND_NAME_TAKEN':
         return {
-          message: 'Tên thương hiệu này đã có người dùng.',
+          message: t('submitErrors.brandNameTaken'),
           field: 'brandName',
         };
       case 'BUSINESS_EMAIL_TAKEN':
         return {
-          message: 'Email kinh doanh này đã thuộc về một cửa hàng khác.',
+          message: t('submitErrors.businessEmailTaken'),
           field: 'businessEmail',
         };
       case 'BUSINESS_PHONE_TAKEN':
         return {
-          message:
-            'Số điện thoại kinh doanh này đã thuộc về một cửa hàng khác.',
+          message: t('submitErrors.businessPhoneTaken'),
           field: 'businessPhone',
         };
       case 'CITIZEN_ID_TAKEN':
         return {
-          message: 'Số CCCD này đã thuộc về một cửa hàng khác.',
+          message: t('submitErrors.citizenIdTaken'),
           field: 'citizenId',
         };
       case 'INVALID_APPLICATION_FILE':
       case 'MISSING_APPLICATION_FILE':
         return {
-          message:
-            'Giấy tờ chưa đúng: CCCD là ảnh JPG/PNG/WEBP, giấy phép là PDF, mỗi tệp tối đa 10MB.',
+          message: t('submitErrors.invalidFile'),
         };
     }
     if (error.status === 400)
-      return { message: 'Thông tin chưa hợp lệ, vui lòng kiểm tra lại các ô.' };
+      return { message: t('submitErrors.invalid') };
   }
 
-  return { message: 'Không gửi được đơn lúc này. Vui lòng thử lại.' };
+  return { message: t('submitErrors.generic') };
 }
 
 type ApplicationFormProps = Readonly<{
@@ -341,6 +335,8 @@ export default function ApplicationForm({
   draft = null,
   onSubmitted,
 }: ApplicationFormProps) {
+  const t = useTranslations('auth.application.form');
+  const tl = useTranslations('auth.application');
   const [values, setValues] = useState<Values>(() => ({
     ...EMPTY_VALUES,
     ...draft,
@@ -387,12 +383,12 @@ export default function ApplicationForm({
     event.preventDefault();
 
     const found = {
-      ...validateAccount(account, google),
-      ...validate(values, files),
+      ...validateAccount(account, google, t),
+      ...validate(values, files, t),
     };
     setErrors(found);
     if (Object.keys(found).length > 0) {
-      setSubmitError('Còn vài ô chưa đúng, xem các dòng báo đỏ phía trên.');
+      setSubmitError(t('fixErrors'));
       return;
     }
 
@@ -408,7 +404,7 @@ export default function ApplicationForm({
       );
       onSubmitted(data);
     } catch (error) {
-      const { message, field, dropGoogle } = getSubmitError(error);
+      const { message, field, dropGoogle } = getSubmitError(error, t);
       setSubmitError(message);
       if (dropGoogle && google) {
         onClearGoogle();
@@ -485,14 +481,16 @@ export default function ApplicationForm({
       noValidate
       className='flex flex-col gap-8'
     >
-      <Section step={1} title='Tài khoản đăng nhập'>
+      <Section step={1} title={t('sections.account')}>
         {google ? (
           <div className='flex flex-col gap-3 rounded-box border border-success-border bg-success-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between'>
             <div className='flex items-center gap-3'>
               <Icon name='circle-check' className='size-5 shrink-0 text-success' />
               <p className='text-body-sm text-ink'>
-                Đăng nhập bằng Google:{' '}
-                <span className='font-medium'>{google.email}</span>
+                {t.rich('googleAccount', {
+                  email: google.email,
+                  strong: (chunks) => <span className='font-medium'>{chunks}</span>,
+                })}
               </p>
             </div>
             <Button
@@ -502,18 +500,17 @@ export default function ApplicationForm({
               disabled={isSubmitting}
               onClick={onClearGoogle}
             >
-              Dùng email và mật khẩu
+              {t('useEmailPassword')}
             </Button>
           </div>
         ) : (
           <>
             <p className='text-body-sm font-light text-ink-muted'>
-              Tài khoản cửa hàng chỉ được tạo khi đơn được duyệt. Dùng email
-              chưa có tài khoản trên {BRAND.name}.
+              {t('accountHint', { brand: BRAND.name })}
             </p>
             <div className='grid gap-5 sm:grid-cols-2'>
               <Field
-                label='Email đăng nhập'
+                label={t('fields.loginEmail')}
                 htmlFor='application-email'
                 required
                 size='sm'
@@ -533,7 +530,7 @@ export default function ApplicationForm({
                 />
               </Field>
               <Field
-                label='Mật khẩu'
+                label={t('fields.password')}
                 htmlFor='application-password'
                 required
                 size='sm'
@@ -542,7 +539,7 @@ export default function ApplicationForm({
                 <PasswordInput
                   id='application-password'
                   autoComplete='new-password'
-                  placeholder='Từ 8 đến 72 ký tự'
+                  placeholder={t('fields.passwordPlaceholder')}
                   maxLength={72}
                   value={account.password}
                   aria-invalid={Boolean(errors.password)}
@@ -552,7 +549,7 @@ export default function ApplicationForm({
                 />
               </Field>
               <Field
-                label='Nhập lại mật khẩu'
+                label={t('fields.confirmPassword')}
                 htmlFor='application-confirm-password'
                 required
                 size='sm'
@@ -572,12 +569,12 @@ export default function ApplicationForm({
             </div>
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
               <span className='text-body-sm text-ink-subtle'>
-                Hoặc
+                {t('or')}
               </span>
               <GoogleOAuthButton
                 flow='register'
                 purpose='vendor'
-                action='Đăng ký'
+                action={t('googleAction')}
                 onBeforeRedirect={saveDraft}
                 onError={setSubmitError}
               />
@@ -586,7 +583,7 @@ export default function ApplicationForm({
         )}
       </Section>
 
-      <Section step={2} title='Loại hình kinh doanh'>
+      <Section step={2} title={t('sections.businessType')}>
         <div className='grid gap-3 md:grid-cols-3'>
           {BUSINESS_TYPES.map((option) => (
             <label
@@ -624,10 +621,10 @@ export default function ApplicationForm({
               </span>
               <span className='flex flex-col gap-0.5 pr-6 md:pr-0'>
                 <span className='font-medium text-ink'>
-                  {BUSINESS_TYPE_LABELS[option.value]}
+                  {tl(`businessType.${option.value}`)}
                 </span>
                 <span className='text-body-sm font-light text-ink-muted'>
-                  {option.hint}
+                  {t(`businessTypeHints.${option.value}`)}
                 </span>
               </span>
             </label>
@@ -635,14 +632,14 @@ export default function ApplicationForm({
         </div>
       </Section>
 
-      <Section step={3} title='Thương hiệu'>
+      <Section step={3} title={t('sections.brand')}>
         <div className='grid gap-5 sm:grid-cols-2'>
-          {textField('brandName', 'Tên thương hiệu', {
-            placeholder: 'Tên tiệm hiển thị cho khách',
+          {textField('brandName', t('fields.brandName'), {
+            placeholder: t('fields.brandNamePlaceholder'),
             maxLength: 100,
           })}
-          {textField('taxCode', 'Mã số thuế', {
-            placeholder: '10 hoặc 13 chữ số',
+          {textField('taxCode', t('fields.taxCode'), {
+            placeholder: t('fields.taxCodePlaceholder'),
             maxLength: 13,
             inputMode: 'numeric',
           })}
@@ -650,27 +647,27 @@ export default function ApplicationForm({
       </Section>
 
       {isIndividual ? (
-        <Section step={4} title='Giấy tờ cá nhân'>
+        <Section step={4} title={t('sections.personalDocs')}>
           <div className='grid gap-5 sm:grid-cols-2'>
-            {textField('citizenId', 'Số CCCD', {
-              placeholder: '12 chữ số',
+            {textField('citizenId', t('fields.citizenId'), {
+              placeholder: t('fields.citizenIdPlaceholder'),
               maxLength: 12,
               inputMode: 'numeric',
               full: true,
             })}
             {fileField(
               'identityCardFrontDoc',
-              'Ảnh CCCD mặt trước',
-              'Chọn ảnh mặt trước',
+              t('fields.idFront'),
+              t('fields.idFrontPick'),
               IMAGE_ACCEPT,
-              'JPG, PNG, WEBP, tối đa 10MB',
+              t('fields.imageHint'),
             )}
             {fileField(
               'identityCardBackDoc',
-              'Ảnh CCCD mặt sau',
-              'Chọn ảnh mặt sau',
+              t('fields.idBack'),
+              t('fields.idBackPick'),
               IMAGE_ACCEPT,
-              'JPG, PNG, WEBP, tối đa 10MB',
+              t('fields.imageHint'),
             )}
           </div>
         </Section>
@@ -679,17 +676,17 @@ export default function ApplicationForm({
           step={4}
           title={
             values.businessType === 'HOUSEHOLD'
-              ? 'Thông tin hộ kinh doanh'
-              : 'Thông tin doanh nghiệp'
+              ? t('sections.household')
+              : t('sections.company')
           }
         >
           <div className='grid gap-5 sm:grid-cols-2'>
-            {textField('legalBusinessName', 'Tên pháp lý', {
-              placeholder: 'Đúng như trên giấy phép',
+            {textField('legalBusinessName', t('fields.legalName'), {
+              placeholder: t('fields.legalNamePlaceholder'),
               full: true,
             })}
             <Field
-              label='Loại hình doanh nghiệp'
+              label={t('fields.entityType')}
               htmlFor='application-entityType'
               required
               size='sm'
@@ -701,21 +698,19 @@ export default function ApplicationForm({
                 value={values.entityType}
                 onChange={(event) => setField('entityType', event.target.value)}
               >
-                {(Object.keys(ENTITY_TYPE_LABELS) as CompanyEntityType[]).map(
-                  (type) => (
-                    <option key={type} value={type}>
-                      {ENTITY_TYPE_LABELS[type]}
-                    </option>
-                  ),
-                )}
+                {ENTITY_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {tl(`entityType.${type}`)}
+                  </option>
+                ))}
               </Select>
             </Field>
-            {textField('yearOfEstablishment', 'Năm thành lập', {
-              placeholder: `Ví dụ: ${CURRENT_YEAR - 3}`,
+            {textField('yearOfEstablishment', t('fields.year'), {
+              placeholder: t('fields.yearPlaceholder', { year: CURRENT_YEAR - 3 }),
               maxLength: 4,
               inputMode: 'numeric',
             })}
-            {textField('businessWebsiteUrl', 'Website', {
+            {textField('businessWebsiteUrl', t('fields.website'), {
               placeholder: 'https://...',
               maxLength: 2048,
               inputMode: 'url',
@@ -723,7 +718,7 @@ export default function ApplicationForm({
               required: false,
             })}
             <Field
-              label='Mô tả kinh doanh'
+              label={t('fields.description')}
               htmlFor='application-businessDescription'
               required
               size='sm'
@@ -734,7 +729,7 @@ export default function ApplicationForm({
                 id='application-businessDescription'
                 rows={3}
                 maxLength={1000}
-                placeholder='Tiệm bán gì, phục vụ ai'
+                placeholder={t('fields.descriptionPlaceholder')}
                 value={values.businessDescription}
                 aria-invalid={Boolean(errors.businessDescription)}
                 onChange={(event) =>
@@ -745,31 +740,31 @@ export default function ApplicationForm({
             {/* Khung chọn tệp không cần to như ảnh: giữ bằng một cột */}
             {fileField(
               'businessLicenseDoc',
-              'Giấy phép kinh doanh (PDF)',
-              'Chọn tệp PDF',
+              t('fields.license'),
+              t('fields.licensePick'),
               PDF_ACCEPT,
-              'Bản PDF, tối đa 10MB',
+              t('fields.licenseHint'),
             )}
           </div>
         </Section>
       )}
 
-      <Section step={5} title='Liên hệ kinh doanh'>
+      <Section step={5} title={t('sections.contact')}>
         <div className='grid gap-5 sm:grid-cols-2'>
-          {textField('representativeName', 'Người đại diện')}
-          {textField('representativeRole', 'Chức vụ', {
-            placeholder: 'Ví dụ: Chủ tiệm',
+          {textField('representativeName', t('fields.representativeName'))}
+          {textField('representativeRole', t('fields.representativeRole'), {
+            placeholder: t('fields.representativeRolePlaceholder'),
             maxLength: 100,
           })}
-          {textField('businessEmail', 'Email kinh doanh', {
+          {textField('businessEmail', t('fields.businessEmail'), {
             inputMode: 'email',
           })}
-          {textField('businessPhone', 'Số điện thoại kinh doanh', {
-            placeholder: 'Ví dụ: 0901234567',
+          {textField('businessPhone', t('fields.businessPhone'), {
+            placeholder: t('fields.businessPhonePlaceholder'),
             maxLength: 15,
             inputMode: 'tel',
           })}
-          {textField('businessAddress', 'Địa chỉ kinh doanh', {
+          {textField('businessAddress', t('fields.businessAddress'), {
             maxLength: 500,
             full: true,
           })}
@@ -779,8 +774,7 @@ export default function ApplicationForm({
       {submitError && <Alert tone='danger'>{submitError}</Alert>}
       <div className='flex flex-col gap-4 rounded-box bg-highlight-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
         <p className='text-caption text-ink-muted'>
-          Quản trị viên xem đơn và giấy tờ rồi duyệt. Được duyệt thì tài khoản
-          cửa hàng được tạo và bạn nhận email báo kết quả.
+          {t('reviewHint')}
         </p>
         <div className='flex shrink-0 flex-wrap gap-3 sm:flex-nowrap'>
           <Button
@@ -789,7 +783,7 @@ export default function ApplicationForm({
             disabled={isSubmitting}
             className='w-full sm:w-auto'
           >
-            {isSubmitting ? 'Đang gửi...' : 'Gửi đơn đăng ký'}
+            {isSubmitting ? t('submitting') : t('submit')}
           </Button>
         </div>
       </div>

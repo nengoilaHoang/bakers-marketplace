@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import KeywordSearch from '@/components/admin/KeywordSearch';
@@ -14,9 +15,11 @@ import { useApiData } from '@/hooks/useApiData';
 import { readPage, readString, useUrlFilters } from '@/hooks/useUrlFilters';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { getAdminRecipes } from '@/services/admin';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 const AdminRecipesPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
+  const { formatDate } = useFormat();
   const { query, isReady, update } = useUrlFilters();
   const keyword = readString(query.keyword);
   const page = readPage(query.page);
@@ -29,14 +32,14 @@ const AdminRecipesPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Công thức'
-      description='Xem các công thức công khai và người tạo. Công thức riêng tư không hiện ở đây.'
+      title={t('recipes.title')}
+      description={t('recipes.description')}
     >
       <div className='flex flex-wrap items-center gap-3'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
-            placeholder='Tìm theo tên, mô tả'
+            placeholder={t('recipes.searchPlaceholder')}
             onSearch={(value) => update({ keyword: value })}
           />
         )}
@@ -46,22 +49,22 @@ const AdminRecipesPage: NextPageWithLayout = () => {
         <PanelSkeleton className='h-80' />
       ) : error || !data ? (
         <ErrorState
-          title='Không thể tải công thức'
-          message={error ?? 'Đã có lỗi xảy ra.'}
+          title={t('recipes.loadError')}
+          message={error ?? t('shared.genericError')}
           onRetry={reload}
         />
       ) : data.data.length === 0 ? (
-        <EmptyState icon='chef-hat' title='Không có công thức nào khớp từ khoá.' />
+        <EmptyState icon='chef-hat' title={t('recipes.empty')} />
       ) : (
         <>
-          <Table caption='Danh sách công thức'>
+          <Table caption={t('recipes.caption')}>
             <thead>
               <tr>
-                <Th>Công thức</Th>
-                <Th>Người tạo</Th>
-                <Th>Ngày tạo</Th>
+                <Th>{t('recipes.columns.recipe')}</Th>
+                <Th>{t('recipes.columns.author')}</Th>
+                <Th>{t('recipes.columns.createdAt')}</Th>
                 <Th>
-                  <span className='sr-only'>Chi tiết</span>
+                  <span className='sr-only'>{t('shared.details')}</span>
                 </Th>
               </tr>
             </thead>
@@ -85,7 +88,7 @@ const AdminRecipesPage: NextPageWithLayout = () => {
                         {recipe.author.displayName}
                       </Link>
                     ) : (
-                      <span className='text-ink-subtle'>Tài khoản đã xoá</span>
+                      <span className='text-ink-subtle'>{t('shared.deletedAccount')}</span>
                     )}
                   </Td>
                   <Td className='whitespace-nowrap text-ink-muted'>
@@ -93,7 +96,7 @@ const AdminRecipesPage: NextPageWithLayout = () => {
                   </Td>
                   <Td align='right'>
                     <ButtonLink href={`/admin/recipes/${recipe.id}`} variant='ghost' size='sm'>
-                      Xem
+                      {t('recipes.view')}
                       <Icon name='chevron-right' className='size-4' />
                     </ButtonLink>
                   </Td>
