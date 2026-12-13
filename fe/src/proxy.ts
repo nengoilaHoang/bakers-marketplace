@@ -79,7 +79,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // images/, videos/: file tĩnh trong public/, tải không cần đăng nhập (next/image lấy ảnh không kèm cookie)
-    '/((?!api|_next/static|_next/image|images/|videos/|favicon.ico|sitemap.xml|robots.txt).*)',
+    // images/, videos/, icon trang: file tĩnh trong public/, tải không cần đăng nhập (next/image lấy ảnh không kèm cookie)
+    '/((?!api|_next/static|_next/image|images/|videos/|favicon.ico|icon.svg|apple-touch-icon.png|sitemap.xml|robots.txt).*)',
   ],
 };
