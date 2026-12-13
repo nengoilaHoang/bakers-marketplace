@@ -1,9 +1,14 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
+
+import { messages } from '@/i18n/messages';
 
 import type { VendorOrderListItem } from '@/types/order';
 import type { VendorPreOrderListItem } from '@/types/preOrder';
 
 import { formatTimeLeft, mergePending } from '../pendingOrders';
+
+const t = createTranslator({ locale: 'vi', messages: messages.vi, namespace: 'vendor.home.pending' });
 
 const order = (id: string, deadline: string | null) =>
   ({
@@ -31,13 +36,14 @@ describe('mergePending', () => {
     const merged = mergePending(
       [order('o1', '2026-12-13T10:00:00Z'), order('o2', '2026-12-13T08:00:00Z')],
       [preOrder('aaaaaaaa-1', '2026-12-13T09:00:00Z')],
+      t,
     );
 
     expect(merged.map((entry) => entry.id)).toEqual(['o2', 'aaaaaaaa-1', 'o1']);
   });
 
   it('mục không có hạn duyệt xếp cuối', () => {
-    const merged = mergePending([order('o1', null), order('o2', '2026-12-13T08:00:00Z')], []);
+    const merged = mergePending([order('o1', null), order('o2', '2026-12-13T08:00:00Z')], [], t);
 
     expect(merged.map((entry) => entry.id)).toEqual(['o2', 'o1']);
   });
@@ -46,6 +52,7 @@ describe('mergePending', () => {
     const [first, second] = mergePending(
       [order('o1', '2026-12-13T08:00:00Z')],
       [preOrder('abcdef12-3456', '2026-12-13T09:00:00Z')],
+      t,
     );
 
     expect(first).toMatchObject({
@@ -68,13 +75,13 @@ describe('formatTimeLeft', () => {
   const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
 
   it('ghi giờ và phút còn lại', () => {
-    expect(formatTimeLeft(at(135), now)).toBe('còn 2 giờ 15 phút');
-    expect(formatTimeLeft(at(120), now)).toBe('còn 2 giờ');
-    expect(formatTimeLeft(at(42), now)).toBe('còn 42 phút');
+    expect(formatTimeLeft(at(135), now, t)).toBe('còn 2 giờ 15 phút');
+    expect(formatTimeLeft(at(120), now, t)).toBe('còn 2 giờ');
+    expect(formatTimeLeft(at(42), now, t)).toBe('còn 42 phút');
   });
 
   it('dưới 1 phút và đã qua hạn', () => {
-    expect(formatTimeLeft(at(0.5), now)).toBe('còn dưới 1 phút');
-    expect(formatTimeLeft(at(-3), now)).toBe('đã hết hạn');
+    expect(formatTimeLeft(at(0.5), now, t)).toBe('còn dưới 1 phút');
+    expect(formatTimeLeft(at(-3), now, t)).toBe('đã hết hạn');
   });
 });

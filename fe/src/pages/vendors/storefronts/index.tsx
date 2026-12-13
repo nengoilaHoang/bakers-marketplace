@@ -8,6 +8,7 @@ import { StorefrontTutorialButton } from '@/components/vendor/guide/GettingStart
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
 import { NextPageWithLayout } from '@/pages/_app';
 import { ColorPalette, FontType, Typography } from '@/types/theme-settings';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useMemo } from 'react';
@@ -117,14 +118,7 @@ const FONT_OPTIONS: Record<FontType, string> = {
   'Source Code Pro': 'Source Code Pro',
 };
 
-const WEIGHT_OPTIONS: Record<number, string> = {
-  300: '300 - Light',
-  400: '400 - Regular',
-  500: '500 - Medium',
-  600: '600 - Semi Bold',
-  700: '700 - Bold',
-  800: '800 - Extra Bold',
-};
+const WEIGHTS = [300, 400, 500, 600, 700, 800] as const;
 
 const BASE_COLOR_FIELDS: Array<{
   key: keyof Pick<
@@ -135,17 +129,15 @@ const BASE_COLOR_FIELDS: Array<{
     | 'colorTextPrimary'
     | 'colorTextSecondary'
   >;
-  label: string;
 }> = [
-  { key: 'colorBackground', label: 'Background' },
-  { key: 'colorSurface', label: 'Surface' },
-  { key: 'colorBorder', label: 'Border' },
-  { key: 'colorTextPrimary', label: 'Primary Text' },
-  { key: 'colorTextSecondary', label: 'Secondary Text' },
+  { key: 'colorBackground' },
+  { key: 'colorSurface' },
+  { key: 'colorBorder' },
+  { key: 'colorTextPrimary' },
+  { key: 'colorTextSecondary' },
 ];
 
 const COLOR_PAIR_FIELDS: Array<{
-  title: string;
   bgKey: keyof Pick<
     ColorPalette,
     'colorPrimary' | 'colorSecondary' | 'colorAccent'
@@ -158,23 +150,24 @@ const COLOR_PAIR_FIELDS: Array<{
   >;
 }> = [
   {
-    title: 'Primary',
     bgKey: 'colorPrimary',
     fgKey: 'colorPrimaryForeground',
   },
   {
-    title: 'Secondary',
     bgKey: 'colorSecondary',
     fgKey: 'colorSecondaryForeground',
   },
   {
-    title: 'Accent',
     bgKey: 'colorAccent',
     fgKey: 'colorAccentForeground',
   },
 ];
 
 const StorefrontPage: NextPageWithLayout = () => {
+  const t = useTranslations('storefront');
+  const weightOptions: Record<number, string> = Object.fromEntries(
+    WEIGHTS.map((weight) => [weight, t(`themePage.weights.${weight}`)]),
+  );
   const router = useRouter();
   const { pathname } = router;
   const {
@@ -217,11 +210,11 @@ const StorefrontPage: NextPageWithLayout = () => {
       <div className='p-6 lg:p-10'>
         <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
           <p className='text-body-sm text-ink-muted'>
-            Bấm vào khung xem trước để mở trình chỉnh trang.
+            {t('themePage.previewHint')}
           </p>
           <div className='flex flex-wrap items-center gap-3'>
             <Link href='/storefront/brand' className='text-body-sm font-medium underline lg:hidden'>
-              Chỉnh sửa thương hiệu
+              {t('themePage.editBrand')}
             </Link>
             <StorefrontTutorialButton />
           </div>
@@ -229,7 +222,13 @@ const StorefrontPage: NextPageWithLayout = () => {
         {storefront && currentRelease ? (
           <Link
             href={`${pathname}/releases/${currentRelease.id}/edit`}
-            target='_blank'
+            onClick={async (event) => {
+              // Mở trình chỉnh ngay tab này: lưu màu/chữ chưa lưu trước để không mất.
+              if (!hasUnsavedThemeChanges) return;
+              event.preventDefault();
+              await saveThemeSettings();
+              void router.push(`${pathname}/releases/${currentRelease.id}/edit`);
+            }}
             data-tour='storefront-preview'
             className='block'
           >
@@ -247,21 +246,21 @@ const StorefrontPage: NextPageWithLayout = () => {
         <section id='color-palette' className='flex flex-col gap-5 p-5'>
           <div>
             <h2 className='text-body-sm font-semibold text-ink'>
-              Color Palette
+              {t('themePage.colorPalette')}
             </h2>
             <p className='mt-0.5 text-meta text-ink-muted'>
-              Configure your storefront surfaces, text, and brand colors.
+              {t('themePage.colorPaletteHint')}
             </p>
           </div>
 
           <div className='flex flex-col gap-3'>
             <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
-              Surfaces &amp; Text
+              {t('themePage.surfacesText')}
             </span>
             <div className='grid grid-cols-1 gap-3'>
-              {BASE_COLOR_FIELDS.map(({ key, label }) => (
+              {BASE_COLOR_FIELDS.map(({ key }) => (
                 <div key={key} className='flex flex-col gap-1.5'>
-                  <ConfigLabel label={label} forId={key} />
+                  <ConfigLabel label={t(`colorTokens.${key}`)} forId={key} />
                   <ConfigInput
                     id={key}
                     name={key}
@@ -276,16 +275,16 @@ const StorefrontPage: NextPageWithLayout = () => {
 
           <div className='flex flex-col gap-3'>
             <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
-              Brand &amp; Contrast Pairs
+              {t('themePage.brandPairs')}
             </span>
             <div className='flex flex-col gap-3'>
-              {COLOR_PAIR_FIELDS.map(({ title, bgKey, fgKey }) => (
+              {COLOR_PAIR_FIELDS.map(({ bgKey, fgKey }) => (
                 <div
-                  key={title}
+                  key={bgKey}
                   className='grid grid-cols-2 gap-2.5 rounded-box border border-line bg-highlight-soft/50 p-3'
                 >
                   <div className='flex flex-col items-start gap-1.5'>
-                    <ConfigLabel label={title} forId={bgKey} />
+                    <ConfigLabel label={t(`colorTokens.${bgKey}`)} forId={bgKey} />
                     <ConfigInput
                       id={bgKey}
                       name={bgKey}
@@ -295,7 +294,7 @@ const StorefrontPage: NextPageWithLayout = () => {
                     />
                   </div>
                   <div className='flex flex-col items-start gap-1.5'>
-                    <ConfigLabel label={`${title} Text`} forId={fgKey} />
+                    <ConfigLabel label={t(`colorTokens.${fgKey}`)} forId={fgKey} />
                     <ConfigInput
                       id={fgKey}
                       name={fgKey}
@@ -312,20 +311,20 @@ const StorefrontPage: NextPageWithLayout = () => {
 
         <section id='typography' className='flex flex-col gap-5 p-5'>
           <div>
-            <h2 className='text-body-sm font-semibold text-ink'>Typography</h2>
+            <h2 className='text-body-sm font-semibold text-ink'>{t('themePage.typography')}</h2>
             <p className='mt-0.5 text-meta text-ink-muted'>
-              Set font families, weights, line heights, and letter spacing.
+              {t('themePage.typographyHint')}
             </p>
           </div>
 
           {/* Headings */}
           <div className='flex flex-col gap-3 rounded-box border border-line bg-highlight-soft/50 p-3.5'>
             <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
-              Headings
+              {t('themePage.headings')}
             </span>
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Font Family' forId='headingFont' />
+              <ConfigLabel label={t('themePage.fontFamily')} forId='headingFont' />
               <ConfigInput
                 id='headingFont'
                 name='headingFont'
@@ -340,12 +339,12 @@ const StorefrontPage: NextPageWithLayout = () => {
 
             <div className='grid grid-cols-2 gap-2.5'>
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label='Weight' forId='headingWeight' />
+                <ConfigLabel label={t('themePage.weight')} forId='headingWeight' />
                 <ConfigInput
                   id='headingWeight'
                   name='headingWeight'
                   inputType='select'
-                  selectOptions={WEIGHT_OPTIONS}
+                  selectOptions={weightOptions}
                   currentValue={typography.headingWeight}
                   onValueChange={(val) =>
                     handleTypographyChange('headingWeight', Number(val))
@@ -354,7 +353,7 @@ const StorefrontPage: NextPageWithLayout = () => {
               </div>
 
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label='Line Height' forId='headingLineHeight' />
+                <ConfigLabel label={t('themePage.lineHeight')} forId='headingLineHeight' />
                 <ConfigInput
                   id='headingLineHeight'
                   name='headingLineHeight'
@@ -372,7 +371,7 @@ const StorefrontPage: NextPageWithLayout = () => {
 
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel
-                label='Letter Spacing'
+                label={t('themePage.letterSpacing')}
                 forId='headingLetterSpacing'
               />
               <ConfigInput
@@ -394,11 +393,11 @@ const StorefrontPage: NextPageWithLayout = () => {
           {/* Body */}
           <div className='flex flex-col gap-3 rounded-box border border-line bg-highlight-soft/50 p-3.5'>
             <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
-              Body
+              {t('themePage.body')}
             </span>
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Font Family' forId='bodyFont' />
+              <ConfigLabel label={t('themePage.fontFamily')} forId='bodyFont' />
               <ConfigInput
                 id='bodyFont'
                 name='bodyFont'
@@ -413,12 +412,12 @@ const StorefrontPage: NextPageWithLayout = () => {
 
             <div className='grid grid-cols-2 gap-2.5'>
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label='Weight' forId='bodyWeight' />
+                <ConfigLabel label={t('themePage.weight')} forId='bodyWeight' />
                 <ConfigInput
                   id='bodyWeight'
                   name='bodyWeight'
                   inputType='select'
-                  selectOptions={WEIGHT_OPTIONS}
+                  selectOptions={weightOptions}
                   currentValue={typography.bodyWeight}
                   onValueChange={(val) =>
                     handleTypographyChange('bodyWeight', Number(val))
@@ -427,7 +426,7 @@ const StorefrontPage: NextPageWithLayout = () => {
               </div>
 
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label='Line Height' forId='bodyLineHeight' />
+                <ConfigLabel label={t('themePage.lineHeight')} forId='bodyLineHeight' />
                 <ConfigInput
                   id='bodyLineHeight'
                   name='bodyLineHeight'
@@ -444,7 +443,7 @@ const StorefrontPage: NextPageWithLayout = () => {
             </div>
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Letter Spacing' forId='bodyLetterSpacing' />
+              <ConfigLabel label={t('themePage.letterSpacing')} forId='bodyLetterSpacing' />
               <ConfigInput
                 id='bodyLetterSpacing'
                 name='bodyLetterSpacing'
@@ -466,8 +465,8 @@ const StorefrontPage: NextPageWithLayout = () => {
         <div className='sticky bottom-4 z-30 mx-4 mb-4 flex items-center justify-between gap-3 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-soft backdrop-blur'>
           <span className='pl-1.5 text-meta text-ink-muted'>
             {hasUnsavedThemeChanges
-              ? 'Unsaved theme changes'
-              : 'All changes saved'}
+              ? t('themePage.unsaved')
+              : t('themePage.allSaved')}
           </span>
           <SaveButton
             onSave={saveThemeSettings}

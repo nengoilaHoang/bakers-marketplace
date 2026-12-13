@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -126,8 +127,9 @@ const ARROW_SIDE: Record<Exclude<Placement, 'center'>, string> = {
 // Tour hướng dẫn: phủ tối màn hình, khoanh vùng cần chú ý và hiện thẻ giải thích cạnh đó.
 // Gắn một lần ở _app; chỉ hiện khi có tour đang chạy (bắt đầu từ trang Hướng dẫn).
 export default function TourOverlay() {
+  const locale = useLocale();
   const active = useActiveTour();
-  const tour = active ? findTour(active.id) : undefined;
+  const tour = active ? findTour(active.id, locale) : undefined;
   const step = tour?.steps[active?.step ?? 0];
 
   if (!active || !tour || !step) return null;
@@ -143,6 +145,7 @@ function TourStepView({
   tourTitle,
   step,
 }: Readonly<{ index: number; total: number; tourTitle: string; step: TourStep }>) {
+  const t = useTranslations('vendorHelp.tour');
   const router = useRouter();
   const titleId = useId();
   const bodyId = useId();
@@ -288,7 +291,7 @@ function TourStepView({
           <p className='pt-1 text-caption font-medium tracking-wide text-ink-muted uppercase'>
             {tourTitle} · {index + 1}/{total}
           </p>
-          <IconButton label='Thoát hướng dẫn' variant='ghost' size='sm' onClick={stopTour} className='-mt-1 -mr-2'>
+          <IconButton label={t('exit')} variant='ghost' size='sm' onClick={stopTour} className='-mt-1 -mr-2'>
             <Icon name='close' className='size-4' />
           </IconButton>
         </div>
@@ -313,18 +316,18 @@ function TourStepView({
             <span />
           ) : (
             <Button variant='ghost' size='sm' onClick={stopTour}>
-              Bỏ qua
+              {t('skip')}
             </Button>
           )}
           <div className='flex gap-2'>
             {index > 0 && (
               <Button variant='outline' size='sm' onClick={back}>
                 <Icon name='chevron-left' className='size-4' />
-                Quay lại
+                {t('back')}
               </Button>
             )}
             <Button ref={nextRef} size='sm' onClick={next}>
-              {isLast ? 'Hoàn thành' : 'Tiếp'}
+              {isLast ? t('finish') : t('next')}
               {!isLast && <Icon name='chevron-right' className='size-4' />}
             </Button>
           </div>

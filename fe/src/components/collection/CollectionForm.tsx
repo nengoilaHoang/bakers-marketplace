@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import Button, { ButtonLink } from '@/components/ui/Button';
@@ -53,6 +54,8 @@ export default function CollectionForm({
   autoSlug = false,
   onSubmit,
 }: CollectionFormProps) {
+  const t = useTranslations('vendor.collections.form');
+  const tc = useTranslations('common');
   const [values, setValues] = useState(initialValues);
   const [slugEdited, setSlugEdited] = useState(!autoSlug);
 
@@ -71,22 +74,22 @@ export default function CollectionForm({
 
   return (
     <form onSubmit={handleSubmit} className='flex flex-col gap-6'>
-      <Panel title='Thông tin bộ sưu tập'>
+      <Panel title={t('title')}>
         <div className='flex flex-col gap-5'>
-          <Field label='Tên bộ sưu tập' htmlFor='collection-name' required>
+          <Field label={t('name')} htmlFor='collection-name' required>
             <Input
               id='collection-name'
               required
               value={values.name}
               onChange={(event) => updateName(event.target.value)}
-              placeholder='Ví dụ: Hàng mới về'
+              placeholder={t('namePlaceholder')}
             />
           </Field>
           <Field
-            label='Slug'
+            label={t('slug')}
             htmlFor='collection-slug'
             required
-            hint='Dùng trong đường dẫn, chỉ gồm chữ thường, số và dấu gạch ngang.'
+            hint={t('slugHint')}
           >
             <Input
               id='collection-slug'
@@ -96,10 +99,10 @@ export default function CollectionForm({
                 setSlugEdited(true);
                 update('slug', event.target.value);
               }}
-              placeholder='hang-moi-ve'
+              placeholder={t('slugPlaceholder')}
             />
           </Field>
-          <Field label='Mô tả' htmlFor='collection-description'>
+          <Field label={t('description')} htmlFor='collection-description'>
             <Textarea
               id='collection-description'
               rows={3}
@@ -108,7 +111,7 @@ export default function CollectionForm({
             />
           </Field>
           <Checkbox
-            label='Đang hoạt động (hiển thị cho khách)'
+            label={t('active')}
             checked={values.isActive}
             onChange={(event) => update('isActive', event.target.checked)}
           />
@@ -119,10 +122,10 @@ export default function CollectionForm({
 
       <div className='flex flex-wrap gap-3'>
         <Button type='submit' disabled={saving}>
-          {saving ? 'Đang lưu…' : submitLabel}
+          {saving ? tc('states.saving') : submitLabel}
         </Button>
         <ButtonLink href={cancelHref} variant='outline'>
-          Huỷ
+          {tc('actions.cancel')}
         </ButtonLink>
       </div>
     </form>

@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import DashboardPage from '@/components/dashboard/DashboardPage';
@@ -16,6 +17,7 @@ import { productApi } from '@/services/products';
 import type { Storefront } from '@/types/storefront';
 
 const NewProductPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.products');
   const router = useRouter();
   const { account } = useAuth();
   const { storefront } = useVendorStorefrontContext();
@@ -37,10 +39,10 @@ const NewProductPage: NextPageWithLayout = () => {
     return [
       {
         id: brandId,
-        name: storefront.brand?.name ?? `Thương hiệu 1 (${brandId.slice(0, 8)})`,
+        name: storefront.brand?.name ?? t('new.fallbackBrand', { id: brandId.slice(0, 8) }),
       },
     ];
-  }, [storefront]);
+  }, [storefront, t]);
 
   async function handleSubmit(values: ProductFormValues) {
     setSaving(true);
@@ -81,10 +83,10 @@ const NewProductPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Tạo sản phẩm'
+      title={t('new.title')}
       breadcrumb={[
-        { label: 'Sản phẩm', href: '/vendors/products' },
-        { label: 'Tạo mới' },
+        { label: t('breadcrumb'), href: '/vendors/products' },
+        { label: t('new.breadcrumb') },
       ]}
       size='narrow'
     >
@@ -99,7 +101,7 @@ const NewProductPage: NextPageWithLayout = () => {
         autoSlug
         showInitialStock
         collections={collectionsLoading ? null : collections}
-        submitLabel='Tạo sản phẩm'
+        submitLabel={t('new.title')}
         cancelHref='/vendors/products'
         saving={saving}
         error={error}

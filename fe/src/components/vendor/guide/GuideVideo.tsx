@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
 import Panel from '@/components/dashboard/Panel';
@@ -7,6 +8,7 @@ import { formatTime, type VendorGuide } from './vendorGuides';
 
 // Một video hướng dẫn: khung phát + danh sách bước, bấm vào bước để tua tới đó.
 export default function GuideVideo({ guide }: Readonly<{ guide: VendorGuide }>) {
+  const t = useTranslations('vendorHelp.video');
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const seek = (at: number) => {
@@ -34,7 +36,7 @@ export default function GuideVideo({ guide }: Readonly<{ guide: VendorGuide }>) 
 
           {guide.chapters.length > 0 && (
             <div>
-              <h3 className='text-body-sm font-semibold text-ink'>Các bước trong video</h3>
+              <h3 className='text-body-sm font-semibold text-ink'>{t('chaptersTitle')}</h3>
               <ol className='mt-3 grid gap-2 sm:grid-cols-2'>
                 {guide.chapters.map((chapter, index) => (
                   <li key={chapter.at}>
@@ -47,7 +49,7 @@ export default function GuideVideo({ guide }: Readonly<{ guide: VendorGuide }>) 
                         {formatTime(chapter.at)}
                       </span>
                       <span className='flex-1'>
-                        Bước {index + 1}: {chapter.title}
+                        {t('chapter', { number: index + 1, title: chapter.title })}
                       </span>
                       <Icon name='play' className='size-4 shrink-0 text-ink-muted' />
                     </button>

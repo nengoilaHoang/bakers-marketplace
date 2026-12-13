@@ -1,3 +1,5 @@
+import { useLocale, useTranslations } from 'next-intl';
+
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
@@ -5,7 +7,7 @@ import Panel from '@/components/dashboard/Panel';
 import { cn } from '@/lib/cn';
 
 import { startTour, useDoneTours } from './tourStore';
-import { VENDOR_TOURS, type Tour } from './vendorTours';
+import { vendorToursFor, type Tour } from './vendorTours';
 
 const ICON_TONES: Record<Tour['tone'], string> = {
   default: 'bg-surface-soft text-ink-muted',
@@ -17,24 +19,26 @@ const ICON_TONES: Record<Tour['tone'], string> = {
 
 // Danh sách tour hướng dẫn + tiến độ (đã xem bao nhiêu tour), ở trang Hướng dẫn.
 export default function TourList() {
+  const t = useTranslations('vendorHelp.tourList');
+  const tours = vendorToursFor(useLocale());
   const done = useDoneTours();
-  const doneCount = VENDOR_TOURS.filter((tour) => done.includes(tour.id)).length;
-  const percent = Math.round((doneCount / VENDOR_TOURS.length) * 100);
+  const doneCount = tours.filter((tour) => done.includes(tour.id)).length;
+  const percent = Math.round((doneCount / tours.length) * 100);
 
   return (
     <div className='flex flex-col gap-4'>
       <Panel>
         <div className='flex items-center justify-between gap-3'>
-          <h2 className='text-body font-semibold text-ink'>Tiến độ làm quen</h2>
+          <h2 className='text-body font-semibold text-ink'>{t('progress')}</h2>
           <span className='text-body-sm font-medium text-ink-muted'>
-            {doneCount}/{VENDOR_TOURS.length} hướng dẫn
+            {t('progressCount', { done: doneCount, total: tours.length })}
           </span>
         </div>
         <div
           role='progressbar'
-          aria-label='Số hướng dẫn đã xem'
+          aria-label={t('progressLabel')}
           aria-valuemin={0}
-          aria-valuemax={VENDOR_TOURS.length}
+          aria-valuemax={tours.length}
           aria-valuenow={doneCount}
           className='mt-3 h-2 overflow-hidden rounded-full bg-surface-soft'
         >
@@ -46,7 +50,7 @@ export default function TourList() {
       </Panel>
 
       <ol className='flex flex-col gap-3'>
-        {VENDOR_TOURS.map((tour, index) => {
+        {tours.map((tour, index) => {
           const isDone = done.includes(tour.id);
           return (
             <li
@@ -61,26 +65,26 @@ export default function TourList() {
               </span>
               <div className='min-w-0 flex-1'>
                 <p className='flex items-center gap-2 text-micro font-semibold tracking-wider text-ink-muted uppercase'>
-                  Bước {index + 1}
+                  {t('tourNumber', { number: index + 1 })}
                   {isDone && (
                     <Badge tone='success'>
                       <Icon name='check' className='size-3' />
-                      Đã xem
+                      {t('done')}
                     </Badge>
                   )}
                 </p>
                 <h3 className='mt-0.5 text-h5 font-semibold text-ink'>{tour.title}</h3>
                 <p className='mt-0.5 text-body-sm text-ink-muted'>
-                  {tour.description} · {tour.steps.length} bước
+                  {tour.description} · {t('stepCount', { count: tour.steps.length })}
                 </p>
               </div>
               <Button
                 variant={isDone ? 'outline' : 'primary'}
                 size='sm'
                 onClick={() => startTour(tour.id)}
-                aria-label={`${isDone ? 'Xem lại' : 'Bắt đầu'} hướng dẫn ${tour.title}`}
+                aria-label={t(isDone ? 'replayLabel' : 'startLabel', { title: tour.title })}
               >
-                {isDone ? 'Xem lại' : 'Bắt đầu'}
+                {t(isDone ? 'replay' : 'start')}
                 <Icon name='arrow-right' className='size-4' />
               </Button>
             </li>

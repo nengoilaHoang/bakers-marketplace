@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -9,7 +10,7 @@ import Icon from '@/components/ui/Icon';
 import { useApiData } from '@/hooks/useApiData';
 import { getVendorOrders } from '@/services/orders';
 import { getVendorPreOrders } from '@/services/preOrders';
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 import { formatTimeLeft, mergePending } from './pendingOrders';
 
@@ -29,6 +30,8 @@ function capitalize(text: string): string {
 
 // Đơn hàng và đặt định kỳ đang chờ tiệm duyệt, hạn gần nhất lên trước (trang Tổng quan của vendor).
 export default function PendingOrdersPanel() {
+  const t = useTranslations('vendor.home.pending');
+  const { formatMoney } = useFormat();
   const orders = useApiData(
     (signal) => getVendorOrders({ awaiting: true, pageSize: FETCH_SIZE }, { signal }),
     'vendor-home-orders',
@@ -50,8 +53,8 @@ export default function PendingOrdersPanel() {
   if (orders.error || preOrders.error || !orders.data || !preOrders.data) {
     return (
       <ErrorState
-        title='Không thể tải đơn cần duyệt'
-        message={orders.error ?? preOrders.error ?? 'Đã có lỗi xảy ra.'}
+        title={t('loadError')}
+        message={orders.error ?? preOrders.error ?? t('genericError')}
         onRetry={() => {
           orders.reload();
           preOrders.reload();
@@ -62,17 +65,17 @@ export default function PendingOrdersPanel() {
 
   const orderCount = orders.data.pagination.total;
   const preOrderCount = preOrders.data.pagination.total;
-  const entries = mergePending(orders.data.data, preOrders.data.data);
+  const entries = mergePending(orders.data.data, preOrders.data.data, t);
   const hidden = orderCount + preOrderCount - Math.min(entries.length, PENDING_LIMIT);
 
   return (
     <Panel
       tourId='vendor-pending-orders'
-      title='Đơn cần duyệt'
-      description='Đơn hàng và đặt định kỳ đang chờ tiệm trả lời. Hết hạn mà chưa duyệt thì món của tiệm bị bỏ khỏi đơn.'
+      title={t('title')}
+      description={t('description')}
       actions={
         <ButtonLink href={ORDERS_AWAITING_HREF} variant='ghost' size='sm'>
-          Xem đơn hàng
+          {t('viewOrders')}
           <Icon name='chevron-right' className='size-4' />
         </ButtonLink>
       }
@@ -80,7 +83,7 @@ export default function PendingOrdersPanel() {
       {entries.length === 0 ? (
         <p className='flex items-center gap-2 text-body-sm text-success-strong'>
           <Icon name='circle-check' className='size-5' />
-          Không có đơn nào chờ tiệm duyệt.
+          {t('empty')}
         </p>
       ) : (
         <>
@@ -98,20 +101,20 @@ export default function PendingOrdersPanel() {
                       {entry.label}
                     </Link>
                     <p className='text-body-sm text-ink-muted'>
-                      {entry.customerName ?? 'Tài khoản đã xoá'} · {entry.itemCount} món ·{' '}
+                      {entry.customerName ?? t('deletedAccount')} · {t('items', { count: entry.itemCount })} ·{' '}
                       {formatMoney(entry.amount, entry.currency)}
-                      {entry.kind === 'pre-order' && ' mỗi kỳ'}
+                      {entry.kind === 'pre-order' && ` ${t('perCycle')}`}
                     </p>
                   </div>
                   <span className='flex items-center gap-3'>
                     {entry.deadline && msLeft !== null && (
                       <Badge tone={msLeft < URGENT_MS ? 'danger' : 'warning'} casing='sentence'>
                         <Icon name='timer' className='mr-1 size-3.5' />
-                        {capitalize(formatTimeLeft(entry.deadline, now))}
+                        {capitalize(formatTimeLeft(entry.deadline, now, t))}
                       </Badge>
                     )}
                     <ButtonLink href={entry.href} variant='ghost' size='sm'>
-                      Duyệt
+                      {t('approve')}
                       <Icon name='chevron-right' className='size-4' />
                     </ButtonLink>
                   </span>
@@ -121,15 +124,15 @@ export default function PendingOrdersPanel() {
           </ul>
           {hidden > 0 && (
             <p className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-body-sm text-ink-muted'>
-              <span>Còn {hidden} mục nữa:</span>
+              <span>{t('more', { count: hidden })}</span>
               {orderCount > 0 && (
                 <Link href={ORDERS_AWAITING_HREF} className='font-medium text-ink hover:underline'>
-                  {orderCount} đơn hàng chờ duyệt
+                  {t('ordersAwaiting', { count: orderCount })}
                 </Link>
               )}
               {preOrderCount > 0 && (
                 <Link href={PRE_ORDERS_AWAITING_HREF} className='font-medium text-ink hover:underline'>
-                  {preOrderCount} đặt định kỳ chờ duyệt
+                  {t('preOrdersAwaiting', { count: preOrderCount })}
                 </Link>
               )}
             </p>

@@ -1,8 +1,10 @@
+import { useTranslations } from 'next-intl';
+
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
-import { RANGE_PRESET_LABELS, RANGE_PRESETS, vnDate, type RangePreset, type useStatisticsRange } from './useStatisticsRange';
+import { RANGE_PRESETS, vnDate, type RangePreset, type useStatisticsRange } from './useStatisticsRange';
 
 type RangeFilterProps = Readonly<{
   state: ReturnType<typeof useStatisticsRange>;
@@ -14,18 +16,21 @@ type RangeFilterProps = Readonly<{
 export default function RangeFilter({ state, hint }: RangeFilterProps) {
   const { preset, range, setPreset, setCustom } = state;
   const today = vnDate();
+  const t = useTranslations('vendor.statsShared.range');
+  const { formatDate } = useFormat();
 
   return (
     <div className='flex flex-col gap-2'>
       <div className='flex flex-wrap items-center gap-3'>
         <Select
-          aria-label='Khoảng thời gian'
+          data-tour='stats-range'
+          aria-label={t('ariaLabel')}
           value={preset}
           onChange={(event) => setPreset(event.target.value as RangePreset)}
         >
           {RANGE_PRESETS.map((item) => (
             <option key={item} value={item}>
-              {RANGE_PRESET_LABELS[item]}
+              {t(`presets.${item}`)}
             </option>
           ))}
         </Select>
@@ -34,17 +39,17 @@ export default function RangeFilter({ state, hint }: RangeFilterProps) {
             <Input
               type='date'
               size='sm'
-              aria-label='Từ ngày'
+              aria-label={t('from')}
               value={range.from}
               max={range.to}
               onChange={(event) => event.target.value && setCustom({ from: event.target.value })}
               className='w-auto'
             />
-            đến
+            {t('between')}
             <Input
               type='date'
               size='sm'
-              aria-label='Đến ngày'
+              aria-label={t('to')}
               value={range.to}
               min={range.from}
               max={today}

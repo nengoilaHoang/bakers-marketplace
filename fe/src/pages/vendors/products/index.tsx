@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import VendorLayout from '@/components/layout/VendorLayout';
@@ -18,6 +19,7 @@ import { productApi } from '@/services/products';
 import type { Product } from '@/types/product';
 
 const ProductListPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.products.list');
   // Sản phẩm của vendor đang đăng nhập (kèm tồn kho, tag, bộ sưu tập).
   const { products, isLoading, error, reload } = useVendorStocks();
   const [keyword, setKeyword] = useState('');
@@ -40,14 +42,14 @@ const ProductListPage: NextPageWithLayout = () => {
   }, [products, keyword]);
 
   async function handleDelete(product: Product) {
-    if (!confirm(`Xoá sản phẩm "${product.title}"?`)) return;
+    if (!confirm(t('confirmDelete', { title: product.title }))) return;
 
     setDeletingId(product.id);
     setNotice(null);
 
     try {
       await productApi.remove(product.id);
-      setNotice({ tone: 'success', text: `Đã xoá "${product.title}".` });
+      setNotice({ tone: 'success', text: t('deleted', { title: product.title }) });
       reload();
     } catch (deleteError) {
       setNotice({
@@ -55,7 +57,7 @@ const ProductListPage: NextPageWithLayout = () => {
         // Món trong đơn tìm ra tiệm qua sản phẩm, nên BE chặn xoá khi sản phẩm còn trong đơn chưa xong.
         text:
           deleteError instanceof ApiError && deleteError.code === 'PRODUCT_IN_ACTIVE_ORDERS'
-            ? `Không thể xoá "${product.title}" vì vẫn còn đơn hàng hoặc đặt định kỳ chưa xong có sản phẩm này. Hãy xử lý xong (duyệt, từ chối hoặc chờ giao xong) rồi xoá lại.`
+            ? t('deleteInActiveOrders', { title: product.title })
             : (deleteError as Error).message,
       });
     } finally {
@@ -65,16 +67,16 @@ const ProductListPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Sản phẩm'
+      title={t('title')}
       description={
         isLoading || error
           ? undefined
-          : `${products.length} sản phẩm trong cửa hàng của bạn.`
+          : t('description', { count: products.length })
       }
       actions={
         <ButtonLink href='/vendors/products/new' size='sm'>
           <Icon name='plus' className='size-4' />
-          Tạo sản phẩm
+          {t('create')}
         </ButtonLink>
       }
     >
@@ -82,17 +84,17 @@ const ProductListPage: NextPageWithLayout = () => {
         <PanelSkeleton className='h-96' />
       ) : error ? (
         <ErrorState
-          title='Không thể tải sản phẩm'
+          title={t('loadError')}
           message={error}
           onRetry={reload}
         />
       ) : products.length === 0 ? (
         <EmptyState
           icon='cart'
-          title='Chưa có sản phẩm nào'
-          description='Tạo sản phẩm đầu tiên để bắt đầu bán và quản lý tồn kho.'
+          title={t('empty.title')}
+          description={t('empty.description')}
           action={
-            <ButtonLink href='/vendors/products/new'>Tạo sản phẩm</ButtonLink>
+            <ButtonLink href='/vendors/products/new'>{t('create')}</ButtonLink>
           }
         />
       ) : (
@@ -102,8 +104,8 @@ const ProductListPage: NextPageWithLayout = () => {
               type='search'
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder='Tìm theo tên, slug hoặc tag'
-              aria-label='Tìm sản phẩm'
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchLabel')}
             />
           </div>
 
@@ -111,7 +113,7 @@ const ProductListPage: NextPageWithLayout = () => {
 
           {visibleProducts.length === 0 ? (
             <p className='text-body-sm text-ink-muted'>
-              Không có sản phẩm nào khớp “{keyword}”.
+              {t('noMatch', { keyword })}
             </p>
           ) : (
             <ProductTable

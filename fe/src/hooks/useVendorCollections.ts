@@ -1,12 +1,15 @@
 import { errorMessage } from '@/lib/api';
 import { getCollections } from '@/services/collections';
 import type { Collection } from '@/types/collection';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 
 const useVendorCollections = (onlyActive = false) => {
+  const t = useTranslations('vendor.collections');
   const [collections, setCollections] = useState<Collection[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Giữ lỗi gốc, dịch câu dự phòng lúc render (đổi ngôn ngữ không phải tải lại)
+  const [failure, setFailure] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -18,14 +21,14 @@ const useVendorCollections = (onlyActive = false) => {
         const { data } = await getCollections(onlyActive, controller.signal);
         if (!controller.signal.aborted) {
           setCollections(data);
-          setError(null);
+          setFailure(null);
         }
       } catch (err) {
         const isAbortError =
           err instanceof DOMException && err.name === 'AbortError';
         if (isAbortError || controller.signal.aborted) return;
 
-        setError(errorMessage(err, 'Không thể tải bộ sưu tập. Vui lòng thử lại.'));
+        setFailure(err);
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -42,6 +45,8 @@ const useVendorCollections = (onlyActive = false) => {
   }, [onlyActive, attempt]);
 
   const reload = useCallback(() => setAttempt((current) => current + 1), []);
+
+  const error = failure === null ? null : errorMessage(failure, t('loadError'));
 
   return { collections, setCollections, isLoading, error, reload };
 };

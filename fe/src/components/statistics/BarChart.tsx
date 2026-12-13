@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { cn } from '@/lib/cn';
 import type { AmountPoint } from '@/types/statistics';
 
@@ -17,6 +19,7 @@ function periodLabel(period: string, bucket: 'day' | 'month'): string {
 
 // Biểu đồ cột một chuỗi số liệu theo thời gian: một màu, rê chuột xem số của từng cột, kèm bảng ẩn cho trình đọc màn hình.
 export default function BarChart({ points, bucket, label, formatValue, className }: BarChartProps) {
+  const t = useTranslations('vendor.statsShared.barChart');
   const max = Math.max(...points.map((point) => point.amount), 0);
   // Nhãn trục ngang thưa ra cho khỏi chồng nhau: tối đa khoảng 8 nhãn
   const labelEvery = Math.max(1, Math.ceil(points.length / 8));
@@ -24,8 +27,8 @@ export default function BarChart({ points, bucket, label, formatValue, className
   return (
     <figure className={cn('flex flex-col gap-3', className)}>
       <div className='flex items-baseline justify-between gap-3 text-caption text-ink-muted'>
-        <span>Cao nhất: {formatValue(max)}</span>
-        <span>{bucket === 'day' ? 'Theo ngày' : 'Theo tháng'}</span>
+        <span>{t('max', { value: formatValue(max) })}</span>
+        <span>{bucket === 'day' ? t('byDay') : t('byMonth')}</span>
       </div>
 
       <div aria-hidden className='relative flex h-56 items-end gap-0.5 border-b border-line'>
@@ -45,7 +48,7 @@ export default function BarChart({ points, bucket, label, formatValue, className
               <div className='pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-box bg-ink px-3 py-2 text-caption whitespace-nowrap text-on-primary shadow-soft group-hover:block'>
                 <p className='font-medium'>{periodLabel(point.period, bucket)}</p>
                 <p>{formatValue(point.amount)}</p>
-                <p>{point.orderCount} đơn</p>
+                <p>{t('orders', { count: point.orderCount })}</p>
               </div>
             </div>
           );
@@ -64,9 +67,9 @@ export default function BarChart({ points, bucket, label, formatValue, className
         <caption>{label}</caption>
         <thead>
           <tr>
-            <th>{bucket === 'day' ? 'Ngày' : 'Tháng'}</th>
+            <th>{bucket === 'day' ? t('day') : t('month')}</th>
             <th>{label}</th>
-            <th>Số đơn</th>
+            <th>{t('orderCount')}</th>
           </tr>
         </thead>
         <tbody>

@@ -25,8 +25,8 @@ export function normalizeVi(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
+    .replace(/đ/g, 'd') // i18n-ignore: bỏ dấu khi tìm
+    .replace(/Đ/g, 'D') // i18n-ignore
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();

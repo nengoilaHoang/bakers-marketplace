@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import DashboardPage from '@/components/dashboard/DashboardPage';
@@ -7,13 +8,15 @@ import EmptyState from '@/components/ui/EmptyState';
 import Input from '@/components/ui/Input';
 import FaqList from '@/components/vendor/help/FaqList';
 import { searchFaq } from '@/components/vendor/help/faqSearch';
-import { VENDOR_FAQ } from '@/components/vendor/help/vendorFaq';
+import { vendorFaqFor } from '@/components/vendor/help/vendorFaq';
 import type { NextPageWithLayout } from '@/pages/_app';
 
-// Hỏi đáp cách dùng các mục trong khu vendor (nội dung tĩnh, xem vendorFaq.ts).
+// Hỏi đáp cách dùng các mục trong khu vendor (nội dung tĩnh theo ngôn ngữ, xem vendorFaq.vi.ts / vendorFaq.en.ts).
 const VendorHelpPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendorHelp.help');
+  const faq = vendorFaqFor(useLocale());
   const [query, setQuery] = useState('');
-  const sections = searchFaq(VENDOR_FAQ, query);
+  const sections = searchFaq(faq, query);
   const searching = query.trim().length > 0;
 
   // Link "?" từ trang khác mở kèm #nhóm: khung nội dung cuộn riêng và vẽ sau khi tải quyền,
@@ -25,8 +28,8 @@ const VendorHelpPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Hỏi đáp'
-      description='Cách dùng từng mục trong khu quản lý cửa hàng. Gõ vài chữ để tìm nhanh, không cần dấu.'
+      title={t('title')}
+      description={t('description')}
       size='narrow'
     >
       <div className='flex flex-col gap-4'>
@@ -34,12 +37,12 @@ const VendorHelpPage: NextPageWithLayout = () => {
           type='search'
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder='Ví dụ: nhập kho, duyệt đơn, ví'
-          aria-label='Tìm câu hỏi'
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchLabel')}
         />
         {!searching && (
-          <nav aria-label='Các nhóm câu hỏi' className='flex flex-wrap gap-2'>
-            {VENDOR_FAQ.map((section) => (
+          <nav aria-label={t('sectionsNav')} className='flex flex-wrap gap-2'>
+            {faq.map((section) => (
               <a
                 key={section.id}
                 href={`#${section.id}`}
@@ -52,7 +55,7 @@ const VendorHelpPage: NextPageWithLayout = () => {
         )}
         {searching && sections.length > 0 && (
           <p className='text-body-sm text-ink-muted' aria-live='polite'>
-            Tìm thấy {sections.reduce((n, s) => n + s.items.length, 0)} câu hỏi.
+            {t('found', { count: sections.reduce((n, s) => n + s.items.length, 0) })}
           </p>
         )}
       </div>
@@ -60,8 +63,8 @@ const VendorHelpPage: NextPageWithLayout = () => {
       {sections.length === 0 ? (
         <EmptyState
           icon='search'
-          title='Chưa có câu hỏi này'
-          description='Thử từ khoá khác, ví dụ "tồn kho", "đơn hàng" hoặc "storefront".'
+          title={t('empty.title')}
+          description={t('empty.description')}
         />
       ) : (
         <FaqList sections={sections} expanded={searching} />

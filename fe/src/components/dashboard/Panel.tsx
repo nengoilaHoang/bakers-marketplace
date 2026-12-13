@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -56,10 +57,11 @@ export default function Panel({
 
 // Khung giữ chỗ khi đang tải, cùng hình khối với Panel.
 export function PanelSkeleton({ className }: { className?: string }) {
+  const t = useTranslations('common.states');
   return (
     <div
       role='status'
-      aria-label='Đang tải'
+      aria-label={t('loadingLabel')}
       className={cn('h-48 animate-pulse rounded-box bg-surface-soft', className)}
     />
   );

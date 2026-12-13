@@ -4,13 +4,7 @@ import type { StatisticsQuery } from '@/types/statistics';
 export const RANGE_PRESETS = ['7d', '30d', 'month', 'year', 'custom'] as const;
 export type RangePreset = (typeof RANGE_PRESETS)[number];
 
-export const RANGE_PRESET_LABELS: Record<RangePreset, string> = {
-  '7d': '7 ngày qua',
-  '30d': '30 ngày qua',
-  month: 'Tháng này',
-  year: 'Năm nay',
-  custom: 'Tự chọn khoảng ngày',
-};
+// Nhãn từng mốc: vendor.statsShared.range.presets.<mốc>
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

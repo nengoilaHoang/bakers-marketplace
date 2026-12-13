@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import StockStatusBadge from '@/components/stock/StockStatusBadge';
@@ -6,7 +7,7 @@ import Icon from '@/components/ui/Icon';
 import IconButton, { IconLink } from '@/components/ui/IconButton';
 import Table, { Td, Th } from '@/components/ui/Table';
 import type { Product } from '@/types/product';
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { getStockStatus } from '@/utils/stockStatus';
 
 type ProductTableProps = Readonly<{
@@ -18,19 +19,21 @@ type ProductTableProps = Readonly<{
 
 // Bảng sản phẩm của vendor: tên, giá, tồn kho, tag, bộ sưu tập.
 export default function ProductTable({ products, onDelete, deletingId }: ProductTableProps) {
+  const t = useTranslations('vendor.productTable');
+  const { formatMoney } = useFormat();
   return (
-    <Table caption='Danh sách sản phẩm'>
+    <Table caption={t('caption')}>
       <thead>
         <tr>
-          <Th>Sản phẩm</Th>
-          <Th align='right'>Giá bán</Th>
-          <Th align='right'>Giá vốn</Th>
-          <Th align='right'>Tồn kho</Th>
-          <Th>Tag</Th>
-          <Th>Bộ sưu tập</Th>
+          <Th>{t('product')}</Th>
+          <Th align='right'>{t('price')}</Th>
+          <Th align='right'>{t('cost')}</Th>
+          <Th align='right'>{t('stock')}</Th>
+          <Th>{t('tags')}</Th>
+          <Th>{t('collections')}</Th>
           {onDelete && (
             <Th>
-              <span className='sr-only'>Thao tác</span>
+              <span className='sr-only'>{t('actions')}</span>
             </Th>
           )}
         </tr>
@@ -90,14 +93,14 @@ export default function ProductTable({ products, onDelete, deletingId }: Product
                   <div className='flex justify-end gap-1'>
                     <IconLink
                       href={`/vendors/products/${product.id}/edit`}
-                      label={`Sửa ${product.title}`}
+                      label={t('edit', { title: product.title })}
                       variant='ghost'
                       size='sm'
                     >
                       <Icon name='edit' className='size-4' />
                     </IconLink>
                     <IconButton
-                      label={`Xoá ${product.title}`}
+                      label={t('delete', { title: product.title })}
                       variant='ghost'
                       size='sm'
                       disabled={deletingId === product.id}

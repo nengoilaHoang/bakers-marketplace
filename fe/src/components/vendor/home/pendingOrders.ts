@@ -1,6 +1,10 @@
+import type { useTranslations } from 'next-intl';
+
 import { preOrderCode } from '@/components/pre-orders/PreOrderStatus';
 import type { VendorOrderListItem } from '@/types/order';
 import type { VendorPreOrderListItem } from '@/types/preOrder';
+
+type T = ReturnType<typeof useTranslations<'vendor.home.pending'>>;
 
 // Một việc chờ tiệm duyệt trên trang Tổng quan: đơn thường hoặc yêu cầu đặt định kỳ.
 export type PendingEntry = {
@@ -23,12 +27,13 @@ function deadlineTime(entry: PendingEntry): number {
 export function mergePending(
   orders: readonly VendorOrderListItem[],
   preOrders: readonly VendorPreOrderListItem[],
+  t: T,
 ): PendingEntry[] {
   const entries: PendingEntry[] = [
     ...orders.map((order) => ({
       kind: 'order' as const,
       id: order.id,
-      label: `Đơn ${order.orderNumber}`,
+      label: t('orderLabel', { number: order.orderNumber }),
       href: `/vendors/orders/${order.id}`,
       customerName: order.customer?.displayName ?? null,
       deadline: order.approvalDeadline,
@@ -39,7 +44,7 @@ export function mergePending(
     ...preOrders.map((preOrder) => ({
       kind: 'pre-order' as const,
       id: preOrder.id,
-      label: `Đặt định kỳ ${preOrderCode(preOrder.id)}`,
+      label: t('preOrderLabel', { code: preOrderCode(preOrder.id) }),
       href: `/vendors/pre-orders/${preOrder.id}`,
       customerName: preOrder.customer?.displayName ?? null,
       deadline: preOrder.approvalDeadline,
@@ -53,15 +58,17 @@ export function mergePending(
 }
 
 /** "còn 2 giờ 15 phút", "còn 42 phút", "còn dưới 1 phút", "đã hết hạn". */
-export function formatTimeLeft(deadline: string, now: number): string {
+export function formatTimeLeft(deadline: string, now: number, t: T): string {
   const ms = Date.parse(deadline) - now;
-  if (ms <= 0) return 'đã hết hạn';
+  if (ms <= 0) return t('timeLeft.expired');
 
   const minutes = Math.floor(ms / 60_000);
-  if (minutes < 1) return 'còn dưới 1 phút';
+  if (minutes < 1) return t('timeLeft.underMinute');
 
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (hours === 0) return `còn ${rest} phút`;
-  return rest === 0 ? `còn ${hours} giờ` : `còn ${hours} giờ ${rest} phút`;
+  if (hours === 0) return t('timeLeft.minutes', { minutes: rest });
+  return rest === 0
+    ? t('timeLeft.hours', { hours })
+    : t('timeLeft.hoursMinutes', { hours, minutes: rest });
 }

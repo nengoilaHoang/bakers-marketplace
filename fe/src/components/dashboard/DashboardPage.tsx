@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import type { ReactNode } from 'react';
@@ -33,6 +34,7 @@ export default function DashboardPage({
   children,
 }: DashboardPageProps) {
   // Trang vendor có nhóm hỏi đáp: link "?" cạnh tiêu đề nhảy tới đúng nhóm (admin không có).
+  const t = useTranslations('common.dashboard');
   const { asPath } = useRouter();
   const helpSection = faqSectionFor(asPath);
   return (
@@ -54,8 +56,8 @@ export default function DashboardPage({
             {helpSection && (
               <Link
                 href={`/vendors/help#${helpSection}`}
-                aria-label='Hỏi đáp cho trang này'
-                title='Hỏi đáp cho trang này'
+                aria-label={t('pageHelp')}
+                title={t('pageHelp')}
                 className='inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent'
               >
                 <Icon name='help' className='size-5' />
