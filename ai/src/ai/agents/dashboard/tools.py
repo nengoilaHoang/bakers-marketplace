@@ -4,8 +4,8 @@ import httpx
 from langchain.tools import tool
 from langchain_ollama import OllamaEmbeddings
 
-from . import db
-from .config import settings
+from ... import db
+from ...config import settings
 
 
 def create_vendor_tools(
@@ -15,10 +15,10 @@ def create_vendor_tools(
 ) -> list:
     base_url = settings.backend_url.rstrip("/")
     secret = settings.ai_service_secret or api_key or settings.google_api_key or ""
-    headers = {"Authorization": f"Bearer {secret}"} if secret else {}
+    headers = {"x-ai-service-secret": f"{secret}"} if secret else {}
 
     async def _request_internal(
-        method: str,
+        method: Literal["GET", "POST", "PATCH", "DELETE"],
         path: str,
         params: Mapping[str, str | None] | None = None,
         json_body: dict[str, Any] | None = None,
@@ -116,9 +116,28 @@ def create_vendor_tools(
         )
 
     @tool
-    async def get_products_and_stock(query: str | None = None) -> dict[str, Any]:
-        """List the vendor's products with unit price, stockQuantity, category, and availability. Optionally filter by product name `query`."""
-        return await _get_internal(f"/products/{vendor_id}", {"q": query})
+    async def get_products_and_stock(
+        query: str | None = None,
+        stock_filter: Literal["all", "out_of_stock", "low"] = "all",
+        page: int = 1,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        """List the vendor's products with unit price, cost, stockQuantity, and unit.
+        - `query`: optional substring filter on product title.
+        - `stock_filter`: `"all"` (default), `"out_of_stock"` (stock == 0), or `"low"` (running low).
+        - `page` & `limit` (1..100, default 50): paginate when `totalCount > limit`.
+        """
+        clamped_limit = max(1, min(limit, 100))
+        clamped_page = max(1, page)
+        return await _get_internal(
+            f"/products/{vendor_id}",
+            {
+                "q": query,
+                "stockFilter": stock_filter,
+                "page": str(clamped_page),
+                "limit": str(clamped_limit),
+            },
+        )
 
     @tool
     def search_vendor_guide(query: str, top_k: int = 3) -> list[dict]:
@@ -191,6 +210,77 @@ def create_vendor_tools(
         }
 
     @tool
+    async def create_product(
+        title: str,
+        unit_price: float,
+        unit_cost: float,
+        unit: str,
+        initial_stock: int = 0,
+        description: str | None = None,
+        slug: str | None = None,
+        expiration_date: str | None = None,
+    ) -> dict[str, Any]:
+        """Create a new product for this vendor (without images; the vendor can add images afterward on the product page).
+        Requires `title`, `unit_price` (>= `unit_cost`), `unit_cost`, and `unit` (e.g. "cái", "hộp", "túi 500g").
+        `initial_stock` defaults to 0 if not specified. `slug` is auto-generated from `title` if omitted.
+        """
+        payload: dict[str, Any] = {
+            "title": title,
+            "unitPrice": unit_price,
+            "unitCost": unit_cost,
+            "unit": unit,
+            "initialStock": initial_stock,
+        }
+        if description is not None:
+            payload["description"] = description
+        if slug is not None:
+            payload["slug"] = slug
+        if expiration_date is not None:
+            payload["expirationDate"] = expiration_date
+        return await _request_internal(
+            "POST", f"/products/{vendor_id}", json_body=payload
+        )
+
+    @tool
+    async def bulk_create_products(
+        items: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Create multiple new products for this vendor in a single atomic transaction (without images).
+        ALWAYS prefer this instead of calling `create_product` repeatedly when creating more than 1 product.
+        Each item in `items` must include `title`, `unit_price` (>= `unit_cost`), `unit_cost`, and `unit`, with optional `initial_stock` (default 0), `description`, `slug`, and `expiration_date`.
+        Rolls back the entire batch if any product fails validation.
+        """
+        normalized_items: list[dict[str, Any]] = []
+        for raw in items:
+            if not isinstance(raw, dict):
+                continue
+            entry: dict[str, Any] = {}
+            field_map = {
+                "title": "title",
+                "description": "description",
+                "slug": "slug",
+                "unit": "unit",
+                "unit_price": "unitPrice",
+                "unitPrice": "unitPrice",
+                "unit_cost": "unitCost",
+                "unitCost": "unitCost",
+                "initial_stock": "initialStock",
+                "initialStock": "initialStock",
+                "expiration_date": "expirationDate",
+                "expirationDate": "expirationDate",
+            }
+            for src_k, dst_k in field_map.items():
+                if src_k in raw and raw[src_k] is not None:
+                    entry[dst_k] = raw[src_k]
+            if entry:
+                normalized_items.append(entry)
+        return await _request_internal(
+            "POST",
+            f"/products/{vendor_id}/bulk",
+            json_body={"items": normalized_items},
+        )
+
+    @tool
     async def update_product(
         product_id: str,
         title: str | None = None,
@@ -251,8 +341,107 @@ def create_vendor_tools(
         """Delete an existing product belonging to this vendor. Only call when the vendor explicitly asks to delete a product.
         Always call `get_products_and_stock` first to confirm the exact `product_id`.
         """
+        return await _request_internal("DELETE", f"/products/{vendor_id}/{product_id}")
+
+    @tool
+    async def bulk_update_products(
+        items: list[dict[str, Any]] | None = None,
+        query: str | None = None,
+        product_ids: list[str] | None = None,
+        price_adjustment_mode: Literal["percent", "fixed"] | None = None,
+        price_adjustment_value: float | None = None,
+        cost_adjustment_mode: Literal["percent", "fixed"] | None = None,
+        cost_adjustment_value: float | None = None,
+        set_unit_price: float | None = None,
+        set_unit_cost: float | None = None,
+        set_stock: int | None = None,
+        stock_delta: int | None = None,
+    ) -> dict[str, Any]:
+        """Mass-update prices, costs, titles, units, or stock across multiple vendor products in a single atomic transaction.
+        Use this instead of calling `update_product` / `update_product_stock` repeatedly when updating more than 1 product.
+        - Per-product different edits: pass `items=[{"product_id": "...", "title": "...", "unit_price": 50000, "unit_cost": 30000, "unit": "...", "set_stock": 10, "stock_delta": 5}, ...]` (only include fields to change per item).
+        - Shared rule across products: omit `items` and target via `query` (or omit both `query` and `product_ids` for ALL products) or `product_ids`, with `price_adjustment_mode`/`price_adjustment_value`, `set_unit_price`, `set_stock`, or `stock_delta`.
+        Rolls back all changes if any product fails validation (e.g. price < cost or negative stock).
+        """
+        payload: dict[str, Any] = {}
+        if items is not None:
+            normalized_items: list[dict[str, Any]] = []
+            for raw in items:
+                if not isinstance(raw, dict):
+                    continue
+                pid = raw.get("product_id") or raw.get("productId")
+                if not pid:
+                    continue
+                entry: dict[str, Any] = {"productId": str(pid)}
+                field_map = {
+                    "title": "title",
+                    "description": "description",
+                    "slug": "slug",
+                    "unit": "unit",
+                    "unit_price": "unitPrice",
+                    "unitPrice": "unitPrice",
+                    "unit_cost": "unitCost",
+                    "unitCost": "unitCost",
+                    "expiration_date": "expirationDate",
+                    "expirationDate": "expirationDate",
+                    "set_stock": "setStock",
+                    "setStock": "setStock",
+                    "stock_delta": "stockDelta",
+                    "stockDelta": "stockDelta",
+                }
+                for src_k, dst_k in field_map.items():
+                    if src_k in raw and raw[src_k] is not None:
+                        entry[dst_k] = raw[src_k]
+                normalized_items.append(entry)
+            payload["items"] = normalized_items
+        if query is not None:
+            payload["query"] = query
+        if product_ids is not None:
+            payload["productIds"] = product_ids
+        if price_adjustment_mode is not None and price_adjustment_value is not None:
+            payload["priceAdjustment"] = {
+                "mode": price_adjustment_mode,
+                "value": price_adjustment_value,
+            }
+        if cost_adjustment_mode is not None and cost_adjustment_value is not None:
+            payload["costAdjustment"] = {
+                "mode": cost_adjustment_mode,
+                "value": cost_adjustment_value,
+            }
+        if set_unit_price is not None:
+            payload["setUnitPrice"] = set_unit_price
+        if set_unit_cost is not None:
+            payload["setUnitCost"] = set_unit_cost
+        if set_stock is not None:
+            payload["setStock"] = set_stock
+        if stock_delta is not None:
+            payload["stockDelta"] = stock_delta
         return await _request_internal(
-            "DELETE", f"/products/{vendor_id}/{product_id}"
+            "PATCH", f"/products/{vendor_id}/bulk", json_body=payload
+        )
+
+    @tool
+    async def bulk_delete_products(
+        product_ids: list[str] | None = None,
+        query: str | None = None,
+    ) -> dict[str, Any]:
+        """Delete multiple products belonging to this vendor in a single atomic transaction.
+        ALWAYS prefer this instead of calling `delete_product` repeatedly when deleting more than 1 product, and ONLY call when the vendor explicitly asks to delete those products.
+        Pass `product_ids` (looked up via `get_products_and_stock`) and/or `query` (case-insensitive substring match on product title).
+        Rolls back / aborts if any matching product is in active orders.
+        """
+        payload: dict[str, Any] = {}
+        if product_ids is not None:
+            payload["productIds"] = product_ids
+        if query is not None:
+            payload["query"] = query
+        if not payload:
+            return {
+                "error": True,
+                "message": "Provide product_ids or query to select products to delete.",
+            }
+        return await _request_internal(
+            "POST", f"/products/{vendor_id}/bulk-delete", json_body=payload
         )
 
     return [
@@ -265,7 +454,11 @@ def create_vendor_tools(
         get_products_and_stock,
         search_vendor_guide,
         render_chart,
+        create_product,
+        bulk_create_products,
         update_product,
         update_product_stock,
         delete_product,
+        bulk_update_products,
+        bulk_delete_products,
     ]

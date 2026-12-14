@@ -21,8 +21,8 @@ from langchain_ollama import OllamaEmbeddings
 from langgraph.runtime import Runtime
 from pydantic import SecretStr
 
-from .config import settings
-from .schemas import HistoryMessage
+from ...config import settings
+from ...schemas import HistoryMessage
 from .tools import create_tools
 
 logger = logging.getLogger(__name__)
@@ -108,28 +108,46 @@ def build_llm(api_key: str | None = None) -> ChatGoogleGenerativeAI:
     )
 
 
-@lru_cache(maxsize=32)
-def build_agent(api_key: str | None = None):
-    llm = build_llm(api_key)
-
-    embeddings = build_embeddings()
-
-    summarization_mdw = SummarizationMiddleware(
-        model=llm,
-        trigger=[("messages", 10), ("tokens", 3000)],
-        summary_prompt=SUMMARY_PROMPT,
-    )
-    tool_retry_mdw = ToolRetryMiddleware(max_retries=3, tools=create_tools(embeddings))
+def create_configured_agent(
+    llm: ChatGoogleGenerativeAI,
+    tools: list,
+    system_prompt: str,
+    *,
+    max_retries: int = 2,
+    with_summarization: bool = True,
+):
+    middleware: list[Any] = []
+    if with_summarization:
+        middleware.append(
+            SummarizationMiddleware(
+                model=llm,
+                trigger=[("messages", 10), ("tokens", 4000)],
+                summary_prompt=SUMMARY_PROMPT,
+            )
+        )
+    middleware.append(ToolRetryMiddleware(max_retries=max_retries, tools=tools))
+    middleware.append(log_each_model_response)
 
     return create_agent(
         model=llm,
-        tools=create_tools(embeddings),
-        system_prompt=SYSTEM_PROMPT,
-        middleware=[summarization_mdw, tool_retry_mdw, log_each_model_response],
+        tools=tools,
+        system_prompt=system_prompt,
+        middleware=middleware,
     )
 
 
-MAX_HISTORY_MESSAGES = 8
+@lru_cache(maxsize=32)
+def build_agent(api_key: str | None = None):
+    llm = build_llm(api_key)
+    embeddings = build_embeddings()
+    tools = create_tools(embeddings)
+    return create_configured_agent(
+        llm,
+        tools,
+        SYSTEM_PROMPT,
+        max_retries=3,
+        with_summarization=True,
+    )
 
 
 def to_lc_messages(history: list[HistoryMessage]) -> list:
@@ -141,4 +159,4 @@ def to_lc_messages(history: list[HistoryMessage]) -> list:
             msgs.append(AIMessage(content=m.content))
         elif m.sender == "SYSTEM" and m.content:
             msgs.append(SystemMessage(content=m.content))
-    return msgs[-MAX_HISTORY_MESSAGES:]
+    return msgs

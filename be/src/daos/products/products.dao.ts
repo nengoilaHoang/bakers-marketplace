@@ -4,18 +4,18 @@ import db from '#/db/index.js';
 import type { Image } from '#/models/files/images.model.js';
 import { CollectionRow } from '#/models/products/collections.model.js';
 import type {
-  Product,
-  ProductBrandSummary,
-  ProductCollectionSummary,
-  ProductCursor,
-  ProductFilters,
-  ProductNoteRow,
-  ProductRow,
-  ProductSort,
-  ProductStock,
-  ProductStockRow,
-  ProductTagRow,
-  StockAlertRow,
+	Product,
+	ProductBrandSummary,
+	ProductCollectionSummary,
+	ProductCursor,
+	ProductFilters,
+	ProductNoteRow,
+	ProductRow,
+	ProductSort,
+	ProductStock,
+	ProductStockRow,
+	ProductTagRow,
+	StockAlertRow,
 } from '#/models/products/products.model.js';
 import { BrandRow } from '#/models/storefronts/brands.model.js';
 
@@ -73,7 +73,10 @@ class ProductDAO {
               'products.id',
             ])
             // Slugs are unique per vendor: match the product's own vendor's collection
-            .whereRaw('?? = ??', ['collections.vendor_id', 'products.vendor_id'])
+            .whereRaw('?? = ??', [
+              'collections.vendor_id',
+              'products.vendor_id',
+            ])
             .where('collections.slug', filters.collection);
         });
       }
@@ -383,6 +386,142 @@ class ProductDAO {
       .first();
 
     return Number(row?.total ?? 0) + Number(preOrderRow?.total ?? 0);
+  }
+
+  public async countActiveOrdersByProductIds(
+    productIds: string[],
+  ): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (productIds.length === 0) return counts;
+
+    const orderRows = (await this.db
+      .instance('order_items as oi')
+      .join('orders as o', 'o.id', 'oi.orderId')
+      .whereIn('oi.productId', productIds)
+      .whereIn('oi.status', ['PENDING', 'APPROVED'])
+      .whereIn('o.currentStatus', ['PENDING', 'APPROVED'])
+      .groupBy('oi.productId')
+      .select('oi.productId')
+      .countDistinct({ total: 'o.id' })) as Array<{
+      productId: string;
+      total: string | number;
+    }>;
+
+    for (const r of orderRows) {
+      counts.set(r.productId, (counts.get(r.productId) ?? 0) + Number(r.total));
+    }
+
+    const preOrderRows = (await this.db
+      .instance('pre_order_items as i')
+      .join('pre_order_requests as r', 'r.id', 'i.preOrderRequestId')
+      .whereIn('i.productId', productIds)
+      .whereIn('i.status', ['PENDING', 'APPROVED'])
+      .whereIn('r.currentStatus', ['PENDING', 'APPROVED', 'ACTIVE'])
+      .groupBy('i.productId')
+      .select('i.productId')
+      .countDistinct({ total: 'r.id' })) as Array<{
+      productId: string;
+      total: string | number;
+    }>;
+
+    for (const r of preOrderRows) {
+      counts.set(r.productId, (counts.get(r.productId) ?? 0) + Number(r.total));
+    }
+
+    return counts;
+  }
+
+  public async bulkCreate(
+    entries: Array<{ product: Partial<ProductRow>; initialStock?: number }>,
+    trx?: Knex.Transaction,
+  ): Promise<
+    Array<{
+      id: string;
+      title: string;
+      slug: string;
+      unitPrice: number;
+      unitCost: number;
+      stockQuantity: number;
+    }>
+  > {
+    if (entries.length === 0) return [];
+
+    const run = async (t: Knex.Transaction) => {
+      const rowsToInsert = entries.map((e) => this.removeUndefined(e.product));
+      const inserted = await t<ProductRow>(this.tableName)
+        .insert(rowsToInsert)
+        .returning('*');
+
+      const stockRows = inserted.map((row, idx) => ({
+        id: row.id,
+        stock: entries[idx].initialStock ?? 0,
+      }));
+      await t('product_stocks').insert(stockRows);
+
+      return inserted.map((row, idx) => ({
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        unitPrice: row.unitPrice,
+        unitCost: row.unitCost,
+        stockQuantity: stockRows[idx].stock,
+      }));
+    };
+
+    return trx ? run(trx) : this.db.instance.transaction(run);
+  }
+
+  public async bulkUpdate(
+    updates: Array<{
+      id: string;
+      productPatch?: Partial<ProductRow>;
+      nextStock?: number;
+    }>,
+    trx?: Knex.Transaction,
+  ): Promise<void> {
+    if (updates.length === 0) return;
+
+    const run = async (t: Knex.Transaction) => {
+      await Promise.all(
+        updates.map(async (item) => {
+          if (item.productPatch) {
+            const data = this.removeUndefined(item.productPatch);
+            delete data.id;
+            delete data.createdAt;
+            if (Object.keys(data).length > 0) {
+              await t<ProductRow>(this.tableName)
+                .where('id', item.id)
+                .update(data);
+            }
+          }
+          if (item.nextStock !== undefined) {
+            await t('product_stocks')
+              .where('id', item.id)
+              .update({ stock: item.nextStock });
+          }
+        }),
+      );
+    };
+
+    if (trx) {
+      await run(trx);
+    } else {
+      await this.db.instance.transaction(run);
+    }
+  }
+
+  public async bulkDelete(
+    ids: string[],
+    vendorId?: string,
+    trx?: Knex.Transaction,
+  ): Promise<number> {
+    if (ids.length === 0) return 0;
+
+    const query = (trx ?? this.db.instance)(this.tableName).whereIn('id', ids);
+    if (vendorId !== undefined) {
+      query.where('vendorId', vendorId);
+    }
+    return query.del();
   }
 
   public async existsById(id: string): Promise<boolean> {

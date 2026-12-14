@@ -3,8 +3,8 @@ from typing import Any
 from langchain.tools import tool
 from langchain_ollama import OllamaEmbeddings
 
-from . import db
-from .schemas import (
+from ... import db
+from ...schemas import (
     ComponentCategory,
     CreatePagePatch,
     CreatePagePayload,
@@ -112,7 +112,8 @@ def propose_insert_component_patch(
     - `component_category`: one of "COMPOSITE" | "LEAF" | "REPEATER" | "COMMERCE"
     - `component_type`: e.g. "GRID", "COLLECTION_GRID", "RICH_TEXT", "BUTTON", "HERO_BANNER", "PRODUCT_CARD", "PRODUCT_DETAILS"
     - `name`: human-readable display name
-    - `config`: valid config object matching the schema returned by `search_component_schemas`."""
+    - `config`: valid config object matching the schema returned by `search_component_schemas`.
+    """
     valid_categories = {"COMPOSITE", "LEAF", "REPEATER", "COMMERCE"}
     category = component.get("component_category") or component.get("componentCategory")
     if category not in valid_categories:
@@ -169,7 +170,8 @@ def propose_update_component_patch(
 ) -> dict:
     """Propose updating a single property path on an existing layout component.
     Only pass `bp` for responsive props (e.g. cols, gap, rowHeight, textAlign, aspect, colSpan, rowSpan).
-    Leave `bp` unset (None) for non-responsive fields like config.content.body, config.label, config.url, or config.altText."""
+    Leave `bp` unset (None) for non-responsive fields like config.content.body, config.label, config.url, or config.altText.
+    """
     patch = UpdateComponentPatch(
         summary=summary,
         page_id=page_id,

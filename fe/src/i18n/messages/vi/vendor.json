@@ -713,6 +713,12 @@
     "thinkingAria": "AI đang suy nghĩ",
     "loadingSessionAria": "Đang tải cuộc trò chuyện",
     "loadSessionFailed": "Không thể tải lịch sử hội thoại.",
-    "sendFailed": "Không thể gửi tin nhắn. Vui lòng thử lại."
+    "sendFailed": "Không thể gửi tin nhắn. Vui lòng thử lại.",
+    "actions": {
+      "viewProduct": "Xem sản phẩm",
+      "viewProductNamed": "Xem {name}",
+      "viewProducts": "Xem danh sách sản phẩm",
+      "viewStock": "Xem tồn kho"
+    }
   }
 }

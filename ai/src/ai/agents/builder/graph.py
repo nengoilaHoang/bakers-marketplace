@@ -6,8 +6,6 @@ import uuid
 from functools import lru_cache
 from typing import Any, TypedDict
 
-from langchain.agents import create_agent
-from langchain.agents.middleware import ToolRetryMiddleware
 from langchain_core.messages import (
     BaseMessage,
     SystemMessage,
@@ -19,7 +17,7 @@ from .agent import (
     SYSTEM_PROMPT,
     build_embeddings,
     build_llm,
-    log_each_model_response,
+    create_configured_agent,
 )
 from .tools import PATCH_TOOL_NAMES, create_tools
 
@@ -677,14 +675,8 @@ def build_graph(api_key: str | None = None):
     tools = create_tools(embeddings)
     planner = llm.with_structured_output(PlanOutput)
 
-    step_agent = create_agent(
-        model=llm,
-        tools=tools,
-        system_prompt=SYSTEM_PROMPT,
-        middleware=[
-            ToolRetryMiddleware(max_retries=2, tools=tools),
-            log_each_model_response,
-        ],
+    step_agent = create_configured_agent(
+        llm, tools, SYSTEM_PROMPT, with_summarization=False
     )
 
     async def plan_node(state: AgentGraphState) -> dict[str, Any]:

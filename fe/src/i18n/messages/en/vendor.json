@@ -713,6 +713,12 @@
     "thinkingAria": "AI is thinking",
     "loadingSessionAria": "Loading session",
     "loadSessionFailed": "Couldn't load conversation history.",
-    "sendFailed": "Couldn't send message. Please try again."
+    "sendFailed": "Couldn't send message. Please try again.",
+    "actions": {
+      "viewProduct": "View product",
+      "viewProductNamed": "View {name}",
+      "viewProducts": "View products",
+      "viewStock": "View stock"
+    }
   }
 }

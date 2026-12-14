@@ -22,6 +22,7 @@ import {
 } from '@/services/ai';
 import { getMyStorefront } from '@/services/storefront';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
   useCallback,
@@ -62,12 +63,175 @@ type VendorBreakdownChartSpec = {
 
 type VendorChartSpec = VendorBarChartSpec | VendorBreakdownChartSpec;
 
+type VendorChatAction = {
+  label: string;
+  href: string;
+};
+
 type VendorChatBubble = {
   id: string;
   role: 'USER' | 'ASSISTANT';
   content: string;
   charts?: VendorChartSpec[];
+  actions?: VendorChatAction[];
 };
+
+const MAX_SINGLE_PRODUCT_ACTIONS = 3;
+
+type ToolResultMessage = {
+  sender?: string;
+  toolName?: string | null;
+  toolResult?: unknown;
+};
+
+function isSuccessfulToolResult(
+  msg: ToolResultMessage,
+): msg is ToolResultMessage & { toolResult: Record<string, unknown> } {
+  return (
+    msg.sender === 'TOOL' &&
+    Boolean(msg.toolResult) &&
+    typeof msg.toolResult === 'object' &&
+    !('error' in (msg.toolResult as Record<string, unknown>))
+  );
+}
+
+function extractToolActions(
+  toolMessages: ToolResultMessage[],
+  labels: {
+    viewProduct: string;
+    viewProductNamed: (name: string) => string;
+    viewProducts: string;
+    viewStock: string;
+  },
+): VendorChatAction[] {
+  const actionsByHref = new Map<string, VendorChatAction>();
+  let singleProductCount = 0;
+
+  const addAction = (href: string, label: string) => {
+    if (!actionsByHref.has(href)) {
+      actionsByHref.set(href, { href, label });
+    }
+  };
+
+  for (const msg of toolMessages) {
+    if (!isSuccessfulToolResult(msg)) continue;
+    const res = msg.toolResult;
+
+    if (
+      (msg.toolName === 'create_product' || msg.toolName === 'update_product') &&
+      typeof res.id === 'string'
+    ) {
+      singleProductCount += 1;
+      const title =
+        typeof res.title === 'string' && res.title.trim().length > 0
+          ? res.title.trim()
+          : null;
+      addAction(
+        `/vendors/products/${res.id}`,
+        title ? labels.viewProductNamed(title) : labels.viewProduct,
+      );
+    } else if (
+      msg.toolName === 'update_product_stock' &&
+      typeof res.productId === 'string'
+    ) {
+      addAction(`/vendors/stocks/${res.productId}`, labels.viewStock);
+    } else if (
+      msg.toolName === 'bulk_create_products' ||
+      msg.toolName === 'bulk_update_products' ||
+      msg.toolName === 'bulk_delete_products' ||
+      (msg.toolName === 'delete_product' && Boolean(res.deleted))
+    ) {
+      addAction('/vendors/products', labels.viewProducts);
+    }
+  }
+
+  if (singleProductCount > MAX_SINGLE_PRODUCT_ACTIONS) {
+    const filtered = Array.from(actionsByHref.values()).filter(
+      (a) => !a.href.startsWith('/vendors/products/'),
+    );
+    if (!filtered.some((a) => a.href === '/vendors/products')) {
+      filtered.unshift({ href: '/vendors/products', label: labels.viewProducts });
+    }
+    return filtered;
+  }
+
+  return Array.from(actionsByHref.values());
+}
+
+async function refreshAffectedRouteIfActive(
+  toolMessages: ToolResultMessage[],
+  router: ReturnType<typeof useRouter>,
+): Promise<void> {
+  const currentPath = router.asPath.split(/[?#]/)[0];
+  let touchedProducts = false;
+  let touchedStocks = false;
+  const affectedProductIds = new Set<string>();
+  const deletedProductIds = new Set<string>();
+
+  for (const msg of toolMessages) {
+    if (!isSuccessfulToolResult(msg)) continue;
+    const res = msg.toolResult;
+    if (
+      msg.toolName === 'create_product' ||
+      msg.toolName === 'update_product'
+    ) {
+      touchedProducts = true;
+      if (typeof res.id === 'string') affectedProductIds.add(res.id);
+    } else if (
+      msg.toolName === 'bulk_create_products' ||
+      msg.toolName === 'bulk_update_products'
+    ) {
+      touchedProducts = true;
+      if (msg.toolName === 'bulk_update_products') touchedStocks = true;
+    } else if (msg.toolName === 'update_product_stock') {
+      touchedStocks = true;
+      if (typeof res.productId === 'string') {
+        affectedProductIds.add(res.productId);
+      }
+    } else if (msg.toolName === 'delete_product' && res.deleted) {
+      touchedProducts = true;
+      if (typeof res.id === 'string') deletedProductIds.add(res.id);
+    } else if (msg.toolName === 'bulk_delete_products') {
+      touchedProducts = true;
+      if (Array.isArray(res.deletedIds)) {
+        for (const id of res.deletedIds) {
+          if (typeof id === 'string') deletedProductIds.add(id);
+        }
+      }
+    }
+  }
+
+  // If the vendor is currently viewing a product they just deleted, redirect to the catalog list to avoid a 404.
+  for (const deletedId of deletedProductIds) {
+    if (
+      currentPath === `/vendors/products/${deletedId}` ||
+      currentPath === `/vendors/products/${deletedId}/edit`
+    ) {
+      await router.replace('/vendors/products');
+      return;
+    }
+  }
+
+  const onProductList =
+    currentPath === '/vendors/products' ||
+    currentPath === '/vendors/products/search';
+  const onAffectedProductDetail = Array.from(affectedProductIds).some(
+    (id) =>
+      currentPath === `/vendors/products/${id}` ||
+      currentPath === `/vendors/products/${id}/edit`,
+  );
+  const onStockList = currentPath === '/vendors/stocks';
+  const onAffectedStockDetail = Array.from(affectedProductIds).some(
+    (id) => currentPath === `/vendors/stocks/${id}`,
+  );
+
+  if (
+    (touchedProducts && (onProductList || onAffectedProductDetail)) ||
+    (touchedStocks && (onStockList || onAffectedStockDetail))
+  ) {
+    await router.replace(router.asPath);
+  }
+}
 
 function parseChartItems(rawItems: unknown[]) {
   return rawItems.map((item, idx) => {
@@ -442,29 +606,44 @@ export default function VendorAiChatSidebar() {
       );
       const bubbles: VendorChatBubble[] = [];
       let pendingCharts: VendorChartSpec[] = [];
+      let pendingToolMsgs: ToolResultMessage[] = [];
+      const actionLabels = {
+        viewProduct: t('actions.viewProduct'),
+        viewProductNamed: (name: string) =>
+          t('actions.viewProductNamed', { name }),
+        viewProducts: t('actions.viewProducts'),
+        viewStock: t('actions.viewStock'),
+      };
       for (const rec of records) {
         if (rec.sender === 'USER') {
           pendingCharts = [];
+          pendingToolMsgs = [];
           bubbles.push({
             id: rec.id,
             role: 'USER',
             content: rec.content,
           });
-        } else if (rec.sender === 'TOOL' && rec.toolName === 'render_chart') {
-          const chart = parseChartSpec(rec.toolResult);
-          if (chart) pendingCharts.push(chart);
+        } else if (rec.sender === 'TOOL') {
+          pendingToolMsgs.push(rec);
+          if (rec.toolName === 'render_chart') {
+            const chart = parseChartSpec(rec.toolResult);
+            if (chart) pendingCharts.push(chart);
+          }
         } else if (
           rec.sender === 'ASSISTANT' &&
           !rec.toolCalls &&
           rec.content.trim().length > 0
         ) {
+          const actions = extractToolActions(pendingToolMsgs, actionLabels);
           bubbles.push({
             id: rec.id,
             role: 'ASSISTANT',
             content: rec.content,
             charts: pendingCharts.length > 0 ? pendingCharts : undefined,
+            actions: actions.length > 0 ? actions : undefined,
           });
           pendingCharts = [];
+          pendingToolMsgs = [];
         }
       }
       setMessages(bubbles);
@@ -505,42 +684,15 @@ export default function VendorAiChatSidebar() {
         messages: nextHistory,
       });
 
-      const mutationMsg = [...generated]
-        .reverse()
-        .find(
-          (m) =>
-            m.sender === 'TOOL' &&
-            m.toolResult &&
-            typeof m.toolResult === 'object' &&
-            !('error' in m.toolResult) &&
-            (m.toolName === 'update_product' ||
-              m.toolName === 'update_product_stock' ||
-              m.toolName === 'delete_product'),
-        );
+      await refreshAffectedRouteIfActive(generated, router);
 
-      if (
-        mutationMsg?.toolResult &&
-        typeof mutationMsg.toolResult === 'object'
-      ) {
-        const res = mutationMsg.toolResult as Record<string, unknown>;
-        if (
-          mutationMsg.toolName === 'update_product' &&
-          typeof res.id === 'string'
-        ) {
-          const target = `/vendors/products/${res.id}`;
-          if (router.asPath === target) await router.replace(router.asPath);
-          else await router.push(target);
-        } else if (
-          mutationMsg.toolName === 'update_product_stock' &&
-          typeof res.productId === 'string'
-        ) {
-          const target = `/vendors/stocks/${res.productId}`;
-          if (router.asPath === target) await router.replace(router.asPath);
-          else await router.push(target);
-        } else if (mutationMsg.toolName === 'delete_product' && res.deleted) {
-          await router.push('/vendors/products');
-        }
-      }
+      const actions = extractToolActions(generated, {
+        viewProduct: t('actions.viewProduct'),
+        viewProductNamed: (name: string) =>
+          t('actions.viewProductNamed', { name }),
+        viewProducts: t('actions.viewProducts'),
+        viewStock: t('actions.viewStock'),
+      });
 
       if (!activeSessionId) {
         const newSessionId = generated.find((m) => m.sessionId)?.sessionId;
@@ -587,6 +739,10 @@ export default function VendorAiChatSidebar() {
             charts:
               idx === visibleReplies.length - 1 && charts.length > 0
                 ? charts
+                : undefined,
+            actions:
+              idx === visibleReplies.length - 1 && actions.length > 0
+                ? actions
                 : undefined,
           })),
         ]);
@@ -751,6 +907,20 @@ export default function VendorAiChatSidebar() {
                           />
                         )}
                       </div>
+                    ))}
+                  </div>
+                )}
+                {msg.actions && msg.actions.length > 0 && (
+                  <div className='mt-2.5 flex flex-wrap gap-1.5'>
+                    {msg.actions.map((action) => (
+                      <Link
+                        key={action.href}
+                        href={action.href}
+                        className='border-line bg-surface hover:bg-highlight text-ink inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors'
+                      >
+                        <span>{action.label}</span>
+                        <span aria-hidden='true'>→</span>
+                      </Link>
                     ))}
                   </div>
                 )}
