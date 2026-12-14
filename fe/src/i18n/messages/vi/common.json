@@ -33,7 +33,8 @@
     "label": "Ngôn ngữ",
     "vi": "Tiếng Việt",
     "en": "Tiếng Anh",
-    "settingsHint": "Ngôn ngữ của giao diện trên trình duyệt này. Nội dung do người dùng đăng (tên món, bài viết, công thức) giữ nguyên như khi đăng."
+    "settingsHint": "Ngôn ngữ của giao diện trên trình duyệt này. Nội dung do người dùng đăng (tên món, bài viết, công thức) giữ nguyên như khi đăng.",
+    "switchTo": "Đổi sang {language}"
   },
   "brand": {
     "tagline": "Nơi những người yêu bánh chia sẻ công thức và tìm mua nguyên liệu chất lượng.",
