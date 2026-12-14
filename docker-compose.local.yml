@@ -61,8 +61,8 @@ services:
   backend:
     container_name: bakers_backend
     build:
-      context: ./be
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: be/Dockerfile
       target: base # GIỮ LẠI DEV DEPENDENCIES
     restart: always
     networks:
@@ -78,6 +78,7 @@ services:
     volumes:
       - ./private_key.pem:/run/secrets/vendors_cf_signing_private_key:ro,Z
       - ./public_key.pem:/run/secrets/vendors_cf_signing_public_key:ro,Z
+      - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,Z
     depends_on:
       postgres:
         condition: service_healthy
@@ -101,8 +102,8 @@ services:
   frontend:
     container_name: bakers_frontend
     build:
-      context: ./fe
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: fe/Dockerfile
       target: base
     restart: always
     environment:
@@ -114,6 +115,8 @@ services:
       - bakers_network
     ports:
       - "3000:3000"
+    volumes:
+      - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,Z
     command: npm run dev
     develop:
       watch:

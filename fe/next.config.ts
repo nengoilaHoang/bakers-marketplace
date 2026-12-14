@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: {
     proxyTimeout: 120_000,
+    proxyClientMaxBodySize: '150mb',
   },
   env: {
     GOOGLE_CLIENT_ID: process.env.NEXT_GOOGLE_CLIENT_ID ?? '',

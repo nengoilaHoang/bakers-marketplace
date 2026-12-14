@@ -73,6 +73,7 @@ services:
     volumes:
       - ./private_key.pem:/run/secrets/vendors_cf_signing_private_key:ro,Z
       - ./public_key.pem:/run/secrets/vendors_cf_signing_public_key:ro,Z
+      - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,Z
     depends_on:
       postgres:
         condition: service_healthy
@@ -95,6 +96,8 @@ services:
       - bakers_network
     ports:
       - "3000:3000"
+    volumes:
+      - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,Z
     depends_on:
       backend:
         condition: service_healthy
