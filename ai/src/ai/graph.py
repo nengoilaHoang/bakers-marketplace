@@ -1,7 +1,6 @@
 import copy
 import json
 import logging
-import math
 import re
 import uuid
 from functools import lru_cache
@@ -10,15 +9,18 @@ from typing import Any, TypedDict
 from langchain.agents import create_agent
 from langchain.agents.middleware import ToolRetryMiddleware
 from langchain_core.messages import (
-    AIMessage,
     BaseMessage,
-    HumanMessage,
     SystemMessage,
 )
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
-from .agent import SYSTEM_PROMPT, build_embeddings, build_llm
+from .agent import (
+    SYSTEM_PROMPT,
+    build_embeddings,
+    build_llm,
+    log_each_model_response,
+)
 from .tools import PATCH_TOOL_NAMES, create_tools
 
 logger = logging.getLogger(__name__)
@@ -63,13 +65,74 @@ VALID_FG_COLORS = {
     "colorAccentForeground",
 }
 
+PLANNER_PROMPT = """You are the task planner for a storefront builder AI agent.
+
+## Capabilities
+- **Theme:** Edit theme settings (such as color palette).
+- **Components:** Insert, update, move, or delete layout components.
+- **Pages:** Create pages (`create_page`), update page name/slug (`update_page_meta`), or delete non-HOME pages (`delete_page`).
+
+## Rules
+1. **No edits needed:** For questions, greetings, or explanations, return `needs_changes=False` and `steps=[]`.
+2. **Atomic steps:** When edits are needed, return `needs_changes=True` with 1 to {max_steps} small, ordered, atomic steps.
+3. **Full GRID inserts:** If inserting into a full `GRID`, make step 1 increase `config.rows` (or `config.cols`) for the target breakpoint, and step 2 insert the component.
+4. **Removing empty trailing GRID slots:** Trailing empty slots render as dashed dropzones in edit mode and blank space in public view. To remove them, first move remaining child components to close any gaps, then reduce `config.cols` (e.g., 2 cards in a 1x3 grid -> `cols: 2`) or `config.rows` (for an entire empty row).
+5. **Deleting all pages:** Plan `delete_page` steps for every page where `type != "HOME"` and leave `HOME` untouched. Never refuse the entire request just because `HOME` cannot be deleted.
+6. **Scope & ID Security:** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, return `needs_changes=False` and `steps=[]` so the request is ignored/refused.
+
+## Current Storefront Context
+{ctx_json}"""
+
+EXECUTOR_PROMPT = """You are executing one step of a storefront editing plan.
+
+## Current Task
+Execute **ONLY** step {step_num} of {total_steps}:
+- **Step:** {current_step}
+- **Full Plan:** {plan_json}
+{done_block}
+## Rules
+1. **Tool calls:** Call the matching `propose_*_patch` tool(s) using exact component/page IDs from the context below.
+2. **No duplicates:** Never repeat an already completed patch. If this step is already satisfied by a completed patch, call no tools.
+3. **1-indexed slots:** Grid and composite slots start at `1` (never `0`).
+4. **Grid spans:** Ensure `colSpan` fits within `cols` and `colSpan`/`rowSpan` do not overlap occupied slots.
+5. **Non-responsive paths:** Do NOT pass `bp` when updating `config.content.body`, `config.label`, `config.url`, or `config.altText`.
+6. **Component formats:** For `RICH_TEXT`, `config.content` must be `{{"body": "...", "format": "html"}}`. For `surfaceTheme`, use valid theme tokens or `#RGB`/`#RRGGBB`/`#RRGGBBAA` hex colors.
+{error_block}
+## Current Storefront Context
+{ctx_json}"""
+
+RESPONDER_APPLIED_PROMPT = """You are writing the final user-facing reply for a storefront editor.
+
+## Instructions
+- The changes listed below have already been executed and verified.
+- Write 1–2 short, friendly sentences in the **same language as the user** summarizing what was changed.
+- If the user asked to delete all pages and only non-HOME pages were deleted, briefly mention that the Home page was kept.
+- **Forbidden in output:** Never include tool names, function syntax (like `propose_...`), JSON, UUIDs, or code blocks.
+
+## Applied Changes
+{patch_summaries}"""
+
+RESPONDER_QA_PROMPT = """You are a helpful storefront design assistant.
+
+## Instructions
+- Answer the user's question concisely in plain natural language in the **same language as the user**, using the storefront context below.
+- Supported actions you can mention if asked: editing theme settings, inserting/updating/moving/deleting components, creating pages, updating page name/slug, and deleting non-HOME pages (only `HOME` cannot be deleted).
+- **Forbidden in output:** Never include tool names, function syntax, JSON, UUIDs, or code blocks.
+
+## Current Storefront Context
+{ctx_json}"""
+
 
 def _is_valid_bg_color(val: Any) -> bool:
-    return isinstance(val, str) and (val in VALID_BG_COLORS or bool(HEX_COLOR_RE.match(val)))
+    return isinstance(val, str) and (
+        val in VALID_BG_COLORS or bool(HEX_COLOR_RE.match(val))
+    )
 
 
 def _is_valid_fg_color(val: Any) -> bool:
-    return isinstance(val, str) and (val in VALID_FG_COLORS or bool(HEX_COLOR_RE.match(val)))
+    return isinstance(val, str) and (
+        val in VALID_FG_COLORS or bool(HEX_COLOR_RE.match(val))
+    )
 
 
 class PlanOutput(BaseModel):
@@ -350,9 +413,8 @@ def validate_and_apply_patch(
                 new_cs = _get_span(cfg, "colSpan", bp)
                 new_rs = _get_span(cfg, "rowSpan", bp)
 
-                # Pick the real 1-indexed slot check including cells covered by spanning siblings
                 try:
-                    slot_int = int(slot)
+                    slot_int = int(slot) if slot is not None else -1
                 except (TypeError, ValueError):
                     slot_int = -1
                 if slot_int < 1 or slot_int in occupied_cells:
@@ -364,6 +426,26 @@ def validate_and_apply_patch(
                         f"is invalid or already occupied (slots are 1-indexed, starting at 1). "
                         f"Use free slot {free_slot} instead."
                     )
+                elif cols > 0:
+                    start_row = (slot_int - 1) // cols
+                    start_col = (slot_int - 1) % cols
+                    if start_col + new_cs > cols:
+                        errors.append(
+                            f"Component with colSpan={new_cs} at slot {slot_int} overflows "
+                            f"'{parent.get('name') or parent_id}' ({cols} columns on '{bp}')."
+                        )
+                    elif new_cs > 1 or new_rs > 1:
+                        needed_cells = {
+                            r * cols + c + 1
+                            for r in range(start_row, start_row + new_rs)
+                            for c in range(start_col, start_col + new_cs)
+                        }
+                        overlap = sorted(needed_cells & occupied_cells)
+                        if overlap:
+                            errors.append(
+                                f"Component (colSpan={new_cs}, rowSpan={new_rs}) at slot {slot_int} "
+                                f"overlaps occupied slot(s) {overlap} on '{bp}'."
+                            )
 
                 if rows is not None and cols > 0:
                     max_occupied_row = (
@@ -425,15 +507,17 @@ def validate_and_apply_patch(
                 return False, [
                     f"{pathname} must be a positive integer (got {value!r})."
                 ]
-        if pathname == "config.surfaceTheme.backgroundColor" and not _is_valid_bg_color(
-            value
+        if (
+            pathname == "config.surfaceTheme.backgroundColor"
+            and not _is_valid_bg_color(value)
         ):
             return False, [
                 f"Invalid surfaceTheme.backgroundColor: {value!r}. "
                 f"Use one of {sorted(VALID_BG_COLORS)} or a hex color (#RGB/#RRGGBB/#RRGGBBAA)."
             ]
-        if pathname == "config.surfaceTheme.foregroundColor" and not _is_valid_fg_color(
-            value
+        if (
+            pathname == "config.surfaceTheme.foregroundColor"
+            and not _is_valid_fg_color(value)
         ):
             return False, [
                 f"Invalid surfaceTheme.foregroundColor: {value!r}. "
@@ -537,7 +621,11 @@ def validate_and_apply_patch(
         pages = layout.get("pages")
         if isinstance(pages, list):
             target_page = next(
-                (p for p in pages if isinstance(p, dict) and p.get("id") == target_page_id),
+                (
+                    p
+                    for p in pages
+                    if isinstance(p, dict) and p.get("id") == target_page_id
+                ),
                 None,
             )
             if target_page is None:
@@ -560,7 +648,11 @@ def validate_and_apply_patch(
         pages = layout.get("pages")
         if isinstance(pages, list):
             target_page = next(
-                (p for p in pages if isinstance(p, dict) and p.get("id") == target_page_id),
+                (
+                    p
+                    for p in pages
+                    if isinstance(p, dict) and p.get("id") == target_page_id
+                ),
                 None,
             )
             if target_page is None:
@@ -568,7 +660,9 @@ def validate_and_apply_patch(
             if target_page.get("type") == "HOME":
                 return False, ["Cannot delete the HOME page."]
             layout["pages"] = [
-                p for p in pages if not (isinstance(p, dict) and p.get("id") == target_page_id)
+                p
+                for p in pages
+                if not (isinstance(p, dict) and p.get("id") == target_page_id)
             ]
         return True, []
 
@@ -587,7 +681,10 @@ def build_graph(api_key: str | None = None):
         model=llm,
         tools=tools,
         system_prompt=SYSTEM_PROMPT,
-        middleware=[ToolRetryMiddleware(max_retries=2, tools=tools)],
+        middleware=[
+            ToolRetryMiddleware(max_retries=2, tools=tools),
+            log_each_model_response,
+        ],
     )
 
     async def plan_node(state: AgentGraphState) -> dict[str, Any]:
@@ -598,17 +695,9 @@ def build_graph(api_key: str | None = None):
         )
         prompt = [
             SystemMessage(
-                content=(
-                    "You are a planner for a storefront builder AI agent. "
-                    "Supported capabilities: editing theme settings, inserting/updating/moving/deleting layout components, "
-                    "creating pages (`create_page`), updating page metadata like name/slug (`update_page_meta`), and deleting non-HOME pages (`delete_page`). "
-                    "Decide if the user's latest message requires modifying the storefront. "
-                    "If yes, break the request into the smallest ordered atomic steps (max 6). "
-                    "If the user asks to delete all pages, plan `delete_page` steps for all pages where `type != 'HOME'` and leave the HOME page untouched (never refuse the entire request just because HOME cannot be deleted). "
-                    "Examples: if adding into a full grid, make step 1 increase config.rows and step 2 insert the component. "
-                    "If removing an empty trailing slot (shown as a dashed dropzone in edit mode, which becomes blank space in active/public view), compact any gap by moving remaining children if needed and reduce `config.cols` (for an extra column, e.g. 2 cards in a 1×3 grid -> cols: 2) or `config.rows` (for an entire empty row). "
-                    "If it is just a question, greeting, or explanation, set needs_changes=False and steps=[].\n"
-                    f"Current storefront context JSON: {ctx_json}"
+                content=PLANNER_PROMPT.format(
+                    max_steps=MAX_PLAN_STEPS,
+                    ctx_json=ctx_json,
                 )
             ),
             *state["history"],
@@ -632,36 +721,33 @@ def build_graph(api_key: str | None = None):
             ensure_ascii=False,
             separators=(",", ":"),
         )
+
         done_block = ""
         if state["verified_patches"]:
-            done_lines = [
-                f"- {p.get('op')}: {p.get('summary')}"
+            done_lines = "\n".join(
+                f"- `{p.get('op')}`: {p.get('summary')}"
                 for p in state["verified_patches"]
-            ]
-            done_block = (
-                "\nAlready completed patches (DO NOT repeat these):\n"
-                + "\n".join(done_lines)
-                + "\n"
             )
+            done_block = f"\n## Completed Patches (Do Not Repeat)\n{done_lines}\n"
 
         error_block = ""
         if state["errors"]:
+            err_lines = "\n".join(f"- {err}" for err in state["errors"])
             error_block = (
-                "\nPrevious attempt FAILED verification with these errors. Fix them:\n- "
-                + "\n- ".join(state["errors"])
+                "\n## Verification Errors From Previous Attempt (Fix All)\n"
+                f"{err_lines}\n"
             )
 
         step_prompt = [
             SystemMessage(
-                content=(
-                    f"Current storefront context JSON: {ctx_json}\n\n"
-                    f"Overall plan: {json.dumps(state['plan'], ensure_ascii=False)}\n"
-                    f"{done_block}"
-                    f"Execute ONLY step {state['step_index'] + 1}/{len(state['plan'])}: {current_step}\n"
-                    "Do NOT repeat patches from earlier steps. If this step is already satisfied by a completed patch, do NOT call any tool. "
-                    "Grid slots are 1-indexed (start at 1, never 0).\n"
-                    "Call the matching propose_*_patch tool(s) to complete this step."
-                    f"{error_block}"
+                content=EXECUTOR_PROMPT.format(
+                    step_num=state["step_index"] + 1,
+                    total_steps=len(state["plan"]),
+                    current_step=current_step,
+                    plan_json=json.dumps(state["plan"], ensure_ascii=False),
+                    done_block=done_block,
+                    error_block=error_block,
+                    ctx_json=ctx_json,
                 )
             ),
             *state["history"],
@@ -789,31 +875,20 @@ def build_graph(api_key: str | None = None):
         }
 
     async def respond_node(state: AgentGraphState) -> dict[str, Any]:
-        ctx_json = json.dumps(
-            compact_context(state["working_layout"]),
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
         if state["verified_patches"]:
             patch_summaries = "\n".join(
                 f"- {p.get('summary')}" for p in state["verified_patches"]
             )
-            system_text = (
-                "You are writing the final user-facing reply for a storefront editor. "
-                "The changes listed below have ALREADY been executed and verified. "
-                "Reply with 1-2 short, friendly sentences in the same language as the user summarizing what changed. "
-                "NEVER write tool calls, function syntax (like propose_...), JSON, UUIDs, or code blocks.\n\n"
-                f"Applied changes:\n{patch_summaries}"
+            system_text = RESPONDER_APPLIED_PROMPT.format(
+                patch_summaries=patch_summaries
             )
         else:
-            system_text = (
-                "You are a helpful storefront design assistant. "
-                "Answer the user's question concisely in plain natural language in the same language as the user "
-                "using the current storefront context. "
-                "Supported actions include editing theme settings, layout components, creating pages, updating page name/slug, and deleting non-HOME pages (only HOME cannot be deleted). "
-                "NEVER write tool calls, JSON, UUIDs, or code blocks.\n\n"
-                f"Current storefront context JSON: {ctx_json}"
+            ctx_json = json.dumps(
+                compact_context(state["working_layout"]),
+                ensure_ascii=False,
+                separators=(",", ":"),
             )
+            system_text = RESPONDER_QA_PROMPT.format(ctx_json=ctx_json)
 
         reply = await llm.ainvoke(
             [

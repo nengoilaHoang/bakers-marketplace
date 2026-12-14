@@ -42,6 +42,21 @@ export type AiDesignSessionSummary = {
   updatedAt: string;
 };
 
+export type AiChatSessionSummary = {
+  id: string;
+  title: string;
+  userId: string;
+  storefrontId: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SendVendorAiChatPayload = {
+  storefrontId?: string;
+  sessionId?: string;
+  messages: AiHistoryMessagePayload[];
+};
+
 export type SessionMessageRecord = {
   id: string;
   sessionId: string;
@@ -81,6 +96,25 @@ export const getReleaseAiSessions = async (
 ): Promise<AiDesignSessionSummary[]> => {
   const res = await request<{ data: AiDesignSessionSummary[] }>(
     `/ai/releases/${releaseId}/sessions`,
+  );
+  return res.data;
+};
+
+export const sendVendorAiChat = async (
+  payload: SendVendorAiChatPayload,
+): Promise<GeneratedAiMessage[]> => {
+  const res = await request<{ data: GeneratedAiMessage[] }>('/ai/vendor-chat', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+};
+
+export const getStorefrontAiSessions = async (
+  storefrontId: string,
+): Promise<AiChatSessionSummary[]> => {
+  const res = await request<{ data: AiChatSessionSummary[] }>(
+    `/ai/storefronts/${storefrontId}/sessions`,
   );
   return res.data;
 };

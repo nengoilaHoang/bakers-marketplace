@@ -280,6 +280,29 @@ export class AiDao {
     return rows as Array<AiSessionRow & DesignSessionRow>;
   };
 
+  public getChatSessionsByStorefrontId = async (
+    storefrontId: string,
+    userId: string,
+  ): Promise<Array<AiSessionRow & ChatSessionRow>> => {
+    const rows = await this.knex('chat_sessions as cs')
+      .join('ai_sessions as s', 's.id', 'cs.id')
+      .where({
+        'cs.storefrontId': storefrontId,
+        's.userId': userId,
+      })
+      .select(
+        's.id',
+        's.title',
+        's.userId',
+        's.createdAt',
+        's.updatedAt',
+        'cs.storefrontId',
+      )
+      .orderBy('s.updatedAt', 'desc');
+
+    return rows as Array<AiSessionRow & ChatSessionRow>;
+  };
+
   public updateSessionTitle = async (
     sessionId: string,
     userId: string,

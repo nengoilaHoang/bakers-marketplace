@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     db_user: str = "postgres"
     db_pass: str = "postgres"
 
+    backend_url: str = "http://backend:4000/api"
+    ai_service_secret: str | None = None
+
     class Config:
         env_file = ".env.development"
 

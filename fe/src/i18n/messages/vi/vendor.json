@@ -685,5 +685,34 @@
     "domainHelp": "Địa chỉ cửa hàng có dạng <strong>{path}</strong>.",
     "domainChangeWarning": "Khi lưu, các liên kết dùng tên miền cũ sẽ hết hiệu lực.",
     "saved": "Đã lưu thay đổi thương hiệu."
+  },
+  "aiChat": {
+    "launcher": "Trợ lý AI",
+    "launcherAria": "Mở Trợ lý cửa hàng AI",
+    "title": "Trợ lý cửa hàng",
+    "closeAria": "Đóng Trợ lý cửa hàng",
+    "newChat": "Cuộc trò chuyện mới",
+    "renameTitle": "Đổi tên cuộc trò chuyện",
+    "sessionTitleLabel": "Tiêu đề cuộc trò chuyện",
+    "renameAria": "Đổi tên {name}",
+    "deleteAria": "Xoá {name}",
+    "titleUpdated": "Đã cập nhật tiêu đề",
+    "titleUpdateFailed": "Không cập nhật được tiêu đề",
+    "sessionDeleted": "Đã xoá cuộc trò chuyện",
+    "sessionDeleteFailed": "Không xoá được cuộc trò chuyện",
+    "cancel": "Huỷ",
+    "saving": "Đang lưu…",
+    "saveChanges": "Lưu thay đổi",
+    "emptyPrompt": "Hỏi bất cứ điều gì về doanh thu, lợi nhuận sản phẩm, số dư ví, đơn hàng hoặc cách dùng trang người bán.",
+    "quickPrompts": {
+      "wallet": "Ví của tôi hiện có bao nhiêu tiền?",
+      "sales": "Doanh thu và sản phẩm bán chạy tháng này",
+      "orders": "Có bao nhiêu đơn đang chờ duyệt?"
+    },
+    "placeholder": "Hỏi về cửa hàng của bạn...",
+    "thinkingAria": "AI đang suy nghĩ",
+    "loadingSessionAria": "Đang tải cuộc trò chuyện",
+    "loadSessionFailed": "Không thể tải lịch sử hội thoại.",
+    "sendFailed": "Không thể gửi tin nhắn. Vui lòng thử lại."
   }
 }

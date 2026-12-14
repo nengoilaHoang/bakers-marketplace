@@ -4,6 +4,7 @@ import {
 	COMPONENT_SCHEMAS,
 	KNOWLEDGE_ARTICLES,
 } from '../seed-data/ai-knowledge.js';
+import { loadVendorKnowledgeArticles } from '../seed-data/vendor-knowledge.js';
 
 function toVectorLiteral(vec: number[]): string {
   return `[${vec.join(',')}]`;
@@ -33,7 +34,12 @@ export async function seed(knex: Knex): Promise<void> {
       `${s.componentCategory} ${s.typeKey} ${s.displayName}\n${s.description}\n${s.usageGuidelines}\nProps: ${s.props.map((p) => `${p.key} (${p.dataType}): ${p.description}`).join('; ')}`,
   );
 
-  const allChunks = KNOWLEDGE_ARTICLES.flatMap((article) =>
+  const combinedArticles = [
+    ...KNOWLEDGE_ARTICLES,
+    ...loadVendorKnowledgeArticles(),
+  ];
+
+  const allChunks = combinedArticles.flatMap((article) =>
     article.chunks.map((chunk, chunkIndex) => ({
       articleTitle: article.title,
       topic: article.topic,
@@ -115,7 +121,7 @@ export async function seed(knex: Knex): Promise<void> {
 
     // 2. Knowledge articles & chunks
     let chunkCursor = 0;
-    for (const article of KNOWLEDGE_ARTICLES) {
+    for (const article of combinedArticles) {
       const existing = await trx('knowledge_articles')
         .where({ title: article.title })
         .first('id');
@@ -165,6 +171,6 @@ export async function seed(knex: Knex): Promise<void> {
   });
 
   console.log(
-    `[ai-knowledge seed] Seeded ${COMPONENT_SCHEMAS.length} component schemas and ${KNOWLEDGE_ARTICLES.length} knowledge articles (${allChunks.length} chunks).`,
+    `[ai-knowledge seed] Seeded ${COMPONENT_SCHEMAS.length} component schemas and ${combinedArticles.length} knowledge articles (${allChunks.length} chunks).`,
   );
 }

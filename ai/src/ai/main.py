@@ -1,8 +1,11 @@
 import copy
+import logging
 from contextlib import asynccontextmanager
 from typing import Annotated, cast
 
 from fastapi import FastAPI, Header
+
+logging.basicConfig(level=logging.INFO)
 
 from .agent import build_embeddings, to_lc_messages
 from .db import close_pool, open_pool
@@ -14,7 +17,9 @@ from .schemas import (
     EmbedResponse,
     GeneratedMessage,
     StorefrontPatch,
+    VendorChatRequest,
 )
+from .vendor_agent import run_vendor_chat
 
 
 @asynccontextmanager
@@ -74,6 +79,16 @@ async def chat(
         )
 
     return ChatResponse(messages=out)
+
+
+@app.post("/vendor-chat", response_model=ChatResponse)
+async def vendor_chat(
+    payload: VendorChatRequest,
+    authorization: Annotated[str | None, Header()] = None,
+):
+    api_key = authorization.split(" ")[1] if authorization else None
+    messages = await run_vendor_chat(payload, api_key=api_key)
+    return ChatResponse(messages=messages)
 
 
 @app.post("/embed", response_model=EmbedResponse)

@@ -5,6 +5,7 @@ export const GuideTopicSchema = z.enum([
   'THEME_BRANDING',
   'COMMERCE_BLOCKS',
   'PUBLISHING',
+  'VENDOR_OPERATIONS',
 ]);
 export type GuideTopic = z.infer<typeof GuideTopicSchema>;
 

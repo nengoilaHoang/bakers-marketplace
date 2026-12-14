@@ -7,6 +7,7 @@ GuideTopic = Literal[
     "THEME_BRANDING",
     "COMMERCE_BLOCKS",
     "PUBLISHING",
+    "VENDOR_OPERATIONS",
 ]
 
 MessageSender = Literal["USER", "ASSISTANT", "SYSTEM", "TOOL"]
@@ -160,6 +161,13 @@ class ChatRequest(BaseModel):
     session_id: str
     messages: list[HistoryMessage]
     context: dict[str, Any] = Field(default_factory=dict)
+
+
+class VendorChatRequest(BaseModel):
+    session_id: str
+    vendor_id: str
+    storefront_id: str
+    messages: list[HistoryMessage]
 
 
 class ChatResponse(BaseModel):

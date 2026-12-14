@@ -1,6 +1,14 @@
 import aiDao, { AiDao } from '#/daos/ai/ai.dao.js';
-import { MessageSenderSchema } from '#/models/ai/enums.model.js';
-import { StorefrontPatchSchema } from '#/models/ai/patches.model.js';
+import storefrontsDao from '#/daos/storefronts/storefronts.dao.js';
+import {
+	AiChatRequestSchema,
+	AiChatResponseSchema,
+	AiEmbedRequestSchema,
+	AiEmbedResponseSchema,
+	UpdateAiSessionTitleSchema,
+	VendorChatRequestSchema,
+	type AiEmbedResponse,
+} from '#/models/ai/chat.model.js';
 import {
 	HttpError,
 	InternalServerError,
@@ -9,62 +17,6 @@ import {
 } from '#/utils/http-errors.js';
 import camelcaseKeys from 'camelcase-keys';
 import { z } from 'zod';
-
-export const AiHistoryMessageSchema = z.object({
-  sender: MessageSenderSchema,
-  content: z.string().default(''),
-  toolCalls: z.json().nullable().optional(),
-  toolCallId: z.string().nullable().optional(),
-  toolName: z.string().nullable().optional(),
-  toolResult: z.json().nullable().optional(),
-});
-
-export const AiChatRequestSchema = z.union([
-  z.object({
-    releaseId: z.uuidv4(),
-    messages: z.array(AiHistoryMessageSchema).min(1),
-    context: z.record(z.string(), z.json()).default({}),
-  }),
-  z.object({
-    sessionId: z.uuidv4(),
-    messages: z.array(AiHistoryMessageSchema).min(1),
-    context: z.record(z.string(), z.json()).default({}),
-  }),
-]);
-
-export const GeneratedMessageSchema = z.object({
-  sender: z.enum(['TOOL', 'ASSISTANT']),
-  content: z.string().default(''),
-  isInternal: z.boolean().default(false),
-  toolCalls: z.json().nullable().optional(),
-  toolCallId: z.string().nullable().optional(),
-  toolName: z.string().nullable().optional(),
-  toolResult: z.json().nullable().optional(),
-  proposedPatch: StorefrontPatchSchema.nullable().optional(),
-});
-
-export const AiChatResponseSchema = z.object({
-  messages: z.array(GeneratedMessageSchema),
-});
-
-export const UpdateAiSessionTitleSchema = z.object({
-  title: z.string().trim().min(1).max(255),
-});
-
-export type UpdateAiSessionTitle = z.infer<typeof UpdateAiSessionTitleSchema>;
-
-export const AiEmbedRequestSchema = z.object({
-  texts: z.array(z.string().min(1)).min(1),
-});
-
-export const AiEmbedResponseSchema = z.object({
-  embeddings: z.array(z.array(z.number())),
-});
-
-export type AiChatRequest = z.infer<typeof AiChatRequestSchema>;
-export type AiChatResponse = z.infer<typeof AiChatResponseSchema>;
-export type AiEmbedRequest = z.infer<typeof AiEmbedRequestSchema>;
-export type AiEmbedResponse = z.infer<typeof AiEmbedResponseSchema>;
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL ?? 'http://ai:8000';
 const AI_SERVICE_SECRET = process.env.GOOGLE_API_KEY ?? '';
@@ -123,10 +75,7 @@ export class AiService {
     return z.object({ status: z.string() }).parse(data);
   };
 
-  public chat = async (
-    payload: unknown,
-    userId: string,
-  ): Promise<AiChatResponse> => {
+  public chat = async (payload: unknown, userId: string) => {
     const parsed = AiChatRequestSchema.safeParse(payload);
 
     if (!parsed.success) {
@@ -211,6 +160,101 @@ export class AiService {
     }
 
     return await this.aiDao.getDesignSessionsByReleaseId(parsedId.data, userId);
+  };
+
+  public vendorChat = async (payload: unknown, userId: string) => {
+    const parsed = VendorChatRequestSchema.safeParse(payload);
+    if (!parsed.success) {
+      throw new UnprocessableEntityError(
+        `Invalid request payload: ${parsed.error.issues[0]?.message ?? 'Unknown error'}`,
+      );
+    }
+
+    const lastMessage = parsed.data.messages.at(-1);
+    if (lastMessage?.sender !== 'USER') {
+      throw new UnprocessableEntityError(
+        'Invalid request payload: Last message must be USER',
+      );
+    }
+
+    const storefront = await storefrontsDao.getVendorStorefront(userId);
+    if (!storefront) {
+      throw new NotFoundError('Storefront not found for vendor.');
+    }
+
+    let sessionId = parsed.data.sessionId ?? '';
+    if (sessionId) {
+      const owns = await this.aiDao.sessionBelongsToUser(sessionId, userId);
+      if (!owns) {
+        throw new NotFoundError('AI session not found.');
+      }
+    } else {
+      const title = lastMessage.content.trim().slice(0, 80) || 'New Store Chat';
+      const session = await this.aiDao.createChatSession(
+        userId,
+        storefront.id,
+        title,
+      );
+      sessionId = session.id;
+    }
+
+    await this.aiDao.createUserMessage(sessionId, lastMessage.content);
+
+    const data = await this.request('/vendor-chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        session_id: sessionId,
+        vendor_id: userId,
+        storefront_id: storefront.id,
+        messages: parsed.data.messages.map((msg) => ({
+          sender: msg.sender,
+          content: msg.content,
+          tool_calls: msg.toolCalls ?? null,
+          tool_call_id: msg.toolCallId ?? null,
+          tool_name: msg.toolName ?? null,
+          tool_result: msg.toolResult ?? null,
+        })),
+      }),
+    });
+
+    const validated = AiChatResponseSchema.safeParse(data);
+    if (!validated.success) {
+      console.error(
+        '[AI_SERVICE] Invalid vendor chat response:',
+        validated.error.issues,
+      );
+      throw new HttpError(502, 'Phản hồi từ dịch vụ AI không hợp lệ.');
+    }
+
+    return await this.aiDao.createAiMessages(
+      sessionId,
+      validated.data.messages.map((msg) => ({
+        sender: msg.sender,
+        content: msg.content,
+        isInternal:
+          msg.isInternal || msg.sender === 'TOOL' || Boolean(msg.toolCalls),
+        toolCalls: msg.toolCalls ?? null,
+        toolCallId: msg.toolCallId ?? null,
+        toolName: msg.toolName ?? null,
+        toolResult: msg.toolResult ?? null,
+        proposedPatch: null,
+      })),
+    );
+  };
+
+  public getStorefrontSessions = async (
+    storefrontId: string,
+    userId: string,
+  ) => {
+    const parsedId = z.uuidv4().safeParse(storefrontId);
+    if (!parsedId.success) {
+      throw new UnprocessableEntityError('Invalid storefront ID.');
+    }
+
+    return await this.aiDao.getChatSessionsByStorefrontId(
+      parsedId.data,
+      userId,
+    );
   };
 
   public getSessionMessages = async (sessionId: string, userId: string) => {

@@ -18,6 +18,26 @@ export class AiController {
     },
   );
 
+  public vendorChat = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response) => {
+      const data = await this.aiService.vendorChat(req.body, req.user.id);
+      return res.status(200).json({ data });
+    },
+  );
+
+  public getStorefrontSessions = asyncHandler(
+    async (
+      req: AuthenticatedRequest<{ storefrontId: string }>,
+      res: Response,
+    ) => {
+      const data = await this.aiService.getStorefrontSessions(
+        req.params.storefrontId,
+        req.user.id,
+      );
+      return res.status(200).json({ data });
+    },
+  );
+
   public getReleaseSessions = asyncHandler(
     async (
       req: AuthenticatedRequest<{ releaseId: string }>,

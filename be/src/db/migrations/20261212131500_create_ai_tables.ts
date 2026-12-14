@@ -9,7 +9,8 @@ export async function up(knex: Knex): Promise<void> {
       'LAYOUT_BUILDER',
       'THEME_BRANDING',
       'COMMERCE_BLOCKS',
-      'PUBLISHING'
+      'PUBLISHING',
+      'VENDOR_OPERATIONS'
     );
   `);
 

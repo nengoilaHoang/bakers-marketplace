@@ -1,3 +1,4 @@
+import ChatMarkdown from '@/components/ui/ChatMarkdown';
 import Icon from '@/components/ui/Icon';
 import Modal from '@/components/ui/Modal';
 import type { StorefrontLayoutContextValue } from '@/hooks/storefront/StorefrontLayoutContext';
@@ -890,13 +891,17 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
           >
             <div
               className={cn(
-                'max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl px-3.5 py-2 text-xs leading-relaxed',
+                'max-w-[85%] wrap-break-word rounded-2xl px-3.5 py-2 text-xs leading-relaxed',
                 msg.role === 'USER'
-                  ? 'rounded-br-sm bg-ink text-white'
+                  ? 'whitespace-pre-wrap rounded-br-sm bg-ink text-white'
                   : 'rounded-bl-sm border border-line bg-surface-soft text-ink',
               )}
             >
-              {msg.content}
+              {msg.role === 'USER' ? (
+                msg.content
+              ) : (
+                <ChatMarkdown content={msg.content} />
+              )}
               {msg.patches && msg.patches.length > 0 && (
                 <div className='mt-2 flex flex-col gap-2'>
                   {msg.patches.map((entry) => (

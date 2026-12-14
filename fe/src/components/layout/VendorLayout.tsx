@@ -2,6 +2,7 @@ import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import type { DashboardNavItem } from '@/components/dashboard/DashboardSidebar';
 import { useTranslations } from 'next-intl';
 import React from 'react';
+import VendorAiChatSidebar from '../vendor/VendorAiChatSidebar';
 import VendorSiteHeader from '../vendor/VendorSiteHeader';
 
 type T = ReturnType<typeof useTranslations<'vendor.nav'>>;
@@ -56,6 +57,7 @@ const VendorLayout = ({
       className='h-screen overflow-hidden'
     >
       {children}
+      <VendorAiChatSidebar />
     </DashboardLayout>
   );
 };
