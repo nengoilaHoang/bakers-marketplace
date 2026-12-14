@@ -361,8 +361,9 @@ export default function PostDetailPage() {
     <>
       <PageTitle title={post?.title ?? t('post')} />
 
-      <Container size='content' className='pt-6 pb-20'>
-        <div className='mx-auto max-w-3xl'>
+      {/* Trải bề ngang trang như trang công thức; riêng đoạn chữ giữ dòng vừa mắt (max-w-3xl) */}
+      <Container className='pt-6 pb-20'>
+        <div>
           <Breadcrumb
             className='-ml-2'
             items={[
@@ -484,42 +485,48 @@ export default function PostDetailPage() {
                     </div>
                   )}
                 </div>
-                <div className='mt-8 text-body wrap-break-word whitespace-pre-line text-ink'>
+                <div className='mt-8 max-w-3xl text-body wrap-break-word whitespace-pre-line text-ink'>
                   {stripRecipeToken(post.content)}
                 </div>
 
                 {post.recipe && (
-                  <section className='mt-8 flex flex-col gap-4 rounded-box bg-highlight-soft/70 p-3 sm:flex-row sm:items-center sm:pr-6'>
-                    {post.recipe.coverImgUrl ? (
+                  // Có ảnh/video bìa: hiện to hết bề ngang bài (video tự phát khi cuộn tới), tên công thức
+                  // và nút xem ở dưới. Không có ảnh bìa: một dòng gọn như cũ.
+                  <section className='mt-8 flex flex-col gap-4 rounded-box bg-highlight-soft/70 p-3'>
+                    {post.recipe.coverImgUrl && (
                       <CoverMedia
                         src={post.recipe.coverImgUrl}
                         alt=''
-                        className='aspect-4/3 w-full shrink-0 rounded-media object-cover sm:w-36'
+                        autoPlay
+                        className='aspect-4/3 w-full rounded-media object-cover sm:aspect-video'
                       />
-                    ) : (
-                      <span
-                        aria-hidden
-                        className='grid aspect-4/3 w-full shrink-0 place-items-center rounded-media bg-highlight-soft text-primary sm:w-36'
-                      >
-                        <Icon name='chef-hat' strokeWidth={1.5} className='size-10' />
-                      </span>
                     )}
-                    <div className='min-w-0 flex-1 px-1 sm:px-0'>
-                      <p className='inline-flex items-center gap-1.5 text-caption text-ink-muted'>
-                        <Icon name='chef-hat' className='size-4' />
-                        {tPost('attachedRecipe')}
-                      </p>
-                      <p className='mt-0.5 font-heading text-h5 font-semibold text-primary-deep'>
-                        {post.recipe.title}
-                      </p>
+                    <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:pr-3'>
+                      {!post.recipe.coverImgUrl && (
+                        <span
+                          aria-hidden
+                          className='grid aspect-4/3 w-full shrink-0 place-items-center rounded-media bg-highlight-soft text-primary sm:w-36'
+                        >
+                          <Icon name='chef-hat' strokeWidth={1.5} className='size-10' />
+                        </span>
+                      )}
+                      <div className='min-w-0 flex-1 px-1'>
+                        <p className='inline-flex items-center gap-1.5 text-caption text-ink-muted'>
+                          <Icon name='chef-hat' className='size-4' />
+                          {tPost('attachedRecipe')}
+                        </p>
+                        <p className='mt-0.5 font-heading text-h5 font-semibold text-primary-deep'>
+                          {post.recipe.title}
+                        </p>
+                      </div>
+                      <ButtonLink
+                        href={`/recipes/${encodeURIComponent(post.recipe.id)}`}
+                        variant='outline'
+                        className='mx-1 mb-1 sm:m-0'
+                      >
+                        {t('viewRecipe')}
+                      </ButtonLink>
                     </div>
-                    <ButtonLink
-                      href={`/recipes/${encodeURIComponent(post.recipe.id)}`}
-                      variant='outline'
-                      className='mx-1 mb-1 sm:m-0'
-                    >
-                      {t('viewRecipe')}
-                    </ButtonLink>
                   </section>
                 )}
 

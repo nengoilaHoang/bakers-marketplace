@@ -24,7 +24,8 @@ const ACTION_CLASSES =
   'inline-flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-ink-muted outline-none transition-colors hover:bg-plum-50 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent';
 
 // Thẻ bài viết diễn đàn (hướng B): thẻ trắng bo mềm; tác giả + ngày, tiêu đề, trích đoạn,
-// công thức đính kèm thu nhỏ, tag, tương tác.
+// công thức đính kèm thu nhỏ, tag, tương tác. Bấm vào bất kỳ chỗ trống nào của thẻ là mở bài viết
+// (link tiêu đề phủ lên cả thẻ); tác giả, công thức, tag và các nút vẫn có việc riêng.
 export default function PostCard({ post, onToggleLike, onToggleSave, className }: PostCardProps) {
   const t = useTranslations('community.post');
   const { formatDate } = useFormat();
@@ -36,7 +37,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
   return (
     <article
       className={cn(
-        'flex h-full flex-col gap-4 rounded-card bg-card p-5 shadow-rest transition-shadow duration-200 hover:shadow-lift sm:p-6',
+        'relative flex h-full flex-col gap-4 rounded-card bg-card p-5 shadow-rest transition-shadow duration-200 hover:shadow-lift sm:p-6',
         className,
       )}
     >
@@ -50,7 +51,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
           {post.author ? (
             <Link
               href={`/users/${post.author.id}`}
-              className='truncate rounded-tick font-semibold text-ink outline-none hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
+              className='relative z-10 truncate rounded-tick font-semibold text-ink outline-none hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
             >
               {post.author.displayName}
             </Link>
@@ -69,7 +70,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
         <h2 className='font-heading text-h4 font-semibold text-primary-deep'>
           <Link
             href={href}
-            className='rounded-control outline-none hover:underline hover:decoration-accent hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
+            className='rounded-control outline-none after:absolute after:inset-0 after:rounded-card hover:underline hover:decoration-accent hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
           >
             {post.title}
           </Link>
@@ -80,23 +81,28 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
       </div>
 
       {post.recipe && (
+        // Công thức có ảnh/video bìa: hiện to hết bề ngang thẻ để lướt bảng tin là thấy món
         <Link
           href={`/recipes/${encodeURIComponent(post.recipe.id)}`}
-          className='group/recipe flex items-center gap-3 rounded-box bg-highlight-soft/60 p-2 pr-4 outline-none transition-colors hover:bg-highlight-soft focus-visible:ring-2 focus-visible:ring-accent'
+          className={cn(
+            'group/recipe relative z-10 flex gap-3 rounded-box bg-highlight-soft/60 p-2 outline-none transition-colors hover:bg-highlight-soft focus-visible:ring-2 focus-visible:ring-accent',
+            post.recipe.coverImgUrl ? 'flex-col' : 'items-center pr-4',
+          )}
         >
           {post.recipe.coverImgUrl ? (
             <CoverMedia
               src={post.recipe.coverImgUrl}
               alt=''
               loading='lazy'
-              className='aspect-4/3 w-20 shrink-0 rounded-media object-cover'
+              autoPlay
+              className='aspect-4/3 w-full rounded-media object-cover sm:aspect-video'
             />
           ) : (
             <span aria-hidden className='grid aspect-4/3 w-20 shrink-0 place-items-center rounded-media bg-highlight-soft text-primary'>
               <Icon name='chef-hat' className='size-6' />
             </span>
           )}
-          <span className='flex min-w-0 flex-col'>
+          <span className={cn('flex min-w-0 flex-col', post.recipe.coverImgUrl && 'px-2 pb-1')}>
             <span className='truncate text-body-sm font-semibold text-ink group-hover/recipe:underline group-hover/recipe:underline-offset-4'>
               <span className='sr-only'>{t('recipePrefix')} </span>
               {post.recipe.title}
@@ -112,7 +118,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
       {post.tags.length > 0 && (
         <ul aria-label={t('tags')} className='flex flex-wrap gap-2'>
           {post.tags.map((tag) => (
-            <li key={tag.id}>
+            <li key={tag.id} className='relative z-10'>
               <Chip size='sm' href={{ pathname: '/', query: { tag: tag.name } }}>
                 #{tag.name}
               </Chip>
@@ -122,7 +128,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
       )}
 
       <div className='mt-auto flex items-center justify-between gap-4 border-t border-line pt-3 text-caption'>
-        <div className='-ml-3 flex items-center gap-1'>
+        <div className='relative z-10 -ml-3 flex items-center gap-1'>
           {onToggleLike ? (
             <button
               type='button'
@@ -158,7 +164,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
               savePulse.fire();
               onToggleSave(post);
             }}
-            className={cn(ACTION_CLASSES, '-mr-3', post.isSaved && 'text-primary-deep')}
+            className={cn(ACTION_CLASSES, 'relative z-10 -mr-3', post.isSaved && 'text-primary-deep')}
           >
             <BookmarkIcon filled={post.isSaved} pulse={savePulse.key} className='size-4.5' />
             {post.isSaved ? t('saved') : t('save')}
