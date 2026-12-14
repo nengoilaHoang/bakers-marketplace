@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import AuthorProfileButton from '@/components/posts/AuthorProfileButton';
 import Alert from '@/components/ui/Alert';
+import CoverMedia from '@/components/ui/CoverMedia';
 import Avatar from '@/components/ui/Avatar';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Button, { ButtonLink } from '@/components/ui/Button';
@@ -490,8 +491,7 @@ export default function PostDetailPage() {
                 {post.recipe && (
                   <section className='mt-8 flex flex-col gap-4 rounded-box bg-highlight-soft/70 p-3 sm:flex-row sm:items-center sm:pr-6'>
                     {post.recipe.coverImgUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <CoverMedia
                         src={post.recipe.coverImgUrl}
                         alt=''
                         className='aspect-4/3 w-full shrink-0 rounded-media object-cover sm:w-36'

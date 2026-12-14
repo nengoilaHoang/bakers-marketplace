@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import CoverMedia from '@/components/ui/CoverMedia';
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
@@ -59,8 +60,7 @@ export default function RecipeCard({
     >
       <div className='relative aspect-4/3 overflow-hidden bg-media'>
         {recipe.coverImgUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <CoverMedia
             src={recipe.coverImgUrl}
             alt={t('imageAlt', { title: recipe.title })}
             loading='lazy'

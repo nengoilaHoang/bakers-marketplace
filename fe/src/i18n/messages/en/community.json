@@ -625,7 +625,8 @@
     "removeImage": "Remove selected image",
     "selectedImage": "Selected image",
     "change": "Change file",
-    "removeFile": "Remove selected file"
+    "removeFile": "Remove selected file",
+    "selectedVideo": "Selected video"
   },
   "sortableList": {
     "drag": "Drag to reorder {item}",
@@ -646,11 +647,12 @@
       "toolAmount": "Tool amounts must be 0 or more.",
       "step": "Each step needs some text.",
       "note": "Each note needs some text.",
-      "save": "Couldn't save the recipe. Please try again."
+      "save": "Couldn't save the recipe. Please try again.",
+      "videoTooLarge": "Videos must be under 100MB. Choose a shorter video or compress it."
     },
     "general": {
       "title": "General info",
-      "hint": "Dish name, introduction, cover photo and servings",
+      "hint": "Dish name, introduction, cover photo or video and servings",
       "name": "Recipe name",
       "namePlaceholder": "For example: Chocolate chip cookies",
       "description": "Short introduction",
@@ -658,7 +660,9 @@
       "portion": "Servings",
       "portionPlaceholder": "Number of people",
       "public": "Make this recipe public",
-      "cover": "Cover photo"
+      "cover": "Cover photo or video",
+      "coverUpload": "Upload a photo or video",
+      "coverHint": "Drag and drop or click to choose a photo (JPG, PNG, WEBP, GIF) or a video (MP4, WEBM, up to 100MB)"
     },
     "tags": {
       "title": "Tags",
@@ -702,11 +706,12 @@
       "hint": "Step-by-step instructions",
       "order": "Step order",
       "item": "Step",
-      "image": "Illustration for step {number} (optional)",
-      "addImage": "Add a photo for this step",
+      "image": "Photo or video for step {number} (optional)",
+      "addImage": "Add a photo or video for this step",
       "add": "Add step",
       "empty": "No steps yet.",
-      "placeholder": "Clear instructions for the reader"
+      "placeholder": "Clear instructions for the reader",
+      "mediaHint": "JPG, PNG, WEBP or MP4, WEBM (up to 100MB)"
     },
     "notes": {
       "title": "Notes",

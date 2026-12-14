@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import Icon from '@/components/ui/Icon';
 import PlusCircle from '@/components/ui/PlusCircle';
 import { cn } from '@/lib/cn';
+import { IMAGE_ACCEPT, isVideoFile, isVideoUrl } from '@/utils/media';
 import {
   type ChangeEvent,
   type DragEvent,
@@ -32,7 +33,7 @@ export default function FileSelect({
   name,
   value = null,
   previewUrl = null,
-  accept = 'image/jpeg,image/png,image/webp,image/gif',
+  accept = IMAGE_ACCEPT,
   label: labelProp,
   hint: hintProp,
   variant = 'default',
@@ -63,9 +64,14 @@ export default function FileSelect({
   }, [objectUrl]);
 
   const activePreviewUrl = objectUrl ?? previewUrl;
-  const isImagePreview =
-    Boolean(activePreviewUrl) &&
-    (!value || value.type.startsWith('image/'));
+  // Tệp vừa chọn: xét kiểu tệp; tệp đã lưu: xét đuôi trong URL (ảnh hoặc video)
+  let previewKind: 'image' | 'video' | 'file' = 'file';
+  if (value) {
+    if (value.type.startsWith('image/')) previewKind = 'image';
+    else if (isVideoFile(value)) previewKind = 'video';
+  } else if (previewUrl) {
+    previewKind = isVideoUrl(previewUrl) ? 'video' : 'image';
+  }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
@@ -114,11 +120,20 @@ export default function FileSelect({
               disabled && 'cursor-not-allowed opacity-60',
             )}
           >
-            {isImagePreview ? (
+            {previewKind === 'image' ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={activePreviewUrl}
                 alt={value?.name ?? label}
+                className='size-full object-cover'
+              />
+            ) : previewKind === 'video' ? (
+              <video
+                src={`${activePreviewUrl}#t=0.1`}
+                muted
+                playsInline
+                preload='metadata'
+                aria-label={value?.name ?? label}
                 className='size-full object-cover'
               />
             ) : (
@@ -194,12 +209,22 @@ export default function FileSelect({
         )}
       >
         <div className='relative aspect-375/245 w-full overflow-hidden rounded-box bg-surface-soft'>
-          {isImagePreview ? (
+          {previewKind === 'image' ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={activePreviewUrl}
               alt={value?.name ?? t('selectedImage')}
               className='size-full object-cover'
+            />
+          ) : previewKind === 'video' ? (
+            // Xem lại video vừa chọn ngay trong khung (nút Đổi/Xoá nằm phía trên)
+            <video
+              src={`${activePreviewUrl}#t=0.1`}
+              controls
+              playsInline
+              preload='metadata'
+              aria-label={value?.name ?? t('selectedVideo')}
+              className='size-full bg-media object-contain'
             />
           ) : (
             <div className='flex size-full flex-col items-center justify-center gap-1 p-4 text-center'>
