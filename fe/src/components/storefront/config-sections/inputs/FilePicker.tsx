@@ -4,6 +4,7 @@ import {
   registerBlobFile,
   unregisterBlobFile,
 } from '@/utils/blobFileRegistry';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -33,6 +34,7 @@ const FilePicker = ({
   isOpen,
   onOpenChange,
 }: FilePickerProps) => {
+  const t = useTranslations('storefront.inputs');
   const inputRef = useRef<HTMLInputElement>(null);
   const [mimeType, setMimeType] = useState<string | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
@@ -124,15 +126,15 @@ const FilePicker = ({
                   <Image
                     className='object-contain'
                     src={blobUrl}
-                    alt='Image'
+                    alt={t('imageAlt')}
                     fill
                     unoptimized
                   />
                   <button
                     type='button'
                     onClick={handleRemove}
-                    aria-label='Remove image'
-                    title='Remove image'
+                    aria-label={t('removeImage')}
+                    title={t('removeImage')}
                     className='absolute top-2 right-2 z-10 grid size-6 place-items-center rounded-full bg-surface/90 text-ink-muted shadow-sm transition hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink'
                   >
                     <Icon name='close' className='size-3.5' />
@@ -149,7 +151,7 @@ const FilePicker = ({
           onClick={handleClick}
           className='flex cursor-pointer items-center justify-center rounded-md border border-line bg-highlight-soft/50 p-2.5 text-xs text-ink-muted transition hover:bg-surface focus-within:ring-1 focus-within:ring-ink'
         >
-          <span>Please select a file</span>
+          <span>{t('selectFile')}</span>
           <input
             id={id}
             name={name}

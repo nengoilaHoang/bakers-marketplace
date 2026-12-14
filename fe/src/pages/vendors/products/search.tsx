@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import VendorLayout from '@/components/layout/VendorLayout';
@@ -15,6 +16,7 @@ import { productApi } from '@/services/products';
 import type { Product } from '@/types/product';
 
 const SearchPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.products');
   const { account } = useAuth();
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState<Product[] | null>(null);
@@ -42,10 +44,10 @@ const SearchPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Tìm sản phẩm'
+      title={t('search.title')}
       breadcrumb={[
-        { label: 'Sản phẩm', href: '/vendors/products' },
-        { label: 'Tìm kiếm' },
+        { label: t('breadcrumb'), href: '/vendors/products' },
+        { label: t('search.breadcrumb') },
       ]}
     >
       <form
@@ -58,13 +60,13 @@ const SearchPage: NextPageWithLayout = () => {
             size='sm'
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder='Nhập tên sản phẩm'
-            aria-label='Từ khoá tìm kiếm'
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.ariaLabel')}
           />
         </div>
         <Button type='submit' disabled={loading}>
           <Icon name='search' className='size-4' />
-          {loading ? 'Đang tìm…' : 'Tìm'}
+          {loading ? t('search.searching') : t('search.submit')}
         </Button>
       </form>
 
@@ -74,13 +76,13 @@ const SearchPage: NextPageWithLayout = () => {
         (results.length === 0 ? (
           <EmptyState
             icon='search'
-            title='Không tìm thấy sản phẩm nào'
-            description='Thử từ khoá khác hoặc kiểm tra lại chính tả.'
+            title={t('search.empty.title')}
+            description={t('search.empty.description')}
           />
         ) : (
           <>
             <p className='text-body-sm text-ink-muted'>
-              Tìm thấy {results.length} sản phẩm.
+              {t('search.found', { count: results.length })}
             </p>
             <ProductTable products={results} />
           </>

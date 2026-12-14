@@ -1,0 +1,150 @@
+{
+  "actions": {
+    "save": "Save",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "close": "Close",
+    "back": "Back",
+    "confirm": "Confirm",
+    "retry": "Try again",
+    "search": "Search",
+    "viewAll": "View all",
+    "viewDetails": "View details",
+    "add": "Add",
+    "remove": "Remove",
+    "submit": "Submit",
+    "continue": "Continue",
+    "seeMore": "See more"
+  },
+  "states": {
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "sending": "Sending…",
+    "processing": "Processing…",
+    "empty": "Nothing here yet",
+    "loadError": "Couldn't load data",
+    "genericError": "Something went wrong. Please try again.",
+    "loadingLabel": "Loading"
+  },
+  "language": {
+    "label": "Language",
+    "vi": "Vietnamese",
+    "en": "English",
+    "settingsHint": "Interface language on this browser. Content posted by users (product names, posts, recipes) stays as it was written."
+  },
+  "brand": {
+    "tagline": "Where baking lovers share recipes and shop for quality ingredients.",
+    "homeLabel": "{name} — home"
+  },
+  "layout": {
+    "skipToContent": "Skip to main content"
+  },
+  "accountMenu": {
+    "login": "Log in",
+    "signUpSuffix": " / Sign up",
+    "checkingSession": "Checking your login status",
+    "open": "Open account menu",
+    "label": "Account menu",
+    "admin": "Admin dashboard",
+    "vendor": "Shop dashboard",
+    "profile": "My profile",
+    "orders": "My orders",
+    "spending": "Spending",
+    "preOrders": "Recurring orders",
+    "becomeBaker": "Become a Baker",
+    "settings": "Settings",
+    "logout": "Log out"
+  },
+  "avatar": {
+    "label": "Profile picture",
+    "change": "Change profile picture"
+  },
+  "breadcrumb": "Breadcrumb",
+  "errorState": {
+    "title": "Couldn't load data"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "range": "{first}–{last} of {total}",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "socialAction": "{action} with {provider}",
+  "toast": {
+    "close": "Close notification"
+  },
+  "siteHeader": {
+    "nav": {
+      "forum": "Forum",
+      "recipes": "Recipes",
+      "shop": "Marketplace"
+    },
+    "mainNav": "Main navigation",
+    "mobileNav": "Main navigation (mobile)",
+    "savedPosts": "Saved posts",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "ingredientPrompt": "Got ingredients on hand?",
+    "ingredientLink": "Find a matching recipe ›",
+    "searchPlaceholder": "Search recipes"
+  },
+  "siteFooter": {
+    "about": "About",
+    "explore": "Explore",
+    "account": "Account",
+    "links": {
+      "forum": "Forum",
+      "recipes": "Recipes",
+      "searchByIngredient": "Search by ingredient",
+      "myPage": "My page",
+      "savedPosts": "Saved posts",
+      "settings": "Settings"
+    },
+    "copyright": "{year} {name}. All rights reserved."
+  },
+  "dashboard": {
+    "pageHelp": "Help for this page",
+    "collapseItem": "Collapse {label}",
+    "expandItem": "Expand {label}"
+  },
+  "errorBoundary": {
+    "title": "App error",
+    "heading": "Something went wrong with the page",
+    "description": "An unexpected error happened in your browser. Try reloading the page.",
+    "retry": "Try again",
+    "backToSafety": "Back to home"
+  },
+  "errorPage": {
+    "notFoundTitle": "Page not found",
+    "errorTitle": "Something went wrong",
+    "errorCode": "Error {code}",
+    "systemError": "System error",
+    "notFoundDescription": "The page you're looking for doesn't exist or has been moved.",
+    "errorDescription": "The system ran into a problem while handling your request. Please try again later.",
+    "reload": "Reload page",
+    "backHome": "Back to home"
+  },
+  "apiErrors": {
+    "unauthorized": "Please log in to continue.",
+    "forbidden": "You don't have permission to do this.",
+    "notFound": "Data not found.",
+    "tooLarge": "The file or data you sent is too large.",
+    "tooManyRequests": "You're going too fast. Please wait a moment and try again.",
+    "server": "The server is having problems. Please try again later.",
+    "network": "Couldn't reach the server. Check your connection and try again.",
+    "generic": "Something went wrong. Please try again.",
+    "loadData": "Couldn't load data. Please try again."
+  },
+  "notificationsProvider": {
+    "load": "Couldn't load notifications.",
+    "loadMore": "Couldn't load the next page.",
+    "open": "Couldn't open or update this notification."
+  }
+}

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import DashboardPage from '@/components/dashboard/DashboardPage';
@@ -15,24 +16,20 @@ import { useApiData } from '@/hooks/useApiData';
 import { readEnum, readPage, useUrlFilters } from '@/hooks/useUrlFilters';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { getVendorWallet, getVendorWalletEntries, type WalletEntryStatus } from '@/services/wallet';
-import { formatDateTime, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 const VIEWS = ['all', 'PENDING', 'CREDITED'] as const;
-type View = (typeof VIEWS)[number];
 
-const VIEW_LABELS: Record<View, string> = {
-  all: 'Tất cả',
-  PENDING: 'Đang chờ (đơn đang giao)',
-  CREDITED: 'Đã vào số dư',
-};
-
-const ENTRY_BADGES: Record<WalletEntryStatus, { label: string; tone: 'info' | 'success' }> = {
-  PENDING: { label: 'Đang chờ', tone: 'info' },
-  CREDITED: { label: 'Đã vào số dư', tone: 'success' },
+// Nhãn bộ lọc: vendor.wallet.views.<bộ lọc>; nhãn trạng thái: vendor.wallet.entryStatus.<trạng thái>
+const ENTRY_TONES: Record<WalletEntryStatus, 'info' | 'success'> = {
+  PENDING: 'info',
+  CREDITED: 'success',
 };
 
 // View Wallet: số dư của tiệm và các đơn tạo nên số dư (chưa có rút tiền).
 const VendorWalletPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.wallet');
+  const { formatDateTime, formatMoney } = useFormat();
   const { query, isReady, update } = useUrlFilters();
   const view = readEnum(query.view, VIEWS) ?? 'all';
   const page = readPage(query.page);
@@ -46,53 +43,55 @@ const VendorWalletPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Ví'
-      description='Tiền tiệm nhận từ các đơn hàng, đã trừ 5% hoa hồng sàn. Đơn trả tiền mặt (COD) cũng được tính.'
+      title={t('title')}
+      description={t('description')}
     >
       {wallet.isLoading ? (
         <PanelSkeleton className='h-24' />
       ) : wallet.error || !wallet.data ? (
         <ErrorState
-          title='Không thể tải ví'
-          message={wallet.error ?? 'Đã có lỗi xảy ra.'}
+          title={t('loadError')}
+          message={wallet.error ?? t('genericError')}
           onRetry={wallet.reload}
         />
       ) : (
         <div className='flex flex-col gap-3'>
           <div className='grid gap-4 sm:grid-cols-2'>
             <StatCard
-              label='Số dư'
+              label={t('balance')}
               value={formatMoney(wallet.data.balance, wallet.data.currency)}
               icon='wallet'
               tone='success'
             />
             <StatCard
-              label='Đang chờ (đơn đang giao)'
+              label={t('pending')}
               value={formatMoney(wallet.data.pendingBalance, wallet.data.currency)}
               icon='truck'
               tone='info'
             />
           </div>
           <p className='text-body-sm text-ink-muted'>
-            Đơn được duyệt thì tiền phần của tiệm vào mục Đang chờ; giao thành công thì chuyển sang Số dư. Món bị từ
-            chối, quá hạn duyệt hoặc đơn bị huỷ không được tính.
-            {wallet.data.updatedAt && <> Cập nhật lần cuối: {formatDateTime(wallet.data.updatedAt)}.</>}
+            {t('explainer')}
+            {wallet.data.updatedAt && (
+              <> {t('updatedAt', { time: formatDateTime(wallet.data.updatedAt) ?? '' })}</>
+            )}
           </p>
         </div>
       )}
 
       <Panel
-        title='Lịch sử tiền vào'
-        description='Mỗi dòng là phần của tiệm trong một đơn, mới nhất trước.'
+        title={t('history.title')}
+        description={t('history.description')}
         actions={
           <Select
-            aria-label='Lọc lịch sử tiền vào'
+            data-tour='wallet-filter'
+            aria-label={t('history.filter')}
             value={view}
             onChange={(event) => update({ view: event.target.value, page: undefined })}
           >
             {VIEWS.map((item) => (
               <option key={item} value={item}>
-                {VIEW_LABELS[item]}
+                {t(`views.${item}`)}
               </option>
             ))}
           </Select>
@@ -102,27 +101,27 @@ const VendorWalletPage: NextPageWithLayout = () => {
           <PanelSkeleton className='h-60' />
         ) : entries.error || !entries.data ? (
           <ErrorState
-            title='Không thể tải lịch sử'
-            message={entries.error ?? 'Đã có lỗi xảy ra.'}
+            title={t('history.loadError')}
+            message={entries.error ?? t('genericError')}
             onRetry={entries.reload}
           />
         ) : entries.data.data.length === 0 ? (
           <EmptyState
             icon='wallet'
-            title={view === 'all' ? 'Chưa có tiền vào ví' : 'Không có đơn nào ở mục này'}
-            description='Tiền sẽ vào ví khi tiệm duyệt đơn của khách.'
+            title={view === 'all' ? t('history.empty') : t('history.emptyFiltered')}
+            description={t('history.emptyDescription')}
           />
         ) : (
           <div className='flex flex-col gap-4'>
-            <Table caption='Lịch sử tiền vào ví'>
+            <Table caption={t('history.caption')}>
               <thead>
                 <tr>
-                  <Th>Đơn</Th>
-                  <Th>Trạng thái</Th>
-                  <Th align='right'>Tiền hàng</Th>
-                  <Th align='right'>Hoa hồng</Th>
-                  <Th align='right'>Tiệm nhận</Th>
-                  <Th>Thời gian</Th>
+                  <Th>{t('history.columns.order')}</Th>
+                  <Th>{t('history.columns.status')}</Th>
+                  <Th align='right'>{t('history.columns.gross')}</Th>
+                  <Th align='right'>{t('history.columns.commission')}</Th>
+                  <Th align='right'>{t('history.columns.net')}</Th>
+                  <Th>{t('history.columns.time')}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -136,12 +135,12 @@ const VendorWalletPage: NextPageWithLayout = () => {
                         {entry.orderNumber}
                       </Link>
                       <span className='mt-1 flex items-center gap-2 text-ink-muted'>
-                        {entry.itemCount} món
-                        {entry.fromPreOrder && <Badge tone='neutral'>Định kỳ</Badge>}
+                        {t('history.items', { count: entry.itemCount })}
+                        {entry.fromPreOrder && <Badge tone='neutral'>{t('history.recurring')}</Badge>}
                       </span>
                     </Td>
                     <Td>
-                      <Badge tone={ENTRY_BADGES[entry.status].tone}>{ENTRY_BADGES[entry.status].label}</Badge>
+                      <Badge tone={ENTRY_TONES[entry.status]}>{t(`entryStatus.${entry.status}`)}</Badge>
                     </Td>
                     <Td align='right' className='whitespace-nowrap'>
                       {formatMoney(entry.grossAmount)}
@@ -155,7 +154,7 @@ const VendorWalletPage: NextPageWithLayout = () => {
                     <Td className='whitespace-nowrap text-ink-muted'>
                       {entry.movedAt ? formatDateTime(entry.movedAt) : '—'}
                       <span className='block text-meta'>
-                        {entry.status === 'CREDITED' ? 'Giao thành công' : 'Được duyệt'}
+                        {entry.status === 'CREDITED' ? t('history.delivered') : t('history.approved')}
                       </span>
                     </Td>
                   </tr>

@@ -28,7 +28,7 @@ const ConfigLabel = ({
     <div className='flex min-w-0 shrink-0 items-center justify-between gap-1.5'>
       <label
         className={cn(
-          'min-w-0 shrink-0 capitalize',
+          'min-w-0 shrink-0',
           LABEL_SIZE_CLASSES[size],
           className,
         )}

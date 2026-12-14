@@ -25,6 +25,7 @@ import {
 } from '@/services/storefront';
 import type { JsonValue, StorefrontPatch } from '@/types/ai';
 import type { NewFlattenComponent } from '@/utils/flattenLayout';
+import { useTranslations } from 'next-intl';
 import {
   useCallback,
   useEffect,
@@ -56,6 +57,7 @@ const PatchActionCard = ({
   entry: PatchEntry;
   onRevert: () => void;
 }) => {
+  const t = useTranslations('storefront.aiChat');
   const { ref, isOpen, toggle, close } = useDropdown();
   const canRevert = LAYOUT_PATCH_OPS.has(entry.patch.op);
 
@@ -73,7 +75,7 @@ const PatchActionCard = ({
         <div ref={ref} className='relative shrink-0'>
           <button
             type='button'
-            aria-label='Patch actions'
+            aria-label={t('patchActionsAria')}
             aria-expanded={isOpen}
             onClick={toggle}
             className='inline-flex size-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink'
@@ -91,7 +93,7 @@ const PatchActionCard = ({
                 }}
                 className='flex w-full items-center rounded px-2.5 py-1.5 text-left text-[11px] font-medium text-ink transition-colors hover:bg-highlight-soft disabled:pointer-events-none disabled:opacity-50'
               >
-                {entry.rejected ? 'Reverted' : 'Revert'}
+                {entry.rejected ? t('reverted') : t('revert')}
               </button>
             </div>
           )}
@@ -249,6 +251,7 @@ const EditSessionTitleModal = ({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) => {
+  const t = useTranslations('storefront.aiChat');
   const [title, setTitle] = useState(session.title);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -267,13 +270,13 @@ const EditSessionTitleModal = ({
       onClose();
       toastStore.addToast({
         type: 'success',
-        message: 'Session title updated',
+        message: t('titleUpdated'),
       });
     } catch (err) {
       toastStore.addToast({
         type: 'error',
         message:
-          err instanceof Error ? err.message : 'Failed to update session title',
+          err instanceof Error ? err.message : t('titleUpdateFailed'),
       });
     } finally {
       setIsSaving(false);
@@ -286,13 +289,13 @@ const EditSessionTitleModal = ({
       onClose={() => {
         if (!isSaving) onClose();
       }}
-      title='Rename Session'
+      title={t('renameTitle')}
       size='content'
     >
       <div className='flex flex-col gap-4'>
         <div className='flex flex-col gap-1.5'>
           <ConfigLabel
-            label='Session Title'
+            label={t('sessionTitleLabel')}
             forId='edit-ai-session-title'
             size='md'
           />
@@ -312,7 +315,7 @@ const EditSessionTitleModal = ({
             disabled={isSaving}
             className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
           >
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type='button'
@@ -320,7 +323,7 @@ const EditSessionTitleModal = ({
             onClick={() => void handleSave()}
             className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
           >
-            {isSaving ? 'Saving...' : 'Save Changes'}
+            {isSaving ? t('saving') : t('saveChanges')}
           </button>
         </div>
       </div>
@@ -348,6 +351,7 @@ const SessionSelect = ({
   const [editingSession, setEditingSession] =
     useState<AiDesignSessionSummary | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const t = useTranslations('storefront.aiChat');
   const { ref, isOpen, toggle, close } = useDropdown();
 
   const handleDelete = async (session: AiDesignSessionSummary) => {
@@ -359,13 +363,13 @@ const SessionSelect = ({
       await onSessionsChanged();
       toastStore.addToast({
         type: 'success',
-        message: 'Session deleted',
+        message: t('sessionDeleted'),
       });
     } catch (err) {
       toastStore.addToast({
         type: 'error',
         message:
-          err instanceof Error ? err.message : 'Failed to delete session',
+          err instanceof Error ? err.message : t('sessionDeleteFailed'),
       });
     } finally {
       setDeletingId(null);
@@ -379,9 +383,9 @@ const SessionSelect = ({
           ...acc,
           [s.id]: s.title,
         }),
-        { [NEW_CHAT_OPTION_KEY]: 'New chat' } as Record<string, string>,
+        { [NEW_CHAT_OPTION_KEY]: t('newChat') } as Record<string, string>,
       ),
-    [sessions],
+    [sessions, t],
   );
 
   return (
@@ -419,8 +423,8 @@ const SessionSelect = ({
                   close();
                   setEditingSession(target);
                 }}
-                title={`Rename ${label}`}
-                aria-label={`Rename ${label}`}
+                title={t('renameAria', { name: label })}
+                aria-label={t('renameAria', { name: label })}
                 className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
               >
                 <Icon name='edit' className='size-3.5' />
@@ -433,8 +437,8 @@ const SessionSelect = ({
                   if (!target) return;
                   void handleDelete(target);
                 }}
-                title={`Delete ${label}`}
-                aria-label={`Delete ${label}`}
+                title={t('deleteAria', { name: label })}
+                aria-label={t('deleteAria', { name: label })}
                 className='rounded p-1 text-ink-subtle transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40'
               >
                 <Icon name='trash' className='size-3.5' />
@@ -453,7 +457,7 @@ const SessionSelect = ({
             className='flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left font-medium text-ink hover:bg-surface-soft transition-colors cursor-pointer'
           >
             <Icon name='plus' className='size-3.5' />
-            <span>New chat</span>
+            <span>{t('newChat')}</span>
           </button>
         }
       />
@@ -472,6 +476,7 @@ const SessionSelect = ({
 };
 
 const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
+  const t = useTranslations('storefront.aiChat');
   const { currentRelease, revalidatePages } = useVendorStorefrontContext();
   const layoutCtx = useStorefrontLayoutContext();
   const { state: layoutState } = layoutCtx;
@@ -599,9 +604,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       setMessages(buildBubblesFromSessionMessages(records));
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải lịch sử hội thoại.',
+        err instanceof Error ? err.message : t('loadSessionFailed'),
       );
     } finally {
       setIsLoadingSession(false);
@@ -619,7 +622,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
     const trimmed = input.trim();
     if (!trimmed || isSending) return;
     if (!currentRelease?.id) {
-      setError('Không tìm thấy phiên bản storefront hiện tại.');
+      setError(t('missingRelease'));
       return;
     }
 
@@ -712,7 +715,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
               message:
                 pageErr instanceof Error
                   ? pageErr.message
-                  : `Failed to apply ${patch.op}`,
+                  : t('patchApplyFailed', { op: patch.op }),
             });
           }
         }
@@ -734,8 +737,8 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
           type: 'success',
           message:
             appliedCount === 1
-              ? 'Patch applied'
-              : `${appliedCount} patches applied`,
+              ? t('patchAppliedSingle')
+              : t('patchAppliedMultiple', { count: appliedCount }),
         });
       }
 
@@ -772,11 +775,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
         ]);
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Không thể gửi tin nhắn. Vui lòng thử lại.',
-      );
+      setError(err instanceof Error ? err.message : t('sendFailed'));
     } finally {
       setIsSending(false);
     }
@@ -810,12 +809,12 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       );
       toastStore.addToast({
         type: 'success',
-        message: wasApplied ? 'Patch reverted' : 'Patch rejected',
+        message: wasApplied ? t('patchReverted') : t('patchRejected'),
       });
     } catch (err) {
       toastStore.addToast({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to revert patch',
+        message: err instanceof Error ? err.message : t('patchRevertFailed'),
       });
     }
   };
@@ -829,7 +828,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
 
   return (
     <aside
-      aria-label='AI Assistant'
+      aria-label={t('title')}
       aria-hidden={!open}
       className={cn(
         'fixed bottom-0 right-0 top-12 z-50 flex w-80 max-w-full flex-col border-l border-line bg-surface shadow-xl transition-transform duration-200 ease-out sm:w-96',
@@ -839,7 +838,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       <div className='flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line px-4'>
         <div className='flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium text-ink'>
           <Icon name='message' className='size-4 shrink-0 text-ink-muted' />
-          <span>AI Assistant</span>
+          <span>{t('title')}</span>
         </div>
         {/* Past sessions dropdown */}
         {sessions.length > 0 && (
@@ -860,7 +859,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
         )}
         <button
           type='button'
-          aria-label='Close AI Assistant'
+          aria-label={t('closeAria')}
           onClick={onClose}
           className='inline-flex shrink-0 items-center justify-center rounded-md p-1 text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink'
         >
@@ -872,7 +871,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       <div className='flex flex-1 flex-col gap-3 overflow-y-auto p-4'>
         {messages.length === 0 && !isSending && (
           <p className='my-auto text-center text-xs text-ink-muted'>
-            Ask the AI Assistant to help with your storefront layout or theme.
+            {t('emptyPrompt')}
           </p>
         )}
 
@@ -918,7 +917,9 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
           <div className='flex justify-start'>
             <div
               role='status'
-              aria-label={isLoadingSession ? 'Loading session' : 'AI is thinking'}
+              aria-label={
+                isLoadingSession ? t('loadingSessionAria') : t('thinkingAria')
+              }
               className='flex items-center gap-1 rounded-2xl rounded-bl-sm border border-line bg-surface-soft px-3.5 py-2.5'
             >
               {[0, 200, 400].map((delay) => (
@@ -958,7 +959,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
             </div>
             <button
               type='button'
-              aria-label='Clear selected component'
+              aria-label={t('clearSelectedAria')}
               onClick={() => selectComponent(null)}
               className='inline-flex shrink-0 items-center justify-center rounded p-0.5 text-ink-muted transition-colors hover:bg-highlight hover:text-ink'
             >
@@ -973,7 +974,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={isSending}
-            placeholder='Type a message...'
+            placeholder={t('placeholder')}
             className='max-h-32 min-h-9 flex-1 resize-none rounded-lg border border-line bg-page px-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none disabled:opacity-50'
           />
           <button

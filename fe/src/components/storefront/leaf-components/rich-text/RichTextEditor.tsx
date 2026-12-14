@@ -27,6 +27,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from 'react';
+import { useTranslations } from 'next-intl';
 import { createPortal } from 'react-dom';
 import { parseAllowedColor, parseAllowedFontSize } from './helpers/styleConfig';
 import EditorCapturePlugin from './plugins/EditorCapturePlugin';
@@ -166,6 +167,7 @@ const RichTextEditor = ({
   onClose: () => void;
   onSave: (content: string) => void;
 }) => {
+  const t = useTranslations('storefront.render');
   const vendorCtx = useContext(VendorStorefrontContext);
   const themeSettings = vendorCtx?.currentRelease?.themeSettings;
   const themeStyle = useMemo(
@@ -173,7 +175,7 @@ const RichTextEditor = ({
     [themeSettings],
   );
 
-  const placeholder = useMemo(() => 'Enter some rich text...', []);
+  const placeholder = t('richTextPlaceholder');
   const extension = useMemo(
     () =>
       defineExtension({
@@ -277,14 +279,14 @@ const RichTextEditor = ({
             onClick={onClose}
             className='rounded-md px-3 py-1.5 text-sm font-medium text-ink-muted hover:bg-surface-soft'
           >
-            Close
+            {t('close')}
           </button>
           <button
             type='button'
             onClick={handleSave}
             className='rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-white hover:bg-ink-muted'
           >
-            Save
+            {t('save')}
           </button>
         </div>
       </div>

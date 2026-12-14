@@ -1,0 +1,605 @@
+{
+  "preOrderDetail": {
+    "title": "Recurring order",
+    "titleWithCode": "Recurring order {code}",
+    "heading": "Recurring order <code></code>",
+    "breadcrumb": {
+      "list": "My recurring orders",
+      "detail": "Details"
+    },
+    "loadError": "Couldn't load this recurring order",
+    "notFound": {
+      "title": "Recurring order not found",
+      "description": "This recurring order doesn't exist or isn't yours.",
+      "action": "View my recurring orders"
+    },
+    "sentAt": "Sent {time}",
+    "cancelPreOrder": "Cancel recurring order",
+    "approvalHint": "If a shop hasn't approved by the deadline, its items are removed from the recurring order.",
+    "placed": {
+      "title": "Recurring order sent!",
+      "body": "Shops approve once for the whole run. After that, an order is created automatically for each delivery, so you don't need to order again."
+    },
+    "declined": "The shops declined, so this recurring order couldn't start.",
+    "expired": "The shops didn't approve in time, so this recurring order has expired.",
+    "schedule": {
+      "title": "Delivery schedule",
+      "description": "{schedule} · from {start} to {end}"
+    },
+    "items": {
+      "title": "Items per delivery ({count})",
+      "description": "Prices are locked at the time of the request."
+    },
+    "history": "History",
+    "summary": {
+      "perCycle": "Per delivery",
+      "nextCycle": "Next delivery",
+      "payment": "Payment",
+      "paymentValue": "Charged to your saved card each delivery",
+      "skips": "Skips",
+      "skipsValue": "{left}/{max} left"
+    },
+    "shipTo": "Ship to",
+    "note": "Note: {note}",
+    "notices": {
+      "skipped": "Skipped delivery {number} ({date}).",
+      "cancelled": "Recurring order cancelled."
+    },
+    "errors": {
+      "lastCycle": "This is the last remaining delivery. To stop, cancel the whole recurring order.",
+      "cycleNotScheduled": "This delivery is due or already processed, so it can't be skipped.",
+      "closed": "This recurring order has ended.",
+      "generic": "That didn't work. Please try again."
+    },
+    "cancelModal": {
+      "title": "Cancel recurring order?",
+      "kienAsk": "Are you sure?",
+      "body": "All upcoming deliveries will be cancelled. Orders already created will still be delivered. This can't be undone.",
+      "reasonLabel": "Reason (optional)",
+      "reasonPlaceholder": "For example: the shop is closed next month",
+      "keep": "Keep it",
+      "cancelling": "Cancelling..."
+    },
+    "skipModal": {
+      "title": "Skip delivery?",
+      "titleWithNumber": "Skip delivery {number}?",
+      "body": "The delivery on {date} won't create an order and you won't be charged. Other deliveries stay the same. After this you'll have {left} skips left.",
+      "keep": "Keep this delivery",
+      "confirm": "Skip this delivery"
+    }
+  },
+  "status": {
+    "order": {
+      "PENDING": "Awaiting confirmation",
+      "APPROVED": "Confirmed",
+      "COMPLETED": "Completed",
+      "DECLINED": "Declined",
+      "EXPIRED": "Approval expired",
+      "CANCELLED": "Cancelled",
+      "REFUNDED": "Refunded"
+    },
+    "orderItem": {
+      "PENDING": "Awaiting shop approval",
+      "APPROVED": "Approved by shop",
+      "DECLINED": "Declined by shop",
+      "EXPIRED": "No response from shop"
+    },
+    "vendorPart": {
+      "PENDING": "Needs approval",
+      "APPROVED": "Approved",
+      "DECLINED": "Declined",
+      "EXPIRED": "Approval expired"
+    },
+    "shipment": {
+      "LABEL_CREATED": "Label created",
+      "PICKED_UP": "Picked up",
+      "IN_TRANSIT": "In transit",
+      "OUT_FOR_DELIVERY": "Out for delivery",
+      "DELIVERED": "Delivered"
+    },
+    "preOrder": {
+      "PENDING": "Awaiting shop approval",
+      "APPROVED": "Approved, starting soon",
+      "ACTIVE": "In progress",
+      "COMPLETED": "Finished",
+      "DECLINED": "Declined",
+      "EXPIRED": "Approval expired",
+      "CANCELLED": "Cancelled"
+    },
+    "cycle": {
+      "SCHEDULED": "Upcoming",
+      "ORDER_CREATED": "Order created",
+      "SKIPPED": "Skipped",
+      "CANCELLED": "Cancelled"
+    },
+    "frequency": {
+      "MONTHLY": "Once a month",
+      "BIWEEKLY": "Twice a month"
+    },
+    "schedule": "{frequency} · {months, plural, one {# month} other {# months}} ({cycles, plural, one {# delivery} other {# deliveries}})"
+  },
+  "shipment": {
+    "progress": "Delivery progress"
+  },
+  "approvalCountdown": {
+    "expired": "Approval time is up",
+    "waiting": "Time left for shops to approve",
+    "updating": "Updating your order...",
+    "remainingLabel": "{time} left for shops to approve the order",
+    "deadline": "Approval deadline {time}."
+  },
+  "cancelOrder": {
+    "title": "Cancel this order?",
+    "kienAsk": "Are you sure?",
+    "body": "The order will be cancelled and shops will stop preparing it. You can't undo this.",
+    "reasonLabel": "Reason (optional)",
+    "reasonPlaceholder": "e.g. I ordered the wrong quantity",
+    "keep": "Keep order",
+    "cancelling": "Cancelling...",
+    "confirm": "Cancel order",
+    "errors": {
+      "notPending": "A shop has already confirmed this order, so it can no longer be cancelled.",
+      "generic": "Couldn't cancel the order. Please try again."
+    }
+  },
+  "myOrdersTabs": {
+    "label": "Order type",
+    "single": "One-time orders",
+    "recurring": "Recurring orders"
+  },
+  "orderCard": {
+    "title": "Order {number}",
+    "placedAt": "Placed {time}",
+    "moreItems": "and {count, plural, one {# more item} other {# more items}}",
+    "quantity": "{count, plural, one {# product} other {# products}}"
+  },
+  "orderItem": {
+    "imageAlt": "Photo of {title}",
+    "discontinued": "(no longer sold)",
+    "declineReason": "Reason: {reason}",
+    "expired": "The shop didn't approve in time, so this item was removed from the order.",
+    "note": "Note: {note}",
+    "ratedOn": "Reviewed on {date}",
+    "rate": "Review"
+  },
+  "orderTotals": {
+    "subtotal": "Subtotal",
+    "deliveryFee": "Delivery fee",
+    "notCalculated": "Not calculated yet",
+    "total": "Total"
+  },
+  "rateItem": {
+    "title": "Review product",
+    "starsLabel": "Rating",
+    "starsFor": "Rating for {title}",
+    "commentLabel": "Review",
+    "commentPlaceholder": "Was it tasty? Did it arrive on time?",
+    "later": "Later",
+    "sending": "Sending...",
+    "submit": "Submit review",
+    "errors": {
+      "noStars": "Please choose a star rating.",
+      "alreadyRated": "You've already reviewed this item.",
+      "generic": "Couldn't submit your review. Please try again."
+    }
+  },
+  "paymentArt": {
+    "international": "Visa and Mastercard cards",
+    "domestic": "VNPAY logo"
+  },
+  "preOrderCard": {
+    "title": "Recurring order {code}",
+    "moreItems": "and {count, plural, one {# more item} other {# more items}}",
+    "nextCycle": "Next delivery: {date}",
+    "noUpcoming": "No upcoming deliveries",
+    "perCycle": "/ delivery"
+  },
+  "preOrderCycles": {
+    "next": "Next delivery",
+    "order": "Order {number}",
+    "autoCreated": "The order is created automatically at 00:00 on this day",
+    "skipping": "Skipping...",
+    "skip": "Skip this delivery"
+  },
+  "landing": {
+    "seeMore": "See more",
+    "pageTitle": "Baking community",
+    "pageDescription": "Find recipes, learn from the community and get ingredients ready for your next bake.",
+    "latest": {
+      "title": "Just updated",
+      "error": "Couldn't load the latest recipes",
+      "empty": "No recipes to show yet"
+    },
+    "forum": {
+      "title": "From the forum",
+      "description": "Questions, tips and finished bakes from home bakers.",
+      "action": "Join the discussion",
+      "loading": "Loading posts",
+      "empty": "No posts to show yet"
+    },
+    "cta": {
+      "title": "Share your recipes",
+      "action": "+ Create an account"
+    },
+    "hero": {
+      "eyebrow": "A baking community and ingredient marketplace",
+      "title": "Explore the world of baking",
+      "signUp": "Sign up for free",
+      "explore": "Explore recipes",
+      "kienGreeting": "Hi there, what are we baking today?"
+    },
+    "topics": {
+      "title": "What would you like to bake today?",
+      "bread": "Bread",
+      "cake": "Cakes",
+      "cookie": "Cookies",
+      "chocolate": "Chocolate",
+      "healthy": "Healthy",
+      "easy": "Easy bakes",
+      "viewAll": "View all"
+    }
+  },
+  "productCard": {
+    "imageAlt": "Photo of {title}",
+    "soldOut": "Out of stock"
+  },
+  "cartLink": {
+    "label": "Cart",
+    "withCount": "Cart ({count, plural, one {# item} other {# items}})"
+  },
+  "quantityStepper": {
+    "label": "Quantity of {label}",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity"
+  },
+  "payment": {
+    "title": "Payment method",
+    "change": "Change",
+    "default": "Default",
+    "cardSubtitle": "{network} · Expires {expiry}",
+    "domesticSelected": "Domestic card selected",
+    "viaVnpay": "Pay via VNPAY",
+    "domesticHint": "Vietnamese bank ATM card",
+    "selected": "Selected",
+    "choose": "Choose a payment method",
+    "methods": {
+      "international": {
+        "title": "International card (Visa, Mastercard)",
+        "description": "Save your card once and pick it quickly next time."
+      },
+      "domestic": {
+        "title": "Domestic card (VNPAY)",
+        "description": "Pay through the VNPAY gateway with a Vietnamese ATM card."
+      }
+    },
+    "modal": {
+      "addInternational": "Add a new international card",
+      "chooseInternational": "Choose an international card",
+      "noInternational": "No international cards saved yet.",
+      "addInternationalButton": "+ Add a new international card",
+      "back": "Back",
+      "confirm": "Confirm"
+    },
+    "form": {
+      "holder": "Cardholder name",
+      "number": "Card number",
+      "expiry": "Expiry date",
+      "makeDefault": "Set as default payment method",
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save card"
+    },
+    "errors": {
+      "holderRequired": "Please enter the cardholder name.",
+      "stripeNotReady": "Stripe isn't ready yet. Please try again.",
+      "verifyFailed": "Couldn't verify the card.",
+      "addFailed": "Couldn't add the payment method.",
+      "loadFailed": "Couldn't load your saved payment methods."
+    }
+  },
+  "cart": {
+    "title": "Cart",
+    "item": {
+      "select": "Select {title}",
+      "imageAlt": "Photo of {title}",
+      "remove": "Remove {title} from cart",
+      "soldOut": "Out of stock",
+      "noteFor": "Note for {title}",
+      "notePlaceholder": "Note for the shop"
+    },
+    "removed": "Removed from your cart because they're no longer sold: {titles}.",
+    "empty": {
+      "title": "Your cart is empty",
+      "description": "Browse the marketplace and pick a few bakes you like.",
+      "action": "Start shopping"
+    },
+    "selectAll": "Select all ({count})",
+    "removeSelected": "Remove {count, plural, one {# selected item} other {# selected items}}",
+    "otherShop": "Other shop",
+    "selectShop": "Select all items from {shop}",
+    "selectThisShop": "Select all items from this shop",
+    "total": "Total",
+    "refreshing": "Updating prices...",
+    "selectToOrder": "Select items to order",
+    "placeOrder": "Place order ({count})",
+    "continueShopping": "Continue shopping"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "steps": {
+      "label": "Checkout steps",
+      "address": "Delivery address",
+      "payment": "Payment method"
+    },
+    "fields": {
+      "recipientName": {
+        "label": "Recipient",
+        "placeholder": "Full name",
+        "required": "Please enter the recipient."
+      },
+      "phone": {
+        "label": "Phone number",
+        "placeholder": "e.g. 0901234567",
+        "required": "Please enter a phone number.",
+        "invalid": "Phone numbers have 10–11 digits and start with 0 or +84."
+      },
+      "streetAddress": {
+        "label": "Address",
+        "placeholder": "House number, street name",
+        "required": "Please enter an address."
+      },
+      "province": {
+        "label": "Province / city",
+        "placeholder": "Choose a province / city",
+        "required": "Please choose a province / city."
+      },
+      "ward": {
+        "label": "Ward / commune",
+        "placeholder": "Choose a ward / commune",
+        "required": "Please choose a ward / commune.",
+        "provinceFirst": "Choose a province / city first",
+        "loading": "Loading list..."
+      },
+      "note": {
+        "label": "Delivery note",
+        "placeholder": "e.g. deliver during office hours, call before arriving"
+      }
+    },
+    "errors": {
+      "insufficientStock": "Some items no longer have enough stock. Go back to your cart to update the quantities.",
+      "productNotFound": "Some items are no longer sold. Go back to your cart to update it.",
+      "invalidPaymentMethod": "The selected card can't be used for recurring orders. Please choose one of your saved cards.",
+      "invalidStartDate": "The start date must be between today and {days} days from now.",
+      "forbidden": "This account can't place orders.",
+      "generic": "Couldn't place the order right now. Please try again.",
+      "needSavedCard": "Recurring orders need a saved card to charge each delivery. Please choose or add an international card."
+    },
+    "cannotOrder": "Shop and admin accounts can't place orders. Please use a customer account.",
+    "becomeBaker": "Want deliveries every month? <link>Become a Baker</link>",
+    "mode": {
+      "title": "Order type",
+      "once": {
+        "title": "Buy once",
+        "hint": "Place a single order as usual."
+      },
+      "recurring": {
+        "title": "Recurring order",
+        "hint": "Shops approve once, then an order is created automatically for each delivery."
+      }
+    },
+    "recurring": {
+      "frequency": "Frequency",
+      "duration": "For",
+      "months": "{count, plural, one {# month} other {# months}}",
+      "startDate": "First delivery date",
+      "summary": "{cycles, plural, one {# delivery} other {# deliveries}}, prices locked at today's rate. Each order is created at 00:00 on its delivery date; you can <strong>skip up to {maxSkips, plural, one {# delivery} other {# deliveries}}</strong> (before that delivery's date) or cancel the whole recurring order."
+    },
+    "recurringCardNotice": "Recurring orders are charged automatically for each delivery, so you need to choose a <strong>saved international card</strong>. Cash and one-off VNPAY payments aren't available.",
+    "summary": {
+      "perCycle": "Per delivery ({count, plural, one {# item} other {# items}})",
+      "order": "Order ({count, plural, one {# item} other {# items}})",
+      "cycles": "Deliveries",
+      "cyclesValue": "{count, plural, one {# delivery} other {# deliveries}}",
+      "estimatedTotal": "Estimated total",
+      "recurringHint": "You won't be charged yet. The request goes to the shops for a one-time approval; each time a delivery's order is created, the selected card is charged.",
+      "onceHint": "No payment needed yet. Your order goes to the shops for confirmation."
+    },
+    "otherShop": "Other shop",
+    "usd": {
+      "amount": "Amount charged (USD)",
+      "estimate": "Estimated in VND",
+      "note": "You'll be charged ${amount} USD. The actual VND amount depends on the exchange rate and foreign transaction fees of your card issuer."
+    },
+    "backToCart": "Back to cart",
+    "continue": "Continue",
+    "submitting": "Sending...",
+    "submitRecurring": "Send recurring order",
+    "submit": "Place order",
+    "back": "Back",
+    "editCart": "Edit cart",
+    "empty": {
+      "title": "No items selected to order",
+      "description": "Go to your cart, tick the items you want, then come back."
+    }
+  },
+  "myOrders": {
+    "title": "My orders",
+    "filterLabel": "Filter by status",
+    "all": "All",
+    "loading": "Loading orders",
+    "loadError": "Couldn't load your orders",
+    "genericError": "Something went wrong.",
+    "empty": {
+      "filtered": "No orders with this status",
+      "noSingle": "You don't have any one-time orders yet",
+      "none": "You don't have any orders yet",
+      "description": "Orders you place will show up here so you can track them.",
+      "action": "Start shopping"
+    }
+  },
+  "orderDetail": {
+    "title": "Order details",
+    "titleWithNumber": "Order {number}",
+    "heading": "Order <code></code>",
+    "breadcrumb": {
+      "list": "My orders",
+      "detail": "Details"
+    },
+    "loadError": "Couldn't load the order",
+    "notFound": {
+      "title": "Order not found",
+      "description": "This order doesn't exist or isn't yours.",
+      "action": "View my orders"
+    },
+    "placedAt": "Placed {time}",
+    "cancel": "Cancel order",
+    "reordering": "Adding...",
+    "reorderButton": "Order again",
+    "reorder": {
+      "discontinued": "{title} (no longer sold)",
+      "soldOut": "{title} (out of stock)",
+      "none": "None of the items can be bought anymore: {items}.",
+      "added": "Added {count, plural, one {# item} other {# items}} to your cart at current prices.",
+      "skipped": "Skipped: {items}.",
+      "error": "Couldn't reorder. Please try again."
+    },
+    "approvalHint": "If a shop hasn't approved by the deadline, its items are removed from the order.",
+    "preOrder": {
+      "view": "View recurring order",
+      "notice": "This order was created automatically for delivery {number} of {total} of recurring order {code}."
+    },
+    "placed": {
+      "paidTitle": "VNPAY payment successful!",
+      "title": "Order placed!",
+      "paidBody": "Your order has been paid and is awaiting confirmation from the shops.",
+      "body": "Your order is awaiting confirmation from the shops. You can cancel it while it's still awaiting confirmation."
+    },
+    "expired": "The shops didn't approve the order before the deadline, so it has expired. Tap \"Order again\" to place a new order.",
+    "viewCart": "View cart",
+    "shipment": {
+      "title": "Delivery tracking",
+      "carrier": "Carrier",
+      "trackingNumber": "Tracking number",
+      "status": "Status",
+      "deliveredAt": "Delivered at",
+      "estimated": "Estimated delivery"
+    },
+    "preparing": "The shops have confirmed the order and are preparing it.",
+    "items": "Products ({count})",
+    "history": "Order history",
+    "note": "Note: {note}",
+    "shipTo": "Ship to",
+    "notices": {
+      "cancelled": "Order cancelled.",
+      "rated": "Thanks for your review."
+    }
+  },
+  "myPreOrders": {
+    "pageTitle": "My recurring orders",
+    "title": "My orders",
+    "intro": "Shops approve once, then an order is created for you automatically for each delivery. You can see each delivery's order in the recurring order details. Set up a recurring order at the checkout step from your cart.",
+    "filterLabel": "Filter by status",
+    "all": "All",
+    "loading": "Loading",
+    "loadError": "Couldn't load your recurring orders",
+    "genericError": "Something went wrong.",
+    "empty": {
+      "filtered": "No recurring orders with this status",
+      "none": "You haven't placed a recurring order yet",
+      "description": "Add items to your cart, go to checkout and choose \"Recurring order\".",
+      "action": "Start shopping"
+    }
+  },
+  "vnpayReturn": {
+    "pageTitle": "VNPAY payment result",
+    "title": "Payment result",
+    "verifyError": "Couldn't verify the VNPAY payment result.",
+    "backToOrders": "Back to orders",
+    "verifying": "Verifying the VNPAY payment result...",
+    "viewOrder": "View order",
+    "success": "VNPAY payment successful!",
+    "cancelled": "You cancelled the VNPAY payment.",
+    "failed": "VNPAY payment failed (error code: {code})."
+  },
+  "products": {
+    "title": "Marketplace",
+    "metaDescription": "Pastries and baked goods from the shops on Bakers Marketplace.",
+    "intro": "Pastries and baked goods from local shops. Add items from several shops to your cart and order them all at once.",
+    "loadError": "Couldn't load products",
+    "loading": "Loading products",
+    "empty": {
+      "title": "No products yet",
+      "description": "The shops haven't listed any products yet. Check back later."
+    },
+    "loadMoreError": "Couldn't load more products",
+    "loadMoreErrorMessage": "Couldn't load more products. Please try again.",
+    "loadingMore": "Loading…",
+    "loadMore": "Load more products",
+    "end": "You've seen all {count, plural, one {# product} other {# products}}."
+  },
+  "productDetail": {
+    "title": "Product",
+    "metaDescription": "Product details on Bakers Marketplace.",
+    "breadcrumb": "Marketplace",
+    "loadError": "Couldn't load the product",
+    "notFound": {
+      "title": "Product not found",
+      "description": "This product doesn't exist or is no longer sold.",
+      "action": "Browse other products"
+    },
+    "imageAlt": "Photo of {title}",
+    "visitStorefront": "Visit storefront",
+    "inStock": "{stock} {unit} left",
+    "soldOut": "Out of stock",
+    "addToCart": "Add to cart",
+    "added": "Added",
+    "addedStatus": "Added to cart",
+    "buyNow": "Buy now",
+    "allInCart": "You've already put all {count} remaining {unit} in your cart.",
+    "inCart": "{count} {unit} already in your cart.",
+    "notes": "Notes",
+    "tags": "Tags"
+  },
+  "spending": {
+    "title": "Spending statistics",
+    "intro": "How much you spent, at which shops, on which items.",
+    "rangeHint": "Only delivered orders (Completed) are counted, by delivery date; delivery fees included.",
+    "loadError": "Couldn't load statistics",
+    "genericError": "Something went wrong.",
+    "tiles": {
+      "total": "Total spent",
+      "orders": "Orders",
+      "average": "Average per order",
+      "inDelivery": "Shipping (not counted)",
+      "inDeliveryNote": "{count, plural, one {# order} other {# orders}} on the way",
+      "preOrder": "Of which: recurring orders",
+      "preOrderNote": "Orders created automatically for each delivery"
+    },
+    "empty": {
+      "title": "No completed orders in this period",
+      "description": "Try choosing a longer time range.",
+      "action": "View my orders"
+    },
+    "chart": {
+      "title": "Spending over time",
+      "description": "Hover over each bar to see the amount and number of orders.",
+      "label": "Amount spent"
+    },
+    "byShop": {
+      "title": "Spending by shop",
+      "description": "Product spending at each shop (excluding delivery fees).",
+      "label": "{shop} · {count, plural, one {# order} other {# orders}}"
+    },
+    "topProducts": {
+      "title": "Most purchased products",
+      "description": "By amount spent, up to 20 products.",
+      "viewCart": "View cart",
+      "added": "Added {title} to your cart at the current price.",
+      "loadError": "Couldn't load products",
+      "empty": "No products bought in this period.",
+      "discontinued": "(no longer sold)",
+      "meta": "{quantity} {unit} · last bought {date}",
+      "buyAgain": "Buy again"
+    }
+  }
+}

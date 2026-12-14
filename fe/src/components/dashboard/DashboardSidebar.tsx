@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useId, useState } from 'react';
@@ -26,6 +27,7 @@ function SidebarItem({
   item,
   pathname,
 }: Readonly<{ item: DashboardNavItem; pathname: string }>) {
+  const t = useTranslations('common.dashboard');
   const inners = item.inners ?? [];
   const active = isActive(pathname, item) || inners.some((inner) => inner.href === pathname);
   const submenuId = useId();
@@ -60,7 +62,7 @@ function SidebarItem({
             type='button'
             aria-expanded={open}
             aria-controls={submenuId}
-            aria-label={`${open ? 'Thu gọn' : 'Mở'} mục ${item.label}`}
+            aria-label={open ? t('collapseItem', { label: item.label }) : t('expandItem', { label: item.label })}
             onClick={() => setOpen((current) => !current)}
             className={cn(
               'mr-1 hidden rounded-control p-2 text-ink-muted transition-transform duration-200 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent lg:block',
@@ -127,6 +129,7 @@ export default function DashboardSidebar({
 
   return (
     <aside
+      data-tour='dashboard-sidebar'
       aria-label={label}
       className='shrink-0 border-b border-line bg-surface lg:w-65 lg:border-r lg:border-b-0'
     >

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Icon from '@/components/ui/Icon';
 import PlusCircle from '@/components/ui/PlusCircle';
 import { cn } from '@/lib/cn';
@@ -32,14 +33,17 @@ export default function FileSelect({
   value = null,
   previewUrl = null,
   accept = 'image/jpeg,image/png,image/webp,image/gif',
-  label = 'Tải ảnh lên',
-  hint = 'Kéo thả hoặc bấm để chọn tệp (JPG, PNG, WEBP, GIF)',
+  label: labelProp,
+  hint: hintProp,
   variant = 'default',
   disabled = false,
   className,
   onChange,
   onRemoveExisting,
 }: FileSelectProps) {
+  const t = useTranslations('community.fileSelect');
+  const label = labelProp ?? t('label');
+  const hint = hintProp ?? t('hint');
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -98,7 +102,7 @@ export default function FileSelect({
       return (
         <div
           className={cn(
-            'group relative size-10 shrink-0 overflow-hidden rounded-control border border-accent/50 bg-surface',
+            'group relative size-10 shrink-0 overflow-hidden rounded-control border border-accent/50 bg-card',
             className,
           )}
         >
@@ -127,9 +131,9 @@ export default function FileSelect({
             <button
               type='button'
               onClick={handleRemove}
-              aria-label='Xóa ảnh đã chọn'
-              title='Xóa ảnh đã chọn'
-              className='absolute top-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-page/90 text-ink-muted opacity-0 shadow-xs transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink'
+              aria-label={t('removeImage')}
+              title={t('removeImage')}
+              className='absolute top-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-card/90 text-ink-muted opacity-0 shadow-rest transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink'
             >
               <Icon name='close' className='size-2.5' />
             </button>
@@ -160,7 +164,7 @@ export default function FileSelect({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'grid size-10 shrink-0 cursor-pointer place-items-center rounded-control border border-dashed border-accent bg-surface text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink focus-within:ring-2 focus-within:ring-accent',
+          'grid size-10 shrink-0 cursor-pointer place-items-center rounded-control border border-dashed border-accent bg-card text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink focus-within:ring-2 focus-within:ring-accent',
           isDragging && 'bg-highlight-soft',
           disabled && 'cursor-not-allowed opacity-60',
           className,
@@ -185,7 +189,7 @@ export default function FileSelect({
     return (
       <div
         className={cn(
-          'relative overflow-hidden rounded-media border border-accent/40 bg-surface p-2',
+          'relative overflow-hidden rounded-card border border-line bg-card p-2 shadow-rest',
           className,
         )}
       >
@@ -194,7 +198,7 @@ export default function FileSelect({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={activePreviewUrl}
-              alt={value?.name ?? 'Ảnh đã chọn'}
+              alt={value?.name ?? t('selectedImage')}
               className='size-full object-cover'
             />
           ) : (
@@ -210,16 +214,16 @@ export default function FileSelect({
             <div className='absolute top-2 right-2 flex items-center gap-1.5'>
               <label
                 htmlFor={inputId}
-                className='cursor-pointer rounded-full bg-page/90 px-3 py-1 text-caption font-medium text-ink shadow-soft transition-colors hover:bg-page'
+                className='cursor-pointer rounded-full bg-card/90 px-3 py-1 text-caption font-medium text-ink shadow-rest transition-colors hover:bg-card'
               >
-                Đổi tệp
+                {t('change')}
               </label>
               <button
                 type='button'
                 onClick={handleRemove}
-                aria-label='Xóa tệp đã chọn'
-                title='Xóa tệp đã chọn'
-                className='grid size-7 place-items-center rounded-full bg-page/90 text-ink-muted shadow-soft transition-colors hover:bg-page hover:text-ink'
+                aria-label={t('removeFile')}
+                title={t('removeFile')}
+                className='grid size-7 place-items-center rounded-full bg-card/90 text-ink-muted shadow-rest transition-colors hover:bg-card hover:text-ink'
               >
                 <Icon name='close' className='size-4' />
               </button>
@@ -257,7 +261,7 @@ export default function FileSelect({
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
       className={cn(
-        'group grid aspect-375/245 w-full cursor-pointer rounded-media bg-surface p-2 transition-colors focus-within:ring-2 focus-within:ring-accent',
+        'group grid aspect-375/245 w-full cursor-pointer rounded-card bg-highlight-soft/50 p-2 transition-colors hover:bg-highlight-soft focus-within:ring-2 focus-within:ring-accent',
         disabled && 'cursor-not-allowed opacity-60',
         className,
       )}
@@ -274,11 +278,11 @@ export default function FileSelect({
       />
       <span
         className={cn(
-          'grid place-items-center rounded-box border border-dashed border-accent p-4 text-center transition-colors',
+          'grid place-items-center rounded-box border-2 border-dashed border-accent/70 p-4 text-center transition-colors',
           isDragging && 'bg-highlight-soft/60',
         )}
       >
-        <span className='flex flex-col items-center gap-2 rounded-box bg-highlight-soft px-4 py-3 transition-colors group-hover:bg-highlight'>
+        <span className='flex flex-col items-center gap-2 px-4 py-3'>
           <PlusCircle className='size-9' />
           <span className='text-body-sm font-medium text-ink'>{label}</span>
           {hint && <span className='text-caption text-ink-muted'>{hint}</span>}

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { useState } from 'react';
 import ReasonForm from '@/components/dashboard/ReasonForm';
 import ReportTable from '@/components/admin/ReportTable';
 import TakedownHistory from '@/components/admin/TakedownHistory';
-import { USER_ROLE_LABELS, UserStatusBadge } from '@/components/admin/StatusBadges';
+import { UserStatusBadge } from '@/components/admin/StatusBadges';
 import AdminLayout from '@/components/layout/AdminLayout';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
@@ -24,12 +25,13 @@ import {
   warnUser,
 } from '@/services/admin';
 import type { AdminWarningReport } from '@/types/admin';
-import { formatDate, formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 // Các báo cáo một lần cảnh cáo đã xử lý: gom theo bài viết, báo cáo về tài khoản để riêng.
 function WarningReports({ reports }: { reports: AdminWarningReport[] }) {
+  const t = useTranslations('admin.userDetail.warningReports');
   if (reports.length === 0) {
-    return <p className='text-body-sm text-ink-muted'>Không gắn báo cáo nào.</p>;
+    return <p className='text-body-sm text-ink-muted'>{t('none')}</p>;
   }
 
   const byPost = new Map<string, { title: string; count: number }>();
@@ -37,7 +39,7 @@ function WarningReports({ reports }: { reports: AdminWarningReport[] }) {
 
   for (const report of reports) {
     if (report.postId) {
-      const entry = byPost.get(report.postId) ?? { title: report.postTitle ?? 'Bài viết', count: 0 };
+      const entry = byPost.get(report.postId) ?? { title: report.postTitle ?? t('postFallback'), count: 0 };
       entry.count += 1;
       byPost.set(report.postId, entry);
     } else {
@@ -49,18 +51,25 @@ function WarningReports({ reports }: { reports: AdminWarningReport[] }) {
     <ul className='flex flex-col gap-0.5 text-body-sm text-ink-muted'>
       {[...byPost].map(([postId, { title, count }]) => (
         <li key={postId}>
-          Xử lý {count} báo cáo về bài{' '}
-          <Link href={`/admin/posts/${postId}`} className='text-ink hover:underline'>
-            {title}
-          </Link>
+          {t.rich('aboutPost', {
+            count,
+            title,
+            link: (chunks) => (
+              <Link href={`/admin/posts/${postId}`} className='text-ink hover:underline'>
+                {chunks}
+              </Link>
+            ),
+          })}
         </li>
       ))}
-      {aboutUser > 0 && <li>Xử lý {aboutUser} báo cáo về tài khoản</li>}
+      {aboutUser > 0 && <li>{t('aboutUser', { count: aboutUser })}</li>}
     </ul>
   );
 }
 
 const AdminUserDetailPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
+  const { formatDate, formatDateTime } = useFormat();
   const router = useRouter();
   const id = readString(router.query.id);
   const { data, isLoading, error, reload } = useApiData(
@@ -79,13 +88,13 @@ const AdminUserDetailPage: NextPageWithLayout = () => {
   }
 
   const breadcrumb = [
-    { label: 'Người dùng', href: '/admin/users' },
-    { label: data?.displayName ?? 'Chi tiết' },
+    { label: t('userDetail.title'), href: '/admin/users' },
+    { label: data?.displayName ?? t('shared.details') },
   ];
 
   if (isLoading || !id) {
     return (
-      <DashboardPage title='Người dùng' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('userDetail.title')} breadcrumb={breadcrumb}>
         <PanelSkeleton className='h-96' />
       </DashboardPage>
     );
@@ -93,10 +102,10 @@ const AdminUserDetailPage: NextPageWithLayout = () => {
 
   if (error || !data) {
     return (
-      <DashboardPage title='Người dùng' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('userDetail.title')} breadcrumb={breadcrumb}>
         <ErrorState
-          title='Không thể tải tài khoản'
-          message={error ?? 'Đã có lỗi xảy ra.'}
+          title={t('userDetail.loadError')}
+          message={error ?? t('shared.genericError')}
           onRetry={reload}
         />
       </DashboardPage>
@@ -112,7 +121,7 @@ const AdminUserDetailPage: NextPageWithLayout = () => {
 
     try {
       await unbanUser(data!.id);
-      done(`Đã mở khoá ${data!.displayName}.`);
+      done(t('userDetail.unbanned', { name: data!.displayName }));
     } catch (unbanError) {
       setActionError(unbanError);
     } finally {
@@ -129,7 +138,11 @@ const AdminUserDetailPage: NextPageWithLayout = () => {
           <UserStatusBadge status={data.status} />
         </span>
       }
-      description={`${data.email} · ${USER_ROLE_LABELS[data.role]} · Tham gia ${formatDate(data.createdAt)}`}
+      description={t('userDetail.description', {
+        email: data.email,
+        role: t(`status.role.${data.role}`),
+        date: formatDate(data.createdAt) ?? '',
+      })}
       breadcrumb={breadcrumb}
     >
       {notice && <Alert tone='success'>{notice}</Alert>}
@@ -138,44 +151,48 @@ const AdminUserDetailPage: NextPageWithLayout = () => {
       {data.status === 'BANNED' && (
         <Alert
           tone='danger'
-          title='Tài khoản đang bị khoá'
+          title={t('userDetail.bannedAlert.title')}
           action={
             <Button variant='outline' size='sm' disabled={isUnbanning} onClick={() => void unban()}>
-              Mở khoá
+              {t('userDetail.bannedAlert.unban')}
             </Button>
           }
         >
           {activeBan
-            ? `${activeBan.issuedBy?.displayName ?? 'Quản trị viên'} khoá lúc ${formatDateTime(activeBan.issuedAt)}. Lý do: ${activeBan.reason}`
-            : 'Không tìm thấy lần khoá đang có hiệu lực.'}
+            ? t('userDetail.bannedAlert.detail', {
+                name: activeBan.issuedBy?.displayName ?? t('shared.adminFallback'),
+                time: formatDateTime(activeBan.issuedAt) ?? '',
+                reason: activeBan.reason,
+              })
+            : t('userDetail.bannedAlert.noActiveBan')}
         </Alert>
       )}
 
       <div className='grid items-start gap-6 lg:grid-cols-3'>
         <div className='flex flex-col gap-6 lg:col-span-2'>
           <Panel
-            title={`Báo cáo về tài khoản (${data.reports.length})`}
+            title={t('userDetail.reportsTitle', { count: data.reports.length })}
             description={
-              pendingCount > 0 ? `${pendingCount} báo cáo đang chờ xử lý.` : undefined
+              pendingCount > 0 ? t('shared.pendingReports', { count: pendingCount }) : undefined
             }
           >
             <ReportTable
               reports={data.reports}
-              onChanged={() => done('Đã bỏ qua báo cáo.')}
+              onChanged={() => done(t('shared.reportDismissed'))}
               onError={setActionError}
             />
           </Panel>
 
-          <Panel title={`Cảnh cáo (${data.warnings.length})`}>
+          <Panel title={t('userDetail.warningsTitle', { count: data.warnings.length })}>
             {data.warnings.length === 0 ? (
-              <p className='text-body-sm text-ink-muted'>Chưa bị cảnh cáo lần nào.</p>
+              <p className='text-body-sm text-ink-muted'>{t('userDetail.noWarnings')}</p>
             ) : (
               <ul className='flex flex-col divide-y divide-line'>
                 {data.warnings.map((warning) => (
                   <li key={warning.id} className='py-3'>
                     <p className='text-body text-ink'>{warning.reason}</p>
                     <p className='text-body-sm text-ink-muted'>
-                      {warning.issuedBy?.displayName ?? 'Quản trị viên'} ·{' '}
+                      {warning.issuedBy?.displayName ?? t('shared.adminFallback')} ·{' '}
                       {formatDateTime(warning.createdAt)}
                     </p>
                     <div className='mt-1'>
@@ -187,58 +204,58 @@ const AdminUserDetailPage: NextPageWithLayout = () => {
             )}
           </Panel>
 
-          <Panel title={`Lịch sử khoá (${data.bans.length})`}>
+          <Panel title={t('userDetail.bansTitle', { count: data.bans.length })}>
             <TakedownHistory
               items={data.bans}
-              issuedLabel='Khoá'
-              revokedLabel='Mở khoá'
-              emptyText='Chưa bị khoá lần nào.'
+              issuedLabel={t('userDetail.banHistory.issued')}
+              revokedLabel={t('userDetail.banHistory.revoked')}
+              emptyText={t('userDetail.banHistory.empty')}
             />
           </Panel>
         </div>
 
         <div className='flex flex-col gap-6'>
           {isAdmin ? (
-            <Alert tone='info'>Không thể cảnh cáo hay khoá tài khoản quản trị viên.</Alert>
+            <Alert tone='info'>{t('userDetail.adminProtected')}</Alert>
           ) : (
             <>
               <ReasonForm
-                title='Cảnh cáo'
-                description='Ghi một lần cảnh cáo; các báo cáo đang chờ về tài khoản này được đánh dấu đã xử lý. Tài khoản vẫn dùng bình thường.'
-                label='Lý do cảnh cáo'
-                submitLabel='Gửi cảnh cáo'
+                title={t('userDetail.warnForm.title')}
+                description={t('userDetail.warnForm.description')}
+                label={t('shared.warnForm.reasonLabel')}
+                submitLabel={t('shared.warnForm.submit')}
                 variant='outline'
                 onSubmit={async (reason) => {
                   await warnUser(data.id, reason);
-                  done(`Đã cảnh cáo ${data.displayName}.`);
+                  done(t('shared.warned', { name: data.displayName }));
                 }}
               />
 
               {data.status !== 'BANNED' && (
                 <ReasonForm
-                  title='Khoá tài khoản'
-                  description='Đăng xuất khỏi mọi thiết bị và không đăng nhập lại được cho tới khi mở khoá.'
-                  label='Lý do khoá'
-                  submitLabel='Khoá tài khoản'
+                  title={t('userDetail.banForm.title')}
+                  description={t('userDetail.banForm.description')}
+                  label={t('userDetail.banForm.reasonLabel')}
+                  submitLabel={t('userDetail.banForm.submit')}
                   variant='danger'
                   onSubmit={async (reason) => {
                     await banUser(data.id, reason);
-                    done(`Đã khoá ${data.displayName}.`);
+                    done(t('userDetail.banned', { name: data.displayName }));
                   }}
                 />
               )}
 
               {pendingCount > 0 && (
                 <ReasonForm
-                  title='Bỏ qua báo cáo'
-                  description='Tài khoản không vi phạm: bỏ qua mọi báo cáo đang chờ.'
-                  label='Ghi chú'
+                  title={t('shared.dismissReports.title')}
+                  description={t('userDetail.dismissDescription')}
+                  label={t('shared.dismissReports.noteLabel')}
                   required={false}
-                  submitLabel={`Bỏ qua ${pendingCount} báo cáo`}
+                  submitLabel={t('shared.dismissReports.submit', { count: pendingCount })}
                   variant='ghost'
                   onSubmit={async (note) => {
                     await dismissUserReports(data.id, note || undefined);
-                    done('Đã bỏ qua các báo cáo đang chờ.');
+                    done(t('shared.pendingDismissed'));
                   }}
                 />
               )}

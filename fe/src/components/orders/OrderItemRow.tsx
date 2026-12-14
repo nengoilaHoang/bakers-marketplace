@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import Button from '@/components/ui/Button';
 import CoverImage from '@/components/ui/CoverImage';
@@ -6,7 +7,7 @@ import Icon from '@/components/ui/Icon';
 import RatingStars from '@/components/ui/RatingStars';
 import { cn } from '@/lib/cn';
 import type { OrderItem } from '@/types/order';
-import { formatDate, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 import { ORDER_ITEM_STATUS, StatusBadge } from './OrderStatus';
 
@@ -29,6 +30,8 @@ export default function OrderItemRow({
   onRate,
   linkToProduct = false,
 }: OrderItemRowProps) {
+  const t = useTranslations('shop.orderItem');
+  const { formatDate, formatMoney } = useFormat();
   // Món bị tiệm từ chối hoặc quá hạn duyệt: vẫn hiện trong đơn nhưng không tính tiền
   const isDropped = item.status === 'DECLINED' || item.status === 'EXPIRED';
 
@@ -36,7 +39,7 @@ export default function OrderItemRow({
     <li className='flex gap-4 py-5'>
       <CoverImage
         src={item.imageUrl}
-        alt={`Ảnh ${item.productTitle}`}
+        alt={t('imageAlt', { title: item.productTitle })}
         sizes='80px'
         iconSize='sm'
         className={cn('size-16 shrink-0 rounded-media sm:size-20', isDropped && 'opacity-50')}
@@ -51,7 +54,7 @@ export default function OrderItemRow({
             ) : (
               <p className='font-medium text-ink'>
                 {item.productTitle}
-                {!item.productId && <span className='text-caption text-ink-muted'> (đã ngừng bán)</span>}
+                {!item.productId && <span className='text-caption text-ink-muted'> {t('discontinued')}</span>}
               </p>
             )}
             <p className='text-body-sm text-ink-muted'>
@@ -70,22 +73,22 @@ export default function OrderItemRow({
               <StatusBadge style={ORDER_ITEM_STATUS[item.status]} />
             </span>
             {item.status === 'DECLINED' && item.declineReason && (
-              <p className='text-body-sm text-ink-muted'>Lý do: {item.declineReason}</p>
+              <p className='text-body-sm text-ink-muted'>{t('declineReason', { reason: item.declineReason })}</p>
             )}
             {item.status === 'EXPIRED' && (
-              <p className='text-body-sm text-ink-muted'>Tiệm không duyệt trước hạn nên món này bị bỏ khỏi đơn.</p>
+              <p className='text-body-sm text-ink-muted'>{t('expired')}</p>
             )}
           </div>
         )}
 
-        {item.note && <p className='text-body-sm font-light text-ink-muted'>Ghi chú: {item.note}</p>}
+        {item.note && <p className='text-body-sm font-light text-ink-muted'>{t('note', { note: item.note })}</p>}
 
         {item.rating ? (
           <div className='flex flex-col gap-1 rounded-control bg-highlight-soft px-4 py-3'>
             <RatingStars value={item.rating.rating} valuePosition='none' />
             {item.rating.comment && <p className='text-body-sm text-ink'>{item.rating.comment}</p>}
             <p className='text-caption font-light text-ink-muted'>
-              Đánh giá ngày {formatDate(item.rating.ratedAt)}
+              {t('ratedOn', { date: formatDate(item.rating.ratedAt) ?? '' })}
             </p>
           </div>
         ) : (
@@ -93,7 +96,7 @@ export default function OrderItemRow({
             <div>
               <Button variant='outline' size='sm' onClick={onRate}>
                 <Icon name='star' className='size-4' />
-                Đánh giá
+                {t('rate')}
               </Button>
             </div>
           )

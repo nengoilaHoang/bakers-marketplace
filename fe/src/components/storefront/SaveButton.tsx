@@ -2,6 +2,7 @@
 import Button from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
 import { ApiError } from '@/lib/api';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 type SaveButtonProps = {
@@ -10,6 +11,7 @@ type SaveButtonProps = {
 };
 
 const SaveButton = ({ onSave, disabled }: SaveButtonProps) => {
+  const t = useTranslations('storefront.saveButton');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -23,12 +25,12 @@ const SaveButton = ({ onSave, disabled }: SaveButtonProps) => {
     return () => clearTimeout(timeout);
   }, [saveDone]);
 
-  let saveButtonLabel = 'Saved';
+  let saveButtonLabel = t('saved');
 
   if (isSaving) {
-    saveButtonLabel = 'Saving...';
+    saveButtonLabel = t('saving');
   } else if (!disabled) {
-    saveButtonLabel = 'Save';
+    saveButtonLabel = t('save');
   }
 
   const handleSave = async () => {
@@ -42,7 +44,7 @@ const SaveButton = ({ onSave, disabled }: SaveButtonProps) => {
       setErrorMessage(
         err instanceof ApiError || err instanceof Error
           ? err.message
-          : 'Failed to save layout changes.',
+          : t('failed'),
       );
     } finally {
       setIsSaving(false);

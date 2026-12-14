@@ -1,5 +1,8 @@
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 
+import { celebrate } from '@/components/mascot/celebrate';
+import Mascot from '@/components/mascot/Mascot';
 import FileSelect from '@/components/recipe/form/FileSelect';
 import ListPanel, {
   AddRowButton,
@@ -100,21 +103,31 @@ function parseOptionalAmount(value: string) {
   return Number.isFinite(amount) ? amount : Number.NaN;
 }
 
-// Một nhóm danh sách trong form: tiêu đề + gợi ý + khung danh sách.
-function ListSection({
+// Một mục của form: thẻ trắng có số thứ tự, tiêu đề, gợi ý và nội dung.
+function FormSection({
+  step,
   title,
   hint,
   children,
 }: Readonly<{
+  step: number;
   title: string;
   hint?: string;
   children: ReactNode;
 }>) {
   return (
-    <section className='flex flex-col gap-3'>
-      <div className='flex flex-col gap-0.5'>
-        <h2 className='text-lead font-medium text-ink'>{title}</h2>
-        {hint && <p className='text-body text-ink-muted/60'>{hint}</p>}
+    <section className='flex flex-col gap-5 rounded-card bg-card p-5 shadow-rest sm:p-8'>
+      <div className='flex items-start gap-3.5'>
+        <span
+          aria-hidden
+          className='grid size-9 shrink-0 place-items-center rounded-full bg-highlight-soft font-heading text-lead font-semibold text-primary-deep'
+        >
+          {step}
+        </span>
+        <div className='flex min-w-0 flex-col gap-0.5 pt-0.5'>
+          <h2 className='font-heading text-h4 font-semibold text-ink'>{title}</h2>
+          {hint && <p className='text-body-sm text-ink-muted'>{hint}</p>}
+        </div>
       </div>
       {children}
     </section>
@@ -127,6 +140,8 @@ export default function RecipeForm({
   cancelHref,
   onSubmit,
 }: Readonly<RecipeFormProps>) {
+  const t = useTranslations('community.recipeForm');
+  const tCommon = useTranslations('common');
   const initialValues = initialRecipe
     ? recipeDetailToFormValues(initialRecipe)
     : EMPTY_FORM_VALUES;
@@ -182,6 +197,8 @@ export default function RecipeForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Chỉ để Kiến lắc đầu mỗi lần gửi bị lỗi.
+  const [errorPulse, setErrorPulse] = useState(0);
 
   function updateIngredient(key: string, changes: Partial<IngredientDraft>) {
     setIngredients((current) =>
@@ -209,7 +226,7 @@ export default function RecipeForm({
     const parsedPortion = portion === '' ? null : Number(portion);
 
     if (!title.trim()) {
-      setError('Vui lòng nhập tên công thức.');
+      setError(t('errors.title'));
       return null;
     }
 
@@ -217,28 +234,28 @@ export default function RecipeForm({
       parsedPortion !== null &&
       (!Number.isInteger(parsedPortion) || parsedPortion <= 0)
     ) {
-      setError('Khẩu phần phải là một số nguyên lớn hơn 0.');
+      setError(t('errors.portion'));
       return null;
     }
 
     if (tags.some((tag) => !tag.name.trim())) {
-      setError('Mỗi nhãn cần có tên. Hãy nhập tên hoặc xóa hàng trống.');
+      setError(t('errors.tagName'));
       return null;
     }
 
     const normalizedTagNames = tags.map((tag) => tag.name.trim());
     if (new Set(normalizedTagNames).size !== normalizedTagNames.length) {
-      setError('Các nhãn trong công thức không được trùng nhau.');
+      setError(t('errors.tagDuplicate'));
       return null;
     }
 
     if (ingredients.some((ingredient) => !ingredient.name.trim())) {
-      setError('Mỗi nguyên liệu cần có tên. Hãy nhập tên hoặc xóa hàng trống.');
+      setError(t('errors.ingredientName'));
       return null;
     }
 
     if (tools.some((tool) => !tool.name.trim())) {
-      setError('Mỗi dụng cụ cần có tên. Hãy nhập tên hoặc xóa hàng trống.');
+      setError(t('errors.toolName'));
       return null;
     }
 
@@ -252,7 +269,7 @@ export default function RecipeForm({
         (amount) => Number.isNaN(amount) || (amount !== null && amount < 0),
       )
     ) {
-      setError('Số lượng nguyên liệu phải là số lớn hơn hoặc bằng 0.');
+      setError(t('errors.ingredientAmount'));
       return null;
     }
 
@@ -261,17 +278,17 @@ export default function RecipeForm({
         (amount) => Number.isNaN(amount) || (amount !== null && amount < 0),
       )
     ) {
-      setError('Số lượng dụng cụ phải là số lớn hơn hoặc bằng 0.');
+      setError(t('errors.toolAmount'));
       return null;
     }
 
     if (steps.some((step) => !step.text.trim())) {
-      setError('Mỗi bước thực hiện cần có nội dung.');
+      setError(t('errors.step'));
       return null;
     }
 
     if (notes.some((note) => !note.text.trim())) {
-      setError('Mỗi ghi chú cần có nội dung.');
+      setError(t('errors.note'));
       return null;
     }
 
@@ -321,422 +338,442 @@ export default function RecipeForm({
 
     const values = validateAndBuildValues();
 
-    if (!values) return;
+    if (!values) {
+      setErrorPulse((current) => current + 1);
+      return;
+    }
 
     setError(null);
     setIsSubmitting(true);
 
     try {
       await onSubmit(buildRecipeMutationPayload(values, initialRecipe));
+      // Đăng công thức mới thành công: pháo giấy (không chặn điều hướng, tối đa 1 lần mỗi phiên).
+      if (!initialRecipe) void celebrate('published');
     } catch (submitError) {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : 'Không thể lưu công thức. Vui lòng thử lại.',
+          : t('errors.save'),
       );
+      setErrorPulse((current) => current + 1);
       setIsSubmitting(false);
     }
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className='flex flex-col gap-10 overflow-hidden rounded-control bg-page pt-8 pb-12 shadow-raised'
-    >
-      <div className='flex flex-col gap-8 px-5 sm:px-9'>
-        <Field label='Tên công thức' htmlFor='recipe-title' required>
-          <Input
-            id='recipe-title'
-            size='lg'
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-            maxLength={255}
-            disabled={isSubmitting}
-            placeholder='Ví dụ: Bánh cookie chocolate'
-          />
-        </Field>
-        <Field label='Giới thiệu ngắn' htmlFor='recipe-description'>
-          <Textarea
-            id='recipe-description'
-            rows={4}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            disabled={isSubmitting}
-            placeholder='Giới thiệu đôi nét về công thức của bạn!'
-          />
-        </Field>
-        <Field label='Ảnh bìa' htmlFor='recipe-cover-image'>
-          <FileSelect
-            id='recipe-cover-image'
-            name='coverImage'
-            value={coverFile}
-            previewUrl={coverImgUrl}
-            onChange={setCoverFile}
-            onRemoveExisting={() => setCoverImgUrl(null)}
-            disabled={isSubmitting}
-            className='mx-auto max-w-md'
-          />
-        </Field>
-      </div>
-
-      <div className='flex flex-col items-center gap-5 bg-surface px-5 py-7 shadow-soft'>
-        <Field label='Khẩu phần' htmlFor='recipe-portion' inline>
-          <div className='w-60'>
-            <Input
-              id='recipe-portion'
-              type='number'
-              min='1'
-              step='1'
-              tone='accent'
-              size='sm'
-              value={portion}
-              onChange={(event) => setPortion(event.target.value)}
-              disabled={isSubmitting}
-              placeholder='Số người ăn'
-            />
-          </div>
-        </Field>
-        <Checkbox
-          label='Công khai công thức này'
-          labelClassName='text-lead text-ink'
-          checked={isPublic}
-          onChange={(event) => setIsPublic(event.target.checked)}
-          disabled={isSubmitting}
-        />
-      </div>
-
-      <div className='flex flex-col gap-10 px-5 sm:px-12'>
-        <ListSection
-          title='Nhãn'
-          hint='Thêm các nhãn để dễ phân loại và tìm kiếm công thức'
-        >
-          <fieldset disabled={isSubmitting} className='min-w-0'>
-            <legend className='sr-only'>Danh sách nhãn</legend>
-            <ListPanel>
-              {tags.length === 0 ? (
-                <EmptyRows>Chưa có nhãn nào.</EmptyRows>
-              ) : (
-                <ul className='flex flex-col gap-4'>
-                  {tags.map((tag, index) => (
-                    <li key={tag.key} className='flex items-center gap-3'>
-                      <Input
-                        id={`recipe-tag-${tag.key}`}
-                        aria-label={`Nhãn ${index + 1}`}
-                        tone='accent'
-                        size='sm'
-                        value={tag.name}
-                        onChange={(event) =>
-                          updateTag(tag.key, event.target.value)
-                        }
-                        required
-                        placeholder='Ví dụ: Món chay'
-                      />
-                      <RemoveButton
-                        label={`Xóa nhãn ${index + 1}`}
-                        onClick={() =>
-                          setTags((current) =>
-                            current.filter((item) => item.key !== tag.key),
-                          )
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <AddRowButton
-                label='Thêm nhãn'
-                onClick={() =>
-                  setTags((current) => [
-                    ...current,
-                    { key: createClientKey('tag'), name: '' },
-                  ])
-                }
+    <form onSubmit={handleSubmit} className='flex flex-col gap-6'>
+      <FormSection step={1} title={t('general.title')} hint={t('general.hint')}>
+        <div className='grid gap-7 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8'>
+          <div className='flex min-w-0 flex-col gap-6'>
+            <Field label={t('general.name')} htmlFor='recipe-title' required>
+              <Input
+                id='recipe-title'
+                size='lg'
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                required
+                maxLength={255}
+                disabled={isSubmitting}
+                placeholder={t('general.namePlaceholder')}
               />
-            </ListPanel>
-          </fieldset>
-        </ListSection>
-
-        <ListSection
-          title='Nguyên liệu'
-          hint='Tên, số lượng và đơn vị của từng nguyên liệu'
-        >
-          <fieldset disabled={isSubmitting} className='min-w-0'>
-            <legend className='sr-only'>Danh sách nguyên liệu</legend>
-            <ListPanel>
-              {ingredients.length === 0 ? (
-                <EmptyRows>Chưa có nguyên liệu nào.</EmptyRows>
-              ) : (
-                <ul className='flex flex-col gap-4'>
-                  {ingredients.map((ingredient, index) => (
-                    <li
-                      key={ingredient.key}
-                      className='grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_7rem_8rem_auto]'
-                    >
-                      <FileSelect
-                        id={`ingredient-image-${ingredient.key}`}
-                        name={`ingredient-image-${index}`}
-                        variant='compact'
-                        label={`Chọn ảnh nguyên liệu ${index + 1}`}
-                        value={ingredient.coverFile}
-                        previewUrl={ingredient.coverImgUrl ?? null}
-                        onChange={(file) =>
-                          updateIngredient(ingredient.key, { coverFile: file })
-                        }
-                        onRemoveExisting={() =>
-                          updateIngredient(ingredient.key, {
-                            coverImgUrl: null,
-                          })
-                        }
-                        disabled={isSubmitting}
-                      />
-                      <Input
-                        id={`ingredient-name-${ingredient.key}`}
-                        aria-label={`Tên nguyên liệu ${index + 1}`}
-                        tone='accent'
-                        size='sm'
-                        value={ingredient.name}
-                        onChange={(event) =>
-                          updateIngredient(ingredient.key, {
-                            name: event.target.value,
-                          })
-                        }
-                        required
-                        placeholder='Tên nguyên liệu'
-                        className='max-sm:col-span-3'
-                      />
-                      <Input
-                        id={`ingredient-amount-${ingredient.key}`}
-                        aria-label={`Số lượng nguyên liệu ${index + 1}`}
-                        type='number'
-                        min='0'
-                        step='0.001'
-                        tone='accent'
-                        size='sm'
-                        value={ingredient.amount}
-                        onChange={(event) =>
-                          updateIngredient(ingredient.key, {
-                            amount: event.target.value,
-                          })
-                        }
-                        placeholder='Số lượng'
-                      />
-                      <Input
-                        id={`ingredient-unit-${ingredient.key}`}
-                        aria-label={`Đơn vị nguyên liệu ${index + 1}`}
-                        tone='accent'
-                        size='sm'
-                        value={ingredient.unit ?? ''}
-                        onChange={(event) =>
-                          updateIngredient(ingredient.key, {
-                            unit: event.target.value,
-                          })
-                        }
-                        placeholder='g, ml…'
-                      />
-                      <RemoveButton
-                        label={`Xóa nguyên liệu ${index + 1}`}
-                        onClick={() =>
-                          setIngredients((current) =>
-                            current.filter(
-                              (item) => item.key !== ingredient.key,
-                            ),
-                          )
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <AddRowButton
-                label='Thêm nguyên liệu'
-                onClick={() =>
-                  setIngredients((current) => [
-                    ...current,
-                    {
-                      key: createClientKey('ingredient'),
-                      name: '',
-                      amount: '',
-                      unit: null,
-                      coverImgUrl: null,
-                      coverFile: null,
-                    },
-                  ])
-                }
+            </Field>
+            <Field label={t('general.description')} htmlFor='recipe-description'>
+              <Textarea
+                id='recipe-description'
+                rows={4}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                disabled={isSubmitting}
+                placeholder={t('general.descriptionPlaceholder')}
               />
-            </ListPanel>
-          </fieldset>
-        </ListSection>
-
-        <ListSection
-          title='Dụng cụ'
-          hint='Các dụng cụ và số lượng cần chuẩn bị'
-        >
-          <fieldset disabled={isSubmitting} className='min-w-0'>
-            <legend className='sr-only'>Danh sách dụng cụ</legend>
-            <ListPanel>
-              {tools.length === 0 ? (
-                <EmptyRows>Chưa có dụng cụ nào.</EmptyRows>
-              ) : (
-                <ul className='flex flex-col gap-4'>
-                  {tools.map((tool, index) => (
-                    <li
-                      key={tool.key}
-                      className='grid grid-cols-[auto_minmax(0,1fr)_7rem_auto] items-center gap-3'
-                    >
-                      <FileSelect
-                        id={`tool-image-${tool.key}`}
-                        name={`tool-image-${index}`}
-                        variant='compact'
-                        label={`Chọn ảnh dụng cụ ${index + 1}`}
-                        value={tool.coverFile}
-                        previewUrl={tool.coverImgUrl ?? null}
-                        onChange={(file) =>
-                          updateTool(tool.key, { coverFile: file })
-                        }
-                        onRemoveExisting={() =>
-                          updateTool(tool.key, { coverImgUrl: null })
-                        }
-                        disabled={isSubmitting}
-                      />
-                      <Input
-                        id={`tool-name-${tool.key}`}
-                        aria-label={`Tên dụng cụ ${index + 1}`}
-                        tone='accent'
-                        size='sm'
-                        value={tool.name}
-                        onChange={(event) =>
-                          updateTool(tool.key, { name: event.target.value })
-                        }
-                        required
-                        placeholder='Tên dụng cụ'
-                      />
-                      <Input
-                        id={`tool-amount-${tool.key}`}
-                        aria-label={`Số lượng dụng cụ ${index + 1}`}
-                        type='number'
-                        min='0'
-                        step='0.001'
-                        tone='accent'
-                        size='sm'
-                        value={tool.amount}
-                        onChange={(event) =>
-                          updateTool(tool.key, { amount: event.target.value })
-                        }
-                        placeholder='Số lượng'
-                      />
-                      <RemoveButton
-                        label={`Xóa dụng cụ ${index + 1}`}
-                        onClick={() =>
-                          setTools((current) =>
-                            current.filter((item) => item.key !== tool.key),
-                          )
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <AddRowButton
-                label='Thêm dụng cụ'
-                onClick={() =>
-                  setTools((current) => [
-                    ...current,
-                    {
-                      key: createClientKey('tool'),
-                      name: '',
-                      amount: '',
-                      coverImgUrl: null,
-                      coverFile: null,
-                    },
-                  ])
-                }
-              />
-            </ListPanel>
-          </fieldset>
-        </ListSection>
-
-        <hr className='h-1.5 rounded-full border-0 bg-line' />
-
-        <ListSection title='Các bước' hint='Hướng dẫn từng bước thực hiện'>
-          <SortableTextList
-            label='Thứ tự các bước'
-            itemLabel='Bước'
-            items={steps}
-            createItem={(): StepDraft => ({
-              key: createClientKey('step'),
-              text: '',
-              coverImgUrl: null,
-              coverFile: null,
-            })}
-            onChange={setSteps}
-            renderExtra={(step, index) => (
-              <div className='mt-2 flex flex-col gap-1.5'>
-                <span className='text-body-sm text-ink-muted'>
-                  Ảnh minh hoạ bước {index + 1} (không bắt buộc)
-                </span>
-                {/* Khung chọn ảnh vừa một cột hẹp, không cần to bằng cả dòng */}
-                <div className='max-w-64 mx-auto'>
-                  <FileSelect
-                    value={step.coverFile ?? null}
-                    previewUrl={step.coverImgUrl ?? null}
-                    label='Thêm ảnh cho bước'
-                    hint='JPG, PNG, WEBP'
+            </Field>
+            <div className='flex flex-col gap-4 rounded-box bg-highlight-soft/50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5'>
+              <Field label={t('general.portion')} htmlFor='recipe-portion' inline>
+                <div className='w-40'>
+                  <Input
+                    id='recipe-portion'
+                    type='number'
+                    min='1'
+                    step='1'
+                    tone='accent'
+                    size='sm'
+                    value={portion}
+                    onChange={(event) => setPortion(event.target.value)}
                     disabled={isSubmitting}
-                    onChange={(file) =>
-                      setSteps((current) =>
-                        current.map((item) =>
-                          item.key === step.key
-                            ? { ...item, coverFile: file }
-                            : item,
-                        ),
-                      )
-                    }
-                    onRemoveExisting={() =>
-                      setSteps((current) =>
-                        current.map((item) =>
-                          item.key === step.key
-                            ? { ...item, coverImgUrl: null }
-                            : item,
-                        ),
-                      )
-                    }
+                    placeholder={t('general.portionPlaceholder')}
                   />
                 </div>
-              </div>
+              </Field>
+              <Checkbox
+                label={t('general.public')}
+                labelClassName='text-body font-medium text-ink'
+                checked={isPublic}
+                onChange={(event) => setIsPublic(event.target.checked)}
+                disabled={isSubmitting}
+              />
+            </div>
+          </div>
+          <Field label={t('general.cover')} htmlFor='recipe-cover-image'>
+            <FileSelect
+              id='recipe-cover-image'
+              name='coverImage'
+              value={coverFile}
+              previewUrl={coverImgUrl}
+              onChange={setCoverFile}
+              onRemoveExisting={() => setCoverImgUrl(null)}
+              disabled={isSubmitting}
+              className='mx-auto w-full max-w-md'
+            />
+          </Field>
+        </div>
+      </FormSection>
+
+      <FormSection
+        step={2}
+        title={t('tags.title')}
+        hint={t('tags.hint')}
+      >
+        <fieldset disabled={isSubmitting} className='min-w-0'>
+          <legend className='sr-only'>{t('tags.legend')}</legend>
+          <ListPanel>
+            {tags.length === 0 ? (
+              <EmptyRows>{t('tags.empty')}</EmptyRows>
+            ) : (
+              <ul className='flex flex-col gap-4'>
+                {tags.map((tag, index) => (
+                  <li key={tag.key} className='flex items-center gap-3'>
+                    <Input
+                      id={`recipe-tag-${tag.key}`}
+                      aria-label={t('tags.item', { number: index + 1 })}
+                      tone='accent'
+                      size='sm'
+                      value={tag.name}
+                      onChange={(event) =>
+                        updateTag(tag.key, event.target.value)
+                      }
+                      required
+                      placeholder={t('tags.placeholder')}
+                    />
+                    <RemoveButton
+                      label={t('tags.remove', { number: index + 1 })}
+                      onClick={() =>
+                        setTags((current) =>
+                          current.filter((item) => item.key !== tag.key),
+                        )
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
             )}
-            addLabel='Thêm bước'
-            emptyMessage='Chưa có bước thực hiện nào.'
-            placeholder='Hướng dẫn rõ ràng cho người đọc'
-            required
-            disabled={isSubmitting}
-          />
-        </ListSection>
+            <AddRowButton
+              label={t('tags.add')}
+              onClick={() =>
+                setTags((current) => [
+                  ...current,
+                  { key: createClientKey('tag'), name: '' },
+                ])
+              }
+            />
+          </ListPanel>
+        </fieldset>
+      </FormSection>
 
-        <ListSection title='Ghi chú' hint='Mẹo nhỏ giúp người đọc nấu dễ hơn'>
-          <SortableTextList
-            label='Thứ tự ghi chú'
-            itemLabel='Ghi chú'
-            items={notes}
-            createItem={() => ({
-              key: createClientKey('note'),
-              text: '',
-            })}
-            onChange={setNotes}
-            addLabel='Thêm ghi chú'
-            emptyMessage='Chưa có ghi chú nào.'
-            placeholder='Ví dụ: Có thể thay bơ bằng dầu dừa'
-            rows={2}
-            required
-            disabled={isSubmitting}
-          />
-        </ListSection>
+      <FormSection
+        step={3}
+        title={t('ingredients.title')}
+        hint={t('ingredients.hint')}
+      >
+        <fieldset disabled={isSubmitting} className='min-w-0'>
+          <legend className='sr-only'>{t('ingredients.legend')}</legend>
+          <ListPanel>
+            {ingredients.length === 0 ? (
+              <EmptyRows>{t('ingredients.empty')}</EmptyRows>
+            ) : (
+              <ul className='flex flex-col gap-4'>
+                {ingredients.map((ingredient, index) => (
+                  <li
+                    key={ingredient.key}
+                    className='grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_7rem_8rem_auto]'
+                  >
+                    <FileSelect
+                      id={`ingredient-image-${ingredient.key}`}
+                      name={`ingredient-image-${index}`}
+                      variant='compact'
+                      label={t('ingredients.image', { number: index + 1 })}
+                      value={ingredient.coverFile}
+                      previewUrl={ingredient.coverImgUrl ?? null}
+                      onChange={(file) =>
+                        updateIngredient(ingredient.key, { coverFile: file })
+                      }
+                      onRemoveExisting={() =>
+                        updateIngredient(ingredient.key, {
+                          coverImgUrl: null,
+                        })
+                      }
+                      disabled={isSubmitting}
+                    />
+                    <Input
+                      id={`ingredient-name-${ingredient.key}`}
+                      aria-label={t('ingredients.name', { number: index + 1 })}
+                      tone='accent'
+                      size='sm'
+                      value={ingredient.name}
+                      onChange={(event) =>
+                        updateIngredient(ingredient.key, {
+                          name: event.target.value,
+                        })
+                      }
+                      required
+                      placeholder={t('ingredients.namePlaceholder')}
+                      className='max-sm:col-span-3'
+                    />
+                    <Input
+                      id={`ingredient-amount-${ingredient.key}`}
+                      aria-label={t('ingredients.amount', { number: index + 1 })}
+                      type='number'
+                      min='0'
+                      step='0.001'
+                      tone='accent'
+                      size='sm'
+                      value={ingredient.amount}
+                      onChange={(event) =>
+                        updateIngredient(ingredient.key, {
+                          amount: event.target.value,
+                        })
+                      }
+                      placeholder={t('ingredients.amountPlaceholder')}
+                    />
+                    <Input
+                      id={`ingredient-unit-${ingredient.key}`}
+                      aria-label={t('ingredients.unit', { number: index + 1 })}
+                      tone='accent'
+                      size='sm'
+                      value={ingredient.unit ?? ''}
+                      onChange={(event) =>
+                        updateIngredient(ingredient.key, {
+                          unit: event.target.value,
+                        })
+                      }
+                      placeholder={t('ingredients.unitPlaceholder')}
+                    />
+                    <RemoveButton
+                      label={t('ingredients.remove', { number: index + 1 })}
+                      onClick={() =>
+                        setIngredients((current) =>
+                          current.filter(
+                            (item) => item.key !== ingredient.key,
+                          ),
+                        )
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <AddRowButton
+              label={t('ingredients.add')}
+              onClick={() =>
+                setIngredients((current) => [
+                  ...current,
+                  {
+                    key: createClientKey('ingredient'),
+                    name: '',
+                    amount: '',
+                    unit: null,
+                    coverImgUrl: null,
+                    coverFile: null,
+                  },
+                ])
+              }
+            />
+          </ListPanel>
+        </fieldset>
+      </FormSection>
 
-        {error && <Alert tone='danger'>{error}</Alert>}
+      <FormSection
+        step={4}
+        title={t('tools.title')}
+        hint={t('tools.hint')}
+      >
+        <fieldset disabled={isSubmitting} className='min-w-0'>
+          <legend className='sr-only'>{t('tools.legend')}</legend>
+          <ListPanel>
+            {tools.length === 0 ? (
+              <EmptyRows>{t('tools.empty')}</EmptyRows>
+            ) : (
+              <ul className='flex flex-col gap-4'>
+                {tools.map((tool, index) => (
+                  <li
+                    key={tool.key}
+                    className='grid grid-cols-[auto_minmax(0,1fr)_7rem_auto] items-center gap-3'
+                  >
+                    <FileSelect
+                      id={`tool-image-${tool.key}`}
+                      name={`tool-image-${index}`}
+                      variant='compact'
+                      label={t('tools.image', { number: index + 1 })}
+                      value={tool.coverFile}
+                      previewUrl={tool.coverImgUrl ?? null}
+                      onChange={(file) =>
+                        updateTool(tool.key, { coverFile: file })
+                      }
+                      onRemoveExisting={() =>
+                        updateTool(tool.key, { coverImgUrl: null })
+                      }
+                      disabled={isSubmitting}
+                    />
+                    <Input
+                      id={`tool-name-${tool.key}`}
+                      aria-label={t('tools.name', { number: index + 1 })}
+                      tone='accent'
+                      size='sm'
+                      value={tool.name}
+                      onChange={(event) =>
+                        updateTool(tool.key, { name: event.target.value })
+                      }
+                      required
+                      placeholder={t('tools.namePlaceholder')}
+                    />
+                    <Input
+                      id={`tool-amount-${tool.key}`}
+                      aria-label={t('tools.amount', { number: index + 1 })}
+                      type='number'
+                      min='0'
+                      step='0.001'
+                      tone='accent'
+                      size='sm'
+                      value={tool.amount}
+                      onChange={(event) =>
+                        updateTool(tool.key, { amount: event.target.value })
+                      }
+                      placeholder={t('ingredients.amountPlaceholder')}
+                    />
+                    <RemoveButton
+                      label={t('tools.remove', { number: index + 1 })}
+                      onClick={() =>
+                        setTools((current) =>
+                          current.filter((item) => item.key !== tool.key),
+                        )
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <AddRowButton
+              label={t('tools.add')}
+              onClick={() =>
+                setTools((current) => [
+                  ...current,
+                  {
+                    key: createClientKey('tool'),
+                    name: '',
+                    amount: '',
+                    coverImgUrl: null,
+                    coverFile: null,
+                  },
+                ])
+              }
+            />
+          </ListPanel>
+        </fieldset>
+      </FormSection>
 
-        <div className='flex flex-wrap gap-4'>
+      <FormSection step={5} title={t('steps.title')} hint={t('steps.hint')}>
+        <SortableTextList
+          label={t('steps.order')}
+          itemLabel={t('steps.item')}
+          items={steps}
+          createItem={(): StepDraft => ({
+            key: createClientKey('step'),
+            text: '',
+            coverImgUrl: null,
+            coverFile: null,
+          })}
+          onChange={setSteps}
+          renderExtra={(step, index) => (
+            <div className='mt-2 flex flex-col gap-1.5'>
+              <span className='text-body-sm text-ink-muted'>
+                {t('steps.image', { number: index + 1 })}
+              </span>
+              {/* Khung chọn ảnh vừa một cột hẹp, không cần to bằng cả dòng */}
+              <div className='max-w-64 mx-auto'>
+                <FileSelect
+                  value={step.coverFile ?? null}
+                  previewUrl={step.coverImgUrl ?? null}
+                  label={t('steps.addImage')}
+                  hint='JPG, PNG, WEBP'
+                  disabled={isSubmitting}
+                  onChange={(file) =>
+                    setSteps((current) =>
+                      current.map((item) =>
+                        item.key === step.key
+                          ? { ...item, coverFile: file }
+                          : item,
+                      ),
+                    )
+                  }
+                  onRemoveExisting={() =>
+                    setSteps((current) =>
+                      current.map((item) =>
+                        item.key === step.key
+                          ? { ...item, coverImgUrl: null }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+              </div>
+            </div>
+          )}
+          addLabel={t('steps.add')}
+          emptyMessage={t('steps.empty')}
+          placeholder={t('steps.placeholder')}
+          required
+          disabled={isSubmitting}
+        />
+      </FormSection>
+
+      <FormSection step={6} title={t('notes.title')} hint={t('notes.hint')}>
+        <SortableTextList
+          label={t('notes.order')}
+          itemLabel={t('notes.item')}
+          items={notes}
+          createItem={() => ({
+            key: createClientKey('note'),
+            text: '',
+          })}
+          onChange={setNotes}
+          addLabel={t('notes.add')}
+          emptyMessage={t('notes.empty')}
+          placeholder={t('notes.placeholder')}
+          rows={2}
+          required
+          disabled={isSubmitting}
+        />
+      </FormSection>
+
+      <div data-sticky-bar='' className='sticky bottom-3 z-10 flex flex-col gap-4 rounded-card bg-card p-4 shadow-lift sm:p-5'>
+        {error && (
+          <div className='flex items-center gap-2 sm:gap-3'>
+            {/* Kiến lo lắng chỉ vào thông báo lỗi, lắc đầu mỗi lần gửi lỗi */}
+            <Mascot
+              pose='point'
+              expression='worried'
+              reaction={errorPulse ? 'shake' : 'none'}
+              reactionKey={errorPulse}
+              size={64}
+              className='h-auto w-12 shrink-0 sm:w-16'
+            />
+            <Alert tone='danger' className='min-w-0 flex-1'>{error}</Alert>
+          </div>
+        )}
+
+        <div className='flex flex-wrap items-center gap-3'>
           <Button type='submit' disabled={isSubmitting} className='min-w-38'>
-            {isSubmitting ? 'Đang lưu...' : submitLabel}
+            {isSubmitting ? tCommon('states.saving') : submitLabel}
           </Button>
           <ButtonLink
             href={cancelHref}
@@ -747,7 +784,7 @@ export default function RecipeForm({
               isSubmitting ? 'pointer-events-none opacity-50' : undefined
             }
           >
-            Hủy
+            {t('cancel')}
           </ButtonLink>
         </div>
       </div>

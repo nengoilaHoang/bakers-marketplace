@@ -1,0 +1,59 @@
+{
+  "help": {
+    "title": "Hỏi đáp",
+    "description": "Cách dùng từng mục trong khu quản lý cửa hàng. Gõ vài chữ để tìm nhanh, không cần dấu.",
+    "searchPlaceholder": "Ví dụ: nhập kho, duyệt đơn, ví",
+    "searchLabel": "Tìm câu hỏi",
+    "sectionsNav": "Các nhóm câu hỏi",
+    "found": "Tìm thấy {count} câu hỏi.",
+    "empty": {
+      "title": "Chưa có câu hỏi này",
+      "description": "Thử từ khoá khác, ví dụ \"tồn kho\", \"đơn hàng\" hoặc \"storefront\"."
+    }
+  },
+  "guide": {
+    "title": "Hướng dẫn",
+    "heading": "Bắt đầu vận hành tiệm của bạn",
+    "description": "Xem video dựng cửa hàng hoặc chọn một hướng dẫn bên dưới. Quay lại đây bất cứ lúc nào.",
+    "videos": {
+      "title": "Video hướng dẫn",
+      "description": "Xem thao tác đầy đủ. Bấm vào một bước để tua tới đó."
+    },
+    "tours": {
+      "title": "Hướng dẫn từng phần",
+      "description": "Màn hình tối lại và khoanh từng phần cần chú ý, kèm lời giải thích ngay bên cạnh."
+    }
+  },
+  "video": {
+    "chaptersTitle": "Các bước trong video",
+    "chapter": "Bước {number}: {title}"
+  },
+  "gettingStarted": {
+    "watchVideo": "Xem video hướng dẫn",
+    "watchVideoLabel": "Xem video hướng dẫn tạo cửa hàng",
+    "title": "Mới mở tiệm? Làm quen trong vài phút",
+    "body": "Hướng dẫn nhanh khoanh từng phần trên màn hình và giải thích cách dùng: sản phẩm, tồn kho, cửa hàng, đơn hàng… Có cả video dựng cửa hàng trong {duration}.",
+    "start": "Bắt đầu hướng dẫn",
+    "allGuides": "Xem tất cả hướng dẫn",
+    "dismiss": "Ẩn gợi ý này"
+  },
+  "tourList": {
+    "progress": "Tiến độ làm quen",
+    "progressCount": "{done}/{total} hướng dẫn",
+    "progressLabel": "Số hướng dẫn đã xem",
+    "tourNumber": "Bước {number}",
+    "done": "Đã xem",
+    "stepCount": "{count} bước",
+    "start": "Bắt đầu",
+    "replay": "Xem lại",
+    "startLabel": "Bắt đầu hướng dẫn {title}",
+    "replayLabel": "Xem lại hướng dẫn {title}"
+  },
+  "tour": {
+    "exit": "Thoát hướng dẫn",
+    "skip": "Bỏ qua",
+    "back": "Quay lại",
+    "next": "Tiếp",
+    "finish": "Hoàn thành"
+  }
+}

@@ -5,7 +5,8 @@ import TextConfigGroup, {
   DEFAULT_TEXT_CONFIG,
   TextConfigItem,
 } from '../TextConfigGroup';
-import { SAMPLE_PRODUCT_SOURCE } from './sampleProductSource';
+import { useSampleProductSource } from './sampleProductSource';
+import { useTranslations } from 'next-intl';
 
 const AddConfigButton = ({
   onClick,
@@ -20,7 +21,7 @@ const AddConfigButton = ({
       onClick={onClick}
       className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-highlight-soft/70 px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-border hover:bg-surface-soft hover:text-ink cursor-pointer'
     >
-      + {text}
+      {text}
     </button>
   );
 };
@@ -46,10 +47,11 @@ const ProductCardHeaderSection = ({
   onActiveSectionChange,
   zIndex,
 }: ProductCardHeaderSectionProps) => {
+  const t = useTranslations('storefront.sections.cardHeader');
+  const sampleSource = useSampleProductSource();
   const id: SectionId = 'product-card-header';
-  const titleString = 'Product Card Header';
-  const description =
-    'Configure the title and optional subtitle displayed in the product card header.';
+  const titleString = t('title');
+  const description = t('description');
 
   const handleAddSubtitle = () => {
     onUpdate('content.header.subtitle', {
@@ -67,28 +69,28 @@ const ProductCardHeaderSection = ({
       zIndex={zIndex}
     >
       <TextConfigGroup
-        label='Title'
+        label={t('titleField')}
         fieldPrefix='content.header.title'
         item={title}
         defaultColor='#71717A'
-        dataSource={SAMPLE_PRODUCT_SOURCE}
+        dataSource={sampleSource}
         currentBp={currentBp}
         onUpdate={onUpdate}
         onActiveSectionChange={onActiveSectionChange}
       />
       {subtitle ? (
         <TextConfigGroup
-          label='Subtitle'
+          label={t('subtitle')}
           fieldPrefix='content.header.subtitle'
           item={subtitle}
-          dataSource={SAMPLE_PRODUCT_SOURCE}
+          dataSource={sampleSource}
           currentBp={currentBp}
           onUpdate={onUpdate}
           onActiveSectionChange={onActiveSectionChange}
           onRemove={() => onUpdate('content.header.subtitle', undefined)}
         />
       ) : (
-        <AddConfigButton onClick={handleAddSubtitle} text='Add Subtitle' />
+        <AddConfigButton onClick={handleAddSubtitle} text={t('addSubtitle')} />
       )}
     </ConfigSectionWrapper>
   );

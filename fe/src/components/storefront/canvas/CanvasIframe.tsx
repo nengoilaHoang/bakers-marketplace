@@ -1,4 +1,5 @@
 // components/storefront/canvas/CanvasIframe.tsx
+import { useTranslations } from 'next-intl';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -17,6 +18,7 @@ export const CanvasIframe = ({
   onArtboardMount,
   freezeHeight = false,
 }: CanvasIframeProps) => {
+  const t = useTranslations('storefront.canvas');
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
   const [iframeDoc, setIframeDoc] = useState<Document | null>(null);
@@ -136,7 +138,7 @@ export const CanvasIframe = ({
       ref={iframeRef}
       className={className}
       style={style}
-      title='Storefront Artboard'
+      title={t('iframeTitle')}
     >
       {mountNode && iframeDoc
         ? createPortal(children(iframeDoc), mountNode)

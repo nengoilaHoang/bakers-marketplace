@@ -1,22 +1,15 @@
+import type { useTranslations } from 'next-intl';
+
 import type { StockAlert } from '@/types/product';
 import type { StockAlertType, StockStatus } from '@/types/stock';
 
 // Thứ tự từ thấp đến cao, đúng thứ tự BE bắt buộc: MINIMUM < REORDER < MAXIMUM.
 export const STOCK_ALERT_TYPES: StockAlertType[] = ['MINIMUM', 'REORDER', 'MAXIMUM'];
 
-export const STOCK_ALERT_LABELS: Record<StockAlertType, string> = {
-  MINIMUM: 'Tối thiểu',
-  REORDER: 'Cần nhập lại',
-  MAXIMUM: 'Tối đa',
-};
+// Nhãn mốc / trạng thái nằm ở vendor.stock.alert.<loại> và vendor.stock.status.<trạng thái>.
+type T = ReturnType<typeof useTranslations<'vendor.stock'>>;
 
-export const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
-  OUT: 'Hết hàng',
-  MINIMUM: 'Dưới mức tối thiểu',
-  REORDER: 'Cần nhập lại',
-  MAXIMUM: 'Vượt mức tối đa',
-  NORMAL: 'Ổn định',
-};
+export const STOCK_STATUSES: StockStatus[] = ['OUT', 'MINIMUM', 'REORDER', 'MAXIMUM', 'NORMAL'];
 
 // Dùng để sắp xếp: trạng thái cần xử lý gấp đứng trước.
 export const STOCK_STATUS_PRIORITY: Record<StockStatus, number> = {
@@ -48,7 +41,7 @@ export function getStockStatus(stock: number, alerts: Threshold[]): StockStatus 
 }
 
 /** Giống kiểm tra ở BE: các mốc đang bật phải tăng dần MINIMUM < REORDER < MAXIMUM. */
-export function getThresholdOrderError(alerts: Threshold[]): string | null {
+export function getThresholdOrderError(alerts: Threshold[], t: T): string | null {
   const ordered = STOCK_ALERT_TYPES.flatMap((alertType) =>
     alerts.filter((alert) => alert.alertType === alertType),
   );
@@ -58,7 +51,12 @@ export function getThresholdOrderError(alerts: Threshold[]): string | null {
     const higher = ordered[index];
 
     if (lower.threshold >= higher.threshold) {
-      return `Mốc "${STOCK_ALERT_LABELS[lower.alertType]}" (${lower.threshold}) phải nhỏ hơn mốc "${STOCK_ALERT_LABELS[higher.alertType]}" (${higher.threshold}).`;
+      return t('thresholdOrder', {
+        lower: t(`alert.${lower.alertType}`),
+        lowerValue: lower.threshold,
+        higher: t(`alert.${higher.alertType}`),
+        higherValue: higher.threshold,
+      });
     }
   }
 

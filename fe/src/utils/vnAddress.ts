@@ -6,7 +6,7 @@ export type VnProvince = { code: string; name: string };
 export type VnWard = { code: string; name: string; provinceCode: string };
 
 // Bỏ tiền tố "Thành phố" / "Tỉnh" khi sắp xếp để tìm theo tên riêng (An Giang, Bắc Ninh, Cần Thơ...).
-const sortKey = (name: string) => name.replace(/^(Thành phố|Tỉnh)\s+/, '');
+const sortKey = (name: string) => name.replace(/^(Thành phố|Tỉnh)\s+/, ''); // i18n-ignore
 
 export const VN_PROVINCES: VnProvince[] = [...provinces].sort((a, b) =>
   sortKey(a.name).localeCompare(sortKey(b.name), 'vi'),

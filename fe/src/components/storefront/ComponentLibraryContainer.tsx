@@ -1,9 +1,18 @@
 // components/storefront/StorefrontConfigSidebar.tsx
-import { useCallback, useState } from 'react';
+import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
+import { useCallback, useEffect, useState } from 'react';
 import ComponentLibrary from './ComponentLibrary';
 
 const ComponentLibraryContainer = () => {
-  const [openConfig, setOpenConfig] = useState(false);
+  // Mở sẵn thư viện khối khi vào trình chỉnh trang; vendor tự thu gọn nếu cần chỗ
+  const [openConfig, setOpenConfig] = useState(true);
+
+  const { setPanelOpen } = useStorefrontCanvasContext();
+
+  useEffect(() => {
+    setPanelOpen('library', openConfig);
+    return () => setPanelOpen('library', false);
+  }, [openConfig, setPanelOpen]);
 
   const handleToggleConfig = useCallback(
     () => setOpenConfig((prev) => !prev),

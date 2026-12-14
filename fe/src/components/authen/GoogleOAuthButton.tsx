@@ -1,6 +1,9 @@
+import { useTranslations } from 'next-intl';
+
 import SocialButton from '@/components/ui/SocialButton';
-import { errorMessage } from '@/lib/api';
+import { useErrorMessage } from '@/hooks/useErrorMessage';
 import {
+	GOOGLE_OAUTH_NOT_CONFIGURED,
 	startGoogleOAuth,
 	type GoogleOAuthFlow,
 	type GoogleOAuthPurpose,
@@ -23,12 +26,18 @@ export default function GoogleOAuthButton({
 	onError,
 	onBeforeRedirect,
 }: GoogleOAuthButtonProps) {
+	const t = useTranslations('auth.google');
+	const getErrorMessage = useErrorMessage();
 	const handleClick = () => {
 		try {
 			onBeforeRedirect?.();
 			startGoogleOAuth(flow, purpose);
 		} catch (error) {
-			onError(errorMessage(error, 'Không thể kết nối với Google. Vui lòng thử lại.'));
+			if (error instanceof Error && error.message === GOOGLE_OAUTH_NOT_CONFIGURED) {
+				onError(t('notConfigured'));
+				return;
+			}
+			onError(getErrorMessage(error, t('connectError')));
 		}
 	};
 

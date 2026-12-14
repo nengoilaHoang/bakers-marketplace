@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { OrderStatusBadge, StatusBadge, VENDOR_PART_STATUS } from '@/components/orders/OrderStatus';
@@ -16,20 +17,12 @@ import { useApiData } from '@/hooks/useApiData';
 import { readEnum, readPage, useUrlFilters } from '@/hooks/useUrlFilters';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { getVendorOrders, type VendorOrderQuery } from '@/services/orders';
-import { formatDateTime, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 const VIEWS = ['all', 'awaiting', 'APPROVED', 'COMPLETED', 'DECLINED', 'EXPIRED', 'CANCELLED'] as const;
 type View = (typeof VIEWS)[number];
 
-const VIEW_LABELS: Record<View, string> = {
-  all: 'Tất cả đơn',
-  awaiting: 'Cần tiệm duyệt',
-  APPROVED: 'Đã xác nhận',
-  COMPLETED: 'Hoàn thành',
-  DECLINED: 'Bị từ chối',
-  EXPIRED: 'Quá hạn duyệt',
-  CANCELLED: 'Khách đã huỷ',
-};
+// Nhãn từng bộ lọc: vendor.orders.list.views.<bộ lọc>
 
 function toQuery(view: View): VendorOrderQuery {
   if (view === 'all') return {};
@@ -39,6 +32,8 @@ function toQuery(view: View): VendorOrderQuery {
 
 // Đơn có sản phẩm của tiệm. Mỗi đơn có thể có món của tiệm khác: tiệm chỉ trả lời phần của mình.
 const VendorOrdersPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.orders.list');
+  const { formatDateTime, formatMoney } = useFormat();
   const { query, isReady, update } = useUrlFilters();
   const view = readEnum(query.view, VIEWS) ?? 'all';
   const page = readPage(query.page);
@@ -51,14 +46,14 @@ const VendorOrdersPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Đơn hàng'
-      description='Đơn có sản phẩm của tiệm. Tiệm duyệt hoặc từ chối các món của mình; món bị từ chối được bỏ khỏi đơn.'
+      title={t('title')}
+      description={t('description')}
     >
       <div className='flex flex-wrap items-center gap-3'>
-        <Select aria-label='Lọc đơn hàng' value={view} onChange={(event) => update({ view: event.target.value })}>
+        <Select data-tour='order-filter' aria-label={t('filter')} value={view} onChange={(event) => update({ view: event.target.value })}>
           {VIEWS.map((item) => (
             <option key={item} value={item}>
-              {VIEW_LABELS[item]}
+              {t(`views.${item}`)}
             </option>
           ))}
         </Select>
@@ -67,25 +62,25 @@ const VendorOrdersPage: NextPageWithLayout = () => {
       {isLoading ? (
         <PanelSkeleton className='h-80' />
       ) : error || !data ? (
-        <ErrorState title='Không thể tải đơn hàng' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />
+        <ErrorState title={t('loadError')} message={error ?? t('genericError')} onRetry={reload} />
       ) : data.data.length === 0 ? (
         <EmptyState
           icon='cart'
-          title={view === 'awaiting' ? 'Không có đơn nào chờ tiệm duyệt' : 'Chưa có đơn hàng nào'}
+          title={view === 'awaiting' ? t('emptyAwaiting') : t('empty')}
         />
       ) : (
         <>
-          <Table caption='Danh sách đơn hàng'>
+          <Table caption={t('caption')}>
             <thead>
               <tr>
-                <Th>Đơn</Th>
-                <Th>Khách hàng</Th>
-                <Th>Phần của tiệm</Th>
-                <Th>Trạng thái đơn</Th>
-                <Th>Tiền phần của tiệm</Th>
-                <Th>Ngày đặt</Th>
+                <Th>{t('columns.order')}</Th>
+                <Th>{t('columns.customer')}</Th>
+                <Th>{t('columns.myPart')}</Th>
+                <Th>{t('columns.status')}</Th>
+                <Th>{t('columns.mySubtotal')}</Th>
+                <Th>{t('columns.placedAt')}</Th>
                 <Th>
-                  <span className='sr-only'>Chi tiết</span>
+                  <span className='sr-only'>{t('details')}</span>
                 </Th>
               </tr>
             </thead>
@@ -98,15 +93,15 @@ const VendorOrdersPage: NextPageWithLayout = () => {
                     </Link>
                   </Td>
                   <Td className='whitespace-nowrap'>
-                    {order.customer?.displayName ?? <span className='text-ink-subtle'>Tài khoản đã xoá</span>}
+                    {order.customer?.displayName ?? <span className='text-ink-subtle'>{t('deletedAccount')}</span>}
                   </Td>
                   <Td className='whitespace-nowrap'>
                     <span className='flex items-center gap-2'>
                       <StatusBadge style={VENDOR_PART_STATUS[order.myStatus]} />
-                      <span className='text-ink-muted'>{order.myItemCount} món</span>
+                      <span className='text-ink-muted'>{t('items', { count: order.myItemCount })}</span>
                     </span>
                     {order.currentStatus === 'PENDING' && order.myStatus === 'PENDING' && order.approvalDeadline && (
-                      <p className='mt-1 text-ink-muted'>Hạn duyệt: {formatDateTime(order.approvalDeadline)}</p>
+                      <p className='mt-1 text-ink-muted'>{t('deadline', { time: formatDateTime(order.approvalDeadline) ?? '' })}</p>
                     )}
                   </Td>
                   <Td>
@@ -116,7 +111,7 @@ const VendorOrdersPage: NextPageWithLayout = () => {
                   <Td className='whitespace-nowrap text-ink-muted'>{formatDateTime(order.placedAt)}</Td>
                   <Td align='right'>
                     <ButtonLink href={`/vendors/orders/${order.id}`} variant='ghost' size='sm'>
-                      {order.currentStatus === 'PENDING' && order.myStatus === 'PENDING' ? 'Duyệt' : 'Chi tiết'}
+                      {order.currentStatus === 'PENDING' && order.myStatus === 'PENDING' ? t('approve') : t('details')}
                       <Icon name='chevron-right' className='size-4' />
                     </ButtonLink>
                   </Td>

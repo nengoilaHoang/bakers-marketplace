@@ -10,11 +10,14 @@ class CollectionDAO {
 	private readonly tableName = 'collections';
 	private db = db;
 
+	/** The vendor's own collections, newest first. */
 	public async getAll(
+		vendorId: string,
 		onlyActive = false,
 	): Promise<CollectionRow[]> {
 		const query = this.db.instance<CollectionRow>(this.tableName)
 			.select('*')
+			.where('vendorId', vendorId)
 			.orderBy('createdAt', 'desc');
 
 		if (onlyActive) {
@@ -40,10 +43,13 @@ class CollectionDAO {
 		};
 	}
 
-	public async getBySlug(slug: string): Promise<Collection | null> {
+	public async getBySlug(
+		vendorId: string,
+		slug: string,
+	): Promise<Collection | null> {
 		const row = await this.db.instance<CollectionRow>(this.tableName)
 			.select('*')
-			.where('slug', slug)
+			.where({ vendorId, slug })
 			.first();
 
 		if (!row) {
@@ -101,13 +107,15 @@ class CollectionDAO {
 		return Boolean(await this.getRowById(id));
 	}
 
+	/** Slugs are unique per vendor. */
 	public async isSlugTaken(
+		vendorId: string,
 		slug: string,
 		exceptId?: string,
 	): Promise<boolean> {
 		const query = this.db.instance(this.tableName)
 			.select('id')
-			.where('slug', slug);
+			.where({ vendorId, slug });
 
 		if (exceptId) {
 			query.whereNot('id', exceptId);
@@ -116,7 +124,7 @@ class CollectionDAO {
 		return Boolean(await query.first());
 	}
 
-	private async getRowById(
+	public async getRowById(
 		id: string,
 	): Promise<CollectionRow | null> {
 		const row = await this.db.instance<CollectionRow>(this.tableName)

@@ -1,7 +1,7 @@
 import { useRouter } from 'next/router';
 import type { ReactNode } from 'react';
 
-import SiteLayout from '../ui/SiteLayout';
+import SiteShell from '../site/SiteShell';
 
 type AppLayoutProps = Readonly<{
   children: ReactNode;
@@ -21,6 +21,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { pathname } = useRouter();
 
   return (
-    <SiteLayout activeHref={getActiveHref(pathname)}>{children}</SiteLayout>
+    <SiteShell activeHref={getActiveHref(pathname)}>{children}</SiteShell>
   );
 }

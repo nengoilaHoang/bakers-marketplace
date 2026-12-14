@@ -1,39 +1,47 @@
+import { useTranslations } from 'next-intl';
+
+import { statusStyle, type StatusStyle, useStatusLabel } from '@/components/orders/OrderStatus';
 import Badge from '@/components/ui/Badge';
+import viShop from '@/i18n/messages/vi/shop.json';
 import type { CycleStatus, PreOrderStatus, RecurrenceFrequency } from '@/types/preOrder';
 
-type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
-type Style = { label: string; tone: Tone };
+type Style = StatusStyle;
 
 export const PRE_ORDER_STATUS: Record<PreOrderStatus, Style> = {
-  PENDING: { label: 'Chờ tiệm duyệt', tone: 'warning' },
-  APPROVED: { label: 'Đã duyệt, chờ bắt đầu', tone: 'info' },
-  ACTIVE: { label: 'Đang giao định kỳ', tone: 'success' },
-  COMPLETED: { label: 'Đã xong', tone: 'neutral' },
-  DECLINED: { label: 'Bị từ chối', tone: 'danger' },
-  EXPIRED: { label: 'Quá hạn duyệt', tone: 'neutral' },
-  CANCELLED: { label: 'Đã huỷ', tone: 'neutral' },
+  PENDING: statusStyle('preOrder.PENDING', 'warning'),
+  APPROVED: statusStyle('preOrder.APPROVED', 'info'),
+  ACTIVE: statusStyle('preOrder.ACTIVE', 'success'),
+  COMPLETED: statusStyle('preOrder.COMPLETED', 'neutral'),
+  DECLINED: statusStyle('preOrder.DECLINED', 'danger'),
+  EXPIRED: statusStyle('preOrder.EXPIRED', 'neutral'),
+  CANCELLED: statusStyle('preOrder.CANCELLED', 'neutral'),
 };
 
 export const CYCLE_STATUS: Record<CycleStatus, Style> = {
-  SCHEDULED: { label: 'Chưa tới', tone: 'info' },
-  ORDER_CREATED: { label: 'Đã tạo đơn', tone: 'success' },
-  SKIPPED: { label: 'Bỏ qua', tone: 'neutral' },
-  CANCELLED: { label: 'Đã huỷ', tone: 'neutral' },
+  SCHEDULED: statusStyle('cycle.SCHEDULED', 'info'),
+  ORDER_CREATED: statusStyle('cycle.ORDER_CREATED', 'success'),
+  SKIPPED: statusStyle('cycle.SKIPPED', 'neutral'),
+  CANCELLED: statusStyle('cycle.CANCELLED', 'neutral'),
 };
 
-export const FREQUENCY_LABELS: Record<RecurrenceFrequency, string> = {
-  MONTHLY: 'Mỗi tháng 1 lần',
-  BIWEEKLY: 'Mỗi tháng 2 lần',
-};
+// Bản tiếng Việt (giữ cho chỗ cũ); chỗ hiển thị nên dùng useFrequencyLabel().
+export const FREQUENCY_LABELS: Record<RecurrenceFrequency, string> = viShop.status.frequency;
+
+export function useFrequencyLabel(): (frequency: RecurrenceFrequency) => string {
+  const t = useTranslations('shop.status');
+  return (frequency) => t(`frequency.${frequency}`);
+}
 
 export function PreOrderStatusBadge({ status }: { status: PreOrderStatus }) {
+  const label = useStatusLabel();
   const style = PRE_ORDER_STATUS[status];
-  return <Badge tone={style.tone}>{style.label}</Badge>;
+  return <Badge tone={style.tone}>{label(style)}</Badge>;
 }
 
 export function CycleStatusBadge({ status }: { status: CycleStatus }) {
+  const label = useStatusLabel();
   const style = CYCLE_STATUS[status];
-  return <Badge tone={style.tone}>{style.label}</Badge>;
+  return <Badge tone={style.tone}>{label(style)}</Badge>;
 }
 
 // Mã ngắn để gọi tên một yêu cầu đặt định kỳ (chưa có số thứ tự riêng như đơn hàng).
@@ -41,13 +49,29 @@ export function preOrderCode(id: string): string {
   return `DK-${id.slice(0, 8).toUpperCase()}`;
 }
 
-// "Mỗi tháng 2 lần · 2 tháng (4 kỳ)"
-export function describeSchedule(preOrder: {
+type ScheduleInput = {
   frequency: RecurrenceFrequency;
   durationMonths: number;
   cycleCount: number;
-}): string {
-  return `${FREQUENCY_LABELS[preOrder.frequency]} · ${preOrder.durationMonths} tháng (${preOrder.cycleCount} kỳ)`;
+};
+
+// "Mỗi tháng 2 lần · 2 tháng (4 kỳ)" — luôn tiếng Việt (giữ cho chỗ cũ); chỗ hiển thị dùng useDescribeSchedule().
+export function describeSchedule(preOrder: ScheduleInput): string {
+  return viShop.status.schedule
+    .replace('{frequency}', FREQUENCY_LABELS[preOrder.frequency])
+    .replace('{months}', String(preOrder.durationMonths))
+    .replace('{cycles}', String(preOrder.cycleCount));
+}
+
+// Như describeSchedule nhưng theo ngôn ngữ đang chọn.
+export function useDescribeSchedule(): (preOrder: ScheduleInput) => string {
+  const t = useTranslations('shop.status');
+  return (preOrder) =>
+    t('schedule', {
+      frequency: t(`frequency.${preOrder.frequency}`),
+      months: preOrder.durationMonths,
+      cycles: preOrder.cycleCount,
+    });
 }
 
 // "2026-11-25" → "25/11/2026" (ngày lịch, không đổi múi giờ)

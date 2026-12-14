@@ -1,3 +1,5 @@
+import { createTranslator, useTranslations } from 'next-intl';
+
 import AppLayout from '@/components/layout/AppLayout';
 import UserHeader from '@/components/profile/UserHeader';
 import UserPostsTab from '@/components/profile/UserPostsTab';
@@ -8,6 +10,7 @@ import Container from '@/components/ui/Container';
 import PageTitle from '@/components/ui/PageTitle';
 import { useDropdown } from '@/hooks/useDropdown';
 import useAuth from '@/hooks/user/useAuthContext';
+import { messages } from '@/i18n/messages';
 import request, { ApiError } from '@/lib/api';
 import type { UserReportReceipt } from '@/types/report';
 import { useRouter } from 'next/router';
@@ -26,19 +29,30 @@ type PublicProfile = {
 };
 
 const REPORT_REASONS = [
-  ['SPAM', 'Spam'],
-  ['HARASSMENT', 'Quấy rối'],
-  ['INAPPROPRIATE_CONTENT', 'Nội dung không phù hợp'],
-  ['IMPERSONATION', 'Mạo danh'],
-  ['OTHER', 'Lý do khác'],
-];
+  'SPAM',
+  'HARASSMENT',
+  'INAPPROPRIATE_CONTENT',
+  'IMPERSONATION',
+  'OTHER',
+] as const;
+
+type ReportReason = (typeof REPORT_REASONS)[number];
+
+// Lý do gửi lên BE luôn bằng tiếng Việt (admin đọc), giao diện hiện theo ngôn ngữ đang chọn
+const viReasons = createTranslator({
+  locale: 'vi',
+  messages: messages.vi,
+  namespace: 'community.userProfile.reasons',
+});
 
 const TABS = [
-  { id: 'posts', title: 'Bài viết của tôi', Content: UserPostsTab },
-  { id: 'recipes', title: 'Công thức của tôi', Content: UserRecipesTab },
+  { id: 'posts', Content: UserPostsTab },
+  { id: 'recipes', Content: UserRecipesTab },
 ] as const;
 
 export default function UserProfilePage() {
+  const t = useTranslations('community.userProfile');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const { account, isAuthenticating } = useAuth();
   const id = typeof router.query.id === 'string' ? router.query.id : '';
@@ -50,7 +64,8 @@ export default function UserProfilePage() {
     key: string;
     attempt: number;
     profile: PublicProfile | null;
-    error: string;
+    // Khoá câu lỗi (dịch lúc render), rỗng = không lỗi
+    error: '' | 'notFound' | 'load';
   } | null>(null);
   const [action, setAction] = useState({
     key: '',
@@ -58,7 +73,7 @@ export default function UserProfilePage() {
     error: '',
     success: '',
   });
-  const [reason, setReason] = useState('SPAM');
+  const [reason, setReason] = useState<ReportReason>('SPAM');
   const [details, setDetails] = useState('');
   const [isReportOpen, setIsReportOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -108,8 +123,8 @@ export default function UserProfilePage() {
               error:
                 error instanceof ApiError &&
                 (error.status === 404 || error.status === 400)
-                  ? 'Không tìm thấy người dùng.'
-                  : 'Không thể tải hồ sơ. Vui lòng thử lại.',
+                  ? 'notFound'
+                  : 'load',
             });
           }
         });
@@ -163,7 +178,7 @@ export default function UserProfilePage() {
         key: profileKey,
         busy: '',
         error: '',
-        success: data.following ? 'Đã theo dõi người dùng.' : 'Đã bỏ theo dõi.',
+        success: data.following ? t('followed') : t('unfollowed'),
       });
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -174,7 +189,7 @@ export default function UserProfilePage() {
         error:
           error instanceof ApiError
             ? error.message
-            : 'Không thể cập nhật theo dõi. Vui lòng thử lại.',
+            : t('errors.follow'),
         success: '',
       });
     } finally {
@@ -203,8 +218,7 @@ export default function UserProfilePage() {
       requireLogin();
       return;
     }
-    const reasonLabel =
-      REPORT_REASONS.find(([value]) => value === reason)?.[1] ?? reason;
+    const reasonLabel = viReasons(reason);
     const trimmedDetails = details.trim();
     const submittedReason = trimmedDetails
       ? `${reasonLabel}: ${trimmedDetails}`
@@ -227,7 +241,7 @@ export default function UserProfilePage() {
         key: profileKey,
         busy: '',
         error: '',
-        success: 'Đã ghi nhận báo cáo của bạn.',
+        success: t('reportSent'),
       });
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -238,7 +252,7 @@ export default function UserProfilePage() {
         error:
           error instanceof ApiError
             ? error.message
-            : 'Không thể gửi báo cáo. Vui lòng thử lại.',
+            : t('errors.report'),
         success: '',
       });
     } finally {
@@ -249,14 +263,14 @@ export default function UserProfilePage() {
   return (
     <>
       <PageTitle
-        title={profile ? `${profile.displayName} · Hồ sơ` : 'Hồ sơ người dùng'}
+        title={profile ? t('pageTitle', { name: profile.displayName }) : t('title')}
       />
       <UserHeader
-        title='Hồ sơ người dùng'
+        title={t('title')}
         profile={profile}
         loading={!profile && !loadError}
         tabsFilter={(tabs) =>
-          tabs.filter((t) => t.id === 'posts' || t.id === 'recipes')
+          tabs.filter((tab) => tab.id === 'posts' || tab.id === 'recipes')
         }
         active={activeTab.id}
         actions={
@@ -268,7 +282,7 @@ export default function UserProfilePage() {
                   variant='outline'
                   size='sm'
                 >
-                  Xem cửa hàng
+                  {t('viewStorefront')}
                 </ButtonLink>
               )}
               {!isSelf && (
@@ -282,10 +296,10 @@ export default function UserProfilePage() {
                     onClick={() => void toggleFollow()}
                   >
                     {currentAction?.busy === 'follow'
-                      ? 'Đang cập nhật…'
+                      ? t('updating')
                       : profile.following
-                        ? 'Following'
-                        : 'Follow'}
+                        ? t('following')
+                        : t('follow')}
                   </Button>
                   <div
                     ref={reportMenuRef}
@@ -302,7 +316,7 @@ export default function UserProfilePage() {
                       size='sm'
                       disabled={busy}
                       onClick={toggleReportMenu}
-                      aria-label='Thao tác với người dùng'
+                      aria-label={t('actionsLabel')}
                       aria-expanded={isReportMenuOpen}
                       aria-controls='profile-report-menu'
                     >
@@ -314,9 +328,9 @@ export default function UserProfilePage() {
                         type='button'
                         disabled={busy}
                         onClick={openReport}
-                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-control border border-line bg-page px-4 py-3 text-left text-body-sm text-ink shadow-raised hover:bg-surface disabled:opacity-50'
+                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-box bg-card px-4 py-3 text-left text-body-sm text-ink shadow-lift outline-none hover:bg-plum-50 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50'
                       >
-                        Báo cáo người dùng
+                        {t('report')}
                       </button>
                     )}
                   </div>
@@ -329,12 +343,14 @@ export default function UserProfilePage() {
 
       <Container
         size='narrow'
-        className='py-12'
+        className='pt-10 pb-16'
         aria-busy={!profile && !loadError}
       >
+        {/* Báo cáo người dùng là thao tác nghiêm túc: Kiến ở góc im lặng khi khung báo cáo mở. */}
+        {isReportOpen && <span hidden data-mascot-quiet='' />}
         {loadError && (
           <div>
-            <Alert tone='danger'>{loadError}</Alert>
+            <Alert tone='danger'>{t(`errors.${loadError}`)}</Alert>
             <Button
               type='button'
               variant='outline'
@@ -342,7 +358,7 @@ export default function UserProfilePage() {
               onClick={() => setAttempt((value) => value + 1)}
               className='mt-4'
             >
-              Thử lại
+              {tCommon('actions.retry')}
             </Button>
           </div>
         )}
@@ -359,12 +375,12 @@ export default function UserProfilePage() {
               </Alert>
             )}
             {!account && (
-              <p className='text-body-sm text-ink-muted'>
-                Đăng nhập để theo dõi hoặc báo cáo người dùng.
+              <p className='mb-6 rounded-box bg-highlight-soft/70 px-4 py-3 text-body-sm text-ink-muted'>
+                {t('loginPrompt')}
               </p>
             )}
-            <h2 className='text-h3 text-ink'>{activeTab.title}</h2>
-            <div className='mt-6'>
+            <h2 className='font-heading text-h3 font-semibold text-primary-deep'>{t(`tabs.${activeTab.id}`)}</h2>
+            <div className='mt-5'>
               {router.isReady && <Content userId={profile?.id} />}
             </div>
           </>
@@ -382,14 +398,14 @@ export default function UserProfilePage() {
           setIsReportOpen(false);
           reportMenuButton.current?.focus();
         }}
-        className='fixed inset-0 m-auto w-[calc(100%-3rem)] max-w-lg rounded-control border border-line bg-page p-6 text-ink shadow-raised backdrop:bg-ink/40'
+        className='fixed inset-0 m-auto w-[calc(100%-3rem)] max-w-lg rounded-modal bg-card p-6 text-ink shadow-lift backdrop:bg-ink/40 sm:p-8'
       >
         <form onSubmit={submitReport}>
-          <h2 id='report-title' className='text-h4 font-semibold text-ink'>
-            Báo cáo người dùng
+          <h2 id='report-title' className='font-heading text-h4 font-semibold text-primary-deep'>
+            {t('report')}
           </h2>
           <p id='report-help' className='mt-2 text-body-sm text-ink-muted'>
-            Chọn lý do báo cáo {profile?.displayName}.
+            {t('reportHelp', { name: profile?.displayName ?? '' })}
           </p>
           {currentAction?.error && (
             <Alert tone='danger' className='mt-4'>
@@ -400,7 +416,7 @@ export default function UserProfilePage() {
             htmlFor='report-reason'
             className='mt-6 block text-body-sm font-medium text-ink'
           >
-            Lý do
+            {t('reason')}
           </label>
           <select
             id='report-reason'
@@ -408,12 +424,12 @@ export default function UserProfilePage() {
             autoFocus
             disabled={busy}
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            className='mt-2 w-full rounded-control border border-line bg-page p-3 text-body-sm text-ink'
+            onChange={(event) => setReason(event.target.value as ReportReason)}
+            className='mt-2 w-full rounded-field border border-line bg-card p-3 text-body-sm text-ink outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/50'
           >
-            {REPORT_REASONS.map(([value, label]) => (
+            {REPORT_REASONS.map((value) => (
               <option key={value} value={value}>
-                {label}
+                {t(`reasons.${value}`)}
               </option>
             ))}
           </select>
@@ -421,7 +437,7 @@ export default function UserProfilePage() {
             htmlFor='report-details'
             className='mt-4 block text-body-sm font-medium text-ink'
           >
-            Mô tả thêm (tùy chọn)
+            {t('details')}
           </label>
           <textarea
             id='report-details'
@@ -430,7 +446,7 @@ export default function UserProfilePage() {
             disabled={busy}
             value={details}
             onChange={(event) => setDetails(event.target.value)}
-            className='mt-2 w-full rounded-control border border-line bg-page p-3 text-body-sm text-ink'
+            className='mt-2 w-full rounded-field border border-line bg-card p-3 text-body-sm text-ink outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/50'
           />
           <p className='mt-1 text-right text-caption text-ink-muted'>
             {details.length}/450
@@ -443,10 +459,10 @@ export default function UserProfilePage() {
               disabled={busy}
               onClick={() => dialog.current?.close()}
             >
-              Hủy
+              {t('cancel')}
             </Button>
             <Button type='submit' size='sm' disabled={busy}>
-              {currentAction?.busy === 'report' ? 'Đang gửi…' : 'Gửi báo cáo'}
+              {currentAction?.busy === 'report' ? tCommon('states.sending') : t('submitReport')}
             </Button>
           </div>
         </form>

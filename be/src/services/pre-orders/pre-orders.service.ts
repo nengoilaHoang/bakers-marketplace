@@ -8,6 +8,7 @@ import {
 	PRE_ORDER_APPROVAL_WINDOW_MINUTES,
 	PRE_ORDER_MAX_START_DAYS,
 	PRE_ORDER_TIME_ZONE,
+	preOrderSkipLimit,
 	type PreOrderCreate,
 	type PreOrderDetail,
 	type PreOrderListItem,
@@ -199,6 +200,7 @@ class PreOrderService {
   /**
    * Skips one cycle: allowed while it is still scheduled, before its order is created.
    * The last cycle left cannot be skipped: cancel the request instead.
+   * At most preOrderSkipLimit(cycle count) cycles may be skipped.
    */
   public async skipCycle(
     userId: string,
@@ -232,6 +234,16 @@ class PreOrderService {
         throw new ConflictError(
           'Không thể bỏ qua kỳ cuối cùng còn lại.',
           'LAST_CYCLE',
+        );
+      }
+
+      const { total, skipped } = await this.preOrderDAO.countSkippedCycles(id, trx);
+      const limit = preOrderSkipLimit(total);
+
+      if (skipped >= limit) {
+        throw new ConflictError(
+          `Bạn đã bỏ qua ${skipped}/${limit} kỳ, đủ số kỳ được bỏ qua của đặt định kỳ này.`,
+          'SKIP_LIMIT',
         );
       }
 

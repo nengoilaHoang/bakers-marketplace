@@ -17,6 +17,12 @@ services:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   # pgAdmin
   pgadmin:
@@ -44,6 +50,12 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
   # Backend
   backend:
@@ -68,9 +80,11 @@ services:
       - ./public_key.pem:/run/secrets/vendors_cf_signing_public_key:ro,Z
     depends_on:
       postgres:
-        condition: service_started
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
     command: npm run dev:docker
     develop:
       watch:
@@ -132,7 +146,7 @@ services:
         required: true
     depends_on:
       postgres:
-        condition: service_started
+        condition: service_healthy
       ollama:
         condition: service_healthy
     develop:

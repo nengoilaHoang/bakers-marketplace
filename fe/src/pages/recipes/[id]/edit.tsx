@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 
 import AppLayout from '@/components/layout/AppLayout';
@@ -14,6 +15,8 @@ import useAuth from '@/hooks/user/useAuthContext';
 import { updateRecipe } from '@/services/recipes';
 
 export default function EditRecipePage() {
+  const t = useTranslations('community.recipePage');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
   const { account, isAuthenticating } = useAuth();
@@ -26,46 +29,46 @@ export default function EditRecipePage() {
 
   return (
     <>
-      <PageTitle title={recipe ? `Sửa ${recipe.title}` : 'Sửa công thức'} />
+      <PageTitle title={recipe ? t('editTitleWithName', { title: recipe.title }) : t('editTitle')} />
 
       <Container size='narrow' className='pt-6 pb-20'>
         <Breadcrumb
           className='-ml-2'
           items={[
-            { label: 'Công thức', href: '/recipes' },
-            { label: recipe?.title ?? 'Chi tiết', href: detailHref },
-            { label: 'Sửa' },
+            { label: t('breadcrumb.recipes'), href: '/recipes' },
+            { label: recipe?.title ?? t('breadcrumb.detail'), href: detailHref },
+            { label: t('breadcrumb.edit') },
           ]}
         />
-        <h1 className='mt-6 font-heading text-h2 font-bold text-ink [font-variant-caps:small-caps]'>
-          Sửa công thức
+        <h1 className='mt-5 font-heading text-h1 font-semibold text-primary-deep'>
+          {t('editTitle')}
         </h1>
-        <p className='mt-2 text-body-sm font-light text-ink-muted'>
-          Cập nhật thông tin và sắp xếp lại các bước, ghi chú khi cần.
+        <p className='mt-2 text-body text-ink-muted'>
+          {t('editSubtitle')}
         </p>
 
-        <div className='mt-5'>
+        <div className='mt-8'>
           {isLoading ? (
             <div
               role='status'
-              aria-label='Đang tải công thức'
-              className='h-96 animate-pulse rounded-control bg-surface-soft'
+              aria-label={t('loading')}
+              className='h-96 rounded-card bg-card shadow-rest motion-safe:animate-pulse'
             />
           ) : isNotFound ? (
             <EmptyState
               icon='search'
-              title='Không tìm thấy công thức'
-              action={<ButtonLink href='/recipes'>Xem công thức khác</ButtonLink>}
+              title={t('notFound.title')}
+              action={<ButtonLink href='/recipes'>{t('notFound.action')}</ButtonLink>}
             />
           ) : error ? (
-            <ErrorState title='Không thể tải công thức' message={error} onRetry={retry} />
+            <ErrorState title={t('loadError')} message={error} onRetry={retry} />
           ) : recipe && recipe.userId !== account?.id ? (
-            <Alert tone='warning'>Chỉ tác giả mới được chỉnh sửa công thức này.</Alert>
+            <Alert tone='warning'>{t('authorOnly')}</Alert>
           ) : recipe ? (
             <RecipeForm
               key={recipe.id}
               initialRecipe={recipe}
-              submitLabel='Lưu thay đổi'
+              submitLabel={tCommon('actions.saveChanges')}
               cancelHref={detailHref}
               onSubmit={async (values) => {
                 await updateRecipe(recipe.id, values);

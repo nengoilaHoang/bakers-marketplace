@@ -104,12 +104,9 @@ class RecipeService {
     payload: RecipeCreatePayload,
   ): Promise<RecipeWithDetails | null> {
     const recipeId = await db.instance.transaction(async (trx) => {
-      const resolvedPayload = await this.fileService.resolveObjectFiles(
-        payload,
-        trx,
-      );
+      const resolvedPayload = await this.resolveCoverImages(payload, trx);
 
-      return await this.createInTransaction(userId, payload, trx);
+      return await this.createInTransaction(userId, resolvedPayload, trx);
     });
 
     return recipeId ? this.getById(recipeId) : null;
@@ -199,54 +196,14 @@ class RecipeService {
     }
 
     const updatedRecipe = await db.instance.transaction(async (trx) => {
-      const resolvedPayload = await this.fileService.resolveObjectFiles(
-        payload,
-        trx,
-        (key) => (key === 'coverFile' ? 'coverImgId' : key),
-      );
-
-      const normalizeCoverImage = <
-        T extends { coverImgUrl?: string | null; coverImgId?: string | null },
-      >({
-        coverImgUrl,
-        ...rest
-      }: T): Omit<T, 'coverImgUrl'> => ({
-        ...rest,
-        ...(rest.coverImgId === undefined && coverImgUrl === null
-          ? { coverImgId: null }
-          : {}),
-      });
-
       const {
-        steps,
+        steps: normalizedSteps,
         recipeNotes,
         recipeTags,
-        recipeTools,
-        recipeIngredients,
-        ...rawRecipe
-      } = resolvedPayload;
-      const recipe = normalizeCoverImage(rawRecipe);
-      const normalizedTools = recipeTools
-        ? {
-            ...recipeTools,
-            create: recipeTools.create.map(normalizeCoverImage),
-            update: recipeTools.update.map(normalizeCoverImage),
-          }
-        : undefined;
-      const normalizedIngredients = recipeIngredients
-        ? {
-            ...recipeIngredients,
-            create: recipeIngredients.create.map(normalizeCoverImage),
-            update: recipeIngredients.update.map(normalizeCoverImage),
-          }
-        : undefined;
-      const normalizedSteps = steps
-        ? {
-            ...steps,
-            create: steps.create.map(normalizeCoverImage),
-            update: steps.update.map(normalizeCoverImage),
-          }
-        : undefined;
+        recipeTools: normalizedTools,
+        recipeIngredients: normalizedIngredients,
+        ...recipe
+      } = await this.resolveCoverImages(payload, trx);
 
       const updatedRecipe = await this.recipeDAO.update(id, recipe, trx);
 
@@ -278,6 +235,57 @@ class RecipeService {
     });
 
     return updatedRecipe ? this.getById(id) : null;
+  }
+
+  /**
+   * Uploads every coverFile in the payload (recipe, ingredients, tools, steps) and turns it
+   * into coverImgId. coverImgUrl is only a display field: null means "remove the picture".
+   */
+  private async resolveCoverImages<T extends RecipeCreatePayload | RecipeUpdatePayload>(
+    payload: T,
+    trx: Knex.Transaction,
+  ): Promise<T> {
+    const resolvedPayload = await this.fileService.resolveObjectFiles(
+      payload,
+      trx,
+      (key) => (key === 'coverFile' ? 'coverImgId' : key),
+    );
+
+    const normalizeCoverImage = <
+      U extends { coverImgUrl?: string | null; coverImgId?: string | null },
+    >({
+      coverImgUrl,
+      ...rest
+    }: U): Omit<U, 'coverImgUrl'> => ({
+      ...rest,
+      ...(rest.coverImgId === undefined && coverImgUrl === null
+        ? { coverImgId: null }
+        : {}),
+    });
+    const normalizeSet = <
+      S extends {
+        create: Array<{ coverImgUrl?: string | null; coverImgId?: string | null }>;
+        update: Array<{ coverImgUrl?: string | null; coverImgId?: string | null }>;
+      },
+    >(
+      set: S | undefined,
+    ): S | undefined =>
+      set
+        ? {
+            ...set,
+            create: set.create.map(normalizeCoverImage),
+            update: set.update.map(normalizeCoverImage),
+          }
+        : undefined;
+
+    const { steps, recipeTools, recipeIngredients, ...rest } = resolvedPayload;
+
+    return {
+      ...normalizeCoverImage(rest),
+      steps: normalizeSet(steps),
+      recipeTools: normalizeSet(recipeTools),
+      recipeIngredients: normalizeSet(recipeIngredients),
+    } as T;
   }
 
   public async delete(id: string): Promise<Recipe | null> {

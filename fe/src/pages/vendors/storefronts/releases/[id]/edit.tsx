@@ -9,6 +9,7 @@ import { NextPageWithLayout } from '@/pages/_app';
 import { PageLayout } from '@/types/page-layout';
 import { StorefrontRelease } from '@/types/storefront';
 import flattenLayout from '@/utils/flattenLayout';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -86,6 +87,7 @@ function StorefrontReleaseEditorSession({
 }
 
 const StorefrontReleaseEditPage: NextPageWithLayout = () => {
+  const t = useTranslations('storefront.editPage');
   const router = useRouter();
   const { storefront, currentRelease, setCurrentReleaseId } =
     useVendorStorefrontContext();
@@ -133,7 +135,7 @@ const StorefrontReleaseEditPage: NextPageWithLayout = () => {
   ) {
     return (
       <div className='flex size-full flex-1 items-center justify-center text-body-sm text-ink-subtle'>
-        Đang khởi tạo trình chỉnh sửa...
+        {t('initializing')}
       </div>
     );
   }

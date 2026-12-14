@@ -1,0 +1,766 @@
+{
+  "shareButtons": {
+    "share": "Chia sẻ",
+    "link": "Sao chép liên kết",
+    "mail": "Gửi email"
+  },
+  "createMenu": {
+    "label": "Tạo mới",
+    "button": "Tạo",
+    "newPost": "Viết bài mới",
+    "newRecipe": "Thêm công thức"
+  },
+  "searchBar": {
+    "placeholder": "Tìm công thức",
+    "filter": "Bộ lọc",
+    "submit": "Tìm kiếm"
+  },
+  "ratingStars": {
+    "label": "Đánh giá {value} trên 5",
+    "labelWithCount": "Đánh giá {value} trên 5, {count} lượt"
+  },
+  "recipeGrid": {
+    "loading": "Đang tải công thức"
+  },
+  "articleCard": {
+    "imageLabel": "Ảnh bài viết {title}",
+    "views": "{count} lượt xem"
+  },
+  "collectionCard": {
+    "recipeCount": "{count} công thức",
+    "new": "Bộ sưu tập mới"
+  },
+  "recipeCard": {
+    "imageAlt": "Ảnh món {title}",
+    "save": "Lưu công thức",
+    "unsave": "Bỏ lưu công thức",
+    "servings": "{count} phần",
+    "private": "Riêng tư"
+  },
+  "errors": {
+    "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+    "loadRecipes": "Không thể tải công thức. Vui lòng thử lại.",
+    "searchRecipes": "Không thể tìm kiếm công thức. Vui lòng thử lại."
+  },
+  "feed": {
+    "greeting": {
+      "generic": {
+        "title": "Chào bạn",
+        "line": "Hôm nay cộng đồng có gì mới, xem cùng Kiến nha."
+      },
+      "morning": {
+        "title": "Chào buổi sáng",
+        "line": "Sáng nay nướng gì chưa nè? Xem bài mới cùng Kiến."
+      },
+      "noon": {
+        "title": "Chào buổi trưa",
+        "line": "Nghỉ trưa lướt chút bài mới nha."
+      },
+      "afternoon": {
+        "title": "Chào buổi chiều",
+        "line": "Chiều rồi, có ai khoe mẻ bánh mới không ta?"
+      },
+      "evening": {
+        "title": "Chào buổi tối",
+        "line": "Tối nay cùng Kiến đọc mẹo làm bánh nha."
+      }
+    },
+    "title": "Diễn đàn",
+    "subtitle": "Hỏi đáp, chia sẻ kinh nghiệm và công thức cùng cộng đồng làm bánh.",
+    "newPostButton": "+ Viết bài mới",
+    "newPost": "Viết bài mới",
+    "searchPlaceholder": "Tìm bài viết hoặc #tag",
+    "filtering": "Đang lọc:",
+    "clearFilter": "Xoá bộ lọc",
+    "loading": "Đang tải bài viết",
+    "loadError": "Không thể tải bài viết",
+    "empty": {
+      "searchTitle": "Không có bài viết phù hợp",
+      "title": "Chưa có bài viết nào",
+      "searchDescription": "Hãy thử từ khoá khác hoặc xoá bộ lọc.",
+      "description": "Hãy là người mở đầu cuộc trò chuyện.",
+      "searchKien": "Kiến lục mãi chưa thấy bài nào.",
+      "kien": "Bạn mở lời đầu tiên nha!"
+    },
+    "checkingNewer": "Đang kiểm tra bài viết mới...",
+    "newerError": "Không thể tải bài viết mới",
+    "loadNewer": "Tải tiếp bài viết mới",
+    "checkNewer": "Kiểm tra bài viết mới",
+    "loadingOlder": "Đang tải thêm bài viết...",
+    "olderError": "Không thể tải thêm bài viết",
+    "loadOlder": "Tải thêm bài viết",
+    "end": {
+      "title": "Bạn đã xem hết bài viết.",
+      "kien": "Hết bài mới rồi, Kiến chợp mắt chút nha."
+    }
+  },
+  "authorProfile": {
+    "title": "Hồ sơ",
+    "loading": "Đang tải hồ sơ",
+    "avatar": "Ảnh đại diện {name}",
+    "joined": "Tham gia từ {date}",
+    "roles": {
+      "vendor": "Cửa hàng",
+      "baker": "Thợ làm bánh",
+      "admin": "Quản trị viên"
+    },
+    "loginToReport": "<link>Đăng nhập</link> để báo cáo người dùng này.",
+    "report": {
+      "title": "Báo cáo người dùng",
+      "reason": "Lý do",
+      "placeholder": "Ví dụ: lời lẽ thô tục, quấy rối, giả mạo...",
+      "sending": "Đang gửi...",
+      "submit": "Gửi báo cáo",
+      "sent": "Đã gửi báo cáo. Cảm ơn bạn!"
+    }
+  },
+  "post": {
+    "avatar": "Ảnh đại diện {name}",
+    "avatarFallback": "Ảnh đại diện",
+    "deletedUser": "Người dùng đã xoá",
+    "recipePrefix": "Công thức:",
+    "attachedRecipe": "Công thức đính kèm",
+    "likeLabel": "Thích · {count} lượt thích",
+    "unlikeLabel": "Bỏ thích · {count} lượt thích",
+    "likesSr": "lượt thích",
+    "commentsSr": "bình luận",
+    "saved": "Đã lưu",
+    "save": "Lưu",
+    "tags": "Tag"
+  },
+  "postFields": {
+    "title": "Tiêu đề",
+    "titlePlaceholder": "Bạn muốn chia sẻ hoặc hỏi điều gì?",
+    "content": "Nội dung",
+    "contentPlaceholder": "Viết nội dung bài viết...",
+    "tags": "Tag",
+    "tagsHint": "Cách nhau bằng dấu phẩy, tối đa 10 tag",
+    "tagsPlaceholder": "vd: cake, matcha, tips"
+  },
+  "notificationBell": {
+    "buttonLabel": "Thông báo ({count} chưa đọc)",
+    "title": "Thông báo",
+    "readAll": "Đọc tất cả",
+    "connecting": "Đang kết nối cập nhật trực tiếp…",
+    "empty": "Bạn chưa có thông báo.",
+    "unread": "Chưa đọc:",
+    "settings": "Cài đặt thông báo"
+  },
+  "notifications": {
+    "title": "Thông báo",
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua",
+    "loadingText": "Đang tải thông báo…",
+    "unreadCount": "Bạn có {count} thông báo chưa đọc.",
+    "allReadText": "Bạn đã đọc hết thông báo.",
+    "readAll": "Đọc tất cả",
+    "settings": "Cài đặt thông báo",
+    "loading": "Đang tải thông báo",
+    "loadError": "Không thể tải thông báo",
+    "empty": {
+      "title": "Bạn chưa có thông báo",
+      "description": "Khi có đơn hàng, bình luận, người theo dõi mới… thông báo sẽ hiện ở đây."
+    },
+    "kienRest": "Hết việc rồi, Kiến đi nghỉ nha.",
+    "unread": "Chưa đọc:",
+    "loadMore": "Tải thêm",
+    "end": "Bạn đã xem hết thông báo."
+  },
+  "avatarUpdater": {
+    "invalidFile": "Vui lòng chọn tệp hình ảnh hợp lệ.",
+    "tooLarge": "Ảnh đại diện không được vượt quá 5MB.",
+    "updated": "Đã cập nhật ảnh đại diện.",
+    "updateError": "Không thể cập nhật ảnh đại diện. Vui lòng thử lại.",
+    "avatarOf": "Ảnh đại diện {name}",
+    "title": "Ảnh đại diện",
+    "hint": "Chọn ảnh PNG, JPG hoặc WEBP (tối đa 5MB).",
+    "chooseAnother": "Chọn ảnh khác",
+    "choose": "Chọn ảnh",
+    "save": "Lưu ảnh đại diện",
+    "cancel": "Hủy"
+  },
+  "notificationPreferences": {
+    "title": "Thông báo",
+    "description": "Chọn những loại thông báo bạn muốn nhận ở chuông trên đầu trang. Bấm “Lưu tùy chọn” để áp dụng.",
+    "errors": {
+      "load": "Không tải được tùy chọn.",
+      "save": "Chưa lưu được tùy chọn. Bạn có thể thử lại."
+    },
+    "saved": "Đã lưu tùy chọn nhận thông báo.",
+    "empty": "Chưa có tùy chọn nhận thông báo.",
+    "unavailable": "Chưa hỗ trợ bình luận công thức độc lập.",
+    "save": "Lưu tùy chọn",
+    "discard": "Hủy thay đổi"
+  },
+  "savedPosts": {
+    "loading": "Đang tải bài viết đã lưu",
+    "empty": {
+      "title": "Bạn chưa lưu bài viết nào",
+      "description": "Bấm \"Lưu\" trên bài viết ở diễn đàn để xem lại sau.",
+      "kien": "Túi tạp dề của Kiến còn trống.",
+      "action": "Đến diễn đàn"
+    },
+    "loadMore": "Tải thêm"
+  },
+  "userRecipes": {
+    "loadError": "Không thể tải công thức của bạn",
+    "empty": {
+      "title": "Bạn chưa có công thức nào",
+      "description": "Hãy tạo công thức đầu tiên để bắt đầu chia sẻ cùng cộng đồng.",
+      "kien": "Bột đã đánh xong, chỉ chờ công thức!",
+      "action": "Tạo công thức mới"
+    },
+    "add": "+ Thêm công thức"
+  },
+  "userPosts": {
+    "confirmDelete": "Xoá bài \"{title}\"?",
+    "loading": "Đang tải bài viết",
+    "empty": {
+      "title": "Bạn chưa có bài viết nào",
+      "description": "Chia sẻ kinh nghiệm hoặc đặt câu hỏi cho cộng đồng.",
+      "kien": "Trang giấy còn trắng tinh nè.",
+      "action": "Viết bài đầu tiên"
+    },
+    "loadMore": "Tải thêm"
+  },
+  "userHeader": {
+    "tabs": {
+      "posts": "Bài viết",
+      "recipes": "Công thức",
+      "saved": "Đã lưu",
+      "settings": "Cài đặt"
+    },
+    "avatar": "Ảnh đại diện {name}",
+    "avatarFallback": "Ảnh đại diện",
+    "viewPublicProfile": "Xem hồ sơ công khai",
+    "followers": "<strong>{count, number}</strong> người theo dõi",
+    "following": "<strong>{count, number}</strong> đang theo dõi",
+    "tabsLabel": "Mục tài khoản"
+  },
+  "me": {
+    "title": "Trang của tôi",
+    "tabs": {
+      "posts": "Bài viết của tôi",
+      "recipes": "Công thức của tôi",
+      "saved": "Bài viết đã lưu"
+    }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "login": "Đăng nhập",
+    "loginRequired": "Vui lòng đăng nhập để chỉnh sửa tài khoản.",
+    "account": "Tài khoản",
+    "displayName": "Tên hiển thị",
+    "displayNameUpdated": "Đã cập nhật tên hiển thị.",
+    "currentEmail": "Email hiện tại",
+    "changeEmail": "Đổi email",
+    "loadingSettings": "Đang tải tùy chọn tài khoản…",
+    "googleEmailNote": "Tài khoản đăng nhập bằng Google không được đổi email. Bạn vẫn có thể chỉnh sửa tên hiển thị.",
+    "emailChangeHint": "Xác nhận qua email hiện tại trước, sau đó xác minh email mới. Email tài khoản chỉ đổi khi hoàn tất cả hai bước.",
+    "newEmail": "Email mới",
+    "sendEmailChange": "Gửi yêu cầu đổi email",
+    "emailChangeSent": "Đã gửi yêu cầu xác nhận đến {current}. Hãy mở liên kết trong 15 phút để xác nhận đổi sang {next}. Sau đó bạn cần xác minh thêm hộp thư mới. Nếu chưa thấy thư, hãy kiểm tra Spam.",
+    "password": "Đổi mật khẩu",
+    "googlePassword": "Bạn đăng nhập bằng Google. Hãy quản lý mật khẩu trong tài khoản Google.",
+    "noPassword": "Tài khoản này chưa có mật khẩu đăng nhập để đặt lại.",
+    "passwordHint": "Chúng tôi sẽ gửi liên kết đổi mật khẩu tới email hiện tại của bạn.",
+    "resendEmail": "Gửi lại email",
+    "sendPasswordEmail": "Gửi email đổi mật khẩu",
+    "passwordEmailSent": "Email đổi mật khẩu đã được gửi. Hãy dùng liên kết trong 15 phút và đăng nhập lại sau khi đổi mật khẩu. Nếu chưa thấy email, hãy kiểm tra Spam hoặc Thư rác.",
+    "errors": {
+      "loadSettings": "Không thể tải tùy chọn tài khoản. Vui lòng thử lại.",
+      "displayNameLength": "Tên hiển thị phải có từ 1 đến 255 ký tự.",
+      "saveProfile": "Không thể lưu hồ sơ. Vui lòng thử lại.",
+      "googleEmail": "Tài khoản đăng nhập bằng Google không được đổi email.",
+      "emailPermissionUnknown": "Chưa xác định được quyền đổi email. Vui lòng tải lại tùy chọn tài khoản.",
+      "invalidNewEmail": "Nhập địa chỉ email mới hợp lệ và khác email hiện tại.",
+      "changeEmail": "Không thể gửi yêu cầu đổi email. Vui lòng thử lại.",
+      "passwordEmail": "Không thể gửi email đổi mật khẩu. Vui lòng thử lại."
+    }
+  },
+  "userProfile": {
+    "title": "Hồ sơ người dùng",
+    "pageTitle": "{name} · Hồ sơ",
+    "tabs": {
+      "posts": "Bài viết của tôi",
+      "recipes": "Công thức của tôi"
+    },
+    "reasons": {
+      "SPAM": "Spam",
+      "HARASSMENT": "Quấy rối",
+      "INAPPROPRIATE_CONTENT": "Nội dung không phù hợp",
+      "IMPERSONATION": "Mạo danh",
+      "OTHER": "Lý do khác"
+    },
+    "followed": "Đã theo dõi người dùng.",
+    "unfollowed": "Đã bỏ theo dõi.",
+    "reportSent": "Đã ghi nhận báo cáo của bạn.",
+    "errors": {
+      "notFound": "Không tìm thấy người dùng.",
+      "load": "Không thể tải hồ sơ. Vui lòng thử lại.",
+      "follow": "Không thể cập nhật theo dõi. Vui lòng thử lại.",
+      "report": "Không thể gửi báo cáo. Vui lòng thử lại."
+    },
+    "viewStorefront": "Xem cửa hàng",
+    "updating": "Đang cập nhật…",
+    "following": "Following",
+    "follow": "Follow",
+    "actionsLabel": "Thao tác với người dùng",
+    "report": "Báo cáo người dùng",
+    "loginPrompt": "Đăng nhập để theo dõi hoặc báo cáo người dùng.",
+    "reportHelp": "Chọn lý do báo cáo {name}.",
+    "reason": "Lý do",
+    "details": "Mô tả thêm (tùy chọn)",
+    "cancel": "Hủy",
+    "submitReport": "Gửi báo cáo"
+  },
+  "postDetail": {
+    "notFound": "Không tìm thấy bài viết.",
+    "confirmDelete": "Xoá bài viết này?",
+    "post": "Bài viết",
+    "forum": "Diễn đàn",
+    "loading": "Đang tải bài viết",
+    "backToForum": "Về diễn đàn",
+    "byAuthor": "Bởi <author></author>",
+    "edited": "· đã chỉnh sửa",
+    "liked": "Đã thích · {count}",
+    "like": "Thích · {count}",
+    "deletePost": "Xoá bài",
+    "viewRecipe": "Xem công thức",
+    "comments": {
+      "confirmDelete": "Xoá bình luận này? Các trả lời bên dưới cũng bị xoá.",
+      "reply": "Trả lời",
+      "replyTo": "Trả lời {name}",
+      "replyPlaceholder": "Trả lời {name}...",
+      "send": "Gửi",
+      "title": "Bình luận ({count})",
+      "yourComment": "Bình luận của bạn",
+      "placeholder": "Chia sẻ cảm nhận hoặc câu hỏi của bạn...",
+      "submit": "Gửi bình luận",
+      "loginPrompt": "<link>Đăng nhập</link> để tham gia bình luận.",
+      "empty": "Chưa có bình luận nào.",
+      "emptyKien": "Bạn mở lời đầu tiên nha!"
+    },
+    "report": {
+      "sent": "Đã gửi báo cáo. Cảm ơn bạn!",
+      "title": "Báo cáo bài viết",
+      "reasonLabel": "Lý do báo cáo",
+      "placeholder": "Lý do (vd: spam, sai thông tin...)",
+      "submit": "Gửi báo cáo"
+    }
+  },
+  "postForm": {
+    "required": "Vui lòng nhập tiêu đề và nội dung bài viết.",
+    "newTitle": "Viết bài mới",
+    "newSubtitle": "Đặt câu hỏi, chia sẻ kinh nghiệm hoặc đăng kèm một công thức của bạn.",
+    "recipe": {
+      "label": "Đính kèm công thức",
+      "hint": "Chọn một công thức của bạn. Bài viết giữ bản lưu lúc đăng, sửa công thức sau này không ảnh hưởng tới bài. Bản đính kèm luôn công khai.",
+      "loadError": "Không tải được danh sách công thức của bạn. Bạn vẫn có thể đăng bài không kèm công thức.",
+      "none": "Bạn chưa có công thức nào. <link>Tạo công thức</link> trước rồi quay lại đính kèm.",
+      "loading": "Đang tải công thức...",
+      "noneOption": "Không đính kèm công thức",
+      "private": "(riêng tư)",
+      "attached": "Công thức đính kèm:",
+      "locked": "(không đổi được sau khi đăng)"
+    },
+    "publishing": "Đang đăng...",
+    "publish": "Đăng bài",
+    "cancel": "Hủy",
+    "noPermission": "Bạn không có quyền sửa bài viết này.",
+    "editTitle": "Sửa bài viết",
+    "breadcrumb": {
+      "forum": "Diễn đàn",
+      "post": "Bài viết",
+      "edit": "Sửa"
+    },
+    "loading": "Đang tải bài viết",
+    "backToPost": "Quay lại bài viết"
+  },
+  "bakerRegistration": {
+    "title": "Trở thành Baker",
+    "subtitle": "Dành cho người làm bánh thường xuyên: thêm đặt định kỳ, các quyền khác giữ nguyên.",
+    "benefits": {
+      "preOrder": {
+        "title": "Đặt định kỳ",
+        "text": "Đặt nguyên liệu, bánh giao theo tháng. Các tiệm duyệt một lần, mỗi kỳ hệ thống tự tạo đơn cho bạn."
+      },
+      "shopping": {
+        "title": "Vẫn mua như thường",
+        "text": "Đặt đơn lẻ, viết công thức, đăng bài trên diễn đàn như tài khoản khách hàng."
+      },
+      "instant": {
+        "title": "Không cần chờ duyệt",
+        "text": "Đồng ý thoả thuận là tài khoản thành Baker ngay."
+      }
+    },
+    "terms": {
+      "charge": "Mỗi kỳ đặt định kỳ, hệ thống tự trừ tiền vào thẻ bạn chọn khi đơn của kỳ được tạo (00:00 ngày giao).",
+      "stop": "Muốn dừng thì bỏ qua từng kỳ hoặc huỷ cả đặt định kỳ trước ngày giao; đơn đã tạo của các kỳ trước vẫn giao.",
+      "price": "Giá mỗi kỳ giữ như lúc gửi yêu cầu. Kỳ nào tiệm thiếu hàng thì món đó không giao và không tính tiền.",
+      "noShop": "Tài khoản Baker không đăng ký mở cửa hàng được. Muốn bán hàng, hãy dùng một tài khoản khách hàng khác.",
+      "permanent": "Không đổi tài khoản Baker về lại tài khoản khách hàng."
+    },
+    "errors": {
+      "vendorPending": "Bạn đang có đơn đăng ký bán hàng chờ duyệt. Huỷ đơn đó ở trang Đăng ký bán hàng (hoặc đợi có kết quả) rồi đăng ký Baker.",
+      "generic": "Không đăng ký được lúc này. Vui lòng thử lại."
+    },
+    "customerOnly": "Chỉ tài khoản khách hàng mới đăng ký Baker được.",
+    "already": {
+      "title": "Bạn đã là Baker!",
+      "browse": "Chọn món để đặt định kỳ",
+      "myPreOrders": "Đặt định kỳ của tôi",
+      "howTo": "Thêm món vào giỏ, tới bước Đặt hàng rồi chọn <strong>Đặt định kỳ</strong>."
+    },
+    "termsTitle": "Thoả thuận khi làm Baker",
+    "accept": "Tôi đã đọc và đồng ý các thoả thuận trên",
+    "submitting": "Đang đăng ký..."
+  },
+  "recipeDetail": {
+    "loading": "Đang tải chi tiết công thức",
+    "loadingText": "Đang tải chi tiết công thức...",
+    "prep": {
+      "allSet": "Đủ đồ rồi!",
+      "ingredients": "Nguyên liệu",
+      "noIngredients": "Chưa có nguyên liệu.",
+      "tools": "Dụng cụ",
+      "noTools": "Chưa có dụng cụ."
+    },
+    "facts": {
+      "portion": "Khẩu phần",
+      "people": "{count} người",
+      "ingredients": "Nguyên liệu",
+      "tools": "Dụng cụ",
+      "steps": "Các bước",
+      "rating": "Đánh giá",
+      "noRating": "Chưa có"
+    },
+    "authorProfile": "Xem hồ sơ tác giả",
+    "postedOn": "Đăng ngày {date}",
+    "private": "Riêng tư",
+    "imageAlt": "Ảnh món {title}",
+    "overview": "Tổng quan",
+    "noDescription": "Công thức chưa có mô tả.",
+    "tags": "Nhãn",
+    "notes": "Ghi chú:",
+    "shopping": {
+      "title": "Mua nguyên liệu & dụng cụ",
+      "browse": "Xem cửa hàng",
+      "description": "Gợi ý từ các tiệm trên Bakers Marketplace, dựa theo nguyên liệu và dụng cụ của công thức này.",
+      "ingredients": "Nguyên liệu",
+      "tools": "Dụng cụ",
+      "usedFor": "Dùng cho: {items}"
+    },
+    "steps": {
+      "stepSr": "Bước {number}.",
+      "viewModeLabel": "Kiểu hiển thị các bước",
+      "viewModes": {
+        "all": "Tất cả bước",
+        "single": "Từng bước"
+      },
+      "imageAlt": "Ảnh minh hoạ bước {number}",
+      "progress": "Bước {current} / {total}",
+      "previous": "Bước trước",
+      "goTo": "Đến bước {number}",
+      "restart": "Xem lại từ đầu",
+      "next": "Bước tiếp",
+      "title": "Cách thực hiện",
+      "empty": "Chưa có hướng dẫn thực hiện."
+    }
+  },
+  "recipeList": {
+    "title": "Công thức",
+    "metaDescription": "Khám phá công thức mới nhất và tìm món phù hợp với nguyên liệu bạn có.",
+    "home": "Trang chủ",
+    "heroTitle": "Tìm công thức phù hợp với bạn",
+    "heroDescription": "Tìm theo tên món hoặc chọn những dụng cụ, nguyên liệu bạn đang có.",
+    "latest": "Công thức mới nhất",
+    "loadedCount": "Đã tải {count} công thức",
+    "empty": {
+      "title": "Chưa có công thức nào",
+      "description": "Các công thức mới sẽ xuất hiện tại đây.",
+      "action": "Thêm công thức"
+    },
+    "loadMoreError": "Không thể tải thêm công thức",
+    "loadingMore": "Đang tải thêm công thức...",
+    "loadMore": "Tải thêm công thức",
+    "end": "Bạn đã xem hết danh sách công thức."
+  },
+  "recipePage": {
+    "confirmDelete": "Xóa công thức “{title}”?",
+    "deleteError": "Không thể xóa công thức. Vui lòng thử lại.",
+    "detailTitle": "Chi tiết công thức",
+    "metaDescription": "Xem nguyên liệu và hướng dẫn thực hiện công thức.",
+    "breadcrumb": {
+      "home": "Trang chủ",
+      "recipes": "Công thức",
+      "detail": "Chi tiết",
+      "edit": "Sửa"
+    },
+    "notFound": {
+      "title": "Không tìm thấy công thức",
+      "description": "Công thức này không tồn tại hoặc đã bị xóa.",
+      "action": "Xem công thức khác"
+    },
+    "loadError": "Không thể tải công thức",
+    "deleting": "Đang xóa...",
+    "delete": "Xóa",
+    "editTitleWithName": "Sửa {title}",
+    "editTitle": "Sửa công thức",
+    "editSubtitle": "Cập nhật thông tin và sắp xếp lại các bước, ghi chú khi cần.",
+    "loading": "Đang tải công thức",
+    "authorOnly": "Chỉ tác giả mới được chỉnh sửa công thức này.",
+    "newPageTitle": "Thêm công thức",
+    "newTitle": "Thêm công thức của bạn",
+    "newSubtitle": "Điền nguyên liệu, dụng cụ, các bước và ghi chú cho công thức của bạn.",
+    "create": "Tạo công thức"
+  },
+  "recipeSearch": {
+    "resultsFor": "Kết quả cho “{query}”",
+    "title": "Kết quả tìm kiếm",
+    "metaDescription": "Kết quả tìm kiếm công thức theo dụng cụ và nguyên liệu bạn có.",
+    "breadcrumb": {
+      "home": "Trang chủ",
+      "recipes": "Công thức"
+    },
+    "descriptionWithQuery": "Các công thức phù hợp với từ khóa <strong>“{query}”</strong> và bộ lọc của bạn.",
+    "description": "Các công thức phù hợp với dụng cụ và nguyên liệu bạn đã chọn.",
+    "forYou": "Công thức dành cho bạn",
+    "searching": "Đang tìm công thức phù hợp...",
+    "resultsUnavailable": "Chưa thể tải kết quả",
+    "resultCount": "{count} kết quả phù hợp",
+    "sort": {
+      "label": "Sắp xếp:",
+      "relevance": "Phù hợp nhất",
+      "missing": "Ít mục còn thiếu nhất",
+      "newest": "Mới nhất"
+    },
+    "loadError": "Không thể tải kết quả tìm kiếm",
+    "empty": {
+      "title": "Không tìm thấy công thức phù hợp",
+      "description": "Hãy thử đổi từ khóa, chọn thêm dụng cụ hoặc chuyển sang chế độ khớp linh hoạt."
+    },
+    "emptyKien": "Kiến lục cả nồi mà chưa thấy món nào.",
+    "card": {
+      "matched": "{matched}/{total} phù hợp",
+      "missing": "Thiếu: {items}",
+      "imageAlt": "Ảnh món {title}",
+      "complete": "Khớp đầy đủ",
+      "flexible": "Khớp linh hoạt",
+      "servings": "{count} phần",
+      "noDescription": "Công thức này chưa có mô tả.",
+      "ingredients": "Nguyên liệu",
+      "tools": "Dụng cụ"
+    },
+    "filter": {
+      "allSelected": "Đã chọn tất cả",
+      "placeholder": "Chọn những gì bạn có",
+      "searchIn": "Tìm trong {title}",
+      "searchPlaceholder": "Tìm {title}...",
+      "groupLabel": "{title} bạn có",
+      "all": "Tất cả",
+      "itemCount": "{count} mục",
+      "noMatch": "Không tìm thấy mục phù hợp.",
+      "clearAll": "Bỏ chọn tất cả",
+      "done": "Xong"
+    },
+    "panel": {
+      "tools": {
+        "oven": "Lò nướng",
+        "mixer": "Máy đánh trứng",
+        "stand-mixer": "Máy trộn bột",
+        "scale": "Cân điện tử",
+        "cake-pan": "Khuôn bánh",
+        "whisk": "Phới lồng",
+        "spatula": "Phới dẹt",
+        "rolling-pin": "Cây cán bột",
+        "air-fryer": "Nồi chiên không dầu",
+        "other": "Dụng cụ khác"
+      },
+      "ingredients": {
+        "flour": "Bột mì",
+        "sugar": "Đường",
+        "egg": "Trứng",
+        "butter": "Bơ",
+        "milk": "Sữa tươi",
+        "chocolate": "Chocolate",
+        "cream": "Kem tươi",
+        "yeast": "Men nở",
+        "baking-powder": "Baking powder",
+        "vanilla": "Vanilla",
+        "other": "Nguyên liệu khác"
+      },
+      "matchModes": {
+        "complete": {
+          "title": "Khớp đầy đủ",
+          "summary": "Đủ mọi thứ để bắt đầu",
+          "explanation": "Toàn bộ dụng cụ và nguyên liệu của công thức phải nằm trong hai danh sách bạn chọn. Bạn có thể chọn nhiều hơn những gì công thức cần.",
+          "example": "Ví dụ: bạn có bột mì, trứng, sữa và bơ; công thức chỉ cần bột mì, trứng và sữa vẫn phù hợp, miễn là bạn cũng có đủ dụng cụ."
+        },
+        "flexible": {
+          "title": "Khớp linh hoạt",
+          "summary": "Thiếu tối đa 2 mục / nhóm",
+          "explanation": "Cho phép công thức cần thêm tối đa 2 dụng cụ và tối đa 2 nguyên liệu ngoài danh sách bạn chọn. Hai giới hạn được tính riêng và phải đồng thời thỏa mãn.",
+          "example": "Ví dụ: thiếu 1 dụng cụ và 2 nguyên liệu vẫn phù hợp. Thiếu 3 nguyên liệu thì không phù hợp, kể cả khi đã có đủ dụng cụ."
+        }
+      },
+      "formLabel": "Tìm công thức theo dụng cụ và nguyên liệu",
+      "queryLabel": "Tên món hoặc từ khóa",
+      "queryPlaceholder": "Bạn muốn làm món gì?",
+      "clearQuery": "Xóa từ khóa",
+      "submit": "Tìm<wide> công thức</wide>",
+      "filterHeading": "Lọc theo những gì bạn có",
+      "clearFilters": "Xóa bộ lọc",
+      "toolsTitle": "Dụng cụ",
+      "ingredientsTitle": "Nguyên liệu",
+      "matchLegend": "Cách đối chiếu công thức — chọn một chế độ",
+      "matchLabel": "Mức độ phù hợp",
+      "explain": "Giải thích {mode}",
+      "closeExplain": "Đóng giải thích"
+    }
+  },
+  "fileSelect": {
+    "label": "Tải ảnh lên",
+    "hint": "Kéo thả hoặc bấm để chọn tệp (JPG, PNG, WEBP, GIF)",
+    "removeImage": "Xóa ảnh đã chọn",
+    "selectedImage": "Ảnh đã chọn",
+    "change": "Đổi tệp",
+    "removeFile": "Xóa tệp đã chọn"
+  },
+  "sortableList": {
+    "drag": "Kéo để đổi vị trí {item}",
+    "remove": "Xóa {item}",
+    "add": "Thêm {item}",
+    "empty": "Chưa có {item} nào.",
+    "instructions": "Dùng tay cầm để kéo thả. Khi dùng bàn phím, nhấn phím cách để chọn, dùng các phím mũi tên để di chuyển, rồi nhấn phím cách lần nữa để thả."
+  },
+  "recipeForm": {
+    "errors": {
+      "title": "Vui lòng nhập tên công thức.",
+      "portion": "Khẩu phần phải là một số nguyên lớn hơn 0.",
+      "tagName": "Mỗi nhãn cần có tên. Hãy nhập tên hoặc xóa hàng trống.",
+      "tagDuplicate": "Các nhãn trong công thức không được trùng nhau.",
+      "ingredientName": "Mỗi nguyên liệu cần có tên. Hãy nhập tên hoặc xóa hàng trống.",
+      "toolName": "Mỗi dụng cụ cần có tên. Hãy nhập tên hoặc xóa hàng trống.",
+      "ingredientAmount": "Số lượng nguyên liệu phải là số lớn hơn hoặc bằng 0.",
+      "toolAmount": "Số lượng dụng cụ phải là số lớn hơn hoặc bằng 0.",
+      "step": "Mỗi bước thực hiện cần có nội dung.",
+      "note": "Mỗi ghi chú cần có nội dung.",
+      "save": "Không thể lưu công thức. Vui lòng thử lại."
+    },
+    "general": {
+      "title": "Thông tin chung",
+      "hint": "Tên món, lời giới thiệu, ảnh bìa và khẩu phần",
+      "name": "Tên công thức",
+      "namePlaceholder": "Ví dụ: Bánh cookie chocolate",
+      "description": "Giới thiệu ngắn",
+      "descriptionPlaceholder": "Giới thiệu đôi nét về công thức của bạn!",
+      "portion": "Khẩu phần",
+      "portionPlaceholder": "Số người ăn",
+      "public": "Công khai công thức này",
+      "cover": "Ảnh bìa"
+    },
+    "tags": {
+      "title": "Nhãn",
+      "hint": "Thêm các nhãn để dễ phân loại và tìm kiếm công thức",
+      "legend": "Danh sách nhãn",
+      "empty": "Chưa có nhãn nào.",
+      "item": "Nhãn {number}",
+      "placeholder": "Ví dụ: Món chay",
+      "remove": "Xóa nhãn {number}",
+      "add": "Thêm nhãn"
+    },
+    "ingredients": {
+      "title": "Nguyên liệu",
+      "hint": "Tên, số lượng và đơn vị của từng nguyên liệu",
+      "legend": "Danh sách nguyên liệu",
+      "empty": "Chưa có nguyên liệu nào.",
+      "image": "Chọn ảnh nguyên liệu {number}",
+      "name": "Tên nguyên liệu {number}",
+      "namePlaceholder": "Tên nguyên liệu",
+      "amount": "Số lượng nguyên liệu {number}",
+      "unit": "Đơn vị nguyên liệu {number}",
+      "unitPlaceholder": "g, ml…",
+      "remove": "Xóa nguyên liệu {number}",
+      "add": "Thêm nguyên liệu",
+      "amountPlaceholder": "Số lượng"
+    },
+    "tools": {
+      "title": "Dụng cụ",
+      "hint": "Các dụng cụ và số lượng cần chuẩn bị",
+      "legend": "Danh sách dụng cụ",
+      "empty": "Chưa có dụng cụ nào.",
+      "image": "Chọn ảnh dụng cụ {number}",
+      "name": "Tên dụng cụ {number}",
+      "namePlaceholder": "Tên dụng cụ",
+      "amount": "Số lượng dụng cụ {number}",
+      "remove": "Xóa dụng cụ {number}",
+      "add": "Thêm dụng cụ"
+    },
+    "steps": {
+      "title": "Các bước",
+      "hint": "Hướng dẫn từng bước thực hiện",
+      "order": "Thứ tự các bước",
+      "item": "Bước",
+      "image": "Ảnh minh hoạ bước {number} (không bắt buộc)",
+      "addImage": "Thêm ảnh cho bước",
+      "add": "Thêm bước",
+      "empty": "Chưa có bước thực hiện nào.",
+      "placeholder": "Hướng dẫn rõ ràng cho người đọc"
+    },
+    "notes": {
+      "title": "Ghi chú",
+      "hint": "Mẹo nhỏ giúp người đọc nấu dễ hơn",
+      "order": "Thứ tự ghi chú",
+      "item": "Ghi chú",
+      "add": "Thêm ghi chú",
+      "empty": "Chưa có ghi chú nào.",
+      "placeholder": "Ví dụ: Có thể thay bơ bằng dầu dừa"
+    },
+    "cancel": "Hủy"
+  },
+  "recipeRatings": {
+    "errors": {
+      "load": "Không thể tải đánh giá. Vui lòng thử lại.",
+      "loadMore": "Không thể tải thêm đánh giá. Vui lòng thử lại.",
+      "invalid": "Chọn từ 1 đến 5 sao và nhận xét tối đa 2.000 ký tự.",
+      "reload": "Thay đổi đã được lưu nhưng chưa tải lại được danh sách. Vui lòng thử tải lại đánh giá.",
+      "update": "Không thể cập nhật đánh giá. Vui lòng thử lại.",
+      "unavailable": "Công thức đã bị xóa hoặc chuyển sang riêng tư."
+    },
+    "deleted": "Đã xóa đánh giá của bạn.",
+    "saved": "Đã lưu đánh giá của bạn.",
+    "title": "Đánh giá công thức",
+    "loading": "Đang tải đánh giá…",
+    "summary": "{average}/5 · {count} lượt đánh giá",
+    "noRatings": "Chưa có đánh giá nào.",
+    "stars": "{star} sao",
+    "distribution": "{star} sao: {count} lượt",
+    "roundingNote": "Điểm lẻ được xếp vào nhóm sao gần nhất.",
+    "reload": "Tải lại đánh giá",
+    "ownerNote": "Bạn là tác giả công thức này nên không thể tự đánh giá. Bạn vẫn có thể xem nhận xét của mọi người.",
+    "loginButton": "Đăng nhập để đánh giá",
+    "loginPrompt": "Đăng nhập để chấm sao và chia sẻ nhận xét.",
+    "form": {
+      "yours": "Đánh giá của bạn",
+      "write": "Viết đánh giá",
+      "rate": "Chấm điểm công thức",
+      "score": "Điểm từ 1 đến 5 (có thể nhập điểm lẻ)",
+      "comment": "Nhận xét (tùy chọn)",
+      "placeholder": "Chia sẻ cảm nhận của bạn về công thức…",
+      "charCount": "{count}/2000 ký tự",
+      "save": "Lưu đánh giá",
+      "submit": "Gửi đánh giá",
+      "deleting": "Đang xóa…",
+      "delete": "Xóa đánh giá"
+    },
+    "reviews": "Nhận xét",
+    "firstReview": "Hãy là người đầu tiên đánh giá công thức này.",
+    "avatar": "Ảnh đại diện {name}",
+    "you": "(Bạn)",
+    "edited": "Đã chỉnh sửa",
+    "noComment": "Không có nhận xét.",
+    "media": "Ảnh đính kèm đánh giá",
+    "loadMore": "Xem thêm đánh giá"
+  }
+}

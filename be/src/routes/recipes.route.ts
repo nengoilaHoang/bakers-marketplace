@@ -15,6 +15,19 @@ import recipeRatingsRouter from '#/routes/recipe-ratings.route.js';
 
 const router = Router();
 
+// Ảnh bìa công thức + ảnh của từng nguyên liệu, dụng cụ, bước (gửi kèm khi tạo hoặc sửa)
+const uploadRecipeImages = handleUploadsByPatterns([
+  {
+    pattern:
+      /^(recipeIngredients|recipeTools|steps)\.(create|update)\.\d+\.coverFile$/,
+    options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
+  },
+  {
+    pattern: /^(coverFile)$/,
+    options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
+  },
+]);
+
 router.get('/', recipeController.getRecipes);
 
 router.get('/mine', authenMiddleware, recipeController.getMine);
@@ -37,22 +50,18 @@ router.get(
 
 router.get('/:id', optionalAuthenMiddleware, recipeController.getById);
 
-router.post('/', authenMiddleware, recipeController.create);
+router.post(
+  '/',
+  authenMiddleware,
+  uploadRecipeImages,
+  processMultiform,
+  recipeController.create,
+);
 
 router.patch(
   ['/', '/:id'],
   authenMiddleware,
-  handleUploadsByPatterns([
-    {
-      pattern:
-        /^(recipeIngredients|recipeTools|steps)\.(create|update)\.\d+\.coverFile$/,
-      options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
-    },
-    {
-      pattern: /^(coverFile)$/,
-      options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
-    },
-  ]),
+  uploadRecipeImages,
   processMultiform,
   recipeController.update,
 );

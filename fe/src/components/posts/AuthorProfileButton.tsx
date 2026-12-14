@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
@@ -11,23 +12,21 @@ import { Textarea } from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import { getUserProfile, reportUser } from '@/services/users';
 import type { PublicProfile, UserRole } from '@/types/user';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { errorMessage } from '@/lib/api';
 
 // Vai trò đáng nêu trên hồ sơ; khách hàng thường không cần nhãn.
-const ROLE_LABELS: Partial<Record<UserRole, string>> = {
-  VENDOR: 'Cửa hàng',
-  BAKER: 'Thợ làm bánh',
-  ADMIN: 'Quản trị viên',
+const ROLE_LABEL_KEYS: Partial<Record<UserRole, 'vendor' | 'baker' | 'admin'>> = {
+  VENDOR: 'vendor',
+  BAKER: 'baker',
+  ADMIN: 'admin',
 };
 
 type Notice = { tone: 'success' | 'danger'; text: string };
 
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
-}
-
 function ReportUserForm({ profile }: { profile: PublicProfile }) {
+  const t = useTranslations('community.authorProfile');
+  const tErrors = useTranslations('community.errors');
   const [reason, setReason] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -42,9 +41,9 @@ function ReportUserForm({ profile }: { profile: PublicProfile }) {
     try {
       await reportUser(profile.id, reason.trim());
       setReason('');
-      setNotice({ tone: 'success', text: 'Đã gửi báo cáo. Cảm ơn bạn!' });
+      setNotice({ tone: 'success', text: t('report.sent') });
     } catch (error) {
-      setNotice({ tone: 'danger', text: getErrorMessage(error) });
+      setNotice({ tone: 'danger', text: errorMessage(error, tErrors('generic')) });
     } finally {
       setIsSending(false);
     }
@@ -54,23 +53,23 @@ function ReportUserForm({ profile }: { profile: PublicProfile }) {
     <details className='rounded-box border border-line px-5 py-4'>
       <summary className='flex cursor-pointer list-none items-center gap-2 rounded-control text-body-sm text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent'>
         <Icon name='flag' className='size-4' />
-        Báo cáo người dùng
+        {t('report.title')}
       </summary>
       <form onSubmit={handleSubmit} className='mt-4 flex flex-col gap-3'>
-        <Field label='Lý do' htmlFor={`report-user-${profile.id}`} size='sm'>
+        <Field label={t('report.reason')} htmlFor={`report-user-${profile.id}`} size='sm'>
           <Textarea
             id={`report-user-${profile.id}`}
             rows={3}
             maxLength={500}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            placeholder='Ví dụ: lời lẽ thô tục, quấy rối, giả mạo...'
+            placeholder={t('report.placeholder')}
             disabled={isSending}
           />
         </Field>
         <div>
           <Button type='submit' variant='outline' size='sm' disabled={isSending || !reason.trim()}>
-            {isSending ? 'Đang gửi...' : 'Gửi báo cáo'}
+            {isSending ? t('report.sending') : t('report.submit')}
           </Button>
         </div>
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
@@ -86,6 +85,9 @@ function ProfileContent({
   userId: string;
   currentUserId: string | null;
 }) {
+  const t = useTranslations('community.authorProfile');
+  const tErrors = useTranslations('community.errors');
+  const { formatDate } = useFormat();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,7 +101,7 @@ function ProfileContent({
         })
         .catch((requestError) => {
           if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
-          if (!cancelled && !controller.signal.aborted) setError(getErrorMessage(requestError));
+          if (!cancelled && !controller.signal.aborted) setError(errorMessage(requestError, tErrors('generic')));
         });
     }, 0);
 
@@ -108,7 +110,7 @@ function ProfileContent({
       window.clearTimeout(timer);
       controller.abort('cleanup');
     };
-  }, [userId]);
+  }, [userId, tErrors]);
 
   if (error) {
     return <Alert tone='danger'>{error}</Alert>;
@@ -116,14 +118,15 @@ function ProfileContent({
 
   if (!profile) {
     return (
-      <div role='status' aria-label='Đang tải hồ sơ' className='flex items-center gap-4'>
+      <div role='status' aria-label={t('loading')} className='flex items-center gap-4'>
         <div className='size-22 animate-pulse rounded-full bg-surface-soft' />
         <div className='h-6 flex-1 animate-pulse rounded-control bg-surface-soft' />
       </div>
     );
   }
 
-  const roleLabel = ROLE_LABELS[profile.role];
+  const roleLabelKey = ROLE_LABEL_KEYS[profile.role];
+  const roleLabel = roleLabelKey ? t(`roles.${roleLabelKey}`) : null;
   const isSelf = currentUserId === profile.id;
 
   return (
@@ -132,7 +135,7 @@ function ProfileContent({
         <Avatar
           size='md'
           src={profile.avatarImgUrl}
-          label={`Ảnh đại diện ${profile.displayName}`}
+          label={t('avatar', { name: profile.displayName })}
         />
         <div className='flex min-w-0 flex-col gap-1.5'>
           <Link
@@ -143,11 +146,11 @@ function ProfileContent({
           </Link>
           {roleLabel && (
             <span>
-              <Badge tone='secondary'>{roleLabel}</Badge>
+              <Badge casing='sentence' tone='secondary'>{roleLabel}</Badge>
             </span>
           )}
           <p className='text-caption font-light text-ink-muted'>
-            Tham gia từ {formatDate(profile.createdAt)}
+            {t('joined', { date: formatDate(profile.createdAt) ?? '' })}
           </p>
         </div>
       </div>
@@ -156,10 +159,13 @@ function ProfileContent({
         <ReportUserForm profile={profile} />
       ) : (
         <p className='text-body-sm font-light text-ink-muted'>
-          <Link href='/authen/login' className='font-medium text-ink underline'>
-            Đăng nhập
-          </Link>{' '}
-          để báo cáo người dùng này.
+          {t.rich('loginToReport', {
+            link: (chunks) => (
+              <Link href='/authen/login' className='font-medium text-ink underline'>
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       )}
     </>
@@ -180,6 +186,7 @@ export default function AuthorProfileButton({
   currentUserId,
   children,
 }: AuthorProfileButtonProps) {
+  const t = useTranslations('community.authorProfile');
   const [open, setOpen] = useState(false);
 
   if (!author) {
@@ -196,7 +203,7 @@ export default function AuthorProfileButton({
       >
         {children}
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title='Hồ sơ'>
+      <Modal open={open} onClose={() => setOpen(false)} title={t('title')}>
         {open && <ProfileContent userId={author.id} currentUserId={currentUserId} />}
       </Modal>
     </>

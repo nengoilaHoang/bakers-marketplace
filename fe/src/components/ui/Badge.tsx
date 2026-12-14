@@ -14,6 +14,8 @@ type BadgeProps = Readonly<{
     | 'danger'
     | 'info'
     | 'neutral';
+  // upper (mặc định, vendor/admin dùng): viết hoa. sentence: giữ chữ thường (khu người dùng không viết hoa nhãn).
+  casing?: 'upper' | 'sentence';
   className?: string;
 }>;
 
@@ -32,12 +34,14 @@ const TONES = {
 export default function Badge({
   children,
   tone = 'secondary',
+  casing = 'upper',
   className,
 }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-0.5 text-micro font-medium whitespace-nowrap uppercase',
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-micro font-medium whitespace-nowrap',
+        casing === 'upper' && 'uppercase',
         TONES[tone],
         className,
       )}

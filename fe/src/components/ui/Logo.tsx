@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { BRAND } from '@/lib/brand';
@@ -15,9 +16,9 @@ type LogoProps = Readonly<{
   className?: string;
 }>;
 
-const GLYPHS: Array<IconName | null> = [null, 'chef-hat', 'hand-platter', 'utensils'];
+const GLYPHS: IconName[] = ['croissant', 'chef-hat', 'hand-platter', 'utensils'];
 
-// Logo 4 vòng tròn: vòng trên-trái = accent, 3 vòng còn lại = primary với icon trắng.
+// Logo 4 vòng tròn: vòng trên-trái = accent với icon tối (bánh sừng bò), 3 vòng còn lại = primary với icon trắng.
 export function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
     <span
@@ -35,9 +36,11 @@ export function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
             index === 0 ? 'bg-accent' : 'bg-primary',
           )}
         >
-          {glyph && (
-            <Icon name={glyph} strokeWidth={2} className='size-[62%] text-on-primary' />
-          )}
+          <Icon
+            name={glyph}
+            strokeWidth={2}
+            className={cn('size-[62%]', index === 0 ? 'text-on-accent' : 'text-on-primary')}
+          />
         </span>
       ))}
     </span>
@@ -52,10 +55,11 @@ export default function Logo({
   showWordmark = true,
   className,
 }: LogoProps) {
+  const t = useTranslations('common.brand');
   return (
     <Link
       href={href}
-      aria-label={`${BRAND.name} — trang chủ`}
+      aria-label={t('homeLabel', { name: BRAND.name })}
       className={cn(
         'inline-flex items-center gap-3 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-accent',
         boxed && 'rounded-modal border-3 border-ink px-3 py-2',

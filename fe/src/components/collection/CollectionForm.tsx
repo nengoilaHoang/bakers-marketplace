@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import Button, { ButtonLink } from '@/components/ui/Button';
@@ -7,6 +8,7 @@ import Input, { Textarea } from '@/components/ui/Input';
 import ApiErrorAlert from '@/components/dashboard/ApiErrorAlert';
 import Panel from '@/components/dashboard/Panel';
 import type { CollectionInput } from '@/types/collection';
+import { toSlug } from '@/utils/slug';
 
 export type CollectionFormValues = {
   name: string;
@@ -37,6 +39,8 @@ type CollectionFormProps = Readonly<{
   cancelHref: string;
   saving: boolean;
   error: unknown;
+  // Khi tạo mới, slug tự điền theo tên cho tới khi người dùng tự sửa slug (trang sửa thì không, để link cũ còn đúng).
+  autoSlug?: boolean;
   onSubmit: (values: CollectionFormValues) => void;
 }>;
 
@@ -47,12 +51,20 @@ export default function CollectionForm({
   cancelHref,
   saving,
   error,
+  autoSlug = false,
   onSubmit,
 }: CollectionFormProps) {
+  const t = useTranslations('vendor.collections.form');
+  const tc = useTranslations('common');
   const [values, setValues] = useState(initialValues);
+  const [slugEdited, setSlugEdited] = useState(!autoSlug);
 
   function update<K extends keyof CollectionFormValues>(key: K, value: CollectionFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateName(name: string) {
+    setValues((current) => ({ ...current, name, ...(slugEdited ? {} : { slug: toSlug(name) }) }));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -62,32 +74,35 @@ export default function CollectionForm({
 
   return (
     <form onSubmit={handleSubmit} className='flex flex-col gap-6'>
-      <Panel title='Thông tin bộ sưu tập'>
+      <Panel title={t('title')}>
         <div className='flex flex-col gap-5'>
-          <Field label='Tên bộ sưu tập' htmlFor='collection-name' required>
+          <Field label={t('name')} htmlFor='collection-name' required>
             <Input
               id='collection-name'
               required
               value={values.name}
-              onChange={(event) => update('name', event.target.value)}
-              placeholder='Ví dụ: Hàng mới về'
+              onChange={(event) => updateName(event.target.value)}
+              placeholder={t('namePlaceholder')}
             />
           </Field>
           <Field
-            label='Slug'
+            label={t('slug')}
             htmlFor='collection-slug'
             required
-            hint='Dùng trong đường dẫn, chỉ gồm chữ thường, số và dấu gạch ngang.'
+            hint={t('slugHint')}
           >
             <Input
               id='collection-slug'
               required
               value={values.slug}
-              onChange={(event) => update('slug', event.target.value)}
-              placeholder='hang-moi-ve'
+              onChange={(event) => {
+                setSlugEdited(true);
+                update('slug', event.target.value);
+              }}
+              placeholder={t('slugPlaceholder')}
             />
           </Field>
-          <Field label='Mô tả' htmlFor='collection-description'>
+          <Field label={t('description')} htmlFor='collection-description'>
             <Textarea
               id='collection-description'
               rows={3}
@@ -96,7 +111,7 @@ export default function CollectionForm({
             />
           </Field>
           <Checkbox
-            label='Đang hoạt động (hiển thị cho khách)'
+            label={t('active')}
             checked={values.isActive}
             onChange={(event) => update('isActive', event.target.checked)}
           />
@@ -107,10 +122,10 @@ export default function CollectionForm({
 
       <div className='flex flex-wrap gap-3'>
         <Button type='submit' disabled={saving}>
-          {saving ? 'Đang lưu…' : submitLabel}
+          {saving ? tc('states.saving') : submitLabel}
         </Button>
         <ButtonLink href={cancelHref} variant='outline'>
-          Huỷ
+          {tc('actions.cancel')}
         </ButtonLink>
       </div>
     </form>

@@ -1,5 +1,7 @@
 // components/storefront/config-sections/BaseLayoutSections.tsx
 import { DeviceBreakpoint } from '@/types/canvas';
+import { useTranslations } from 'next-intl';
+import { resolveResponsiveValue } from '@/utils/layoutClasses';
 import { BaseLayoutComponentConfig } from '@/types/layout-component';
 import { SectionId } from '../ComponentInspector';
 import AlignmentSection from './AlignmentSection';
@@ -26,6 +28,7 @@ const BaseLayoutSections = ({
   getSectionZIndex,
   currentBp,
 }: BaseLayoutSectionsProps) => {
+  const t = useTranslations('storefront.sections.dimensions');
   const hasPadding = 'padding' in config && config.padding !== undefined;
   const hasSurfaceTheme =
     'surfaceTheme' in config && config.surfaceTheme !== undefined;
@@ -37,6 +40,17 @@ const BaseLayoutSections = ({
   const colSpan = config.colSpan?.[currentBp];
   const rowSpan = config.rowSpan?.[currentBp];
   const hasBentoConfig = colSpan !== undefined && rowSpan !== undefined;
+
+  // A hero banner with a fixed aspect ratio takes its height from the ratio
+  const aspect =
+    'aspect' in config && config.aspect && typeof config.aspect === 'object'
+      ? resolveResponsiveValue(
+          config.aspect as Partial<Record<DeviceBreakpoint, unknown>>,
+          currentBp,
+        )
+      : undefined;
+  const heightNote =
+    aspect !== undefined && aspect !== 'auto' ? t('heightNote') : undefined;
 
   return (
     <>
@@ -50,6 +64,7 @@ const BaseLayoutSections = ({
         }
         zIndex={getSectionZIndex('dimensions')}
         isBento={hasBentoConfig}
+        heightNote={heightNote}
       />
 
       <AlignmentSection

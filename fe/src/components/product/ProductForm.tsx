@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import {
   useEffect,
   useRef,
@@ -9,11 +11,14 @@ import {
 import ApiErrorAlert from '@/components/dashboard/ApiErrorAlert';
 import Panel from '@/components/dashboard/Panel';
 import Button, { ButtonLink } from '@/components/ui/Button';
+import Checkbox from '@/components/ui/Checkbox';
 import Field from '@/components/ui/Field';
 import Icon from '@/components/ui/Icon';
-import Input, { Textarea } from '@/components/ui/Input';
+import Input, { MoneyInput, Textarea } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
+import type { Collection } from '@/types/collection';
 import type { Image } from '@/types/files';
+import { toSlug } from '@/utils/slug';
 
 export type ProductFormValues = {
   brandId: string;
@@ -24,6 +29,10 @@ export type ProductFormValues = {
   unitCost: string;
   unit: string;
   expirationDate: string;
+  // Chỉ dùng khi tạo mới (showInitialStock); bỏ trống là 0.
+  initialStock: string;
+  // Chỉ dùng khi tạo mới (có prop collections): bộ sưu tập gắn ngay sau khi tạo.
+  collectionIds: string[];
   retainImageIds: string[];
   imageFiles: File[];
 };
@@ -37,6 +46,8 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
   unitCost: '',
   unit: '',
   expirationDate: '',
+  initialStock: '',
+  collectionIds: [],
   retainImageIds: [],
   imageFiles: [],
 };
@@ -52,19 +63,12 @@ type ProductFormProps = Readonly<{
   error: unknown;
   // Khi tạo mới, slug tự sinh theo tên cho tới khi người dùng tự sửa slug.
   autoSlug?: boolean;
+  // Khi tạo mới: hiện ô tồn kho ban đầu. Trang sửa không hiện (tồn kho đổi ở trang Tồn kho).
+  showInitialStock?: boolean;
+  // Khi tạo mới: bộ sưu tập của tiệm để chọn (null = đang tải; không truyền = không hiện khung).
+  collections?: readonly Pick<Collection, 'id' | 'name' | 'isActive'>[] | null;
   onSubmit: (values: ProductFormValues) => void;
 }>;
-
-// "Bánh Trung Thu Thập Cẩm" → "banh-trung-thu-thap-cam"
-function toSlug(text: string) {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/gi, 'd')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
 
 // Form tạo / sửa sản phẩm của vendor.
 export default function ProductForm({
@@ -76,8 +80,12 @@ export default function ProductForm({
   saving,
   error,
   autoSlug = false,
+  showInitialStock = false,
+  collections,
   onSubmit,
 }: ProductFormProps) {
+  const t = useTranslations('vendor.productForm');
+  const tc = useTranslations('common');
   const [values, setValues] = useState(initialValues);
   const [slugEdited, setSlugEdited] = useState(!autoSlug);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -93,8 +101,17 @@ export default function ProductForm({
 
   type StringFieldKey = Exclude<
     keyof ProductFormValues,
-    'retainImageIds' | 'imageFiles'
+    'retainImageIds' | 'imageFiles' | 'collectionIds'
   >;
+
+  function toggleCollection(collectionId: string, checked: boolean) {
+    setValues((current) => ({
+      ...current,
+      collectionIds: checked
+        ? [...current.collectionIds, collectionId]
+        : current.collectionIds.filter((id) => id !== collectionId),
+    }));
+  }
 
   function update(key: StringFieldKey, value: string) {
     setValues((current) => {
@@ -141,10 +158,10 @@ export default function ProductForm({
 
   return (
     <form onSubmit={handleSubmit} className='flex flex-col gap-6'>
-      <Panel title='Thông tin chung'>
+      <Panel title={t('general.title')}>
         <div className='flex flex-col gap-5'>
           {brands && (
-            <Field label='Thương hiệu' htmlFor='product-brand' required>
+            <Field label={t('general.brand')} htmlFor='product-brand' required>
               {brands.length > 0 ? (
                 <Select
                   id='product-brand'
@@ -153,7 +170,7 @@ export default function ProductForm({
                   onChange={(event) => update('brandId', event.target.value)}
                   wrapperClassName='w-full sm:w-80'
                 >
-                  <option value=''>Chọn thương hiệu</option>
+                  <option value=''>{t('general.brandPlaceholder')}</option>
                   {brands.map((brand) => (
                     <option key={brand.id} value={brand.id}>
                       {brand.name}
@@ -166,27 +183,27 @@ export default function ProductForm({
                   required
                   value={values.brandId}
                   onChange={(event) => update('brandId', event.target.value)}
-                  placeholder='Mã thương hiệu (brand ID)'
+                  placeholder={t('general.brandIdPlaceholder')}
                 />
               )}
             </Field>
           )}
 
-          <Field label='Tên sản phẩm' htmlFor='product-title' required>
+          <Field label={t('general.name')} htmlFor='product-title' required>
             <Input
               id='product-title'
               required
               value={values.title}
               onChange={(event) => update('title', event.target.value)}
-              placeholder='Ví dụ: Bánh trung thu thập cẩm'
+              placeholder={t('general.namePlaceholder')}
             />
           </Field>
 
           <Field
-            label='Slug'
+            label={t('general.slug')}
             htmlFor='product-slug'
             required
-            hint='Dùng trong đường dẫn, chỉ gồm chữ thường, số và dấu gạch ngang.'
+            hint={t('general.slugHint')}
           >
             <Input
               id='product-slug'
@@ -196,63 +213,75 @@ export default function ProductForm({
                 setSlugEdited(true);
                 update('slug', event.target.value);
               }}
-              placeholder='banh-trung-thu-thap-cam'
+              placeholder={t('general.slugPlaceholder')}
             />
           </Field>
 
-          <Field label='Mô tả' htmlFor='product-description'>
+          <Field label={t('general.description')} htmlFor='product-description'>
             <Textarea
               id='product-description'
               rows={4}
               value={values.description}
               onChange={(event) => update('description', event.target.value)}
-              placeholder='Nguyên liệu, hương vị, cách bảo quản…'
+              placeholder={t('general.descriptionPlaceholder')}
             />
           </Field>
         </div>
       </Panel>
 
-      <Panel title='Giá và đơn vị'>
-        <div className='grid gap-5 sm:grid-cols-2'>
-          <Field label='Giá bán' htmlFor='product-price' required>
-            <Input
+      <Panel title={t('pricing.title')}>
+        <div className='grid gap-x-6 gap-y-5 sm:grid-cols-2'>
+          <Field
+            label={t('pricing.price')}
+            htmlFor='product-price'
+            required
+            hint={t('pricing.priceHint')}
+            hintPlacement='below'
+          >
+            <MoneyInput
               id='product-price'
-              type='number'
-              min={0}
               required
+              placeholder='0'
               value={values.unitPrice}
-              onChange={(event) => update('unitPrice', event.target.value)}
+              onValueChange={(digits) => update('unitPrice', digits)}
             />
           </Field>
           <Field
-            label='Giá vốn'
+            label={t('pricing.cost')}
             htmlFor='product-cost'
             required
-            hint='Không lớn hơn giá bán.'
+            hint={t('pricing.costHint')}
+            hintPlacement='below'
           >
-            <Input
+            <MoneyInput
               id='product-cost'
-              type='number'
-              min={0}
               required
+              placeholder='0'
               value={values.unitCost}
-              onChange={(event) => update('unitCost', event.target.value)}
+              onValueChange={(digits) => update('unitCost', digits)}
             />
           </Field>
           <Field
-            label='Đơn vị'
+            label={t('pricing.unit')}
             htmlFor='product-unit'
             required
-            hint='Cái, hộp, ổ, kg…'
+            hint={t('pricing.unitHint')}
+            hintPlacement='below'
           >
             <Input
               id='product-unit'
               required
+              placeholder={t('pricing.unitPlaceholder')}
               value={values.unit}
               onChange={(event) => update('unit', event.target.value)}
             />
           </Field>
-          <Field label='Hạn sử dụng' htmlFor='product-expiration'>
+          <Field
+            label={t('pricing.expiration')}
+            htmlFor='product-expiration'
+            hint={t('pricing.expirationHint')}
+            hintPlacement='below'
+          >
             <Input
               id='product-expiration'
               type='date'
@@ -263,7 +292,69 @@ export default function ProductForm({
         </div>
       </Panel>
 
-      <Panel title='Ảnh sản phẩm'>
+      {showInitialStock && (
+        <Panel title={t('stock.title')}>
+          <Field
+            label={t('stock.initial')}
+            htmlFor='product-initial-stock'
+            hint={t('stock.initialHint')}
+          >
+            <Input
+              id='product-initial-stock'
+              type='number'
+              min={0}
+              step={1}
+              inputMode='numeric'
+              value={values.initialStock}
+              onChange={(event) => update('initialStock', event.target.value)}
+              placeholder='0'
+              className='sm:w-48'
+            />
+          </Field>
+        </Panel>
+      )}
+
+      {collections !== undefined && (
+        <Panel
+          tourId='product-collections'
+          title={t('collections.title')}
+          description={t('collections.description')}
+        >
+          {collections === null ? (
+            <p className='text-body-sm text-ink-muted'>{t('collections.loading')}</p>
+          ) : collections.length === 0 ? (
+            <p className='text-body-sm text-ink-muted'>
+              {t.rich('collections.empty', {
+                link: (chunks) => (
+                  <Link href='/vendors/collections/new' className='font-medium text-ink hover:underline'>
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          ) : (
+            <div className='grid gap-3 sm:grid-cols-2'>
+              {collections.map((collection) => (
+                <Checkbox
+                  key={collection.id}
+                  checked={values.collectionIds.includes(collection.id)}
+                  onChange={(event) => toggleCollection(collection.id, event.target.checked)}
+                  label={
+                    <span>
+                      {collection.name}
+                      {!collection.isActive && (
+                        <span className='ml-2 text-caption text-ink-muted'>{t('collections.hidden')}</span>
+                      )}
+                    </span>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </Panel>
+      )}
+
+      <Panel tourId='product-images' title={t('images.title')}>
         <div className='flex flex-col gap-4'>
           <input
             ref={fileInputRef}
@@ -283,12 +374,12 @@ export default function ProductForm({
                 >
                   <img
                     src={image.url}
-                    alt={image.displayName || values.title || 'Ảnh sản phẩm'}
+                    alt={image.displayName || values.title || t('images.alt')}
                     className='size-full object-cover'
                   />
                   <button
                     type='button'
-                    aria-label='Xóa ảnh'
+                    aria-label={t('images.remove')}
                     disabled={saving}
                     onClick={() => removeExistingImage(image.id)}
                     className='absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-ink/75 text-page transition hover:bg-ink'
@@ -304,12 +395,12 @@ export default function ProductForm({
                 >
                   <img
                     src={url}
-                    alt={values.imageFiles[index]?.name || 'Ảnh mới'}
+                    alt={values.imageFiles[index]?.name || t('images.newAlt')}
                     className='size-full object-cover'
                   />
                   <button
                     type='button'
-                    aria-label='Xóa ảnh'
+                    aria-label={t('images.remove')}
                     disabled={saving}
                     onClick={() => removeNewImage(index)}
                     className='absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-ink/75 text-page transition hover:bg-ink'
@@ -328,7 +419,7 @@ export default function ProductForm({
               disabled={saving}
               onClick={() => fileInputRef.current?.click()}
             >
-              Thêm ảnh sản phẩm
+              {t('images.add')}
             </Button>
           </div>
         </div>
@@ -336,12 +427,12 @@ export default function ProductForm({
 
       {error != null && <ApiErrorAlert error={error} />}
 
-      <div className='flex flex-wrap gap-3'>
+      <div data-tour='product-submit' className='flex flex-wrap gap-3'>
         <Button type='submit' disabled={saving}>
-          {saving ? 'Đang lưu…' : submitLabel}
+          {saving ? tc('states.saving') : submitLabel}
         </Button>
         <ButtonLink href={cancelHref} variant='outline'>
-          Huỷ
+          {tc('actions.cancel')}
         </ButtonLink>
       </div>
     </form>

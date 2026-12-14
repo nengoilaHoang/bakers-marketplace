@@ -1,5 +1,6 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { ProductDetailsContent } from '@/types/layout-component/commerce-component';
+import { useTranslations } from 'next-intl';
 import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
@@ -17,22 +18,6 @@ type ProductDetailsContentSectionProps = {
   zIndex?: number;
 };
 
-const UNIT_SEPARATOR_OPTIONS = {
-  '/': '/ (slash)',
-  per: 'per',
-  '.': '. (dot)',
-} as const;
-
-const RATING_TYPE_OPTIONS = {
-  stars: 'Stars',
-  numeral: 'Numeral',
-} as const;
-
-const NOTES_LAYOUT_OPTIONS = {
-  accordion: 'Accordion',
-  list: 'List',
-} as const;
-
 const ProductDetailsContentSection = ({
   isOpen,
   toggleSection,
@@ -42,18 +27,30 @@ const ProductDetailsContentSection = ({
   onActiveSectionChange,
   zIndex,
 }: ProductDetailsContentSectionProps) => {
+  const t = useTranslations('storefront.sections.pdContent');
+  const tCard = useTranslations('storefront.sections.cardBody');
+  const unitSeparatorOptions = {
+    '/': tCard('separatorSlash'),
+    per: tCard('separatorPer'),
+    '.': tCard('separatorDot'),
+  };
+  const ratingTypeOptions = {
+    stars: tCard('stars'),
+    numeral: tCard('numeral'),
+  };
+  const notesLayoutOptions = { accordion: t('accordion'), list: t('list') };
   return (
     <ConfigSectionWrapper
       id={'product-details-content' as SectionId}
-      title='Content'
-      description='Customize product title, price, rating, description, and baker notes.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
       <div className='flex flex-col gap-3'>
         <TextConfigGroup
-          label='Title Style'
+          label={t('titleStyle')}
           fieldPrefix='content.title'
           item={content.title}
           defaultColor='colorTextPrimary'
@@ -63,7 +60,7 @@ const ProductDetailsContentSection = ({
         />
 
         <div className='flex items-center justify-between'>
-          <ConfigLabel label='Show Brand' forId='pd-brand-show' />
+          <ConfigLabel label={t('showBrand')} forId='pd-brand-show' />
           <ConfigInput
             id='pd-brand-show'
             name='content.brand.show'
@@ -76,10 +73,13 @@ const ProductDetailsContentSection = ({
 
         <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
           <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
-            Price Format
+            {t('priceFormat')}
           </span>
           <div className='flex items-center justify-between'>
-            <ConfigLabel label='Show Currency' forId='pd-price-currency' />
+            <ConfigLabel
+              label={tCard('showCurrency')}
+              forId='pd-price-currency'
+            />
             <ConfigInput
               id='pd-price-currency'
               name='content.price.format.showCurrency'
@@ -92,7 +92,7 @@ const ProductDetailsContentSection = ({
             />
           </div>
           <div className='flex items-center justify-between'>
-            <ConfigLabel label='Show Unit' forId='pd-price-unit' />
+            <ConfigLabel label={tCard('showUnit')} forId='pd-price-unit' />
             <ConfigInput
               id='pd-price-unit'
               name='content.price.format.showUnit'
@@ -106,13 +106,16 @@ const ProductDetailsContentSection = ({
           </div>
           {content.price.format.showUnit && (
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Unit Separator' forId='pd-price-sep' />
+              <ConfigLabel
+                label={tCard('unitSeparator')}
+                forId='pd-price-sep'
+              />
               <ConfigInput
                 id='pd-price-sep'
                 name='content.price.format.unitSeparator'
                 inputType='select'
                 currentValue={content.price.format.unitSeparator}
-                selectOptions={UNIT_SEPARATOR_OPTIONS}
+                selectOptions={unitSeparatorOptions}
                 onValueChange={(val) =>
                   onUpdate('content.price.format.unitSeparator', val)
                 }
@@ -126,26 +129,26 @@ const ProductDetailsContentSection = ({
           <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
               <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
-                Ratings
+                {tCard('ratings')}
               </span>
               <button
                 type='button'
                 onClick={() => onUpdate('content.ratings.show', false)}
-                aria-label='Remove Ratings'
-                title='Remove Ratings'
+                aria-label={tCard('removeRatings')}
+                title={tCard('removeRatings')}
                 className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
             </div>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Rating Type' forId='pd-ratings-type' />
+              <ConfigLabel label={t('ratingType')} forId='pd-ratings-type' />
               <ConfigInput
                 id='pd-ratings-type'
                 name='content.ratings.ratingType'
                 inputType='select'
                 currentValue={content.ratings.ratingType}
-                selectOptions={RATING_TYPE_OPTIONS}
+                selectOptions={ratingTypeOptions}
                 onValueChange={(val) =>
                   onUpdate('content.ratings.ratingType', val)
                 }
@@ -153,7 +156,10 @@ const ProductDetailsContentSection = ({
               />
             </div>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Star Color' forId='pd-ratings-color' />
+              <ConfigLabel
+                label={tCard('starColor')}
+                forId='pd-ratings-color'
+              />
               <ConfigInput
                 id='pd-ratings-color'
                 name='content.ratings.color'
@@ -170,20 +176,20 @@ const ProductDetailsContentSection = ({
           <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
               <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
-                Stock
+                {t('stock')}
               </span>
               <button
                 type='button'
                 onClick={() => onUpdate('content.stock.show', false)}
-                aria-label='Remove Stock'
-                title='Remove Stock'
+                aria-label={t('removeStock')}
+                title={t('removeStock')}
                 className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
             </div>
             <div className='flex items-center justify-between'>
-              <ConfigLabel label='Show Exact Count' forId='pd-stock-exact' />
+              <ConfigLabel label={t('showExactCount')} forId='pd-stock-exact' />
               <ConfigInput
                 id='pd-stock-exact'
                 name='content.stock.showExactCount'
@@ -199,10 +205,10 @@ const ProductDetailsContentSection = ({
 
         <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
           <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
-            Details
+            {t('details')}
           </span>
           <div className='flex items-center justify-between'>
-            <ConfigLabel label='Show Expiration Date' forId='pd-exp-show' />
+            <ConfigLabel label={t('showExpiration')} forId='pd-exp-show' />
             <ConfigInput
               id='pd-exp-show'
               name='content.expirationDate.show'
@@ -214,7 +220,7 @@ const ProductDetailsContentSection = ({
             />
           </div>
           <div className='flex items-center justify-between'>
-            <ConfigLabel label='Show Description' forId='pd-desc-show' />
+            <ConfigLabel label={t('showDescription')} forId='pd-desc-show' />
             <ConfigInput
               id='pd-desc-show'
               name='content.description.show'
@@ -224,7 +230,7 @@ const ProductDetailsContentSection = ({
             />
           </div>
           <div className='flex items-center justify-between'>
-            <ConfigLabel label='Show Tags' forId='pd-tags-show' />
+            <ConfigLabel label={t('showTags')} forId='pd-tags-show' />
             <ConfigInput
               id='pd-tags-show'
               name='content.showTags'
@@ -234,7 +240,10 @@ const ProductDetailsContentSection = ({
             />
           </div>
           <div className='flex items-center justify-between'>
-            <ConfigLabel label='Show Collections' forId='pd-collections-show' />
+            <ConfigLabel
+              label={t('showCollections')}
+              forId='pd-collections-show'
+            />
             <ConfigInput
               id='pd-collections-show'
               name='content.showCollections'
@@ -249,32 +258,32 @@ const ProductDetailsContentSection = ({
           <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
               <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
-                Notes
+                {t('notes')}
               </span>
               <button
                 type='button'
                 onClick={() => onUpdate('content.notes.show', false)}
-                aria-label='Remove Notes'
-                title='Remove Notes'
+                aria-label={t('removeNotes')}
+                title={t('removeNotes')}
                 className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
             </div>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Notes Layout' forId='pd-notes-layout' />
+              <ConfigLabel label={t('notesLayout')} forId='pd-notes-layout' />
               <ConfigInput
                 id='pd-notes-layout'
                 name='content.notes.layout'
                 inputType='select'
                 currentValue={content.notes.layout}
-                selectOptions={NOTES_LAYOUT_OPTIONS}
+                selectOptions={notesLayoutOptions}
                 onValueChange={(val) => onUpdate('content.notes.layout', val)}
                 onOpenStateChange={onActiveSectionChange}
               />
             </div>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Notes Heading' forId='pd-notes-heading' />
+              <ConfigLabel label={t('notesHeading')} forId='pd-notes-heading' />
               <ConfigInput
                 id='pd-notes-heading'
                 name='content.notes.heading'
@@ -296,7 +305,7 @@ const ProductDetailsContentSection = ({
                 onClick={() => onUpdate('content.ratings.show', true)}
                 className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
-                Add Ratings
+                {tCard('addRatings')}
               </button>
             )}
             {!content.stock.show && (
@@ -305,7 +314,7 @@ const ProductDetailsContentSection = ({
                 onClick={() => onUpdate('content.stock.show', true)}
                 className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
-                Add Stock
+                {t('addStock')}
               </button>
             )}
             {!content.notes.show && (
@@ -314,7 +323,7 @@ const ProductDetailsContentSection = ({
                 onClick={() => onUpdate('content.notes.show', true)}
                 className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
-                Add Notes
+                {t('addNotes')}
               </button>
             )}
           </div>

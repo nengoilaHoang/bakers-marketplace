@@ -121,6 +121,8 @@ export type OrderPreOrderRef = {
 
 export type OrderQuery = PageQuery & {
   status?: OrderStatus;
+  // single: đơn mua lẻ; recurring: đơn tự tạo cho từng kỳ đặt định kỳ
+  kind?: 'single' | 'recurring';
 };
 
 export type OrderCreateInput = {

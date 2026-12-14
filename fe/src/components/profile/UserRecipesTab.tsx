@@ -1,13 +1,19 @@
+import { useTranslations } from 'next-intl';
+
 import { ButtonLink } from '@/components/ui/Button';
-import EmptyState from '@/components/ui/EmptyState';
+import KienEmpty from '@/components/feed/KienEmpty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import RecipeGrid, { RecipeGridSkeleton } from '@/components/ui/RecipeGrid';
 import { useUserPublicRecipes } from '@/hooks/useMyRecipes';
+import { useFormat } from '@/utils/format';
 import { toRecipeCardData } from '@/utils/recipeCard';
 
 export default function UserRecipesTab({
   userId,
 }: Readonly<{ userId?: string }>) {
+  const t = useTranslations('community.userRecipes');
+  const tCard = useTranslations('community.recipeCard');
+  const format = useFormat();
   const { recipes, isLoading, error, retry } = useUserPublicRecipes(userId);
 
   if (isLoading) return <RecipeGridSkeleton columns={3} count={3} />;
@@ -15,7 +21,7 @@ export default function UserRecipesTab({
   if (error) {
     return (
       <ErrorState
-        title='Không thể tải công thức của bạn'
+        title={t('loadError')}
         message={error}
         onRetry={retry}
       />
@@ -24,11 +30,12 @@ export default function UserRecipesTab({
 
   if (recipes.length === 0) {
     return (
-      <EmptyState
-        icon='chef-hat'
-        title='Bạn chưa có công thức nào'
-        description='Hãy tạo công thức đầu tiên để bắt đầu chia sẻ cùng cộng đồng.'
-        action={<ButtonLink href='/recipes/new'>Tạo công thức mới</ButtonLink>}
+      <KienEmpty
+        title={t('empty.title')}
+        description={t('empty.description')}
+        line={t('empty.kien')}
+        kien={{ pose: 'idle', expression: 'happy', prop: 'whisk-bowl' }}
+        action={<ButtonLink href='/recipes/new'>{t('empty.action')}</ButtonLink>}
       />
     );
   }
@@ -36,12 +43,12 @@ export default function UserRecipesTab({
   return (
     <>
       <div className='mb-6 flex justify-end'>
-        <ButtonLink href='/recipes/new' size='sm' className='uppercase'>
-          + Thêm công thức
+        <ButtonLink href='/recipes/new' size='sm'>
+          {t('add')}
         </ButtonLink>
       </div>
       <RecipeGrid
-        recipes={recipes.map(toRecipeCardData)}
+        recipes={recipes.map((recipe) => toRecipeCardData(recipe, tCard, format))}
         columns={3}
         savable={false}
       />
