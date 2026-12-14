@@ -29,6 +29,7 @@ import {
   buildRecipeMutationPayload,
   recipeDetailToFormValues,
 } from '@/utils/recipeMutation';
+import { isVideoFile, MAX_VIDEO_BYTES, MEDIA_ACCEPT } from '@/utils/media';
 
 type RecipeFormProps = {
   initialRecipe?: RecipeDetail;
@@ -292,6 +293,15 @@ export default function RecipeForm({
       return null;
     }
 
+    // Video bìa / video từng bước: chặn sớm tệp quá lớn thay vì chờ tải lên rồi mới báo lỗi
+    const tooLarge = [coverFile, ...steps.map((step) => step.coverFile)].some(
+      (file) => file && isVideoFile(file) && file.size > MAX_VIDEO_BYTES,
+    );
+    if (tooLarge) {
+      setError(t('errors.videoTooLarge'));
+      return null;
+    }
+
     return {
       title,
       description,
@@ -420,6 +430,9 @@ export default function RecipeForm({
               name='coverImage'
               value={coverFile}
               previewUrl={coverImgUrl}
+              accept={MEDIA_ACCEPT}
+              label={t('general.coverUpload')}
+              hint={t('general.coverHint')}
               onChange={setCoverFile}
               onRemoveExisting={() => setCoverImgUrl(null)}
               disabled={isSubmitting}
@@ -703,8 +716,9 @@ export default function RecipeForm({
                 <FileSelect
                   value={step.coverFile ?? null}
                   previewUrl={step.coverImgUrl ?? null}
+                  accept={MEDIA_ACCEPT}
                   label={t('steps.addImage')}
-                  hint='JPG, PNG, WEBP'
+                  hint={t('steps.mediaHint')}
                   disabled={isSubmitting}
                   onChange={(file) =>
                     setSteps((current) =>

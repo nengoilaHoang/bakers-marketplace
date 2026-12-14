@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import Avatar from '@/components/ui/Avatar';
+import CoverMedia from '@/components/ui/CoverMedia';
 import Chip from '@/components/ui/Chip';
 import Icon from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
@@ -84,8 +85,7 @@ export default function PostCard({ post, onToggleLike, onToggleSave, className }
           className='group/recipe flex items-center gap-3 rounded-box bg-highlight-soft/60 p-2 pr-4 outline-none transition-colors hover:bg-highlight-soft focus-visible:ring-2 focus-visible:ring-accent'
         >
           {post.recipe.coverImgUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <CoverMedia
               src={post.recipe.coverImgUrl}
               alt=''
               loading='lazy'

@@ -7,10 +7,12 @@ import Mascot from '@/components/mascot/Mascot';
 import { SPRINGS } from '@/components/mascot/springs';
 import Button from '@/components/ui/Button';
 import CoverImage from '@/components/ui/CoverImage';
+import CoverMedia from '@/components/ui/CoverMedia';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
 import { cn } from '@/lib/cn';
 import type { RecipeStep } from '@/types/recipe';
+import { isVideoUrl } from '@/utils/media';
 
 // Ảnh trải hết bề rộng khung (trang tối đa 1280px).
 const STEP_IMAGE_SIZES = '(min-width: 1280px) 1220px, 100vw';
@@ -57,9 +59,19 @@ function subscribeViewMode(listener: () => void) {
   };
 }
 
-// Ảnh từng bước (S3); bước không có ảnh thì không hiện khung ảnh.
+// Ảnh hoặc video từng bước (S3); bước không có thì không hiện khung.
 function stepImage(step: RecipeStep) {
   return step.coverImgUrl ?? null;
+}
+
+// Video thì phát tại chỗ (có nút điều khiển), ảnh thì như cũ.
+function StepMedia({ src, alt }: { src: string; alt: string }) {
+  const className = 'aspect-video w-full rounded-media';
+  return isVideoUrl(src) ? (
+    <CoverMedia variant='player' src={src} alt={alt} className={className} />
+  ) : (
+    <CoverImage src={src} alt={alt} sizes={STEP_IMAGE_SIZES} className={className} />
+  );
 }
 
 // Số bước to (font tiêu đề) + mô tả cỡ lead, dễ đọc khi đứng bếp nhìn từ xa.
@@ -133,12 +145,7 @@ function AllSteps({ steps }: { steps: RecipeStep[] }) {
         return (
           <li key={step.id} className={cn(STEP_LAYOUT, 'py-8 first:pt-0 last:pb-0')}>
             {imageUrl && (
-              <CoverImage
-                src={imageUrl}
-                alt={t('imageAlt', { number: step.stepOrder })}
-                sizes={STEP_IMAGE_SIZES}
-                className='aspect-video w-full rounded-media'
-              />
+              <StepMedia src={imageUrl} alt={t('imageAlt', { number: step.stepOrder })} />
             )}
             <StepText step={step} />
           </li>
@@ -148,9 +155,10 @@ function AllSteps({ steps }: { steps: RecipeStep[] }) {
   );
 }
 
+// Đang gõ chữ hoặc đang chỉnh video (phím ←/→ để tua) thì phím mũi tên không đổi bước.
 function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'VIDEO'].includes(target.tagName);
 }
 
 // Kiểu 2: mỗi lần một bước; bấm vào bước (hoặc "Bước tiếp", phím →) để sang bước sau.
@@ -277,13 +285,7 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
       {/* Bấm vào nội dung bước để sang bước sau (bàn phím dùng nút "Bước tiếp" hoặc phím →) */}
       <div onClick={() => goTo(index + 1)} className={cn(STEP_LAYOUT, !isLast && 'cursor-pointer')}>
         {imageUrl ? (
-          <CoverImage
-            key={step.id}
-            src={imageUrl}
-            alt={t('imageAlt', { number: step.stepOrder })}
-            sizes={STEP_IMAGE_SIZES}
-            className='aspect-video w-full rounded-media'
-          />
+          <StepMedia key={step.id} src={imageUrl} alt={t('imageAlt', { number: step.stepOrder })} />
         ) : (
           // Bước không có ảnh nhưng bước khác có: giữ khung cùng cỡ để chữ luôn bắt đầu cùng một chỗ.
           hasAnyImage && <ImagePlaceholder iconSize='lg' className='aspect-video w-full rounded-media' />

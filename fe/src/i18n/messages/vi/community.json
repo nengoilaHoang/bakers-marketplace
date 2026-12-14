@@ -625,7 +625,8 @@
     "removeImage": "Xóa ảnh đã chọn",
     "selectedImage": "Ảnh đã chọn",
     "change": "Đổi tệp",
-    "removeFile": "Xóa tệp đã chọn"
+    "removeFile": "Xóa tệp đã chọn",
+    "selectedVideo": "Video đã chọn"
   },
   "sortableList": {
     "drag": "Kéo để đổi vị trí {item}",
@@ -646,11 +647,12 @@
       "toolAmount": "Số lượng dụng cụ phải là số lớn hơn hoặc bằng 0.",
       "step": "Mỗi bước thực hiện cần có nội dung.",
       "note": "Mỗi ghi chú cần có nội dung.",
-      "save": "Không thể lưu công thức. Vui lòng thử lại."
+      "save": "Không thể lưu công thức. Vui lòng thử lại.",
+      "videoTooLarge": "Video phải nhỏ hơn 100MB. Hãy chọn video ngắn hơn hoặc nén lại."
     },
     "general": {
       "title": "Thông tin chung",
-      "hint": "Tên món, lời giới thiệu, ảnh bìa và khẩu phần",
+      "hint": "Tên món, lời giới thiệu, ảnh hoặc video bìa và khẩu phần",
       "name": "Tên công thức",
       "namePlaceholder": "Ví dụ: Bánh cookie chocolate",
       "description": "Giới thiệu ngắn",
@@ -658,7 +660,9 @@
       "portion": "Khẩu phần",
       "portionPlaceholder": "Số người ăn",
       "public": "Công khai công thức này",
-      "cover": "Ảnh bìa"
+      "cover": "Ảnh hoặc video bìa",
+      "coverUpload": "Tải ảnh hoặc video lên",
+      "coverHint": "Kéo thả hoặc bấm để chọn ảnh (JPG, PNG, WEBP, GIF) hoặc video (MP4, WEBM, tối đa 100MB)"
     },
     "tags": {
       "title": "Nhãn",
@@ -702,11 +706,12 @@
       "hint": "Hướng dẫn từng bước thực hiện",
       "order": "Thứ tự các bước",
       "item": "Bước",
-      "image": "Ảnh minh hoạ bước {number} (không bắt buộc)",
-      "addImage": "Thêm ảnh cho bước",
+      "image": "Ảnh hoặc video minh hoạ bước {number} (không bắt buộc)",
+      "addImage": "Thêm ảnh hoặc video cho bước",
       "add": "Thêm bước",
       "empty": "Chưa có bước thực hiện nào.",
-      "placeholder": "Hướng dẫn rõ ràng cho người đọc"
+      "placeholder": "Hướng dẫn rõ ràng cho người đọc",
+      "mediaHint": "JPG, PNG, WEBP hoặc MP4, WEBM (tối đa 100MB)"
     },
     "notes": {
       "title": "Ghi chú",

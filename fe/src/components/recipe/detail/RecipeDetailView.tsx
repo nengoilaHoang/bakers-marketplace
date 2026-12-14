@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 import Callout from '@/components/ui/Callout';
+import CoverMedia from '@/components/ui/CoverMedia';
 import Chip from '@/components/ui/Chip';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
@@ -131,8 +132,8 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
       </header>
 
       {recipe.coverImgUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <CoverMedia
+          variant='player'
           src={recipe.coverImgUrl}
           alt={t('imageAlt', { title: recipe.title })}
           className='mt-7 aspect-4/3 w-full rounded-card object-cover shadow-rest sm:aspect-1420/730'

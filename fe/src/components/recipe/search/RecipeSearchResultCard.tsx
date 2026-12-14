@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { SPRINGS } from '@/components/mascot/springs';
 import Icon from '@/components/ui/Icon';
+import CoverMedia from '@/components/ui/CoverMedia';
 import ImagePlaceholder from '@/components/ui/ImagePlaceholder';
 import { cn } from '@/lib/cn';
 import type { RecipeSearchResult } from '@/types/recipe';
@@ -62,8 +63,7 @@ export default function RecipeSearchResultCard({
     <article className='group relative flex h-full flex-col overflow-hidden rounded-card bg-card shadow-rest transition duration-200 ease-out focus-within:shadow-lift hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0'>
       <div className='relative aspect-4/3 overflow-hidden bg-media'>
         {result.coverImgUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <CoverMedia
             src={result.coverImgUrl}
             alt={t('imageAlt', { title: result.title })}
             className='size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'

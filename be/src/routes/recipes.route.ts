@@ -15,18 +15,28 @@ import recipeRatingsRouter from '#/routes/recipe-ratings.route.js';
 
 const router = Router();
 
-// Ảnh bìa công thức + ảnh của từng nguyên liệu, dụng cụ, bước (gửi kèm khi tạo hoặc sửa)
-const uploadRecipeImages = handleUploadsByPatterns([
-  {
-    pattern:
-      /^(recipeIngredients|recipeTools|steps)\.(create|update)\.\d+\.coverFile$/,
-    options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
-  },
-  {
-    pattern: /^(coverFile)$/,
-    options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
-  },
-]);
+// Mỗi tệp tối đa 100MB (video); FE chặn trước với cùng giới hạn (utils/media.ts)
+const MAX_RECIPE_FILE_SIZE = 100 * 1024 * 1024;
+
+// Gửi kèm khi tạo hoặc sửa: ảnh hoặc video bìa công thức, ảnh hoặc video từng bước,
+// ảnh của từng nguyên liệu, dụng cụ
+const uploadRecipeImages = handleUploadsByPatterns(
+  [
+    {
+      pattern: /^(recipeIngredients|recipeTools)\.(create|update)\.\d+\.coverFile$/,
+      options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
+    },
+    {
+      pattern: /^steps\.(create|update)\.\d+\.coverFile$/,
+      options: { maxCount: 1, filter: availableFilters.MEDIA_ONLY },
+    },
+    {
+      pattern: /^(coverFile)$/,
+      options: { maxCount: 1, filter: availableFilters.MEDIA_ONLY },
+    },
+  ],
+  { limits: { fileSize: MAX_RECIPE_FILE_SIZE } },
+);
 
 router.get('/', recipeController.getRecipes);
 
