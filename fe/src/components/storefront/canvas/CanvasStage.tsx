@@ -56,7 +56,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
   // The side panels (w-90) float over the stage: keep the frame in the space between them, so a
   // Fluid frame fills it and a fixed-width frame is centred in it instead of sliding under a panel
   // (the component library starts open)
-  const panelInsetClassName = `${openPanels.library ? 'pl-100' : ''} ${openPanels.inspector ? 'pr-100' : ''}`;
+  const panelInsetClassName = `${openPanels.library ? 'pl-100' : ''} ${openPanels.inspector || openPanels.aiChat ? 'pr-100' : ''}`;
 
   // With browser zoom (e.g. 90%) the iframe's width is snapped to device pixels and can end up
   // a hair under the preset (1023.99px instead of 1024px). Its media queries then miss the

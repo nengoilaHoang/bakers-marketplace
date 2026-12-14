@@ -11,7 +11,7 @@ export type LayoutHistoryControls = {
   saveLayout: () => Promise<void>;
 };
 
-export type CanvasSidePanel = 'library' | 'inspector';
+export type CanvasSidePanel = 'library' | 'inspector' | 'aiChat';
 
 export type StorefrontCanvasContextValue = {
   zoom: number;

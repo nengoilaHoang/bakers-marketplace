@@ -480,8 +480,13 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
   const { currentRelease, revalidatePages } = useVendorStorefrontContext();
   const layoutCtx = useStorefrontLayoutContext();
   const { state: layoutState } = layoutCtx;
-  const { breakpoint, selectedComponentId, selectComponent } =
+  const { breakpoint, selectedComponentId, selectComponent, setPanelOpen } =
     useStorefrontCanvasContext();
+
+  useEffect(() => {
+    setPanelOpen('aiChat', open);
+    return () => setPanelOpen('aiChat', false);
+  }, [open, setPanelOpen]);
   const selectedComponent = selectedComponentId
     ? (layoutState.components[selectedComponentId] ?? null)
     : null;
@@ -831,7 +836,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       aria-label={t('title')}
       aria-hidden={!open}
       className={cn(
-        'fixed bottom-0 right-0 top-12 z-50 flex w-80 max-w-full flex-col border-l border-line bg-surface shadow-xl transition-transform duration-200 ease-out sm:w-96',
+        'absolute top-0 bottom-0 right-0 z-50 min-w-0 w-90 max-w-full flex flex-col border-l border-line bg-surface shadow-xl transition-transform duration-200 ease-out',
         open ? 'translate-x-0' : 'pointer-events-none translate-x-full',
       )}
     >

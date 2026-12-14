@@ -196,7 +196,7 @@ const StorefrontEditorContent = ({
       {typeof document !== 'undefined' && (
         <div
           data-theme='dashboard'
-          className='fixed bottom-5 right-6 z-50 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'
+          className='fixed bottom-5 right-6 z-40 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'
         >
           <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
         </div>
