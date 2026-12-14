@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // /api được chuyển tiếp sang BE; tạo công thức nhiều ảnh trên mạng chậm có thể quá 30 giây mặc định
     proxyTimeout: 120_000,
+    proxyClientMaxBodySize: '150mb',
   },
   env: {
     GOOGLE_CLIENT_ID: process.env.NEXT_GOOGLE_CLIENT_ID ?? '',
