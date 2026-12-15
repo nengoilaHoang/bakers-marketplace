@@ -508,6 +508,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
   const [isLoadingSession, setIsLoadingSession] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
 
   const fetchSessions = useCallback(async () => {
     if (!currentRelease?.id) {
@@ -538,8 +539,12 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
   }, [currentRelease?.id]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isSending]);
+    if (!open) return;
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    }
+  }, [open, messages, isSending]);
 
   const buildBubblesFromSessionMessages = (
     records: SessionMessageRecord[],
@@ -885,7 +890,10 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       </div>
 
       {/* Message list */}
-      <div className='flex flex-1 flex-col gap-3 overflow-y-auto p-4'>
+      <div
+        ref={messagesContainerRef}
+        className='flex flex-1 flex-col gap-3 overflow-y-auto p-4'
+      >
         {messages.length === 0 && !isSending && (
           <p className='text-ink-muted my-auto text-center text-xs'>
             {t('emptyPrompt')}

@@ -75,7 +75,7 @@ function StorefrontReleaseEditorSession({
 
   return (
     <div className='size-full flex flex-col flex-1 min-h-0'>
-      <div className='relative bg-page size-full flex-1 min-h-0 flex flex-col'>
+      <div className='relative bg-page size-full flex-1 min-h-0 flex flex-col overflow-hidden'>
         <StorefrontEditor
           layoutState={layoutState}
           themeSettings={release.themeSettings}
