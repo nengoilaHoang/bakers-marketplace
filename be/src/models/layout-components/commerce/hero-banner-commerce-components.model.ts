@@ -146,7 +146,9 @@ const CreateImageHeroBannerConfigSchema = ImageHeroBannerConfigSchema.omit({
   desktopMediaUrl: true,
   mobileMediaUrl: true,
 }).extend({
-  desktopMedia: z.file(),
+  desktopMediaUrl: z.url().optional(),
+  mobileMediaUrl: z.url().nullable().optional(),
+  desktopMedia: z.file().optional(),
   mobileMedia: z.file().optional(),
 });
 
@@ -155,8 +157,11 @@ const CreateVideoHeroBannerConfigSchema = VideoHeroBannerConfigSchema.omit({
   desktopMediaUrl: true,
   mobileMediaUrl: true,
 }).extend({
+  posterMediaUrl: z.url().optional(),
+  desktopMediaUrl: z.url().optional(),
+  mobileMediaUrl: z.url().nullable().optional(),
   poster: z.file().optional(),
-  desktopMedia: z.file(),
+  desktopMedia: z.file().optional(),
   mobileMedia: z.file().optional(),
 });
 

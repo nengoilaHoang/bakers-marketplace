@@ -11,49 +11,46 @@ export class AiController {
     return res.status(200).json({ data });
   });
 
+  private async withAbortSignal<T>(
+    res: Response,
+    fn: (signal: AbortSignal) => Promise<T>,
+  ): Promise<void> {
+    const abortController = new AbortController();
+    const onClose = () => {
+      if (!res.writableEnded) {
+        abortController.abort();
+      }
+    };
+    res.on('close', onClose);
+
+    try {
+      const data = await fn(abortController.signal);
+      if (!res.writableEnded) {
+        res.status(200).json({ data });
+      }
+    } catch (err) {
+      if (abortController.signal.aborted) {
+        return;
+      }
+      throw err;
+    } finally {
+      res.off('close', onClose);
+    }
+  }
+
   public chat = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
-      const abortController = new AbortController();
-      const onClose = () => {
-        if (!res.writableEnded) {
-          abortController.abort();
-        }
-      };
-      res.on('close', onClose);
-
-      try {
-        const data = await this.aiService.chat(
-          req.body,
-          req.user.id,
-          abortController.signal,
-        );
-        return res.status(200).json({ data });
-      } finally {
-        res.off('close', onClose);
-      }
+      await this.withAbortSignal(res, (signal) =>
+        this.aiService.chat(req.body, req.user.id, signal),
+      );
     },
   );
 
   public vendorChat = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
-      const abortController = new AbortController();
-      const onClose = () => {
-        if (!res.writableEnded) {
-          abortController.abort();
-        }
-      };
-      res.on('close', onClose);
-
-      try {
-        const data = await this.aiService.vendorChat(
-          req.body,
-          req.user.id,
-          abortController.signal,
-        );
-        return res.status(200).json({ data });
-      } finally {
-        res.off('close', onClose);
-      }
+      await this.withAbortSignal(res, (signal) =>
+        this.aiService.vendorChat(req.body, req.user.id, signal),
+      );
     },
   );
 

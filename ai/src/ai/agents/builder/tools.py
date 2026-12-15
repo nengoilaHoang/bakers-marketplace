@@ -59,7 +59,12 @@ def propose_create_page_patch(
     type: PageLayoutType,
     root: dict[str, Any] | None = None,
 ) -> dict:
-    """Propose creating a new page in the storefront release."""
+    """Propose creating a new page in the storefront release.
+
+    If initial components are requested on the new page, pass a complete `GRID` root tree in `root`:
+    - `root`: `{ "name": "Root Grid", "description": null, "componentCategory": "COMPOSITE", "componentType": "GRID", "config": { "w": "full", "h": "auto", "alignSelfX": "left", "alignSelfY": "top", "padding": {"top": "none", "bottom": "none", "left": "none", "right": "none"}, "surfaceTheme": {"backgroundColor": "transparent"}, "layout": "UNIFORM", "cols": {"desktop": 1, "tablet": 1, "mobile": 1}, "rows": {"desktop": N, "tablet": N, "mobile": N}, "rowHeight": {"desktop": {"mode": "auto", "minHeightPx": 120}, "tablet": {"mode": "auto", "minHeightPx": 120}, "mobile": {"mode": "auto", "minHeightPx": 120}}, "densePacking": true, "gap": {"desktop": 16, "tablet": 16, "mobile": 12} }, "children": [...], "slots": {"desktop": {"1": 0, ...}, "tablet": {"1": 0, ...}, "mobile": {"1": 0, ...}} }`
+    - In `slots`, each breakpoint maps 1-indexed slot order strings (`"1"`, `"2"`, ...) to **0-based integer indices** into `children` (`0`, `1`, ...).
+    """
     patch = CreatePagePatch(
         summary=summary,
         payload=CreatePagePayload(name=name, slug=slug, type=type, root=root),
@@ -134,6 +139,11 @@ def propose_insert_component_patch(
             "For RICH_TEXT, component.config.content must be an object: "
             '{"body": "<p>...</p>", "format": "html"}.'
         )
+    for forbidden_file_key in ("desktopMedia", "mobileMedia", "poster"):
+        if forbidden_file_key in config:
+            raise ValueError(
+                f"Do not include file upload field '{forbidden_file_key}' in component.config; omit media file fields."
+            )
     if component_type == "GRID":
         if config.get("layout") not in {"UNIFORM", "BENTO"}:
             raise ValueError(

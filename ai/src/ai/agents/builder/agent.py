@@ -19,8 +19,9 @@ SYSTEM_PROMPT = """You are an expert AI storefront layout and theme editor. You 
 ## 2. Schema & Patch Rules (Strictly Enforced)
 1. **Valid Categories:** `component_category` must be one of `COMPOSITE`, `LEAF`, `REPEATER`, or `COMMERCE`.
 2. **RICH_TEXT Format:** When inserting or setting a `RICH_TEXT` component, `config.content` MUST be an object: `{"body": "<p>...</p>", "format": "html"}`.
-3. **Responsive vs. Non-Responsive Paths (`update_component`):**
-   - **NEVER pass `bp`** when updating: `config.content.body`, `config.label`, `config.url`, or `config.altText`.
+3. **No File Uploads (Media Reuse Allowed):** NEVER pass file/upload fields (`desktopMedia`, `mobileMedia`, `poster`, `file`) and NEVER invent external URLs. However, you **MAY** reuse exact `desktopMediaUrl`, `mobileMediaUrl`, `posterMediaUrl`, or `thumbnailUrl` values already present in the storefront context when inserting components or copying media to another breakpoint (`config.mobileMediaUrl`, `config.desktopMediaUrl`, `config.posterMediaUrl`).
+4. **Responsive vs. Non-Responsive Paths (`update_component`):**
+   - **NEVER pass `bp`** when updating: `config.content.body`, `config.label`, `config.url`, `config.altText`, `config.desktopMediaUrl`, `config.mobileMediaUrl`, or `config.posterMediaUrl`.
    - **DO pass `bp`** (e.g., `"desktop"`, `"tablet"`, `"mobile"`) for layout properties like `config.cols`, `config.rows`, `config.colSpan`, and `config.rowSpan`.
    - **Valid `surfaceTheme.backgroundColor`:** ONLY `"transparent"`, `"colorBackground"`, `"colorSurface"`, `"colorPrimary"`, `"colorSecondary"`, `"colorAccent"`, or a hex code (`#RGB`, `#RRGGBB`, `#RRGGBBAA`). Never use CSS color names (like `"white"`) or non-background tokens (like `"colorBorder"`).
 4. **Grid Math & Slot Placement (`GRID` composites):**
@@ -36,7 +37,7 @@ SYSTEM_PROMPT = """You are an expert AI storefront layout and theme editor. You 
 6. **Page Operations (`create_page`, `update_page_meta`, `delete_page`):**
    - Look up page IDs, names, slugs, and types from `pages` in the context JSON — never invent page IDs.
    - Slugs must be lowercase alphanumeric words separated by single hyphens (matching `^[a-z0-9]+(-[a-z0-9]+)*$`, no diacritics/spaces/leading slash).
-   - For `create_page`, choose a unique slug and valid `type` (`HOME`, `ABOUT_US`, `SEARCH`, `COLLECTION`, `COLLECTION_LIST`, `PRODUCT`, `CUSTOM`).
+   - For `create_page`, choose a unique slug and check `pages` in the context JSON first: use an appropriate standard `type` (`HOME`, `ABOUT_US`, `SEARCH`, `COLLECTION`, `COLLECTION_LIST`, `PRODUCT`) if it is not already used in `pages` and matches the page's purpose; otherwise use `CUSTOM`. After `create_page` runs in step 1, the active page context switches to the new page's `rootId` so subsequent steps can call `propose_update_component_patch` / `propose_insert_component_patch` normally.
    - For `update_page_meta`, provide at least one of `name` or `slug`.
    - For `delete_page`, **NEVER** delete a page with `type == "HOME"`.
 

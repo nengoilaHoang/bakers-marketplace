@@ -35,6 +35,9 @@ NON_RESPONSIVE_PATHS = {
     "config.label",
     "config.url",
     "config.altText",
+    "config.desktopMediaUrl",
+    "config.mobileMediaUrl",
+    "config.posterMediaUrl",
 }
 
 HEX_COLOR_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
@@ -80,7 +83,8 @@ PLANNER_PROMPT = """You are the task planner for a storefront builder AI agent.
 3. **Full GRID inserts:** If inserting into a full `GRID`, make item 1 increase `config.rows` (or `config.cols`) for the target breakpoint, and item 2 insert the component.
 4. **Removing empty trailing GRID slots:** Trailing empty slots render as dashed dropzones in edit mode and blank space in public view. To remove them, first move remaining child components to close any gaps, then reduce `config.cols` (e.g., 2 cards in a 1x3 grid -> `cols: 2`) or `config.rows` (for an entire empty row).
 5. **Deleting all pages:** Plan `delete_page` items for every page where `type != "HOME"` and leave `HOME` untouched. Never refuse the entire request just because `HOME` cannot be deleted.
-6. **Scope & ID Security:** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, do NOT call `write_todos` so the request is ignored/refused.
+6. **Creating pages:** Check `pages` in the context first: pick an appropriate standard `type` (`HOME`, `ABOUT_US`, `SEARCH`, `COLLECTION`, `COLLECTION_LIST`, `PRODUCT`) if that type is not already in `pages` and matches the request; otherwise use `CUSTOM`. If the user also asks to add or edit components on the new page, plan `create_page` as step 1, then split adding/editing components into small atomic steps (after step 1, the active page context automatically switches to the new page's root).
+7. **Scope & ID Security:** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, do NOT call `write_todos` so the request is ignored/refused.
 
 ## Current Storefront Context
 {ctx_json}"""
@@ -210,9 +214,25 @@ def _extract_summary_text(config: dict) -> dict:
         val = config.get(key)
         if isinstance(val, dict) and val.get("value"):
             summary[key] = val["value"]
-    for key in ("label", "url", "layout", "cols", "rows", "dataSource", "altText"):
+    for key in (
+        "label",
+        "url",
+        "layout",
+        "cols",
+        "rows",
+        "dataSource",
+        "altText",
+        "mediaType",
+        "desktopMediaUrl",
+        "mobileMediaUrl",
+        "posterMediaUrl",
+    ):
         if key in config and config[key] is not None:
             summary[key] = config[key]
+    if isinstance(config.get("thumbnail"), dict) and isinstance(
+        config["thumbnail"].get("url"), str
+    ):
+        summary["thumbnailUrl"] = config["thumbnail"]["url"]
     for cta_key in ("primaryCta", "secondaryCta"):
         cta = config.get(cta_key)
         if isinstance(cta, dict) and cta.get("label"):
@@ -292,6 +312,139 @@ def _get_span(cfg: Any, key: str, bp: str) -> int:
         if isinstance(val, int) and val > 0:
             return val
     return 1
+
+
+def _collect_defined_media_urls(layout: dict[str, Any]) -> set[str]:
+    urls: set[str] = set()
+    components = layout.get("components")
+    if not isinstance(components, dict):
+        return urls
+    for comp in components.values():
+        if not isinstance(comp, dict):
+            continue
+        cfg = comp.get("config")
+        if not isinstance(cfg, dict):
+            continue
+        for key in ("desktopMediaUrl", "mobileMediaUrl", "posterMediaUrl"):
+            val = cfg.get(key)
+            if isinstance(val, str) and val.strip():
+                urls.add(val.strip())
+        thumb = cfg.get("thumbnail")
+        if isinstance(thumb, dict):
+            turl = thumb.get("url")
+            if isinstance(turl, str) and turl.strip():
+                urls.add(turl.strip())
+    return urls
+
+
+def _collect_subtree_ids(
+    root_id: str, components: dict[str, Any]
+) -> set[str]:
+    visited: set[str] = set()
+    stack = [root_id]
+    while stack:
+        cid = stack.pop()
+        if cid in visited:
+            continue
+        visited.add(cid)
+        comp = components.get(cid)
+        if isinstance(comp, dict):
+            for child_id in comp.get("childrenIds") or []:
+                if isinstance(child_id, str):
+                    stack.append(child_id)
+    return visited
+
+
+def _build_create_tree(
+    comp_id: str, components: dict[str, Any]
+) -> dict[str, Any]:
+    comp = components[comp_id]
+    node: dict[str, Any] = {
+        "name": comp.get("name") or "Component",
+        "description": comp.get("description"),
+        "componentCategory": comp.get("componentCategory"),
+        "componentType": comp.get("componentType"),
+        "config": copy.deepcopy(comp.get("config") or {}),
+    }
+    if comp.get("componentCategory") == "COMPOSITE":
+        children_ids = [
+            cid
+            for cid in (comp.get("childrenIds") or [])
+            if isinstance(cid, str) and cid in components
+        ]
+        index_by_id = {cid: idx for idx, cid in enumerate(children_ids)}
+        node["children"] = [
+            _build_create_tree(cid, components) for cid in children_ids
+        ]
+        raw_slots = comp.get("slots") or {}
+        slots: dict[str, dict[str, int]] = {}
+        for bp in ("desktop", "tablet", "mobile"):
+            bp_map = raw_slots.get(bp) or {}
+            if isinstance(bp_map, dict):
+                slots[bp] = {
+                    str(order): index_by_id[cid]
+                    for order, cid in bp_map.items()
+                    if cid in index_by_id
+                }
+        node["slots"] = slots
+    return node
+
+
+def _patch_targets_subtree(patch: dict[str, Any], subtree_ids: set[str]) -> bool:
+    op = patch.get("op")
+    if op == "insert_component":
+        return patch.get("targetParentId") in subtree_ids
+    if op == "update_component":
+        return patch.get("componentId") in subtree_ids
+    if op == "move_component":
+        return (
+            patch.get("componentId") in subtree_ids
+            or patch.get("sourceParentId") in subtree_ids
+            or patch.get("targetParentId") in subtree_ids
+        )
+    if op == "delete_components":
+        return any(cid in subtree_ids for cid in (patch.get("componentIds") or []))
+    return False
+
+
+def _fold_virtual_pages(
+    generated_messages: list[dict[str, Any]],
+    working_layout: dict[str, Any],
+) -> list[dict[str, Any]]:
+    virtual_pages = working_layout.get("_virtual_pages") or {}
+    if not isinstance(virtual_pages, dict) or not virtual_pages:
+        return generated_messages
+
+    components = working_layout.get("components") or {}
+    all_virtual_ids: set[str] = set()
+    root_trees_by_slug: dict[str, dict[str, Any]] = {}
+
+    for slug, v_root_id in virtual_pages.items():
+        if not isinstance(v_root_id, str) or v_root_id not in components:
+            continue
+        all_virtual_ids |= _collect_subtree_ids(v_root_id, components)
+        if components[v_root_id].get("childrenIds"):
+            root_trees_by_slug[slug] = _build_create_tree(v_root_id, components)
+
+    folded: list[dict[str, Any]] = []
+    for raw in generated_messages:
+        patch = raw.get("proposed_patch")
+        if isinstance(patch, dict):
+            if patch.get("op") == "create_page":
+                slug = (patch.get("payload") or {}).get("slug")
+                if isinstance(slug, str) and slug in root_trees_by_slug:
+                    raw = copy.deepcopy(raw)
+                    raw["proposed_patch"]["payload"]["root"] = root_trees_by_slug[
+                        slug
+                    ]
+                    if isinstance(raw.get("tool_result"), dict):
+                        raw["tool_result"].setdefault("payload", {})[
+                            "root"
+                        ] = root_trees_by_slug[slug]
+            elif _patch_targets_subtree(patch, all_virtual_ids):
+                continue
+        folded.append(raw)
+    return folded
 
 
 def _get_bp_int(cfg: Any, key: str, bp: str) -> int | None:
@@ -396,6 +549,54 @@ def validate_and_apply_patch(
             errors.append(
                 'RICH_TEXT config.content must be {"body": "...", "format": "html"}.'
             )
+
+        if isinstance(cfg, dict):
+            for file_key in ("desktopMedia", "mobileMedia", "poster"):
+                if file_key in cfg:
+                    errors.append(
+                        f"Do not pass file upload field '{file_key}' in component.config."
+                    )
+
+            defined_media_urls = _collect_defined_media_urls(layout)
+            for media_url_key in (
+                "desktopMediaUrl",
+                "mobileMediaUrl",
+                "posterMediaUrl",
+            ):
+                media_url = cfg.get(media_url_key)
+                if (
+                    isinstance(media_url, str)
+                    and media_url.strip()
+                    and media_url.strip() not in defined_media_urls
+                ):
+                    errors.append(
+                        f"'{media_url_key}' must reuse an existing media URL already defined in the storefront context."
+                    )
+
+            if comp_type == "HERO_BANNER":
+                for text_key in ("title", "subtitle"):
+                    if text_key in cfg and cfg[text_key] is not None:
+                        tv = cfg[text_key]
+                        if not isinstance(tv, dict) or not isinstance(
+                            tv.get("value"), str
+                        ):
+                            errors.append(
+                                f"HERO_BANNER config.{text_key}.value must be a string."
+                            )
+
+            if comp_type == "PRODUCT_CARD":
+                thumb = cfg.get("thumbnail")
+                if not isinstance(thumb, dict) or not isinstance(
+                    thumb.get("url"), str
+                ):
+                    errors.append(
+                        "PRODUCT_CARD config.thumbnail must be an object with 'url', 'ratio', and 'fit'."
+                    )
+                body_cfg = cfg.get("content")
+                if not isinstance(body_cfg, dict) or body_cfg.get("layout") != "simple":
+                    errors.append(
+                        "PRODUCT_CARD config.content must be an object with layout='simple', 'header', and 'body'."
+                    )
 
         if isinstance(cfg, dict) and isinstance(cfg.get("surfaceTheme"), dict):
             st = cfg["surfaceTheme"]
@@ -535,6 +736,21 @@ def validate_and_apply_patch(
                 f"Use one of {sorted(VALID_FG_COLORS)} or a hex color (#RGB/#RRGGBB/#RRGGBBAA)."
             ]
 
+        if (
+            pathname
+            in {
+                "config.desktopMediaUrl",
+                "config.mobileMediaUrl",
+                "config.posterMediaUrl",
+            }
+            and isinstance(value, str)
+            and value.strip()
+            and value.strip() not in _collect_defined_media_urls(layout)
+        ):
+            return False, [
+                f"{pathname} must reuse an existing media URL already defined in the storefront context."
+            ]
+
         _set_nested_path(target, pathname, value, bp)
         return True, []
 
@@ -605,17 +821,92 @@ def validate_and_apply_patch(
             isinstance(p, dict) and p.get("slug") == slug for p in pages
         ):
             errors.append(f"A page with slug {slug!r} already exists.")
+        root_tree = payload.get("root")
+        if root_tree is not None:
+            if not isinstance(root_tree, dict):
+                errors.append("create_page.payload.root must be an object.")
+            else:
+                if (
+                    root_tree.get("componentCategory") != "COMPOSITE"
+                    or root_tree.get("componentType") != "GRID"
+                ):
+                    errors.append(
+                        "create_page.payload.root must be a COMPOSITE GRID component."
+                    )
+                children = root_tree.get("children")
+                if children is not None and not isinstance(children, list):
+                    errors.append("create_page.payload.root.children must be a list.")
+                elif isinstance(children, list) and isinstance(
+                    root_tree.get("slots"), dict
+                ):
+                    for bp, slot_map in root_tree["slots"].items():
+                        if not isinstance(slot_map, dict):
+                            continue
+                        for order, idx in slot_map.items():
+                            if (
+                                not isinstance(idx, int)
+                                or idx < 0
+                                or idx >= len(children)
+                            ):
+                                errors.append(
+                                    f"create_page.payload.root.slots.{bp}.{order} must be a 0-based integer index (< {len(children)})."
+                                )
         if errors:
             return False, errors
+        new_page_id = str(uuid.uuid4())
+        new_root_id = str(uuid.uuid4())
+        default_root = {
+            "id": new_root_id,
+            "name": "Root Grid",
+            "description": None,
+            "componentCategory": "COMPOSITE",
+            "componentType": "GRID",
+            "childrenIds": [],
+            "slots": {"desktop": {}, "tablet": {}, "mobile": {}},
+            "config": {
+                "w": "full",
+                "h": "auto",
+                "alignSelfX": "left",
+                "alignSelfY": "top",
+                "padding": {
+                    "top": "none",
+                    "bottom": "none",
+                    "left": "none",
+                    "right": "none",
+                },
+                "surfaceTheme": {
+                    "backgroundColor": "transparent",
+                },
+                "layout": "UNIFORM",
+                "cols": {"desktop": 1, "tablet": 1, "mobile": 1},
+                "rows": {"desktop": 1, "tablet": 1, "mobile": 1},
+                "rowHeight": {
+                    "desktop": {"mode": "auto", "minHeightPx": 120},
+                    "tablet": {"mode": "auto", "minHeightPx": 120},
+                    "mobile": {"mode": "auto", "minHeightPx": 120},
+                },
+                "densePacking": True,
+                "gap": {"desktop": 16, "tablet": 16, "mobile": 12},
+            },
+        }
         if isinstance(pages, list):
             pages.append(
                 {
-                    "id": str(uuid.uuid4()),
+                    "id": new_page_id,
                     "name": name,
                     "slug": slug,
                     "type": page_type,
                 }
             )
+        components = layout.setdefault("components", {})
+        if isinstance(components, dict):
+            components[new_root_id] = default_root
+        layout["pageId"] = new_page_id
+        layout["pageType"] = page_type
+        layout["rootId"] = new_root_id
+        virtual_pages = layout.setdefault("_virtual_pages", {})
+        if isinstance(virtual_pages, dict):
+            virtual_pages[slug] = new_root_id
         return True, []
 
     if op == "update_page_meta":
@@ -996,10 +1287,13 @@ def build_graph(api_key: str | None = None):
                     "tool_calls": None,
                 }
             )
+        folded_messages = _fold_virtual_pages(
+            state["generated_messages"], state["working_layout"]
+        )
         return {
             "final_reply": text,
             "generated_messages": [
-                *state["generated_messages"],
+                *folded_messages,
                 *reasoning_trace,
                 {
                     "sender": "ASSISTANT",
