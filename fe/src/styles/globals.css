@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@plugin "@tailwindcss/typography";
 @import './site/auth.css';
 @import './site/home.css';
 @import './site/recipes.css';

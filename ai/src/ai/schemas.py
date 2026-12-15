@@ -32,11 +32,6 @@ PageLayoutType = Literal["HOME", "COLLECTION", "PRODUCT", "CUSTOM"]
 DeviceBreakpoint = Literal["desktop", "tablet", "mobile"]
 
 
-# ---------------------------------------------------------------------------
-# Proposed Patch Schemas (discriminated union by `op`)
-# ---------------------------------------------------------------------------
-
-
 class UpdateThemeSettingsPayload(BaseModel):
     color_palette: dict[str, str] | None = None
     typography: dict[str, str | int | float] | None = None

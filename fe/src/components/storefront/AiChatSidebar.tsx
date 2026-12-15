@@ -51,27 +51,37 @@ type PatchEntry = {
   rejected: boolean;
 };
 
-const PatchActionCard = ({
-  entry,
+const PatchGroupCard = ({
+  patches,
   onRevert,
 }: {
-  entry: PatchEntry;
+  patches: PatchEntry[];
   onRevert: () => void;
 }) => {
   const t = useTranslations('storefront.aiChat');
   const { ref, isOpen, toggle, close } = useDropdown();
-  const canRevert = LAYOUT_PATCH_OPS.has(entry.patch.op);
+  const revertible = patches.filter((patch) =>
+    LAYOUT_PATCH_OPS.has(patch.patch.op),
+  );
+  const canRevert = revertible.length > 0;
 
   return (
-    <div className='relative flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-2.5 py-2'>
-      <p
-        className={cn(
-          'min-w-0 flex-1 text-[11px] leading-snug text-ink',
-          entry.rejected && 'text-ink-muted line-through',
-        )}
-      >
-        {entry.patch.summary}
-      </p>
+    <div className='border-line bg-surface relative flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2'>
+      <ul className='min-w-0 flex-1 space-y-1'>
+        {patches.map((entry) => (
+          <li
+            key={entry.messageId}
+            className={cn(
+              'text-ink text-[11px] leading-snug',
+              entry.rejected && 'text-ink-muted line-through',
+            )}
+          >
+            {patches.length > 1
+              ? `• ${entry.patch.summary}`
+              : entry.patch.summary}
+          </li>
+        ))}
+      </ul>
       {canRevert && (
         <div ref={ref} className='relative shrink-0'>
           <button
@@ -79,22 +89,22 @@ const PatchActionCard = ({
             aria-label={t('patchActionsAria')}
             aria-expanded={isOpen}
             onClick={toggle}
-            className='inline-flex size-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink'
+            className='text-ink-muted hover:bg-highlight-soft hover:text-ink inline-flex size-6 items-center justify-center rounded-md transition-colors'
           >
             <Icon name='ellipsis-vertical' className='size-3.5' />
           </button>
           {isOpen && (
-            <div className='absolute right-0 top-full z-20 mt-1 min-w-28 rounded-md border border-line bg-surface p-1 shadow-lg'>
+            <div className='border-line bg-surface absolute top-full right-0 z-20 mt-1 min-w-28 rounded-md border p-1 shadow-lg'>
               <button
                 type='button'
-                disabled={entry.rejected}
+                disabled={!canRevert}
                 onClick={() => {
                   close();
                   onRevert();
                 }}
-                className='flex w-full items-center rounded px-2.5 py-1.5 text-left text-[11px] font-medium text-ink transition-colors hover:bg-highlight-soft disabled:pointer-events-none disabled:opacity-50'
+                className='text-ink hover:bg-highlight-soft flex w-full items-center rounded px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50'
               >
-                {entry.rejected ? t('reverted') : t('revert')}
+                {t('revert')}
               </button>
             </div>
           )}
@@ -276,8 +286,7 @@ const EditSessionTitleModal = ({
     } catch (err) {
       toastStore.addToast({
         type: 'error',
-        message:
-          err instanceof Error ? err.message : t('titleUpdateFailed'),
+        message: err instanceof Error ? err.message : t('titleUpdateFailed'),
       });
     } finally {
       setIsSaving(false);
@@ -314,7 +323,7 @@ const EditSessionTitleModal = ({
             type='button'
             onClick={onClose}
             disabled={isSaving}
-            className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
+            className='border-line bg-surface text-ink-muted hover:bg-highlight-soft rounded-md border px-3 py-1.5 text-xs font-medium transition select-none disabled:opacity-50'
           >
             {t('cancel')}
           </button>
@@ -322,7 +331,7 @@ const EditSessionTitleModal = ({
             type='button'
             disabled={!title.trim() || isSaving}
             onClick={() => void handleSave()}
-            className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
+            className='bg-ink hover:bg-ink-muted rounded-md px-3 py-1.5 text-xs font-medium text-white transition select-none disabled:opacity-50'
           >
             {isSaving ? t('saving') : t('saveChanges')}
           </button>
@@ -369,8 +378,7 @@ const SessionSelect = ({
     } catch (err) {
       toastStore.addToast({
         type: 'error',
-        message:
-          err instanceof Error ? err.message : t('sessionDeleteFailed'),
+        message: err instanceof Error ? err.message : t('sessionDeleteFailed'),
       });
     } finally {
       setDeletingId(null);
@@ -426,7 +434,7 @@ const SessionSelect = ({
                 }}
                 title={t('renameAria', { name: label })}
                 aria-label={t('renameAria', { name: label })}
-                className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
+                className='text-ink-subtle hover:bg-highlight hover:text-ink rounded p-1 transition'
               >
                 <Icon name='edit' className='size-3.5' />
               </button>
@@ -440,7 +448,7 @@ const SessionSelect = ({
                 }}
                 title={t('deleteAria', { name: label })}
                 aria-label={t('deleteAria', { name: label })}
-                className='rounded p-1 text-ink-subtle transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40'
+                className='text-ink-subtle rounded p-1 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
@@ -455,7 +463,7 @@ const SessionSelect = ({
               close();
               onNewChat();
             }}
-            className='flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left font-medium text-ink hover:bg-surface-soft transition-colors cursor-pointer'
+            className='text-ink hover:bg-surface-soft flex w-full cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-left font-medium transition-colors'
           >
             <Icon name='plus' className='size-3.5' />
             <span>{t('newChat')}</span>
@@ -570,6 +578,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
         });
       } else if (
         rec.sender === 'ASSISTANT' &&
+        !rec.isInternal &&
         !rec.toolCalls &&
         rec.content.trim().length > 0
       ) {
@@ -609,9 +618,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       );
       setMessages(buildBubblesFromSessionMessages(records));
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t('loadSessionFailed'),
-      );
+      setError(err instanceof Error ? err.message : t('loadSessionFailed'));
     } finally {
       setIsLoadingSession(false);
     }
@@ -751,6 +758,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       const visibleReplies = generated.filter(
         (msg) =>
           msg.sender === 'ASSISTANT' &&
+          !msg.isInternal &&
           !msg.toolCalls &&
           msg.content.trim().length > 0,
       );
@@ -787,25 +795,28 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
     }
   };
 
-  const handleRevertPatch = async (
-    bubbleId: string,
-    patchMessageId: string,
-    wasApplied: boolean,
-  ) => {
-    try {
-      await rejectAiPatch(patchMessageId);
+  const handleRevert = async (bubbleId: string, patches: PatchEntry[]) => {
+    const targets = patches.filter(
+      (e) => !e.rejected && LAYOUT_PATCH_OPS.has(e.patch.op),
+    );
+    if (targets.length === 0) {
+      return;
+    }
 
-      if (wasApplied && layoutCtx.canUndo) {
+    try {
+      await Promise.all(targets.map((p) => rejectAiPatch(p.messageId)));
+      if (layoutCtx.canUndo) {
         layoutCtx.undo();
       }
 
+      const targetIds = new Set(targets.map((p) => p.messageId));
       setMessages((prev) =>
         prev.map((m) =>
           m.id === bubbleId
             ? {
                 ...m,
                 patches: m.patches?.map((p) =>
-                  p.messageId === patchMessageId
+                  targetIds.has(p.messageId)
                     ? { ...p, applied: false, rejected: true }
                     : p,
                 ),
@@ -815,7 +826,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       );
       toastStore.addToast({
         type: 'success',
-        message: wasApplied ? t('patchReverted') : t('patchRejected'),
+        message: t('patchReverted'),
       });
     } catch (err) {
       toastStore.addToast({
@@ -837,18 +848,18 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       aria-label={t('title')}
       aria-hidden={!open}
       className={cn(
-        'absolute top-0 bottom-0 right-0 z-50 min-w-0 w-90 max-w-full flex flex-col border-l border-line bg-surface shadow-xl transition-transform duration-200 ease-out',
+        'border-line bg-surface absolute top-0 right-0 bottom-0 z-50 flex w-90 max-w-full min-w-0 flex-col border-l shadow-xl transition-transform duration-200 ease-out',
         open ? 'translate-x-0' : 'pointer-events-none translate-x-full',
       )}
     >
-      <div className='flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line px-4'>
-        <div className='flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium text-ink'>
-          <Icon name='message' className='size-4 shrink-0 text-ink-muted' />
+      <div className='border-line flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4'>
+        <div className='text-ink flex shrink-0 items-center gap-2 text-sm font-medium whitespace-nowrap'>
+          <Icon name='message' className='text-ink-muted size-4 shrink-0' />
           <span>{t('title')}</span>
         </div>
         {/* Past sessions dropdown */}
         {sessions.length > 0 && (
-          <div className='min-w-0 pl-10 flex-1'>
+          <div className='min-w-0 flex-1 pl-10'>
             <SessionSelect
               sessions={sessions}
               value={activeSessionId}
@@ -867,7 +878,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
           type='button'
           aria-label={t('closeAria')}
           onClick={onClose}
-          className='inline-flex shrink-0 items-center justify-center rounded-md p-1 text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink'
+          className='text-ink-muted hover:bg-highlight-soft hover:text-ink inline-flex shrink-0 items-center justify-center rounded-md p-1 transition-colors'
         >
           <Icon name='close' className='size-4' />
         </button>
@@ -876,7 +887,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       {/* Message list */}
       <div className='flex flex-1 flex-col gap-3 overflow-y-auto p-4'>
         {messages.length === 0 && !isSending && (
-          <p className='my-auto text-center text-xs text-ink-muted'>
+          <p className='text-ink-muted my-auto text-center text-xs'>
             {t('emptyPrompt')}
           </p>
         )}
@@ -891,10 +902,10 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
           >
             <div
               className={cn(
-                'max-w-[85%] wrap-break-word rounded-2xl px-3.5 py-2 text-xs leading-relaxed',
+                'max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed wrap-break-word',
                 msg.role === 'USER'
-                  ? 'whitespace-pre-wrap rounded-br-sm bg-ink text-white'
-                  : 'rounded-bl-sm border border-line bg-surface-soft text-ink',
+                  ? 'bg-ink rounded-br-sm whitespace-pre-wrap text-white'
+                  : 'border-line bg-surface-soft text-ink rounded-bl-sm border',
               )}
             >
               {msg.role === 'USER' ? (
@@ -903,20 +914,13 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
                 <ChatMarkdown content={msg.content} />
               )}
               {msg.patches && msg.patches.length > 0 && (
-                <div className='mt-2 flex flex-col gap-2'>
-                  {msg.patches.map((entry) => (
-                    <PatchActionCard
-                      key={entry.messageId}
-                      entry={entry}
-                      onRevert={() =>
-                        void handleRevertPatch(
-                          msg.id,
-                          entry.messageId,
-                          entry.applied,
-                        )
-                      }
-                    />
-                  ))}
+                <div className='mt-2'>
+                  <PatchGroupCard
+                    patches={msg.patches}
+                    onRevert={() =>
+                      void handleRevert(msg.id, msg.patches || [])
+                    }
+                  />
                 </div>
               )}
             </div>
@@ -925,12 +929,11 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
 
         {(isSending || isLoadingSession) && (
           <div className='flex justify-start'>
-            <div
-              role='status'
+            <output
               aria-label={
                 isLoadingSession ? t('loadingSessionAria') : t('thinkingAria')
               }
-              className='flex items-center gap-1 rounded-2xl rounded-bl-sm border border-line bg-surface-soft px-3.5 py-2.5'
+              className='border-line bg-surface-soft flex items-center gap-1 rounded-2xl rounded-bl-sm border px-3.5 py-2.5'
             >
               {[0, 200, 400].map((delay) => (
                 <span
@@ -942,7 +945,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
                   }}
                 />
               ))}
-            </div>
+            </output>
           </div>
         )}
 
@@ -956,14 +959,14 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       </div>
 
       {/* Input bar */}
-      <div className='shrink-0 border-t border-line p-3'>
+      <div className='border-line shrink-0 border-t p-3'>
         {selectedComponent && (
-          <div className='mb-2 flex items-center justify-between gap-2 rounded-md border border-line bg-surface-soft px-2.5 py-1.5 text-[11px]'>
+          <div className='border-line bg-surface-soft mb-2 flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-[11px]'>
             <div className='flex min-w-0 items-center gap-1.5'>
-              <span className='shrink-0 rounded bg-highlight px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted'>
+              <span className='bg-highlight text-ink-muted shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium'>
                 {selectedComponent.componentType}
               </span>
-              <span className='truncate font-medium text-ink'>
+              <span className='text-ink truncate font-medium'>
                 {selectedComponent.name}
               </span>
             </div>
@@ -971,7 +974,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
               type='button'
               aria-label={t('clearSelectedAria')}
               onClick={() => selectComponent(null)}
-              className='inline-flex shrink-0 items-center justify-center rounded p-0.5 text-ink-muted transition-colors hover:bg-highlight hover:text-ink'
+              className='text-ink-muted hover:bg-highlight hover:text-ink inline-flex shrink-0 items-center justify-center rounded p-0.5 transition-colors'
             >
               <Icon name='close' className='size-3' />
             </button>
@@ -985,13 +988,13 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
             onKeyDown={handleKeyDown}
             disabled={isSending}
             placeholder={t('placeholder')}
-            className='max-h-32 min-h-9 flex-1 resize-none rounded-lg border border-line bg-page px-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none disabled:opacity-50'
+            className='border-line bg-page text-ink placeholder:text-ink-muted focus:border-ink max-h-[6lh] min-h-lh flex-1 resize-none rounded-lg border px-3 py-2 text-xs focus:outline-none disabled:opacity-50'
           />
           <button
             type='button'
             onClick={() => void handleSend()}
             disabled={!input.trim() || isSending}
-            className='inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-ink px-3 text-xs font-medium text-white transition-colors hover:bg-ink-muted disabled:pointer-events-none disabled:opacity-40'
+            className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors disabled:pointer-events-none disabled:opacity-40'
           >
             <Icon name='send' className='size-4' />
           </button>

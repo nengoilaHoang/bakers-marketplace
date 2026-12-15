@@ -1,28 +1,8 @@
 import logging
 from functools import lru_cache
-from typing import Any
 
-from langchain.agents import create_agent
-from langchain.agents.middleware import (
-    AgentMiddleware,
-    AgentState,
-    SummarizationMiddleware,
-    ToolRetryMiddleware,
-    after_agent,
-    after_model,
-)
-from langchain_core.messages import (
-    AIMessage,
-    HumanMessage,
-    SystemMessage,
-)
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_ollama import OllamaEmbeddings
-from langgraph.runtime import Runtime
-from pydantic import SecretStr
+from ai.agent import build_embeddings, build_llm, create_configured_agent
 
-from ...config import settings
-from ...schemas import HistoryMessage
 from .tools import create_tools
 
 logger = logging.getLogger(__name__)
@@ -65,75 +45,6 @@ SYSTEM_PROMPT = """You are an expert AI storefront layout and theme editor. You 
 - **On Verification Failure:** Read the exact error message, recalculate the slot/row/path, and immediately call the corrected `propose_*_patch` tool.
 - **During Final Response:** Reply concisely in the **exact language** the user wrote in. Summarize what changed in plain, user-friendly terms—do not expose raw UUIDs, internal JSON, or system errors unless troubleshooting is required.
 """
-SUMMARY_PROMPT = """
-    Only summarize the conversation history and the knowledge base.
-"""
-
-
-@after_model
-def log_each_model_response(
-    state: AgentState, runtime: Runtime
-) -> dict[str, Any] | None:
-    last_message = state["messages"][-1]
-    logger.info(
-        "[Model Returned] type=%s | content=%r | tool_calls=%s",
-        last_message.type,
-        last_message.content,
-        getattr(last_message, "tool_calls", None),
-    )
-    return None  # Return None so state is not modified
-
-
-def build_embeddings() -> OllamaEmbeddings:
-    return OllamaEmbeddings(
-        base_url=settings.ollama_base_url,
-        model=settings.ollama_embed_model,
-    )
-
-
-class LogMiddleware(AgentMiddleware):
-    def on_message(self, messages: list[HistoryMessage]) -> None:
-        print(messages)
-
-
-@lru_cache(maxsize=32)
-def build_llm(api_key: str | None = None) -> ChatGoogleGenerativeAI:
-    effective_google_key = settings.google_api_key or api_key
-
-    return ChatGoogleGenerativeAI(
-        model=settings.google_chat_model,
-        google_api_key=(
-            SecretStr(effective_google_key) if effective_google_key else None
-        ),
-    )
-
-
-def create_configured_agent(
-    llm: ChatGoogleGenerativeAI,
-    tools: list,
-    system_prompt: str,
-    *,
-    max_retries: int = 2,
-    with_summarization: bool = True,
-):
-    middleware: list[Any] = []
-    if with_summarization:
-        middleware.append(
-            SummarizationMiddleware(
-                model=llm,
-                trigger=[("messages", 10), ("tokens", 4000)],
-                summary_prompt=SUMMARY_PROMPT,
-            )
-        )
-    middleware.append(ToolRetryMiddleware(max_retries=max_retries, tools=tools))
-    middleware.append(log_each_model_response)
-
-    return create_agent(
-        model=llm,
-        tools=tools,
-        system_prompt=system_prompt,
-        middleware=middleware,
-    )
 
 
 @lru_cache(maxsize=32)
@@ -148,15 +59,3 @@ def build_agent(api_key: str | None = None):
         max_retries=3,
         with_summarization=True,
     )
-
-
-def to_lc_messages(history: list[HistoryMessage]) -> list:
-    msgs = []
-    for m in history:
-        if m.sender == "USER" and m.content:
-            msgs.append(HumanMessage(content=m.content))
-        elif m.sender == "ASSISTANT" and m.content and not m.tool_calls:
-            msgs.append(AIMessage(content=m.content))
-        elif m.sender == "SYSTEM" and m.content:
-            msgs.append(SystemMessage(content=m.content))
-    return msgs

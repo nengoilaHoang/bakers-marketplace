@@ -1,7 +1,7 @@
 import logging
 
+from ...agent import to_lc_messages
 from ...schemas import GeneratedMessage, VendorChatRequest
-from ..builder.agent import to_lc_messages
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ async def run_vendor_chat(
     result = await graph.ainvoke(
         {
             "history": to_lc_messages(payload.messages),
-            "plan": [],
+            "todos": [],
             "step_index": 0,
             "step_summaries": [],
             "generated_messages": [],

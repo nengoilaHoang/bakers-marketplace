@@ -6,18 +6,22 @@ import uuid
 from functools import lru_cache
 from typing import Any, TypedDict
 
+from langchain.agents import create_agent
+from langchain.agents.middleware import TodoListMiddleware
 from langchain_core.messages import (
     BaseMessage,
     SystemMessage,
 )
 from langgraph.graph import END, StateGraph
-from pydantic import BaseModel, Field
 
-from .agent import (
-    SYSTEM_PROMPT,
+from ...agent import (
     build_embeddings,
     build_llm,
+    build_planner_llm,
     create_configured_agent,
+)
+from .agent import (
+    SYSTEM_PROMPT,
 )
 from .tools import PATCH_TOOL_NAMES, create_tools
 
@@ -71,12 +75,12 @@ PLANNER_PROMPT = """You are the task planner for a storefront builder AI agent.
 - **Pages:** Create pages (`create_page`), update page name/slug (`update_page_meta`), or delete non-HOME pages (`delete_page`).
 
 ## Rules
-1. **No edits needed:** For questions, greetings, or explanations, return `needs_changes=False` and `steps=[]`.
-2. **Atomic steps:** When edits are needed, return `needs_changes=True` with 1 to {max_steps} small, ordered, atomic steps.
-3. **Full GRID inserts:** If inserting into a full `GRID`, make step 1 increase `config.rows` (or `config.cols`) for the target breakpoint, and step 2 insert the component.
+1. **No edits needed:** For questions, greetings, or explanations, do NOT call `write_todos`. Reply directly without calling any tool.
+2. **Atomic steps:** When edits are needed, call `write_todos` once with 1 to {max_steps} small, ordered, atomic items. Mark the first item `"in_progress"` and all remaining items `"pending"`.
+3. **Full GRID inserts:** If inserting into a full `GRID`, make item 1 increase `config.rows` (or `config.cols`) for the target breakpoint, and item 2 insert the component.
 4. **Removing empty trailing GRID slots:** Trailing empty slots render as dashed dropzones in edit mode and blank space in public view. To remove them, first move remaining child components to close any gaps, then reduce `config.cols` (e.g., 2 cards in a 1x3 grid -> `cols: 2`) or `config.rows` (for an entire empty row).
-5. **Deleting all pages:** Plan `delete_page` steps for every page where `type != "HOME"` and leave `HOME` untouched. Never refuse the entire request just because `HOME` cannot be deleted.
-6. **Scope & ID Security:** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, return `needs_changes=False` and `steps=[]` so the request is ignored/refused.
+5. **Deleting all pages:** Plan `delete_page` items for every page where `type != "HOME"` and leave `HOME` untouched. Never refuse the entire request just because `HOME` cannot be deleted.
+6. **Scope & ID Security:** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, do NOT call `write_todos` so the request is ignored/refused.
 
 ## Current Storefront Context
 {ctx_json}"""
@@ -133,20 +137,15 @@ def _is_valid_fg_color(val: Any) -> bool:
     )
 
 
-class PlanOutput(BaseModel):
-    needs_changes: bool = Field(
-        description="True if the user asks to modify the storefront layout, theme, or pages; False for Q&A or greetings."
-    )
-    steps: list[str] = Field(
-        default_factory=list,
-        description="Ordered list of small, atomic editing steps (1 to 6 items). Empty if needs_changes is False.",
-    )
+class TodoItem(TypedDict):
+    content: str
+    status: str
 
 
 class AgentGraphState(TypedDict):
     history: list[BaseMessage]
     working_layout: dict[str, Any]
-    plan: list[str]
+    todos: list[TodoItem]
     step_index: int
     step_patches: list[dict[str, Any]]
     verified_patches: list[dict[str, Any]]
@@ -167,6 +166,20 @@ def extract_text_content(content: Any) -> str:
             elif isinstance(block, dict) and isinstance(block.get("text"), str):
                 parts.append(block["text"])
         return "".join(parts)
+    return ""
+
+
+def extract_thinking_content(content: Any) -> str:
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if (
+                isinstance(block, dict)
+                and block.get("type") == "thinking"
+                and isinstance(block.get("thinking"), str)
+            ):
+                parts.append(block["thinking"])
+        return "\n".join(parts)
     return ""
 
 
@@ -671,9 +684,25 @@ def validate_and_apply_patch(
 @lru_cache(maxsize=32)
 def build_graph(api_key: str | None = None):
     llm = build_llm(api_key)
+    planner_llm = build_planner_llm(api_key)
     embeddings = build_embeddings()
     tools = create_tools(embeddings)
-    planner = llm.with_structured_output(PlanOutput)
+
+    planner_agent = create_agent(
+        model=planner_llm,
+        tools=[],
+        middleware=[
+            TodoListMiddleware(
+                system_prompt=(
+                    "Use the `write_todos` tool to create a structured task list "
+                    "ONLY when the user requests changes to the storefront."
+                ),
+                tool_description=(
+                    "Create the ordered list of atomic storefront editing steps."
+                ),
+            )
+        ],
+    )
 
     step_agent = create_configured_agent(
         llm, tools, SYSTEM_PROMPT, with_summarization=False
@@ -694,20 +723,50 @@ def build_graph(api_key: str | None = None):
             ),
             *state["history"],
         ]
-        plan_result = PlanOutput.model_validate(await planner.ainvoke(prompt))
-        steps = plan_result.steps[:MAX_PLAN_STEPS] if plan_result.needs_changes else []
-        logger.info(
-            "[Planner] needs_changes=%s | steps=%s", plan_result.needs_changes, steps
-        )
+        plan_result = await planner_agent.ainvoke({"messages": prompt})
+        raw_todos = plan_result.get("todos") or []
+        todos: list[TodoItem] = []
+        for idx, item in enumerate(raw_todos[:MAX_PLAN_STEPS]):
+            content = (
+                item.get("content", "").strip()
+                if isinstance(item, dict)
+                else str(item).strip()
+            )
+            if not content:
+                continue
+            todos.append(
+                {
+                    "content": content,
+                    "status": "in_progress" if idx == 0 else "pending",
+                }
+            )
+
+        logger.info("[Planner] needs_changes=%s | todos=%s", bool(todos), todos)
+        reasoning_trace: list[dict[str, Any]] = []
+        if todos:
+            reasoning_trace.append(
+                {
+                    "sender": "ASSISTANT",
+                    "content": f"[Plan]\n{json.dumps(todos, ensure_ascii=False)}",
+                    "is_internal": True,
+                    "tool_calls": None,
+                }
+            )
         return {
-            "plan": steps,
+            "todos": todos,
             "step_index": 0,
             "errors": [],
             "retries": 0,
+            "generated_messages": [
+                *state["generated_messages"],
+                *reasoning_trace,
+            ],
         }
 
     async def execute_node(state: AgentGraphState) -> dict[str, Any]:
-        current_step = state["plan"][state["step_index"]]
+        todos = state.get("todos", [])
+        current_step = todos[state["step_index"]]["content"]
+        plan_texts = [t["content"] for t in todos]
         ctx_json = json.dumps(
             compact_context(state["working_layout"]),
             ensure_ascii=False,
@@ -734,9 +793,9 @@ def build_graph(api_key: str | None = None):
             SystemMessage(
                 content=EXECUTOR_PROMPT.format(
                     step_num=state["step_index"] + 1,
-                    total_steps=len(state["plan"]),
+                    total_steps=len(todos),
                     current_step=current_step,
-                    plan_json=json.dumps(state["plan"], ensure_ascii=False),
+                    plan_json=json.dumps(plan_texts, ensure_ascii=False),
                     done_block=done_block,
                     error_block=error_block,
                     ctx_json=ctx_json,
@@ -754,13 +813,29 @@ def build_graph(api_key: str | None = None):
         for msg in new_msgs:
             if msg.type == "ai":
                 has_tool_calls = bool(getattr(msg, "tool_calls", None))
+                thinking = extract_thinking_content(msg.content).strip()
+                text = extract_text_content(msg.content).strip()
                 if has_tool_calls:
+                    content_parts = [p for p in (thinking, text) if p]
                     raw_trace.append(
                         {
                             "sender": "ASSISTANT",
-                            "content": extract_text_content(msg.content),
+                            "content": "\n\n".join(content_parts),
                             "is_internal": True,
                             "tool_calls": msg.tool_calls,
+                        }
+                    )
+                elif thinking or text:
+                    content_parts = [
+                        f"[Thinking]\n{thinking}" if thinking else "",
+                        text,
+                    ]
+                    raw_trace.append(
+                        {
+                            "sender": "ASSISTANT",
+                            "content": "\n\n".join(p for p in content_parts if p),
+                            "is_internal": True,
+                            "tool_calls": None,
                         }
                     )
             elif msg.type == "tool":
@@ -793,7 +868,7 @@ def build_graph(api_key: str | None = None):
         logger.info(
             "[Execute] step=%d/%d | proposed=%d",
             state["step_index"] + 1,
-            len(state["plan"]),
+            len(todos),
             len(step_patches),
         )
         return {
@@ -824,6 +899,9 @@ def build_graph(api_key: str | None = None):
                 "step_patches": [],
             }
 
+        next_index = state["step_index"] + 1
+        updated_todos = copy.deepcopy(state.get("todos", []))
+
         if all_errors:
             logger.error(
                 "[Verify] step=%d skipped after %d retries: %s",
@@ -831,8 +909,11 @@ def build_graph(api_key: str | None = None):
                 MAX_STEP_RETRIES,
                 all_errors,
             )
+            if next_index < len(updated_todos):
+                updated_todos[next_index]["status"] = "in_progress"
             return {
-                "step_index": state["step_index"] + 1,
+                "todos": updated_todos,
+                "step_index": next_index,
                 "errors": [],
                 "retries": 0,
                 "step_patches": [],
@@ -843,6 +924,11 @@ def build_graph(api_key: str | None = None):
             state["step_index"] + 1,
             len(state["step_patches"]),
         )
+        if state["step_index"] < len(updated_todos):
+            updated_todos[state["step_index"]]["status"] = "completed"
+        if next_index < len(updated_todos):
+            updated_todos[next_index]["status"] = "in_progress"
+
         verified_trace = [
             {
                 "sender": "TOOL",
@@ -858,9 +944,10 @@ def build_graph(api_key: str | None = None):
         ]
         return {
             "working_layout": candidate,
+            "todos": updated_todos,
             "verified_patches": [*state["verified_patches"], *state["step_patches"]],
             "generated_messages": [*state["generated_messages"], *verified_trace],
-            "step_index": state["step_index"] + 1,
+            "step_index": next_index,
             "errors": [],
             "retries": 0,
             "step_patches": [],
@@ -898,10 +985,22 @@ def build_graph(api_key: str | None = None):
                 )
                 or "Done."
             )
+        thinking = extract_thinking_content(reply.content).strip()
+        reasoning_trace: list[dict[str, Any]] = []
+        if thinking:
+            reasoning_trace.append(
+                {
+                    "sender": "ASSISTANT",
+                    "content": f"[Thinking]\n{thinking}",
+                    "is_internal": True,
+                    "tool_calls": None,
+                }
+            )
         return {
             "final_reply": text,
             "generated_messages": [
                 *state["generated_messages"],
+                *reasoning_trace,
                 {
                     "sender": "ASSISTANT",
                     "content": text,
@@ -912,12 +1011,12 @@ def build_graph(api_key: str | None = None):
         }
 
     def route_after_plan(state: AgentGraphState) -> str:
-        return "execute" if state["plan"] else "respond"
+        return "execute" if state.get("todos") else "respond"
 
     def route_after_verify(state: AgentGraphState) -> str:
         if state["errors"]:
             return "execute"
-        if state["step_index"] < len(state["plan"]):
+        if state["step_index"] < len(state.get("todos", [])):
             return "execute"
         return "respond"
 

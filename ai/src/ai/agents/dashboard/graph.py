@@ -1,41 +1,40 @@
+import copy
 import json
 import logging
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict
 
+from langchain.agents import create_agent
+from langchain.agents.middleware import TodoListMiddleware
 from langchain_core.messages import BaseMessage, SystemMessage
 from langgraph.graph import END, StateGraph
-from pydantic import BaseModel, Field
 
-from ..builder.agent import build_embeddings, build_llm, create_configured_agent
-from ..builder.graph import extract_text_content, parse_tool_content
+from ...agent import (
+    build_embeddings,
+    build_llm,
+    build_planner_llm,
+    create_configured_agent,
+)
+from ..builder.graph import (
+    extract_text_content,
+    extract_thinking_content,
+    parse_tool_content,
+)
 from .agent import VENDOR_SYSTEM_PROMPT
 from .tools import create_vendor_tools
 
 logger = logging.getLogger(__name__)
 
-MAX_VENDOR_PLAN_STEPS = 6
+MAX_VENDOR_PLAN_STEPS = 4
 
 
-class VendorPlanOutput(BaseModel):
-    needs_tools: bool = Field(
-        description=(
-            "True if the request needs store data, product/stock mutations, charts, "
-            "or vendor FAQ/guide lookup; False only for greetings, chitchat, or "
-            "out-of-scope/raw-ID requests that must be refused."
-        )
-    )
-    steps: list[str] = Field(
-        default_factory=list,
-        description=(
-            "Ordered list of 1 to 6 atomic steps when needs_tools is True. "
-            "Empty if needs_tools is False."
-        ),
-    )
+class TodoItem(TypedDict):
+    content: str
+    status: Literal["pending", "in_progress", "completed"]
 
 
 class VendorGraphState(TypedDict):
     history: list[BaseMessage]
-    plan: list[str]
+    todos: list[TodoItem]
     step_index: int
     step_summaries: list[str]
     generated_messages: list[dict[str, Any]]
@@ -48,25 +47,41 @@ Break the user's latest request into the smallest ordered atomic steps (1 to {MA
 ## Supported Capabilities
 - Read store overview, wallet balance, sales & profits, product sales, orders, ratings, products & stock.
 - Search vendor FAQ & platform guide.
-- Create/update/delete products and adjust stock (use bulk steps when creating or updating >1 product).
+- Create/update/delete products and adjust stock (use bulk steps when creating, updating, or deleting >1 product).
 - Render visual charts (`bar` for trends or product/category comparisons, `breakdown` for horizontal proportions).
 
 ## Rules
-1. **Simple 1-step requests:** Return `needs_tools=True` with 1 clear step (e.g., `["Check current wallet balance and recent entries"]`).
-2. **Compound requests:** Split into ordered steps—for example:
+1. **No tools needed:** For greetings, chitchat, or replies that do not need store data, tools, or guides, do NOT call `write_todos`. Reply directly without calling any tool.
+2. **Simple 1-step requests:** Call `write_todos` once with 1 clear item marked `"in_progress"` (e.g., `"Check current wallet balance and recent entries"`).
+3. **Compound requests:** Call `write_todos` once with 1 to {MAX_VENDOR_PLAN_STEPS} ordered, atomic items (first `"in_progress"`, remaining `"pending"`), for example:
    - Step 1: Fetch data needed (e.g., products/sales).
-   - Step 2: Apply mutations (bulk create / bulk update).
+   - Step 2: Apply mutations (bulk create / bulk update / bulk delete).
    - Step 3: Render a chart from the fetched numbers if requested or helpful.
-3. **Greetings / chitchat:** Return `needs_tools=False` and `steps=[]`.
-4. **IMPORTANT (Scope & ID Security):** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, return `needs_tools=False` and `steps=[]` so the request is ignored/refused.
+4. **IMPORTANT (Scope & ID Security):** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, do NOT call `write_todos` so the request is ignored/refused.
 """
 
 
 def build_vendor_graph(vendor_id: str, api_key: str | None = None):
     llm = build_llm(api_key)
+    planner_llm = build_planner_llm(api_key)
     embeddings = build_embeddings()
     tools = create_vendor_tools(vendor_id, embeddings, api_key=api_key)
-    planner = llm.with_structured_output(VendorPlanOutput)
+    planner_agent = create_agent(
+        model=planner_llm,
+        tools=[],
+        middleware=[
+            TodoListMiddleware(
+                system_prompt=(
+                    "Use the `write_todos` tool to create a structured task list "
+                    "ONLY when the request needs store data, product/stock mutations, "
+                    "charts, or vendor FAQ/guide lookup."
+                ),
+                tool_description=(
+                    "Create the ordered list of atomic store-assistant steps."
+                ),
+            )
+        ],
+    )
     step_agent = create_configured_agent(
         llm, tools, VENDOR_SYSTEM_PROMPT, with_summarization=False
     )
@@ -76,22 +91,52 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
             SystemMessage(content=VENDOR_PLANNER_PROMPT),
             *state["history"],
         ]
-        plan_result = VendorPlanOutput.model_validate(await planner.ainvoke(prompt))
-        steps = (
-            plan_result.steps[:MAX_VENDOR_PLAN_STEPS] if plan_result.needs_tools else []
-        )
+        plan_result = await planner_agent.ainvoke({"messages": prompt})
+        raw_todos = plan_result.get("todos") or []
+        todos: list[TodoItem] = []
+        for idx, item in enumerate(raw_todos[:MAX_VENDOR_PLAN_STEPS]):
+            content = (
+                item.get("content", "").strip()
+                if isinstance(item, dict)
+                else str(item).strip()
+            )
+            if not content:
+                continue
+            todos.append(
+                {
+                    "content": content,
+                    "status": "in_progress" if idx == 0 else "pending",
+                }
+            )
+
         logger.info(
-            "[VendorPlanner] needs_tools=%s | steps=%s",
-            plan_result.needs_tools,
-            steps,
+            "[VendorPlanner] needs_tools=%s | todos=%s",
+            bool(todos),
+            todos,
         )
+        reasoning_trace: list[dict[str, Any]] = []
+        if todos:
+            reasoning_trace.append(
+                {
+                    "sender": "ASSISTANT",
+                    "content": f"[VendorPlan]\n{json.dumps(todos, ensure_ascii=False)}",
+                    "is_internal": True,
+                    "tool_calls": None,
+                }
+            )
         return {
-            "plan": steps,
+            "todos": todos,
             "step_index": 0,
+            "generated_messages": [
+                *state["generated_messages"],
+                *reasoning_trace,
+            ],
         }
 
     async def execute_node(state: VendorGraphState) -> dict[str, Any]:
-        current_step = state["plan"][state["step_index"]]
+        todos = state.get("todos", [])
+        current_step = todos[state["step_index"]]["content"]
+        plan_texts = [t["content"] for t in todos]
         completed_block = ""
         if state["step_summaries"]:
             completed_block = (
@@ -103,9 +148,9 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
         step_prompt = [
             SystemMessage(
                 content=(
-                    f"Overall plan: {json.dumps(state['plan'], ensure_ascii=False)}\n"
+                    f"Overall plan: {json.dumps(plan_texts, ensure_ascii=False)}\n"
                     f"{completed_block}"
-                    f"Execute ONLY step {state['step_index'] + 1}/{len(state['plan'])}: {current_step}\n"
+                    f"Execute ONLY step {state['step_index'] + 1}/{len(todos)}: {current_step}\n"
                     "Call the appropriate tool(s) for this step, then summarize the result of this step concisely."
                 )
             ),
@@ -121,18 +166,33 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
         for msg in new_msgs:
             if msg.type == "ai":
                 tool_calls = getattr(msg, "tool_calls", None) or None
+                thinking = extract_thinking_content(msg.content).strip()
                 text = extract_text_content(msg.content).strip()
                 if tool_calls:
+                    content_parts = [p for p in (thinking, text) if p]
                     trace.append(
                         {
                             "sender": "ASSISTANT",
-                            "content": text,
+                            "content": "\n\n".join(content_parts),
                             "is_internal": True,
                             "tool_calls": tool_calls,
                         }
                     )
-                elif text:
-                    step_notes.append(text)
+                elif thinking or text:
+                    if text:
+                        step_notes.append(text)
+                    content_parts = [
+                        f"[Thinking]\n{thinking}" if thinking else "",
+                        text,
+                    ]
+                    trace.append(
+                        {
+                            "sender": "ASSISTANT",
+                            "content": "\n\n".join(p for p in content_parts if p),
+                            "is_internal": True,
+                            "tool_calls": None,
+                        }
+                    )
             elif msg.type == "tool":
                 parsed = parse_tool_content(msg.content)
                 raw_text = (
@@ -157,14 +217,22 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
         summary_line = f"Step {state['step_index'] + 1} ({current_step}): " + (
             " | ".join(step_notes) if step_notes else "completed"
         )
+        next_index = state["step_index"] + 1
+        updated_todos = copy.deepcopy(todos)
+        if state["step_index"] < len(updated_todos):
+            updated_todos[state["step_index"]]["status"] = "completed"
+        if next_index < len(updated_todos):
+            updated_todos[next_index]["status"] = "in_progress"
+
         logger.info(
             "[VendorExecute] step=%d/%d | trace=%d",
             state["step_index"] + 1,
-            len(state["plan"]),
+            len(todos),
             len(trace),
         )
         return {
-            "step_index": state["step_index"] + 1,
+            "todos": updated_todos,
+            "step_index": next_index,
             "step_summaries": [*state["step_summaries"], summary_line],
             "generated_messages": [*state["generated_messages"], *trace],
         }
@@ -193,11 +261,23 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
                 *state["history"],
             ]
         )
+        thinking = extract_thinking_content(reply.content).strip()
+        reasoning_trace: list[dict[str, Any]] = []
+        if thinking:
+            reasoning_trace.append(
+                {
+                    "sender": "ASSISTANT",
+                    "content": f"[Thinking]\n{thinking}",
+                    "is_internal": True,
+                    "tool_calls": None,
+                }
+            )
         text = extract_text_content(reply.content).strip() or "Done."
         return {
             "final_reply": text,
             "generated_messages": [
                 *state["generated_messages"],
+                *reasoning_trace,
                 {
                     "sender": "ASSISTANT",
                     "content": text,
@@ -208,10 +288,14 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
         }
 
     def route_after_plan(state: VendorGraphState) -> str:
-        return "execute" if state["plan"] else "respond"
+        return "execute" if state.get("todos") else "respond"
 
     def route_after_execute(state: VendorGraphState) -> str:
-        return "execute" if state["step_index"] < len(state["plan"]) else "respond"
+        return (
+            "execute"
+            if state["step_index"] < len(state.get("todos", []))
+            else "respond"
+        )
 
     workflow = StateGraph(VendorGraphState)
     workflow.add_node("plan", plan_node)

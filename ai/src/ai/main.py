@@ -7,7 +7,7 @@ from fastapi import FastAPI, Header
 
 logging.basicConfig(level=logging.INFO)
 
-from .agents.builder.agent import build_embeddings, to_lc_messages
+from .agent import build_embeddings, to_lc_messages
 from .agents.builder.graph import build_graph
 from .agents.dashboard.agent import run_vendor_chat
 from .db import close_pool, open_pool

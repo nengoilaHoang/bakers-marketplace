@@ -118,7 +118,8 @@ function extractToolActions(
     const res = msg.toolResult;
 
     if (
-      (msg.toolName === 'create_product' || msg.toolName === 'update_product') &&
+      (msg.toolName === 'create_product' ||
+        msg.toolName === 'update_product') &&
       typeof res.id === 'string'
     ) {
       singleProductCount += 1;
@@ -150,7 +151,10 @@ function extractToolActions(
       (a) => !a.href.startsWith('/vendors/products/'),
     );
     if (!filtered.some((a) => a.href === '/vendors/products')) {
-      filtered.unshift({ href: '/vendors/products', label: labels.viewProducts });
+      filtered.unshift({
+        href: '/vendors/products',
+        label: labels.viewProducts,
+      });
     }
     return filtered;
   }
@@ -631,6 +635,7 @@ export default function VendorAiChatSidebar() {
           }
         } else if (
           rec.sender === 'ASSISTANT' &&
+          !rec.isInternal &&
           !rec.toolCalls &&
           rec.content.trim().length > 0
         ) {
@@ -725,6 +730,7 @@ export default function VendorAiChatSidebar() {
       const visibleReplies = generated.filter(
         (msg) =>
           msg.sender === 'ASSISTANT' &&
+          !msg.isInternal &&
           !msg.toolCalls &&
           msg.content.trim().length > 0,
       );
@@ -969,7 +975,7 @@ export default function VendorAiChatSidebar() {
               onKeyDown={handleKeyDown}
               disabled={isSending}
               placeholder={t('placeholder')}
-              className='border-line bg-page text-ink placeholder:text-ink-muted focus:border-ink max-h-32 min-h-9 flex-1 resize-none rounded-lg border px-3 py-2 text-xs focus:outline-none disabled:opacity-50'
+              className='border-line bg-page text-ink placeholder:text-ink-muted focus:border-ink max-h-[6lh] min-h-lh flex-1 resize-none rounded-lg border px-3 py-2 text-xs focus:outline-none disabled:opacity-50'
             />
             <button
               type='button'
