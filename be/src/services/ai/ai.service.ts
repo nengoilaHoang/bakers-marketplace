@@ -20,6 +20,7 @@ import { z } from 'zod';
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL ?? 'http://ai:8000';
 const AI_SERVICE_SECRET = process.env.GOOGLE_API_KEY ?? '';
+const CANCELLED_MESSAGE_CONTENT = '[CANCELLED]';
 
 export class AiService {
   private readonly baseUrl: string;
@@ -54,6 +55,9 @@ export class AiService {
         },
       });
     } catch (error) {
+      if (init?.signal?.aborted) {
+        throw error;
+      }
       console.error('[AI_SERVICE] Network error:', error);
       throw new HttpError(502, 'Không thể kết nối tới dịch vụ AI.');
     }
@@ -70,12 +74,73 @@ export class AiService {
       : json;
   }
 
+  private async invokeChatAndSave(
+    sessionId: string,
+    path: string,
+    body: unknown,
+    signal?: AbortSignal,
+    includePatch = false,
+  ) {
+    let data: unknown;
+    try {
+      data = await this.request(path, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch (err) {
+      if (signal?.aborted) {
+        await this.aiDao.createAiMessages(sessionId, [
+          {
+            sender: 'ASSISTANT',
+            content: CANCELLED_MESSAGE_CONTENT,
+            isInternal: false,
+            toolCalls: null,
+            toolCallId: null,
+            toolName: null,
+            toolResult: null,
+            proposedPatch: null,
+          },
+        ]);
+      }
+      throw err;
+    }
+
+    const validated = AiChatResponseSchema.safeParse(data);
+    if (!validated.success) {
+      console.error(
+        `[AI_SERVICE] Invalid ${path} response:`,
+        validated.error.issues,
+      );
+      throw new HttpError(502, 'Phản hồi từ dịch vụ AI không hợp lệ.');
+    }
+
+    return await this.aiDao.createAiMessages(
+      sessionId,
+      validated.data.messages.map((msg) => ({
+        sender: msg.sender,
+        content: msg.content,
+        isInternal:
+          msg.isInternal || msg.sender === 'TOOL' || Boolean(msg.toolCalls),
+        toolCalls: msg.toolCalls ?? null,
+        toolCallId: msg.toolCallId ?? null,
+        toolName: msg.toolName ?? null,
+        toolResult: msg.toolResult ?? null,
+        proposedPatch: includePatch ? (msg.proposedPatch ?? null) : null,
+      })),
+    );
+  }
+
   public health = async (): Promise<{ status: string }> => {
     const data = await this.request('/health', { method: 'GET' });
     return z.object({ status: z.string() }).parse(data);
   };
 
-  public chat = async (payload: unknown, userId: string) => {
+  public chat = async (
+    payload: unknown,
+    userId: string,
+    signal?: AbortSignal,
+  ) => {
     const parsed = AiChatRequestSchema.safeParse(payload);
 
     if (!parsed.success) {
@@ -109,9 +174,10 @@ export class AiService {
 
     await this.aiDao.createUserMessage(sessionId, lastMessage.content);
 
-    const data = await this.request('/chat', {
-      method: 'POST',
-      body: JSON.stringify({
+    return await this.invokeChatAndSave(
+      sessionId,
+      '/chat',
+      {
         session_id: sessionId,
         messages: parsed.data.messages.map((msg) => ({
           sender: msg.sender,
@@ -122,35 +188,10 @@ export class AiService {
           tool_result: msg.toolResult ?? null,
         })),
         context: parsed.data.context,
-      }),
-    });
-
-    const validated = AiChatResponseSchema.safeParse(data);
-    if (!validated.success) {
-      console.error(
-        '[AI_SERVICE] Invalid chat response:',
-        validated.error.issues,
-      );
-      throw new HttpError(502, 'Phản hồi từ dịch vụ AI không hợp lệ.');
-    }
-
-    // Save the session messages to the database
-    const savedMessages = await this.aiDao.createAiMessages(
-      sessionId,
-      validated.data.messages.map((msg) => ({
-        sender: msg.sender,
-        content: msg.content,
-        isInternal:
-          msg.isInternal || msg.sender === 'TOOL' || Boolean(msg.toolCalls),
-        toolCalls: msg.toolCalls ?? null,
-        toolCallId: msg.toolCallId ?? null,
-        toolName: msg.toolName ?? null,
-        toolResult: msg.toolResult ?? null,
-        proposedPatch: msg.proposedPatch ?? null,
-      })),
+      },
+      signal,
+      true,
     );
-
-    return savedMessages;
   };
 
   public getReleaseSessions = async (releaseId: string, userId: string) => {
@@ -162,7 +203,11 @@ export class AiService {
     return await this.aiDao.getDesignSessionsByReleaseId(parsedId.data, userId);
   };
 
-  public vendorChat = async (payload: unknown, userId: string) => {
+  public vendorChat = async (
+    payload: unknown,
+    userId: string,
+    signal?: AbortSignal,
+  ) => {
     const parsed = VendorChatRequestSchema.safeParse(payload);
     if (!parsed.success) {
       throw new UnprocessableEntityError(
@@ -200,9 +245,10 @@ export class AiService {
 
     await this.aiDao.createUserMessage(sessionId, lastMessage.content);
 
-    const data = await this.request('/vendor-chat', {
-      method: 'POST',
-      body: JSON.stringify({
+    return await this.invokeChatAndSave(
+      sessionId,
+      '/vendor-chat',
+      {
         session_id: sessionId,
         vendor_id: userId,
         storefront_id: storefront.id,
@@ -214,31 +260,9 @@ export class AiService {
           tool_name: msg.toolName ?? null,
           tool_result: msg.toolResult ?? null,
         })),
-      }),
-    });
-
-    const validated = AiChatResponseSchema.safeParse(data);
-    if (!validated.success) {
-      console.error(
-        '[AI_SERVICE] Invalid vendor chat response:',
-        validated.error.issues,
-      );
-      throw new HttpError(502, 'Phản hồi từ dịch vụ AI không hợp lệ.');
-    }
-
-    return await this.aiDao.createAiMessages(
-      sessionId,
-      validated.data.messages.map((msg) => ({
-        sender: msg.sender,
-        content: msg.content,
-        isInternal:
-          msg.isInternal || msg.sender === 'TOOL' || Boolean(msg.toolCalls),
-        toolCalls: msg.toolCalls ?? null,
-        toolCallId: msg.toolCallId ?? null,
-        toolName: msg.toolName ?? null,
-        toolResult: msg.toolResult ?? null,
-        proposedPatch: null,
-      })),
+      },
+      signal,
+      false,
     );
   };
 

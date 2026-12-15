@@ -1,9 +1,10 @@
+import asyncio
 import copy
 import logging
 from contextlib import asynccontextmanager
 from typing import Annotated, cast
 
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, HTTPException, Request
 
 logging.basicConfig(level=logging.INFO)
 
@@ -39,27 +40,51 @@ def health():
     return {"status": "ok"}
 
 
+async def run_cancellable(request: Request, coro):
+    task = asyncio.create_task(coro)
+    try:
+        while not task.done():
+            done, _ = await asyncio.wait([task], timeout=1)
+            if done:
+                break
+            if await request.is_disconnected():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+                raise HTTPException(status_code=499, detail="Client disconnected")
+        return task.result()
+    except asyncio.CancelledError:
+        task.cancel()
+        raise
+
+
 @app.post("/chat", response_model=ChatResponse)
 async def chat(
+    request: Request,
     payload: ChatRequest,
     authorization: Annotated[str | None, Header()] = None,
 ):
     api_key = authorization.split(" ")[1] if authorization else None
     graph = build_graph(api_key)
 
-    result = await graph.ainvoke(
-        {
-            "history": to_lc_messages(payload.messages),
-            "working_layout": copy.deepcopy(payload.context or {}),
-            "plan": [],
-            "step_index": 0,
-            "step_patches": [],
-            "verified_patches": [],
-            "generated_messages": [],
-            "errors": [],
-            "retries": 0,
-            "final_reply": "",
-        }
+    result = await run_cancellable(
+        request,
+        graph.ainvoke(
+            {
+                "history": to_lc_messages(payload.messages),
+                "working_layout": copy.deepcopy(payload.context or {}),
+                "plan": [],
+                "step_index": 0,
+                "step_patches": [],
+                "verified_patches": [],
+                "generated_messages": [],
+                "errors": [],
+                "retries": 0,
+                "final_reply": "",
+            }
+        ),
     )
 
     out: list[GeneratedMessage] = []
@@ -83,11 +108,12 @@ async def chat(
 
 @app.post("/vendor-chat", response_model=ChatResponse)
 async def vendor_chat(
+    request: Request,
     payload: VendorChatRequest,
     authorization: Annotated[str | None, Header()] = None,
 ):
     api_key = authorization.split(" ")[1] if authorization else None
-    messages = await run_vendor_chat(payload, api_key=api_key)
+    messages = await run_cancellable(request, run_vendor_chat(payload, api_key=api_key))
     return ChatResponse(messages=messages)
 
 

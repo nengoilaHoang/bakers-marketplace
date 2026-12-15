@@ -119,7 +119,10 @@ type ChatBubbleMessage = {
   role: 'USER' | 'ASSISTANT';
   content: string;
   patches?: PatchEntry[];
+  cancelled?: boolean;
 };
+
+const CANCELLED_MESSAGE_CONTENT = '[CANCELLED]';
 
 const LAYOUT_PATCH_OPS = new Set<StorefrontPatch['op']>([
   'insert_component',
@@ -491,6 +494,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
   const { state: layoutState } = layoutCtx;
   const { breakpoint, selectedComponentId, selectComponent, setPanelOpen } =
     useStorefrontCanvasContext();
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setPanelOpen('aiChat', open);
@@ -592,6 +596,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
           role: 'ASSISTANT',
           content: rec.content,
           patches: pendingPatches.length > 0 ? pendingPatches : undefined,
+          cancelled: rec.content === CANCELLED_MESSAGE_CONTENT,
         });
         pendingPatches = [];
       }
@@ -629,7 +634,18 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
     }
   };
 
+  const handleStop = useCallback(() => {
+    abortRef.current?.abort('user_cancelled');
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort('cleanup');
+    };
+  }, []);
+
   const handleNewChat = () => {
+    abortRef.current?.abort('user_cancelled');
     setActiveSessionId('');
     setMessages([]);
     setHistory([]);
@@ -674,14 +690,17 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
         name,
         slug,
         type,
-      })) as unknown as JsonValue,
+      })) as JsonValue,
     };
 
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       const generated = await sendAiChat(
         activeSessionId
           ? { sessionId: activeSessionId, messages: nextHistory, context }
           : { releaseId: currentRelease.id, messages: nextHistory, context },
+        controller.signal,
       );
 
       if (!activeSessionId) {
@@ -794,8 +813,26 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
         ]);
       }
     } catch (err) {
+      if (controller.signal.aborted) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            role: 'ASSISTANT',
+            content: CANCELLED_MESSAGE_CONTENT,
+            cancelled: true,
+          },
+        ]);
+        if (!activeSessionId) {
+          void fetchSessions();
+        }
+        return;
+      }
       setError(err instanceof Error ? err.message : t('sendFailed'));
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setIsSending(false);
     }
   };
@@ -900,27 +937,37 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
           </p>
         )}
 
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={cn(
-              'flex w-full',
-              msg.role === 'USER' ? 'justify-end' : 'justify-start',
-            )}
-          >
+        {messages.map((msg) =>
+          msg.cancelled ? (
             <div
+              key={msg.id}
+              className='text-ink-muted my-1 flex items-center gap-2 text-[11px]'
+            >
+              <span className='bg-line h-px flex-1' />
+              <span>{t('cancelled')}</span>
+              <span className='bg-line h-px flex-1' />
+            </div>
+          ) : (
+            <div
+              key={msg.id}
               className={cn(
-                'max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed wrap-break-word',
-                msg.role === 'USER'
-                  ? 'bg-ink rounded-br-sm whitespace-pre-wrap text-white'
-                  : 'border-line bg-surface-soft text-ink rounded-bl-sm border',
+                'flex w-full',
+                msg.role === 'USER' ? 'justify-end' : 'justify-start',
               )}
             >
-              {msg.role === 'USER' ? (
-                msg.content
-              ) : (
-                <ChatMarkdown content={msg.content} />
-              )}
+              <div
+                className={cn(
+                  'max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed wrap-break-word',
+                  msg.role === 'USER'
+                    ? 'bg-ink rounded-br-sm whitespace-pre-wrap text-white'
+                    : 'border-line bg-surface-soft text-ink rounded-bl-sm border',
+                )}
+              >
+                {msg.role === 'USER' ? (
+                  msg.content
+                ) : (
+                  <ChatMarkdown content={msg.content} />
+                )}
               {msg.patches && msg.patches.length > 0 && (
                 <div className='mt-2'>
                   <PatchGroupCard
@@ -933,7 +980,8 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
               )}
             </div>
           </div>
-        ))}
+          ),
+        )}
 
         {(isSending || isLoadingSession) && (
           <div className='flex justify-start'>
@@ -998,14 +1046,26 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
             placeholder={t('placeholder')}
             className='border-line bg-page text-ink placeholder:text-ink-muted focus:border-ink max-h-[6lh] min-h-lh flex-1 resize-none rounded-lg border px-3 py-2 text-xs focus:outline-none disabled:opacity-50'
           />
-          <button
-            type='button'
-            onClick={() => void handleSend()}
-            disabled={!input.trim() || isSending}
-            className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors disabled:pointer-events-none disabled:opacity-40'
-          >
-            <Icon name='send' className='size-4' />
-          </button>
+          {isSending ? (
+            <button
+              type='button'
+              onClick={handleStop}
+              aria-label={t('stopAria')}
+              title={t('stopAria')}
+              className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors'
+            >
+              <span className='size-3 rounded-[2px] bg-current' />
+            </button>
+          ) : (
+            <button
+              type='button'
+              onClick={() => void handleSend()}
+              disabled={!input.trim()}
+              className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors disabled:pointer-events-none disabled:opacity-40'
+            >
+              <Icon name='send' className='size-4' />
+            </button>
+          )}
         </div>
       </div>
     </aside>

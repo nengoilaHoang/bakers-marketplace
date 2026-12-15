@@ -693,6 +693,8 @@
     "emptyPrompt": "Nhờ Trợ lý AI chỉnh sửa bố cục hoặc giao diện cửa hàng của bạn.",
     "placeholder": "Nhập tin nhắn...",
     "thinkingAria": "AI đang suy nghĩ",
+    "stopAria": "Dừng trả lời",
+    "cancelled": "Đã dừng phản hồi",
     "loadingSessionAria": "Đang tải cuộc trò chuyện",
     "loadSessionFailed": "Không thể tải lịch sử hội thoại.",
     "missingRelease": "Không tìm thấy phiên bản storefront hiện tại.",

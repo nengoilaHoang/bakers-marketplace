@@ -13,15 +13,47 @@ export class AiController {
 
   public chat = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
-      const data = await this.aiService.chat(req.body, req.user.id);
-      return res.status(200).json({ data });
+      const abortController = new AbortController();
+      const onClose = () => {
+        if (!res.writableEnded) {
+          abortController.abort();
+        }
+      };
+      res.on('close', onClose);
+
+      try {
+        const data = await this.aiService.chat(
+          req.body,
+          req.user.id,
+          abortController.signal,
+        );
+        return res.status(200).json({ data });
+      } finally {
+        res.off('close', onClose);
+      }
     },
   );
 
   public vendorChat = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
-      const data = await this.aiService.vendorChat(req.body, req.user.id);
-      return res.status(200).json({ data });
+      const abortController = new AbortController();
+      const onClose = () => {
+        if (!res.writableEnded) {
+          abortController.abort();
+        }
+      };
+      res.on('close', onClose);
+
+      try {
+        const data = await this.aiService.vendorChat(
+          req.body,
+          req.user.id,
+          abortController.signal,
+        );
+        return res.status(200).json({ data });
+      } finally {
+        res.off('close', onClose);
+      }
     },
   );
 
@@ -39,10 +71,7 @@ export class AiController {
   );
 
   public getReleaseSessions = asyncHandler(
-    async (
-      req: AuthenticatedRequest<{ releaseId: string }>,
-      res: Response,
-    ) => {
+    async (req: AuthenticatedRequest<{ releaseId: string }>, res: Response) => {
       const data = await this.aiService.getReleaseSessions(
         req.params.releaseId,
         req.user.id,
@@ -52,10 +81,7 @@ export class AiController {
   );
 
   public getSessionMessages = asyncHandler(
-    async (
-      req: AuthenticatedRequest<{ sessionId: string }>,
-      res: Response,
-    ) => {
+    async (req: AuthenticatedRequest<{ sessionId: string }>, res: Response) => {
       const data = await this.aiService.getSessionMessages(
         req.params.sessionId,
         req.user.id,
@@ -65,10 +91,7 @@ export class AiController {
   );
 
   public updateSessionTitle = asyncHandler(
-    async (
-      req: AuthenticatedRequest<{ sessionId: string }>,
-      res: Response,
-    ) => {
+    async (req: AuthenticatedRequest<{ sessionId: string }>, res: Response) => {
       const data = await this.aiService.updateSessionTitle(
         req.params.sessionId,
         req.user.id,
@@ -79,20 +102,14 @@ export class AiController {
   );
 
   public deleteSession = asyncHandler(
-    async (
-      req: AuthenticatedRequest<{ sessionId: string }>,
-      res: Response,
-    ) => {
+    async (req: AuthenticatedRequest<{ sessionId: string }>, res: Response) => {
       await this.aiService.deleteSession(req.params.sessionId, req.user.id);
       return res.status(204).send();
     },
   );
 
   public rejectPatch = asyncHandler(
-    async (
-      req: AuthenticatedRequest<{ messageId: string }>,
-      res: Response,
-    ) => {
+    async (req: AuthenticatedRequest<{ messageId: string }>, res: Response) => {
       const data = await this.aiService.rejectPatch(
         req.params.messageId,
         req.user.id,

@@ -74,7 +74,10 @@ type VendorChatBubble = {
   content: string;
   charts?: VendorChartSpec[];
   actions?: VendorChatAction[];
+  cancelled?: boolean;
 };
+
+const CANCELLED_MESSAGE_CONTENT = '[CANCELLED]';
 
 const MAX_SINGLE_PRODUCT_ACTIONS = 3;
 
@@ -549,6 +552,17 @@ export default function VendorAiChatSidebar() {
   const [isLoadingSession, setIsLoadingSession] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const handleStop = useCallback(() => {
+    abortRef.current?.abort('user_cancelled');
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort('cleanup');
+    };
+  }, []);
 
   useEffect(() => {
     if (!open || storefrontId) return;
@@ -582,6 +596,7 @@ export default function VendorAiChatSidebar() {
   }, [messages, isSending, isLoadingSession]);
 
   const handleNewChat = () => {
+    abortRef.current?.abort('user_cancelled');
     setActiveSessionId('');
     setMessages([]);
     setHistory([]);
@@ -589,6 +604,7 @@ export default function VendorAiChatSidebar() {
   };
 
   const handleSelectSession = async (sessionId: string) => {
+    abortRef.current?.abort('user_cancelled');
     setActiveSessionId(sessionId);
     setMessages([]);
     setHistory([]);
@@ -646,6 +662,7 @@ export default function VendorAiChatSidebar() {
             content: rec.content,
             charts: pendingCharts.length > 0 ? pendingCharts : undefined,
             actions: actions.length > 0 ? actions : undefined,
+            cancelled: rec.content === CANCELLED_MESSAGE_CONTENT,
           });
           pendingCharts = [];
           pendingToolMsgs = [];
@@ -679,15 +696,21 @@ export default function VendorAiChatSidebar() {
     ]);
     setIsSending(true);
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
-      const generated = await sendVendorAiChat({
-        ...(activeSessionId
-          ? { sessionId: activeSessionId }
-          : storefrontId
-            ? { storefrontId }
-            : {}),
-        messages: nextHistory,
-      });
+      const generated = await sendVendorAiChat(
+        {
+          ...(activeSessionId
+            ? { sessionId: activeSessionId }
+            : storefrontId
+              ? { storefrontId }
+              : {}),
+          messages: nextHistory,
+        },
+        controller.signal,
+      );
 
       await refreshAffectedRouteIfActive(generated, router);
 
@@ -754,8 +777,26 @@ export default function VendorAiChatSidebar() {
         ]);
       }
     } catch (err) {
+      if (controller.signal.aborted) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            role: 'ASSISTANT',
+            content: CANCELLED_MESSAGE_CONTENT,
+            cancelled: true,
+          },
+        ]);
+        if (!activeSessionId) {
+          void fetchSessions();
+        }
+        return;
+      }
       setError(err instanceof Error ? err.message : t('sendFailed'));
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setIsSending(false);
     }
   };
@@ -847,29 +888,39 @@ export default function VendorAiChatSidebar() {
             </div>
           )}
 
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={cn(
-                'flex w-full',
-                msg.role === 'USER' ? 'justify-end' : 'justify-start',
-              )}
-            >
+          {messages.map((msg) =>
+            msg.cancelled ? (
               <div
+                key={msg.id}
+                className='text-ink-muted my-1 flex items-center gap-2 text-[11px]'
+              >
+                <span className='bg-line h-px flex-1' />
+                <span>{t('cancelled')}</span>
+                <span className='bg-line h-px flex-1' />
+              </div>
+            ) : (
+              <div
+                key={msg.id}
                 className={cn(
-                  'rounded-2xl px-3.5 py-2 text-xs leading-relaxed wrap-break-word',
-                  msg.role === 'USER'
-                    ? 'bg-ink max-w-[85%] rounded-br-sm whitespace-pre-wrap text-white'
-                    : msg.charts?.length
-                      ? 'border-line bg-surface-soft text-ink w-full rounded-bl-sm border'
-                      : 'border-line bg-surface-soft text-ink max-w-[85%] rounded-bl-sm border',
+                  'flex w-full',
+                  msg.role === 'USER' ? 'justify-end' : 'justify-start',
                 )}
               >
-                {msg.role === 'USER' ? (
-                  msg.content
-                ) : (
-                  <ChatMarkdown content={msg.content} />
-                )}
+                <div
+                  className={cn(
+                    'rounded-2xl px-3.5 py-2 text-xs leading-relaxed wrap-break-word',
+                    msg.role === 'USER'
+                      ? 'bg-ink max-w-[85%] rounded-br-sm whitespace-pre-wrap text-white'
+                      : msg.charts?.length
+                        ? 'border-line bg-surface-soft text-ink w-full rounded-bl-sm border'
+                        : 'border-line bg-surface-soft text-ink max-w-[85%] rounded-bl-sm border',
+                  )}
+                >
+                  {msg.role === 'USER' ? (
+                    msg.content
+                  ) : (
+                    <ChatMarkdown content={msg.content} />
+                  )}
                 {msg.charts && msg.charts.length > 0 && (
                   <div className='mt-3 flex flex-col gap-3 whitespace-normal'>
                     {msg.charts.map((chart, idx) => (
@@ -932,7 +983,8 @@ export default function VendorAiChatSidebar() {
                 )}
               </div>
             </div>
-          ))}
+            ),
+          )}
 
           {(isSending || isLoadingSession) && (
             <div className='flex justify-start'>
@@ -977,14 +1029,26 @@ export default function VendorAiChatSidebar() {
               placeholder={t('placeholder')}
               className='border-line bg-page text-ink placeholder:text-ink-muted focus:border-ink max-h-[6lh] min-h-lh flex-1 resize-none rounded-lg border px-3 py-2 text-xs focus:outline-none disabled:opacity-50'
             />
-            <button
-              type='button'
-              onClick={() => void sendMessage(input)}
-              disabled={!input.trim() || isSending}
-              className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors disabled:pointer-events-none disabled:opacity-40'
-            >
-              <Icon name='send' className='size-4' />
-            </button>
+            {isSending ? (
+              <button
+                type='button'
+                onClick={handleStop}
+                aria-label={t('stopAria')}
+                title={t('stopAria')}
+                className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors'
+              >
+                <span className='size-3 rounded-[2px] bg-current' />
+              </button>
+            ) : (
+              <button
+                type='button'
+                onClick={() => void sendMessage(input)}
+                disabled={!input.trim()}
+                className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors disabled:pointer-events-none disabled:opacity-40'
+              >
+                <Icon name='send' className='size-4' />
+              </button>
+            )}
           </div>
         </div>
       </aside>

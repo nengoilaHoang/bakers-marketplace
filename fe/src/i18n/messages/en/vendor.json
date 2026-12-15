@@ -711,6 +711,8 @@
     },
     "placeholder": "Ask about your store...",
     "thinkingAria": "AI is thinking",
+    "stopAria": "Stop response",
+    "cancelled": "Response stopped",
     "loadingSessionAria": "Loading session",
     "loadSessionFailed": "Couldn't load conversation history.",
     "sendFailed": "Couldn't send message. Please try again.",

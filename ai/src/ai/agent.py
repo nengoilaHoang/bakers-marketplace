@@ -112,7 +112,12 @@ def to_lc_messages(history: list[HistoryMessage]) -> list:
     for m in history:
         if m.sender == "USER" and m.content:
             msgs.append(HumanMessage(content=m.content))
-        elif m.sender == "ASSISTANT" and m.content and not m.tool_calls:
+        elif (
+            m.sender == "ASSISTANT"
+            and m.content
+            and m.content != "[CANCELLED]"
+            and not m.tool_calls
+        ):
             msgs.append(AIMessage(content=m.content))
         elif m.sender == "SYSTEM" and m.content:
             msgs.append(SystemMessage(content=m.content))

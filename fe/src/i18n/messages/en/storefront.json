@@ -693,6 +693,8 @@
     "emptyPrompt": "Ask the AI Assistant to help with your storefront layout or theme.",
     "placeholder": "Type a message...",
     "thinkingAria": "AI is thinking",
+    "stopAria": "Stop response",
+    "cancelled": "Response stopped",
     "loadingSessionAria": "Loading session",
     "loadSessionFailed": "Couldn't load conversation history.",
     "missingRelease": "Current storefront release not found.",
