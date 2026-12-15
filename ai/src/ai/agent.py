@@ -83,7 +83,9 @@ class LogMiddleware(AgentMiddleware):
 
 @lru_cache(maxsize=32)
 def build_llm(
-    api_key: str | None = None, model: str | None = None
+    api_key: str | None = None,
+    model: str | None = None,
+    thinking_level: str = "low",
 ) -> ChatGoogleGenerativeAI:
     effective_google_key = settings.google_api_key or api_key
 
@@ -92,13 +94,17 @@ def build_llm(
         google_api_key=(
             SecretStr(effective_google_key) if effective_google_key else None
         ),
-        thinking_level="medium",
+        thinking_level=thinking_level,
         include_thoughts=True,
     )
 
 
 def build_planner_llm(api_key: str | None = None) -> ChatGoogleGenerativeAI:
-    return build_llm(api_key, model=settings.google_plan_model)
+    return build_llm(
+        api_key,
+        model=settings.google_plan_model,
+        thinking_level="medium",
+    )
 
 
 def to_lc_messages(history: list[HistoryMessage]) -> list:
