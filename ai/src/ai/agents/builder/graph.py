@@ -32,6 +32,9 @@ MAX_STEP_RETRIES = 2
 
 NON_RESPONSIVE_PATHS = {
     "config.content.body",
+    "config.eyebrow.value",
+    "config.title.value",
+    "config.subtitle.value",
     "config.label",
     "config.url",
     "config.altText",
@@ -734,6 +737,21 @@ def validate_and_apply_patch(
             return False, [
                 f"Invalid surfaceTheme.foregroundColor: {value!r}. "
                 f"Use one of {sorted(VALID_FG_COLORS)} or a hex color (#RGB/#RRGGBB/#RRGGBBAA)."
+            ]
+
+        if (
+            pathname in {"config.eyebrow", "config.title", "config.subtitle"}
+            and isinstance(value, str)
+            and (
+                target.get("componentType") == "HERO_BANNER"
+                or isinstance(
+                    (target.get("config") or {}).get(pathname.split(".")[1]),
+                    dict,
+                )
+            )
+        ):
+            return False, [
+                f"'{pathname}' is an object; use '{pathname}.value' instead when updating text."
             ]
 
         if (
