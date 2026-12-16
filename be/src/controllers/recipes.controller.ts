@@ -208,7 +208,7 @@ class RecipeController {
         id,
       );
       if (!isOwner) {
-        throw new Error('you dont have permission');
+        throw new ForbiddenError('Bạn không có quyền xoá công thức này.');
       }
       if (await this.recipeService.isSnapshot(id)) {
         throw new BadRequestError(
