@@ -91,6 +91,16 @@ export const VendorOrderQuerySchema = PageQuerySchema.extend({
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
     .optional(),
+  sortBy: z
+    .enum([
+      'recent',
+      'oldest',
+      'total_desc',
+      'total_asc',
+      'items_desc',
+      'items_asc',
+    ])
+    .optional(),
 });
 
 /** Admin shipping board: in progress (default), delivered, or every shipment. */

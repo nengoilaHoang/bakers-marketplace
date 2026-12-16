@@ -648,7 +648,10 @@ export default function VendorAiChatSidebar() {
               ...pendingCharts,
             ];
           }
-          const extraActions = extractToolActions(pendingToolMsgs, actionLabels);
+          const extraActions = extractToolActions(
+            pendingToolMsgs,
+            actionLabels,
+          );
           if (extraActions.length > 0) {
             const seen = new Set((lastBubble.actions ?? []).map((a) => a.href));
             lastBubble.actions = [
@@ -947,68 +950,70 @@ export default function VendorAiChatSidebar() {
                   ) : (
                     <ChatMarkdown content={msg.content} />
                   )}
-                {msg.charts && msg.charts.length > 0 && (
-                  <div className='mt-3 flex flex-col gap-3 whitespace-normal'>
-                    {msg.charts.map((chart, idx) => (
-                      <div
-                        key={`${msg.id}-chart-${idx}`}
-                        className='border-line bg-surface rounded-xl border p-3'
-                      >
-                        {chart.title && (
-                          <p className='text-ink mb-2 text-xs font-semibold'>
-                            {chart.title}
-                          </p>
-                        )}
-                        {chart.kind === 'breakdown' ? (
-                          <BreakdownList
-                            items={chart.items.map((it) => ({
-                              key: it.key,
-                              label: it.label,
-                              value: it.value,
-                              display:
-                                it.display ??
-                                formatChartValue(it.value, chart.valueUnit),
-                            }))}
-                          />
-                        ) : (
-                          <BarChart
-                            points={chart.points}
-                            bucket={chart.bucket}
-                            items={chart.items?.map((it) => ({
-                              key: it.key,
-                              label: it.label,
-                              value: it.value,
-                              display:
-                                it.display ??
-                                formatChartValue(it.value, chart.valueUnit),
-                            }))}
-                            label={chart.title || 'Chart'}
-                            heightClassName='h-40'
-                            formatValue={(val) =>
-                              formatChartValue(val, chart.valueUnit)
-                            }
-                          />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {msg.actions && msg.actions.length > 0 && (
-                  <div className='mt-2.5 flex flex-wrap gap-1.5'>
-                    {msg.actions.map((action) => (
-                      <Link
-                        key={action.href}
-                        href={action.href}
-                        className='border-line bg-surface hover:bg-highlight text-ink inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors'
-                      >
-                        <span>{action.label}</span>
-                        <span aria-hidden='true'>→</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
+                  {msg.charts && msg.charts.length > 0 && (
+                    <div className='mt-3 flex flex-col gap-3 whitespace-normal'>
+                      {msg.charts.map((chart, idx) => (
+                        <div
+                          key={`${msg.id}-chart-${idx}`}
+                          className='border-line bg-surface rounded-xl border p-3'
+                        >
+                          {chart.title && (
+                            <p className='text-ink mb-2 text-xs font-semibold'>
+                              {chart.title}
+                            </p>
+                          )}
+                          {chart.kind === 'breakdown' ? (
+                            <BreakdownList
+                              items={chart.items.map((it) => ({
+                                key: it.key,
+                                label: it.label,
+                                value: it.value,
+                                display:
+                                  it.display ??
+                                  formatChartValue(it.value, chart.valueUnit),
+                              }))}
+                            />
+                          ) : (
+                            <BarChart
+                              points={chart.points}
+                              bucket={chart.bucket}
+                              items={chart.items?.map((it) => ({
+                                key: it.key,
+                                label: it.label,
+                                value: it.value,
+                                display:
+                                  it.display ??
+                                  formatChartValue(it.value, chart.valueUnit),
+                              }))}
+                              label={chart.title || 'Chart'}
+                              heightClassName='h-40'
+                              formatValue={(val) =>
+                                formatChartValue(val, chart.valueUnit)
+                              }
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {msg.actions && msg.actions.length > 0 && (
+                    <div className='mt-2.5 flex flex-wrap gap-1.5'>
+                      {msg.actions.map((action) => (
+                        <Link
+                          key={action.href}
+                          href={action.href}
+                          className='border-line bg-surface hover:bg-highlight text-ink inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors'
+                        >
+                          <span>{action.label}</span>
+                          <span aria-hidden='true'>
+                            <Icon name='chevron-right' className='size-4' />
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
             ),
           )}
 

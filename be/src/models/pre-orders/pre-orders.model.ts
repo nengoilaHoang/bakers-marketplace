@@ -80,6 +80,18 @@ export const VendorPreOrderQuerySchema = PageQuerySchema.extend({
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
     .optional(),
+  sortBy: z
+    .enum([
+      'recent',
+      'oldest',
+      'total_desc',
+      'total_asc',
+      'items_desc',
+      'items_asc',
+      'cycles_desc',
+      'cycles_asc',
+    ])
+    .optional(),
 });
 
 export type PreOrderStatus = z.infer<typeof PreOrderStatusSchema>;

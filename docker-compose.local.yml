@@ -78,7 +78,7 @@ services:
     volumes:
       - ./private_key.pem:/run/secrets/vendors_cf_signing_private_key:ro,Z
       - ./public_key.pem:/run/secrets/vendors_cf_signing_public_key:ro,Z
-      - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,Z
+      - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,z
     depends_on:
       postgres:
         condition: service_healthy
@@ -116,7 +116,7 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,Z
+      - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,z
     command: npm run dev
     develop:
       watch:

@@ -74,35 +74,132 @@ def create_vendor_tools(
         product_query: str | None = None,
         from_date: str | None = None,
         to_date: str | None = None,
+        page: int = 1,
+        limit: int = 20,
+        sort_by: Literal["units_sold", "revenue", "profit"] = "units_sold",
+        sort_order: Literal["desc", "asc"] = "desc",
     ) -> dict[str, Any]:
         """Get sales, units sold, and revenue/profit for products, optionally filtered by `product_query` (case-insensitive substring match on product name).
+        Supports sorting and pagination:
+        - `sort_by`: `'units_sold'` (default), `'revenue'`, or `'profit'`
+        - `sort_order`: `'desc'` (default, highest/best-selling first) or `'asc'` (lowest/least-selling first)
+        - `page` & `limit` (1..100, default 20): e.g. pass `limit=3, sort_by='units_sold'` for the top 3 best-selling products.
         Dates use YYYY-MM-DD format (defaults to last 30 days if omitted).
         """
         data = await _get_internal(
             f"/sales/{vendor_id}", {"from": from_date, "to": to_date}
         )
-        products = data.get("products") or []
+        products = list(data.get("products") or [])
         if product_query:
             q = product_query.strip().lower()
             products = [
                 p
                 for p in products
-                if q in str(p.get("name") or p.get("title") or "").lower()
+                if q
+                in str(
+                    p.get("productTitle") or p.get("name") or p.get("title") or ""
+                ).lower()
             ]
+        sort_keys = {
+            "units_sold": ("quantity", "unitsSold", "quantitySold", "units_sold"),
+            "revenue": ("grossAmount", "revenue"),
+            "profit": ("netAmount", "profit", "netProfit"),
+        }[sort_by]
+        products.sort(
+            key=lambda p: next(
+                (float(p[k]) for k in sort_keys if p.get(k) is not None), 0.0
+            ),
+            reverse=(sort_order != "asc"),
+        )
+        clamped_limit = max(1, min(limit, 100))
+        clamped_page = max(1, page)
+        total_count = len(products)
+        offset = (clamped_page - 1) * clamped_limit
         return {
             "range": (data.get("sales") or {}).get("range"),
             "currency": "VND",
-            "products": products,
+            "totalCount": total_count,
+            "page": clamped_page,
+            "limit": clamped_limit,
+            "products": products[offset : offset + clamped_limit],
         }
 
     @tool
     async def get_orders_summary(
         from_date: str | None = None,
         to_date: str | None = None,
+        page: int = 1,
+        limit: int = 10,
+        sort_by: Literal[
+            "recent",
+            "oldest",
+            "total_desc",
+            "total_asc",
+            "items_desc",
+            "items_asc",
+        ] = "recent",
     ) -> dict[str, Any]:
-        """Get vendor order counts by status (including pending/awaiting approval, completed, cancelled) and recent orders."""
+        """Get vendor order counts by status (including pending/awaiting approval, completed, cancelled) and orders list.
+        Supports sorting and pagination:
+        - `sort_by`: `'recent'` (default, newest first), `'oldest'`, `'total_desc'` (highest VND first), `'total_asc'` (lowest VND first), `'items_desc'`, or `'items_asc'`
+        - `page` & `limit` (1..100, default 10): e.g. pass `limit=3, sort_by='total_desc'` for the 3 orders with the highest VND.
+        """
+        clamped_limit = max(1, min(limit, 100))
+        clamped_page = max(1, page)
         return await _get_internal(
-            f"/orders/{vendor_id}", {"from": from_date, "to": to_date}
+            f"/orders/{vendor_id}",
+            {
+                "from": from_date,
+                "to": to_date,
+                "page": str(clamped_page),
+                "limit": str(clamped_limit),
+                "sortBy": sort_by,
+            },
+        )
+
+    @tool
+    async def get_pre_orders(
+        status: Literal[
+            "PENDING",
+            "APPROVED",
+            "DECLINED",
+            "EXPIRED",
+            "ACTIVE",
+            "CANCELLED",
+            "COMPLETED",
+        ]
+        | None = None,
+        awaiting: bool | None = None,
+        page: int = 1,
+        limit: int = 10,
+        sort_by: Literal[
+            "recent",
+            "oldest",
+            "total_desc",
+            "total_asc",
+            "items_desc",
+            "items_asc",
+            "cycles_desc",
+            "cycles_asc",
+        ] = "recent",
+    ) -> dict[str, Any]:
+        """Get recurring / pre-order requests for this vendor (request number, customer, recurrence frequency, duration/cycles, subtotal, status).
+        - `status`: optional filter (`PENDING`, `APPROVED`, `DECLINED`, `EXPIRED`, `ACTIVE`, `CANCELLED`, `COMPLETED`).
+        - `awaiting`: set `True` to list recurring requests still awaiting this vendor's approval.
+        - `sort_by`: `'recent'` (default), `'oldest'`, `'total_desc'`, `'total_asc'`, `'items_desc'`, `'items_asc'`, `'cycles_desc'`, or `'cycles_asc'`.
+        - `page` & `limit` (1..100, default 10).
+        """
+        clamped_limit = max(1, min(limit, 100))
+        clamped_page = max(1, page)
+        return await _get_internal(
+            f"/pre-orders/{vendor_id}",
+            {
+                "status": status,
+                "awaiting": "true" if awaiting is True else ("false" if awaiting is False else None),
+                "page": str(clamped_page),
+                "limit": str(clamped_limit),
+                "sortBy": sort_by,
+            },
         )
 
     @tool
@@ -121,10 +218,14 @@ def create_vendor_tools(
         stock_filter: Literal["all", "out_of_stock", "low"] = "all",
         page: int = 1,
         limit: int = 50,
+        sort_by: Literal["created_at", "price", "cost", "stock", "title"] = "created_at",
+        sort_order: Literal["asc", "desc"] = "desc",
     ) -> dict[str, Any]:
         """List the vendor's products with unit price, cost, stockQuantity, and unit.
         - `query`: optional substring filter on product title.
         - `stock_filter`: `"all"` (default), `"out_of_stock"` (stock == 0), or `"low"` (running low).
+        - `sort_by`: `"created_at"` (default), `"price"`, `"cost"`, `"stock"`, or `"title"`.
+        - `sort_order`: `"desc"` (default) or `"asc"`.
         - `page` & `limit` (1..100, default 50): paginate when `totalCount > limit`.
         """
         clamped_limit = max(1, min(limit, 100))
@@ -136,6 +237,8 @@ def create_vendor_tools(
                 "stockFilter": stock_filter,
                 "page": str(clamped_page),
                 "limit": str(clamped_limit),
+                "sortBy": sort_by,
+                "sortOrder": sort_order,
             },
         )
 
@@ -450,6 +553,7 @@ def create_vendor_tools(
         get_sales_and_profit_summary,
         get_product_sales,
         get_orders_summary,
+        get_pre_orders,
         get_ratings_summary,
         get_products_and_stock,
         search_vendor_guide,

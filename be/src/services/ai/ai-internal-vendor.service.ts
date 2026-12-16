@@ -1,9 +1,14 @@
 import productsDao from '#/daos/products/products.dao.js';
 import storefrontsDao from '#/daos/storefronts/storefronts.dao.js';
-import type { InternalProductsQuery } from '#/models/ai/vendor-internal.model.js';
+import type {
+  InternalOrdersQuery,
+  InternalPreOrdersQuery,
+  InternalProductsQuery,
+} from '#/models/ai/vendor-internal.model.js';
 import type { StatisticsRangeInput } from '#/models/statistics/statistics.model.js';
 import vendorOrderService from '#/services/orders/vendor-orders.service.js';
 import vendorWalletService from '#/services/payments/vendor-wallets.service.js';
+import vendorPreOrderService from '#/services/pre-orders/vendor-pre-orders.service.js';
 import statisticsService from '#/services/statistics/statistics.service.js';
 
 export class AiInternalVendorService {
@@ -61,16 +66,39 @@ export class AiInternalVendorService {
 
   public async getOrdersSummary(
     vendorId: string,
-    rangeInput: StatisticsRangeInput,
+    { page, limit, sortBy, ...rangeInput }: InternalOrdersQuery,
   ) {
     const [summary, recentOrders] = await Promise.all([
       statisticsService.getVendorOrders(vendorId, rangeInput),
-      vendorOrderService.getPage(vendorId, { page: 1, pageSize: 10 }),
+      vendorOrderService.getPage(vendorId, { page, pageSize: limit, sortBy }),
     ]);
 
     return {
       summary,
+      page,
+      limit,
+      totalCount: recentOrders.pagination.total,
       recentOrders: recentOrders.data,
+    };
+  }
+
+  public async getPreOrders(
+    vendorId: string,
+    { page, limit, status, awaiting, sortBy }: InternalPreOrdersQuery,
+  ) {
+    const res = await vendorPreOrderService.getPage(vendorId, {
+      page,
+      pageSize: limit,
+      status,
+      awaiting,
+      sortBy,
+    });
+
+    return {
+      page,
+      limit,
+      totalCount: res.pagination.total,
+      preOrders: res.data,
     };
   }
 
@@ -83,7 +111,7 @@ export class AiInternalVendorService {
 
   public async listVendorProducts(
     vendorId: string,
-    { q, stockFilter, page, limit }: InternalProductsQuery,
+    { q, stockFilter, page, limit, sortBy, sortOrder }: InternalProductsQuery,
   ) {
     const keyword = q?.toLowerCase() ?? '';
     const allProducts = await productsDao.getByVendorId(vendorId);
@@ -98,6 +126,26 @@ export class AiInternalVendorService {
         return qty > 0 && qty <= (minAlert?.threshold ?? 5);
       }
       return true;
+    });
+
+    const dir = sortOrder === 'asc' ? 1 : -1;
+    filtered.sort((a, b) => {
+      switch (sortBy) {
+        case 'price':
+          return (Number(a.unitPrice) - Number(b.unitPrice)) * dir;
+        case 'cost':
+          return (Number(a.unitCost) - Number(b.unitCost)) * dir;
+        case 'stock':
+          return ((a.stock?.stock ?? 0) - (b.stock?.stock ?? 0)) * dir;
+        case 'title':
+          return a.title.localeCompare(b.title) * dir;
+        case 'created_at':
+        default:
+          return (
+            (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) *
+            dir
+          );
+      }
     });
 
     const totalCount = filtered.length;
