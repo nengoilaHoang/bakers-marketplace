@@ -35,6 +35,8 @@ router.get(
   },
 );
 
+router.get('/me/media', authenMiddleware, userController.getMyMedia);
+
 router.get(
   '/:userId',
   optionalAuthenMiddleware,

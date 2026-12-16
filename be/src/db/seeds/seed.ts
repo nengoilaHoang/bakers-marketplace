@@ -6,6 +6,10 @@ import { HOA_SEN_PRODUCTS } from '../seed-data/products/hoa-sen.js';
 import { SUNRISE_PRODUCTS } from '../seed-data/products/sunrise.js';
 import type { ProductData, RecipeData } from '../seed-data/types.js';
 import { vendorCollections } from '../seed-data/collections.js';
+import {
+  fetchSeedEmbeddings,
+  productEmbeddingValue,
+} from '../seed-data/embed-helpers.js';
 
 // Commission columns of an order item, same formula as the app (snake_case for the seed inserts)
 function itemAmounts(unitPrice: number, quantity: number) {
@@ -1272,6 +1276,10 @@ export async function seed(knex: Knex): Promise<void> {
       { id: string; vendorId: string; seed: SeedProduct }
     >();
 
+    const productEmbeddings = await fetchSeedEmbeddings(
+      products.map((p) => `${p.title} ${p.description ?? ''}`.trim()),
+    );
+
     for (let index = 0; index < products.length; index += 1) {
       const product = products[index];
       const [createdProduct] = await trx('products')
@@ -1285,6 +1293,7 @@ export async function seed(knex: Knex): Promise<void> {
           unit_cost: product.unitCost,
           currency: 'VND',
           unit: product.unit,
+          embedding: productEmbeddingValue(trx, productEmbeddings[index]),
           created_at: trx.raw(`NOW() - (? * INTERVAL '1 day')`, [index]),
         })
         .returning(['id']);

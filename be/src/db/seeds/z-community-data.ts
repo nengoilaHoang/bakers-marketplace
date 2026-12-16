@@ -16,6 +16,10 @@ import { vendorCollections } from '../seed-data/collections.js';
 import type { CommentData, PostData, RecipeData, Review } from '../seed-data/types.js';
 import { calculateItemAmounts } from '../../utils/order-amounts.js';
 import { appendRecipeToken } from '../../utils/post-content.js';
+import {
+  fetchSeedEmbeddings,
+  productEmbeddingValue,
+} from '../seed-data/embed-helpers.js';
 
 // Runs after seed.ts and test-accounts.ts (knex runs seed files alphabetically).
 // Adds a lively community on top of the base seed: ~80 more accounts, 8 more vendors with
@@ -337,6 +341,10 @@ export async function seed(knex: Knex): Promise<void> {
         });
       }
 
+      const productEmbeddings = await fetchSeedEmbeddings(
+        vendor.products.map((p) => `${p.title} ${p.description ?? ''}`.trim()),
+      );
+
       for (let productIndex = 0; productIndex < vendor.products.length; productIndex += 1) {
         const product = vendor.products[productIndex];
         // Product photos reuse the ingredient / tool pictures (ing-*, tool-*)
@@ -354,6 +362,7 @@ export async function seed(knex: Knex): Promise<void> {
             unit_cost: product.unitCost,
             currency: 'VND',
             unit: product.unit,
+            embedding: productEmbeddingValue(trx, productEmbeddings[productIndex]),
             created_at: hoursAgo(createdDaysAgo * 24 + productIndex),
           })
           .returning(['id']);

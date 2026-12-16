@@ -16,7 +16,7 @@ export const KnowledgeChunkSchema = z.object({
   article: KnowledgeArticleSchema,
   chunkIndex: z.number().int().min(0),
   content: z.string(),
-  embedding: z.array(z.number()),
+  embedding: z.array(z.number()).length(768).nullable(),
   metadata: z.record(z.string(), z.string()),
 });
 export type KnowledgeChunk = z.infer<typeof KnowledgeChunkSchema>;
