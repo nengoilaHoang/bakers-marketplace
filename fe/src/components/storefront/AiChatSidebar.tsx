@@ -493,7 +493,8 @@ const SessionSelect = ({
 
 const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
   const t = useTranslations('storefront.aiChat');
-  const { currentRelease, revalidatePages } = useVendorStorefrontContext();
+  const { currentRelease, revalidatePages, applyThemeSettingsPatch } =
+    useVendorStorefrontContext();
   const layoutCtx = useStorefrontLayoutContext();
   const { state: layoutState } = layoutCtx;
   const { breakpoint, selectedComponentId, selectComponent, setPanelOpen } =
@@ -770,6 +771,19 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
               message:
                 pageErr instanceof Error
                   ? pageErr.message
+                  : t('patchApplyFailed', { op: patch.op }),
+            });
+          }
+        } else if (patch.op === 'update_theme_settings') {
+          try {
+            await applyThemeSettingsPatch(patch.payload);
+            applied = true;
+          } catch (themeErr) {
+            toastStore.addToast({
+              type: 'error',
+              message:
+                themeErr instanceof Error
+                  ? themeErr.message
                   : t('patchApplyFailed', { op: patch.op }),
             });
           }

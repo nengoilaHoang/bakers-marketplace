@@ -872,6 +872,24 @@ def validate_and_apply_patch(
                                 bp_slots.pop(k, None)
         return True, []
 
+    if op == "update_theme_settings":
+        payload = patch.get("payload") or {}
+        palette = payload.get("color_palette") or payload.get("colorPalette")
+        if palette is not None:
+            if not isinstance(palette, dict):
+                return False, ["update_theme_settings.payload.color_palette must be an object."]
+            for key, val in palette.items():
+                if not isinstance(val, str) or not HEX_COLOR_RE.match(val):
+                    return False, [
+                        f"Theme color '{key}' must be a valid hex color (#RGB, #RRGGBB, or #RRGGBBAA), got {val!r}."
+                    ]
+            ts = layout.setdefault("themeSettings", {})
+            if isinstance(ts, dict):
+                cp = ts.setdefault("colorPalette", {})
+                if isinstance(cp, dict):
+                    cp.update(palette)
+        return True, []
+
     if op == "create_page":
         payload = patch.get("payload") or {}
         name = (payload.get("name") or "").strip()

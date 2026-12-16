@@ -203,40 +203,69 @@ const VendorStorefrontContextProvider = ({
     [],
   );
 
+  const persistThemeSettings = useCallback(
+    async (
+      releaseId: string,
+      typography: Omit<Typography, 'id'>,
+      colorPalette: Omit<ColorPalette, 'id'>,
+    ) => {
+      setIsSavingThemeSettings(true);
+      try {
+        const savedThemeSettings = await updateReleaseThemeSettings(releaseId, {
+          typography,
+          colorPalette,
+        });
+
+        setStorefront((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            releases: prev.releases.map((r) =>
+              r.id === releaseId
+                ? { ...r, themeSettings: savedThemeSettings }
+                : r,
+            ),
+          };
+        });
+        setCurrentRelease((prev) =>
+          prev?.id === releaseId
+            ? { ...prev, themeSettings: savedThemeSettings }
+            : prev,
+        );
+      } finally {
+        setIsSavingThemeSettings(false);
+      }
+    },
+    [],
+  );
+
   const saveThemeSettings = useCallback(async () => {
     if (!currentRelease || isSavingThemeSettings) return;
-    const releaseId = currentRelease.id;
     const { id: _tId, ...typography } = currentRelease.themeSettings.typography;
     const { id: _cId, ...colorPalette } =
       currentRelease.themeSettings.colorPalette;
+    await persistThemeSettings(currentRelease.id, typography, colorPalette);
+  }, [currentRelease, isSavingThemeSettings, persistThemeSettings]);
 
-    setIsSavingThemeSettings(true);
-    try {
-      const savedThemeSettings = await updateReleaseThemeSettings(releaseId, {
-        typography,
-        colorPalette,
-      });
+  const applyThemeSettingsPatch = useCallback(
+    async (patch: {
+      colorPalette?: Partial<Omit<ColorPalette, 'id'>>;
+      typography?: Partial<Omit<Typography, 'id'>>;
+    }) => {
+      if (!currentRelease) return;
+      const { id: _tId, ...baseTypography } =
+        currentRelease.themeSettings.typography;
+      const { id: _cId, ...baseColorPalette } =
+        currentRelease.themeSettings.colorPalette;
 
-      setStorefront((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          releases: prev.releases.map((r) =>
-            r.id === releaseId
-              ? { ...r, themeSettings: savedThemeSettings }
-              : r,
-          ),
-        };
-      });
-      setCurrentRelease((prev) =>
-        prev?.id === releaseId
-          ? { ...prev, themeSettings: savedThemeSettings }
-          : prev,
+      await persistThemeSettings(
+        currentRelease.id,
+        { ...baseTypography, ...patch.typography },
+        { ...baseColorPalette, ...patch.colorPalette },
       );
-    } finally {
-      setIsSavingThemeSettings(false);
-    }
-  }, [isSavingThemeSettings, currentRelease]);
+    },
+    [currentRelease, persistThemeSettings],
+  );
 
   const revalidatePages = useCallback(async () => {
     if (!currentReleaseId) return;
@@ -380,6 +409,7 @@ const VendorStorefrontContextProvider = ({
       updateTypography,
       updateColorPalette,
       saveThemeSettings,
+      applyThemeSettingsPatch,
       hasUnsavedThemeChanges,
       revalidatePages,
       resetThemeSettings,
