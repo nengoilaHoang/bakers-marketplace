@@ -38,6 +38,7 @@ const FilePicker = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [mimeType, setMimeType] = useState<string | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
 
   const handleClick = useCallback(() => {
     const input = inputRef.current;
@@ -54,6 +55,7 @@ const FilePicker = ({
     registerBlobFile(fileUrl, selectedFile);
     setBlobUrl(fileUrl);
     setMimeType(selectedFile.type);
+    setHasError(false);
     onValueChange(fileUrl);
   }, [onValueChange]);
 
@@ -68,6 +70,7 @@ const FilePicker = ({
 
       setBlobUrl(null);
       setMimeType(null);
+      setHasError(false);
       onValueChange(null);
 
       if (inputRef.current) {
@@ -78,40 +81,46 @@ const FilePicker = ({
   );
 
   useEffect(() => {
-    if (!currentValue) {
+    const trimmed = currentValue?.trim() ?? '';
+    if (!trimmed) {
       queueMicrotask(() => {
         setBlobUrl(null);
         setMimeType(null);
+        setHasError(false);
       });
       return;
     }
 
-    if (!currentValue.startsWith('blob:')) {
+    if (!trimmed.startsWith('blob:')) {
       queueMicrotask(() => {
-        setBlobUrl(currentValue);
+        setBlobUrl(trimmed);
         setMimeType('image/*');
+        setHasError(false);
       });
       return;
     }
 
-    const cachedFile = getBlobFile(currentValue);
+    const cachedFile = getBlobFile(trimmed);
     if (cachedFile) {
       queueMicrotask(() => {
-        setBlobUrl(currentValue);
+        setBlobUrl(trimmed);
         setMimeType(cachedFile.type || 'image/*');
+        setHasError(false);
       });
       return;
     }
 
-    void fetch(currentValue)
+    void fetch(trimmed)
       .then((res) => res.blob())
       .then((fetchedBlob) => {
-        setBlobUrl(currentValue);
+        setBlobUrl(trimmed);
         setMimeType(fetchedBlob.type || 'image/*');
+        setHasError(false);
       })
       .catch(() => {
         setBlobUrl(null);
         setMimeType(null);
+        setHasError(false);
       });
   }, [currentValue]);
 
@@ -123,13 +132,26 @@ const FilePicker = ({
             case 'image': {
               return (
                 <div className='relative h-32 w-full overflow-hidden rounded-md border border-line bg-highlight-soft'>
-                  <Image
-                    className='object-contain'
-                    src={blobUrl}
-                    alt={t('imageAlt')}
-                    fill
-                    unoptimized
-                  />
+                  {hasError ? (
+                    <div className='flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center text-xs text-ink-muted'>
+                      <Icon name='image' className='size-5 opacity-60' />
+                      <span>{t('imageLoadFailed')}</span>
+                    </div>
+                  ) : (
+                    <Image
+                      className='object-contain'
+                      src={blobUrl}
+                      alt={t('imageAlt')}
+                      fill
+                      sizes='320px'
+                      unoptimized={
+                        blobUrl.startsWith('blob:') ||
+                        blobUrl.startsWith('data:') ||
+                        blobUrl.startsWith('http://')
+                      }
+                      onError={() => setHasError(true)}
+                    />
+                  )}
                   <button
                     type='button'
                     onClick={handleRemove}

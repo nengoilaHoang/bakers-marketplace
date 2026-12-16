@@ -332,6 +332,7 @@
     "toggleColorPicker": "Mở/đóng bảng chọn màu",
     "selectColor": "Chọn {label}",
     "imageAlt": "Ảnh",
+    "imageLoadFailed": "Không thể tải ảnh",
     "removeImage": "Gỡ ảnh",
     "selectFile": "Chọn một tệp",
     "dropdownOpen": "Mũi tên cho biết danh sách đang mở",

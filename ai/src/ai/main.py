@@ -60,7 +60,7 @@ async def run_cancellable(request: Request, coro):
         raise
 
 
-@app.post("/chat", response_model=ChatResponse)
+@app.post("/chat", response_model=ChatResponse, response_model_exclude_none=True)
 async def chat(
     request: Request,
     payload: ChatRequest,
@@ -106,7 +106,7 @@ async def chat(
     return ChatResponse(messages=out)
 
 
-@app.post("/vendor-chat", response_model=ChatResponse)
+@app.post("/vendor-chat", response_model=ChatResponse, response_model_exclude_none=True)
 async def vendor_chat(
     request: Request,
     payload: VendorChatRequest,

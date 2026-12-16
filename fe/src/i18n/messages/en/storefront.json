@@ -332,6 +332,7 @@
     "toggleColorPicker": "Toggle color picker",
     "selectColor": "Select {label}",
     "imageAlt": "Image",
+    "imageLoadFailed": "Failed to load image",
     "removeImage": "Remove image",
     "selectFile": "Choose a file",
     "dropdownOpen": "Arrow icon indicating the dropdown is open",
