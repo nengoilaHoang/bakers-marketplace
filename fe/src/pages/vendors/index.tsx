@@ -1,9 +1,12 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
 import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
 import StockStatusBadge from '@/components/stock/StockStatusBadge';
+import { GettingStartedCard } from '@/components/vendor/guide/GettingStarted';
+import PendingOrdersPanel from '@/components/vendor/home/PendingOrdersPanel';
 import { ButtonLink } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import Icon from '@/components/ui/Icon';
@@ -19,6 +22,7 @@ import { STOCK_STATUS_PRIORITY, getStockStatus } from '@/utils/stockStatus';
 const ATTENTION_LIMIT = 5;
 
 const VendorHomePage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.home');
   const { account } = useAuth();
   const { products, isLoading, error, reload } = useVendorStocks();
 
@@ -49,15 +53,17 @@ const VendorHomePage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Tổng quan'
-      description={account ? `Xin chào, ${account.displayName}.` : undefined}
+      title={t('title')}
+      description={account ? t('greeting', { name: account.displayName }) : undefined}
       actions={
         <ButtonLink href='/vendors/products/new' size='sm'>
           <Icon name='plus' className='size-4' />
-          Tạo sản phẩm
+          {t('createProduct')}
         </ButtonLink>
       }
     >
+      <GettingStartedCard />
+      <PendingOrdersPanel />
       {isLoading ? (
         <>
           <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
@@ -70,35 +76,35 @@ const VendorHomePage: NextPageWithLayout = () => {
         </>
       ) : error ? (
         <ErrorState
-          title='Không thể tải dữ liệu cửa hàng'
+          title={t('loadError')}
           message={error}
           onRetry={reload}
         />
       ) : (
         <>
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          <div data-tour='vendor-stats' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
             <StatCard
-              label='Sản phẩm'
+              label={t('stats.products')}
               value={products.length}
               icon='cart'
               href='/vendors/products'
             />
             <StatCard
-              label='Hết hàng'
+              label={t('stats.out')}
               value={summary.out}
               icon='circle-alert'
               tone='danger'
               href='/vendors/stocks'
             />
             <StatCard
-              label='Sắp hết, cần nhập'
+              label={t('stats.low')}
               value={summary.low}
               icon='refresh'
               tone='warning'
               href='/vendors/stocks'
             />
             <StatCard
-              label='Vượt mức tối đa'
+              label={t('stats.over')}
               value={summary.over}
               icon='info'
               tone='info'
@@ -107,11 +113,12 @@ const VendorHomePage: NextPageWithLayout = () => {
           </div>
 
           <Panel
-            title='Cần xử lý'
-            description='Sản phẩm hết hàng, sắp hết hoặc tồn quá nhiều.'
+            tourId='vendor-attention'
+            title={t('attention.title')}
+            description={t('attention.description')}
             actions={
               <ButtonLink href='/vendors/stocks' variant='ghost' size='sm'>
-                Xem tồn kho
+                {t('attention.viewStock')}
                 <Icon name='chevron-right' className='size-4' />
               </ButtonLink>
             }
@@ -119,7 +126,7 @@ const VendorHomePage: NextPageWithLayout = () => {
             {summary.needAttention.length === 0 ? (
               <p className='flex items-center gap-2 text-body-sm text-success-strong'>
                 <Icon name='circle-check' className='size-5' />
-                Tồn kho của mọi sản phẩm đều ổn định.
+                {t('attention.allGood')}
               </p>
             ) : (
               <ul className='flex flex-col'>

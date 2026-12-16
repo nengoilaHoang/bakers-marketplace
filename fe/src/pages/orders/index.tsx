@@ -1,15 +1,19 @@
+import { useTranslations } from 'next-intl';
+
 import AppLayout from '@/components/layout/AppLayout';
+import { KIEN_BASKET, ShopEmpty } from '@/components/orders/kienShop';
+import MyOrdersTabs from '@/components/orders/MyOrdersTabs';
 import OrderCard from '@/components/orders/OrderCard';
-import { ORDER_STATUS } from '@/components/orders/OrderStatus';
+import { ORDER_STATUS, useStatusLabel } from '@/components/orders/OrderStatus';
 import { ButtonLink } from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Container from '@/components/ui/Container';
-import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import PageTitle from '@/components/ui/PageTitle';
 import Pagination from '@/components/ui/Pagination';
 import { useApiData } from '@/hooks/useApiData';
 import { readEnum, readPage, useUrlFilters } from '@/hooks/useUrlFilters';
+import useAuth from '@/hooks/user/useAuthContext';
 import { getMyOrders, type OrderStatus } from '@/services/orders';
 
 // REFUNDED gắn với thanh toán, chưa dùng nên không có tab riêng.
@@ -17,34 +21,42 @@ const FILTERS: OrderStatus[] = ['PENDING', 'APPROVED', 'COMPLETED', 'CANCELLED',
 const PAGE_SIZE = 10;
 
 export default function MyOrdersPage() {
+  const t = useTranslations('shop.myOrders');
+  const statusLabel = useStatusLabel();
   const { query, isReady, update } = useUrlFilters();
   const status = readEnum(query.status, FILTERS);
   const page = readPage(query.page);
+  const { account, isAuthenticating } = useAuth();
+  // Baker xem đặt định kỳ ở tab riêng, nên ở đây chỉ còn đơn mua lẻ
+  const isBaker = account?.role === 'BAKER';
+  const kind = isBaker ? 'single' : undefined;
 
   const { data, isLoading, error, reload } = useApiData(
-    (signal) => getMyOrders({ status, page, pageSize: PAGE_SIZE }, { signal }),
-    `${status}|${page}`,
-    isReady,
+    (signal) => getMyOrders({ status, page, pageSize: PAGE_SIZE, kind }, { signal }),
+    `${status}|${page}|${kind}`,
+    isReady && !isAuthenticating,
   );
 
   return (
     <>
-      <PageTitle title='Đơn hàng của tôi' />
+      <PageTitle title={t('title')} />
 
-      <Container size='narrow' className='pt-14 pb-20'>
-        <h1 className='font-heading text-h1 font-semibold text-ink'>Đơn hàng của tôi</h1>
+      <Container size='narrow' className='pt-10 pb-20 sm:pt-14'>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
 
-        <nav aria-label='Lọc theo trạng thái' className='mt-6'>
+        <MyOrdersTabs active='single' className='mt-6' />
+
+        <nav aria-label={t('filterLabel')} className='mt-6'>
           <ul className='flex flex-wrap gap-2'>
             <li>
               <Chip href='/orders' active={!status} scroll={false}>
-                Tất cả
+                {t('all')}
               </Chip>
             </li>
             {FILTERS.map((item) => (
               <li key={item}>
                 <Chip href={`/orders?status=${item}`} active={status === item} scroll={false}>
-                  {ORDER_STATUS[item].label}
+                  {statusLabel(ORDER_STATUS[item])}
                 </Chip>
               </li>
             ))}
@@ -53,19 +65,25 @@ export default function MyOrdersPage() {
 
         <div className='mt-8'>
           {!isReady || isLoading ? (
-            <ul aria-label='Đang tải đơn hàng' className='flex flex-col gap-4'>
+            <ul aria-label={t('loading')} className='flex flex-col gap-4'>
               {Array.from({ length: 3 }, (_, index) => (
-                <li key={index} className='h-44 animate-pulse rounded-panel bg-surface' />
+                <li key={index} className='h-44 animate-pulse rounded-card bg-card shadow-rest' />
               ))}
             </ul>
           ) : error || !data ? (
-            <ErrorState title='Không thể tải đơn hàng' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />
+            <ErrorState title={t('loadError')} message={error ?? t('genericError')} onRetry={reload} />
           ) : data.data.length === 0 ? (
-            <EmptyState
-              icon='cart'
-              title={status ? 'Không có đơn nào ở trạng thái này' : 'Bạn chưa có đơn hàng nào'}
-              description='Các đơn bạn đặt sẽ hiện ở đây để theo dõi.'
-              action={<ButtonLink href='/products'>Đến cửa hàng</ButtonLink>}
+            <ShopEmpty
+              kien={{ holding: KIEN_BASKET, expression: status ? 'smile' : 'surprised' }}
+              title={
+                status
+                  ? t('empty.filtered')
+                  : isBaker
+                    ? t('empty.noSingle')
+                    : t('empty.none')
+              }
+              description={t('empty.description')}
+              action={<ButtonLink href='/products'>{t('empty.action')}</ButtonLink>}
             />
           ) : (
             <div className='flex flex-col gap-6'>

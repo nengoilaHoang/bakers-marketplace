@@ -1,0 +1,409 @@
+{
+  "layout": {
+    "headerLabel": "Quản trị",
+    "navLabel": "Điều hướng quản trị",
+    "nav": {
+      "overview": "Tổng quan",
+      "posts": "Bài viết",
+      "recipes": "Công thức",
+      "users": "Người dùng",
+      "vendors": "Vendor",
+      "vendorApplications": "Đơn mở tiệm",
+      "shipments": "Giao hàng"
+    }
+  },
+  "shared": {
+    "deletedAccount": "Tài khoản đã xoá",
+    "adminFallback": "Quản trị viên",
+    "genericError": "Đã có lỗi xảy ra.",
+    "details": "Chi tiết",
+    "filterByStatus": "Lọc theo trạng thái",
+    "allStatuses": "Mọi trạng thái",
+    "pendingReports": "{count} báo cáo đang chờ xử lý.",
+    "reportDismissed": "Đã bỏ qua báo cáo.",
+    "pendingDismissed": "Đã bỏ qua các báo cáo đang chờ.",
+    "warned": "Đã cảnh cáo {name}.",
+    "dismissReports": {
+      "title": "Bỏ qua báo cáo",
+      "noteLabel": "Ghi chú",
+      "submit": "Bỏ qua {count} báo cáo"
+    },
+    "warnForm": {
+      "reasonLabel": "Lý do cảnh cáo",
+      "submit": "Gửi cảnh cáo"
+    }
+  },
+  "status": {
+    "user": {
+      "ACTIVE": "Hoạt động",
+      "BANNED": "Đã khoá",
+      "PENDING_VERIFICATION": "Chưa xác thực"
+    },
+    "role": {
+      "CUSTOMER": "Khách hàng",
+      "BAKER": "Thợ làm bánh",
+      "VENDOR": "Vendor",
+      "ADMIN": "Quản trị viên"
+    },
+    "post": {
+      "VISIBLE": "Đang hiện",
+      "REMOVED": "Đã gỡ"
+    },
+    "report": {
+      "PENDING": "Chờ xử lý",
+      "RESOLVED": "Đã xử lý",
+      "DISMISSED": "Bỏ qua"
+    },
+    "application": {
+      "PENDING": "Chờ duyệt",
+      "APPROVED": "Đã duyệt",
+      "DECLINED": "Bị từ chối",
+      "CANCELLED": "Đã huỷ"
+    },
+    "businessType": {
+      "INDIVIDUAL": "Cá nhân",
+      "HOUSEHOLD": "Hộ kinh doanh",
+      "COMPANY": "Doanh nghiệp"
+    },
+    "pendingCount": "{count} chờ xử lý"
+  },
+  "reportTable": {
+    "empty": "Chưa có báo cáo nào.",
+    "caption": "Danh sách báo cáo",
+    "columns": {
+      "reporter": "Người báo cáo",
+      "reason": "Lý do",
+      "time": "Thời gian",
+      "status": "Trạng thái",
+      "handling": "Xử lý",
+      "actions": "Thao tác"
+    },
+    "dismiss": "Bỏ qua"
+  },
+  "takedown": {
+    "entry": "{action}: {name}, {time}",
+    "active": "Đang có hiệu lực"
+  },
+  "recipe": {
+    "noIngredients": "Chưa có nguyên liệu.",
+    "noTools": "Chưa có dụng cụ.",
+    "noSteps": "Chưa có bước nào.",
+    "ingredients": "Nguyên liệu ({count})",
+    "tools": "Dụng cụ ({count})",
+    "steps": "Các bước ({count})",
+    "notes": "Ghi chú",
+    "portion": "Khẩu phần: {portion}"
+  },
+  "overview": {
+    "title": "Tổng quan",
+    "description": "Những việc đang chờ quản trị viên xử lý.",
+    "loadError": "Không thể tải tổng quan",
+    "stats": {
+      "reportedPosts": "Bài bị báo cáo",
+      "reportedUsers": "Người dùng bị báo cáo",
+      "bannedUsers": "Tài khoản đang bị khoá"
+    },
+    "topReported": "Bài bị báo cáo nhiều nhất",
+    "viewAll": "Xem tất cả",
+    "noPending": "Không có bài nào đang chờ xử lý."
+  },
+  "vendors": {
+    "title": "Vendor",
+    "description": "Các tài khoản bán hàng. Khoá một vendor từ trang chi tiết tài khoản.",
+    "searchPlaceholder": "Tìm theo tên, email, thương hiệu",
+    "loadError": "Không thể tải danh sách vendor",
+    "empty": "Không có vendor nào khớp bộ lọc.",
+    "caption": "Danh sách vendor",
+    "columns": {
+      "vendor": "Vendor",
+      "brand": "Thương hiệu",
+      "taxCode": "Mã số thuế",
+      "status": "Trạng thái",
+      "approvedAt": "Ngày duyệt"
+    }
+  },
+  "users": {
+    "title": "Người dùng",
+    "description": "Tìm tài khoản, xem báo cáo và lịch sử xử lý, cảnh cáo hoặc khoá tài khoản.",
+    "searchPlaceholder": "Tìm theo tên, email",
+    "filterReported": "Lọc theo báo cáo",
+    "allAccounts": "Mọi tài khoản",
+    "reportedOnly": "Đang bị báo cáo",
+    "filterRole": "Lọc theo vai trò",
+    "allRoles": "Mọi vai trò",
+    "loadError": "Không thể tải người dùng",
+    "empty": "Không có tài khoản nào khớp bộ lọc.",
+    "caption": "Danh sách người dùng",
+    "columns": {
+      "account": "Tài khoản",
+      "role": "Vai trò",
+      "status": "Trạng thái",
+      "reports": "Báo cáo",
+      "warnings": "Cảnh cáo",
+      "createdAt": "Ngày tạo"
+    }
+  },
+  "userDetail": {
+    "title": "Người dùng",
+    "loadError": "Không thể tải tài khoản",
+    "description": "{email} · {role} · Tham gia {date}",
+    "unbanned": "Đã mở khoá {name}.",
+    "banned": "Đã khoá {name}.",
+    "bannedAlert": {
+      "title": "Tài khoản đang bị khoá",
+      "unban": "Mở khoá",
+      "detail": "{name} khoá lúc {time}. Lý do: {reason}",
+      "noActiveBan": "Không tìm thấy lần khoá đang có hiệu lực."
+    },
+    "reportsTitle": "Báo cáo về tài khoản ({count})",
+    "warningsTitle": "Cảnh cáo ({count})",
+    "noWarnings": "Chưa bị cảnh cáo lần nào.",
+    "warningReports": {
+      "none": "Không gắn báo cáo nào.",
+      "postFallback": "Bài viết",
+      "aboutPost": "Xử lý {count} báo cáo về bài <link>{title}</link>",
+      "aboutUser": "Xử lý {count} báo cáo về tài khoản"
+    },
+    "bansTitle": "Lịch sử khoá ({count})",
+    "banHistory": {
+      "issued": "Khoá",
+      "revoked": "Mở khoá",
+      "empty": "Chưa bị khoá lần nào."
+    },
+    "adminProtected": "Không thể cảnh cáo hay khoá tài khoản quản trị viên.",
+    "warnForm": {
+      "title": "Cảnh cáo",
+      "description": "Ghi một lần cảnh cáo; các báo cáo đang chờ về tài khoản này được đánh dấu đã xử lý. Tài khoản vẫn dùng bình thường."
+    },
+    "banForm": {
+      "title": "Khoá tài khoản",
+      "description": "Đăng xuất khỏi mọi thiết bị và không đăng nhập lại được cho tới khi mở khoá.",
+      "reasonLabel": "Lý do khoá",
+      "submit": "Khoá tài khoản"
+    },
+    "dismissDescription": "Tài khoản không vi phạm: bỏ qua mọi báo cáo đang chờ."
+  },
+  "posts": {
+    "title": "Bài viết",
+    "description": "Xem bài bị báo cáo, gỡ bài vi phạm hoặc bỏ qua báo cáo không đúng.",
+    "searchPlaceholder": "Tìm theo tiêu đề, nội dung",
+    "filterLabel": "Lọc bài viết",
+    "views": {
+      "all": "Tất cả bài viết",
+      "reported": "Đang bị báo cáo",
+      "removed": "Đã gỡ"
+    },
+    "empty": {
+      "reported": "Không có bài nào đang chờ xử lý.",
+      "all": "Không có bài viết nào khớp bộ lọc.",
+      "removed": "Chưa có bài nào bị gỡ."
+    },
+    "loadError": "Không thể tải bài viết",
+    "caption": "Danh sách bài viết",
+    "columns": {
+      "post": "Bài viết",
+      "author": "Tác giả",
+      "status": "Trạng thái",
+      "reports": "Báo cáo",
+      "createdAt": "Ngày đăng"
+    },
+    "reportTotal": "{count} tổng",
+    "review": "Xử lý"
+  },
+  "postDetail": {
+    "title": "Bài viết",
+    "loadError": "Không thể tải bài viết",
+    "restored": "Đã khôi phục bài viết.",
+    "removed": "Đã gỡ bài viết.",
+    "removedAlert": {
+      "title": "Bài viết đã bị gỡ",
+      "restore": "Khôi phục bài",
+      "detail": "{name} gỡ lúc {time}. Lý do: {reason}",
+      "noActiveRemoval": "Không tìm thấy lần gỡ đang có hiệu lực."
+    },
+    "content": "Nội dung",
+    "attachedRecipe": "Công thức đính kèm: {title}",
+    "attachedRecipeDescription": "Bản lưu cùng bài lúc đăng (snapshot), không đổi khi tác giả sửa công thức trong kho.",
+    "reportsTitle": "Báo cáo ({count})",
+    "removalsTitle": "Lịch sử gỡ ({count})",
+    "removalHistory": {
+      "issued": "Gỡ",
+      "revoked": "Khôi phục",
+      "empty": "Chưa bị gỡ lần nào."
+    },
+    "removeForm": {
+      "title": "Gỡ bài",
+      "description": "Bài bị ẩn khỏi mọi trang, các báo cáo đang chờ được đánh dấu đã xử lý.",
+      "reasonLabel": "Lý do gỡ",
+      "placeholder": "Ví dụ: Spam quảng cáo",
+      "submit": "Gỡ bài viết"
+    },
+    "warnForm": {
+      "title": "Cảnh cáo tác giả",
+      "description": "Ghi một lần cảnh cáo cho {name}. Các báo cáo đang chờ của bài được đánh dấu đã xử lý."
+    },
+    "dismissDescription": "Bài không vi phạm: đánh dấu bỏ qua mọi báo cáo đang chờ."
+  },
+  "recipes": {
+    "title": "Công thức",
+    "description": "Xem các công thức công khai và người tạo. Công thức riêng tư không hiện ở đây.",
+    "searchPlaceholder": "Tìm theo tên, mô tả",
+    "loadError": "Không thể tải công thức",
+    "empty": "Không có công thức nào khớp từ khoá.",
+    "caption": "Danh sách công thức",
+    "columns": {
+      "recipe": "Công thức",
+      "author": "Người tạo",
+      "createdAt": "Ngày tạo"
+    },
+    "view": "Xem"
+  },
+  "recipeDetail": {
+    "title": "Công thức",
+    "loadError": "Không thể tải công thức",
+    "description": "Tạo lúc {created} · Cập nhật {updated}",
+    "viewPublic": "Xem trang công thức",
+    "intro": "Giới thiệu",
+    "noDescription": "Không có mô tả.",
+    "author": "Người tạo",
+    "viewAccount": "Xem tài khoản",
+    "authorDeleted": "Tài khoản đã bị xoá."
+  },
+  "applications": {
+    "title": "Đơn mở tiệm",
+    "description": "Khách hàng gửi đơn đăng ký bán hàng kèm giấy tờ. Duyệt thì tài khoản thành vendor, có thương hiệu và ví; từ chối phải ghi lý do.",
+    "searchPlaceholder": "Tìm theo thương hiệu, mã số thuế, email",
+    "allApplications": "Tất cả đơn",
+    "loadError": "Không thể tải đơn đăng ký",
+    "emptyPending": "Không có đơn nào chờ duyệt",
+    "empty": "Không có đơn nào khớp bộ lọc",
+    "caption": "Danh sách đơn đăng ký bán hàng",
+    "columns": {
+      "brand": "Thương hiệu",
+      "email": "Email đăng nhập",
+      "businessType": "Loại hình",
+      "taxCode": "Mã số thuế",
+      "sentAt": "Gửi lúc",
+      "status": "Trạng thái"
+    },
+    "signInGoogle": "Google",
+    "signInPassword": "Email và mật khẩu",
+    "review": "Duyệt"
+  },
+  "applicationDetail": {
+    "title": "Đơn mở tiệm",
+    "loadError": "Không thể tải đơn đăng ký",
+    "description": "Gửi lúc {time} · {email}",
+    "approved": "Đã duyệt. Tài khoản cửa hàng {email} của thương hiệu {brand} đã được tạo và người đăng ký được báo qua email.",
+    "declined": "Đã từ chối đơn.",
+    "errors": {
+      "APPLICATION_NOT_PENDING": "Đơn này đã được xử lý.",
+      "EMAIL_NOT_VERIFIED": "Người đăng ký chưa xác minh email nên chưa duyệt được.",
+      "EMAIL_TAKEN": "Email đăng nhập của đơn đã thuộc về một tài khoản khác. Hãy từ chối đơn kèm lý do.",
+      "TAX_CODE_TAKEN": "Mã số thuế đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.",
+      "BRAND_NAME_TAKEN": "Tên thương hiệu đã có người dùng. Hãy từ chối đơn kèm lý do.",
+      "BUSINESS_EMAIL_TAKEN": "Email kinh doanh đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.",
+      "CITIZEN_ID_TAKEN": "Số CCCD đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.",
+      "BUSINESS_PHONE_TAKEN": "Số điện thoại kinh doanh đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do."
+    },
+    "contentTitle": "Nội dung đơn",
+    "approve": {
+      "title": "Duyệt đơn",
+      "description": "Tạo tài khoản cửa hàng với email đăng nhập của đơn, kèm vendor, thương hiệu và ví. Người đăng ký nhận email báo đã duyệt.",
+      "submit": "Duyệt đơn",
+      "submitting": "Đang duyệt..."
+    },
+    "decline": {
+      "title": "Từ chối",
+      "description": "Người đăng ký nhận email kèm lý do và có thể gửi đơn mới.",
+      "reasonLabel": "Lý do từ chối",
+      "placeholder": "Ví dụ: Ảnh CCCD bị mờ, không đọc được số",
+      "submit": "Từ chối đơn"
+    },
+    "cancelled": {
+      "title": "Người nộp đã huỷ đơn",
+      "body": "Huỷ lúc <strong>{time}</strong>. Đơn không còn duyệt hay từ chối được."
+    },
+    "result": {
+      "title": "Kết quả duyệt",
+      "status": "Trạng thái",
+      "reviewer": "Người duyệt",
+      "at": "Lúc",
+      "declineReason": "Lý do từ chối"
+    },
+    "account": {
+      "title": "Tài khoản đăng nhập",
+      "google": "Đăng nhập bằng Google",
+      "password": "Đăng nhập bằng email và mật khẩu",
+      "storeAccount": "Tài khoản cửa hàng: {name}",
+      "storeAccountDeleted": "Tài khoản cửa hàng đã bị xoá",
+      "noAccountYet": "Chưa có tài khoản: được tạo khi duyệt đơn"
+    }
+  },
+  "shipments": {
+    "title": "Giao hàng",
+    "description": "Vận đơn được tạo tự động khi các tiệm duyệt xong đơn. Mở vận đơn để cập nhật bước giao hàng; bước cuối hoàn thành đơn.",
+    "filterLabel": "Lọc vận đơn",
+    "views": {
+      "all": "Tất cả vận đơn",
+      "active": "Đang giao",
+      "delivered": "Đã giao"
+    },
+    "loadError": "Không thể tải vận đơn",
+    "emptyActive": "Không có đơn nào đang giao",
+    "empty": "Chưa có vận đơn nào",
+    "caption": "Danh sách vận đơn",
+    "columns": {
+      "order": "Đơn",
+      "customer": "Khách hàng",
+      "shipment": "Vận đơn",
+      "currentStep": "Bước hiện tại",
+      "update": "Cập nhật"
+    },
+    "itemsAndTotal": "{count} món · {total}",
+    "stepProgress": "Bước {step}/{total} · {time}",
+    "update": "Cập nhật"
+  },
+  "shipmentDetail": {
+    "title": "Vận đơn",
+    "loadError": "Không thể tải vận đơn",
+    "orderTitle": "Đơn {number}",
+    "heading": "Đơn {number}",
+    "description": "{carrier} · Mã vận đơn {tracking}",
+    "errors": {
+      "stepChanged": "Vận đơn vừa được cập nhật ở nơi khác. Trang đã tải lại, hãy kiểm tra rồi thử lại.",
+      "alreadyDelivered": "Vận đơn đã giao xong."
+    },
+    "nextStep": {
+      "title": "Cập nhật bước tiếp theo",
+      "lastStepHint": "Đây là bước cuối: xác nhận xong thì đơn chuyển sang Hoàn thành và khách đánh giá được.",
+      "hint": "Ghi lại kiện hàng đang ở đâu và chuyện gì đã xảy ra. Khách thấy mốc này ở mục theo dõi giao hàng.",
+      "moveTo": "Chuyển sang: <strong>{status}</strong>",
+      "location": "Địa điểm",
+      "locationPlaceholder": "Ví dụ: Kho Tân Bình, TP.HCM",
+      "description": "Mô tả",
+      "descriptionPlaceholder": "Ví dụ: Shipper đã lấy hàng tại tiệm",
+      "submitting": "Đang cập nhật...",
+      "submit": "Xác nhận: {status}"
+    },
+    "progress": {
+      "title": "Tiến trình giao hàng",
+      "deliveredAt": "Đã giao lúc <strong>{time}</strong>",
+      "estimated": "Dự kiến giao <strong>{time}</strong>"
+    },
+    "events": {
+      "title": "Các mốc vận chuyển",
+      "description": "Mới nhất ở trên. Khách thấy đúng các mốc này."
+    },
+    "itemsTitle": "Món giao ({count})",
+    "orderTotal": "Tổng đơn",
+    "notices": {
+      "delivered": "Đã giao hàng xong, đơn chuyển sang Hoàn thành.",
+      "advanced": "Đã chuyển sang bước: {status}."
+    },
+    "completed": "Vận đơn đã giao xong, đơn đã hoàn thành.",
+    "shipTo": "Giao tới",
+    "note": "Ghi chú: {note}",
+    "orderedBy": "Tài khoản đặt: {name}"
+  }
+}

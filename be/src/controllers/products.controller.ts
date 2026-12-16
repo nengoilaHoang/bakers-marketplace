@@ -400,10 +400,11 @@ class ProductController {
   // ---------- collections ----------
 
   public assignToCollection = asyncHandler(
-    async (req: Request<IdParams>, res: Response): Promise<void> => {
+    async (req: AuthenticatedRequest<IdParams>, res: Response): Promise<void> => {
       const { collectionId } = AssignCollectionSchema.parse(req.body);
 
       const product = await this.productService.assignToCollection(
+        req.user.id,
         req.params.id,
         collectionId,
       );
@@ -413,8 +414,9 @@ class ProductController {
   );
 
   public removeFromCollection = asyncHandler(
-    async (req: Request<CollectionParams>, res: Response): Promise<void> => {
+    async (req: AuthenticatedRequest<CollectionParams>, res: Response): Promise<void> => {
       const product = await this.productService.removeFromCollection(
+        req.user.id,
         req.params.id,
         req.params.collectionId,
       );

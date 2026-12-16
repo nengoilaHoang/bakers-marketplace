@@ -5,6 +5,7 @@ import {
   TextConfig,
   TextVariant,
 } from '@/types/layout-component';
+import { useTranslations } from 'next-intl';
 import Icon from '../../ui/Icon';
 import ConfigInput from './ConfigInput';
 import ConfigLabel from './ConfigLabel';
@@ -24,48 +25,12 @@ export const DEFAULT_TEXT_CONFIG: TextConfigItem = {
   decoration: 'none',
 };
 
-const TEXT_VARIANT_OPTIONS: Record<TextVariant, string> = {
-  h1: 'Heading 1',
-  h2: 'Heading 2',
-  h3: 'Heading 3',
-  h4: 'Heading 4',
-  body: 'Body',
-  caption: 'Caption',
-};
-
-const TEXT_ALIGN_OPTIONS: Record<TextAlignmentType, string> = {
-  left: 'Left',
-  center: 'Center',
-  right: 'Right',
-  justify: 'Justify',
-};
-
 const FONT_WEIGHT_ALIASES = {
   400: 'normal',
   500: 'medium',
   600: 'semibold',
   700: 'bold',
   800: 'extrabold',
-} as const;
-
-const FONT_WEIGHT_OPTIONS = {
-  normal: 'Normal',
-  medium: 'Medium',
-  semibold: 'Semibold',
-  bold: 'Bold',
-  extrabold: 'Extra Bold',
-} as const;
-
-const FONT_STYLE_OPTIONS = {
-  normal: 'Normal',
-  italic: 'Italic',
-  oblique: 'Oblique',
-} as const;
-
-const DECORATION_OPTIONS = {
-  none: 'None',
-  underline: 'Underline',
-  strikethrough: 'Strikethrough',
 } as const;
 
 export interface TextConfigGroupProps {
@@ -91,6 +56,38 @@ const TextConfigGroup = ({
   onActiveSectionChange,
   onRemove,
 }: TextConfigGroupProps) => {
+  const t = useTranslations('storefront');
+  const textVariantOptions: Record<TextVariant, string> = {
+    h1: t('sections.text.h1'),
+    h2: t('sections.text.h2'),
+    h3: t('sections.text.h3'),
+    h4: t('sections.text.h4'),
+    body: t('sections.text.body'),
+    caption: t('sections.text.caption'),
+  };
+  const textAlignOptions: Record<TextAlignmentType, string> = {
+    left: t('options.left'),
+    center: t('options.center'),
+    right: t('options.right'),
+    justify: t('options.justify'),
+  };
+  const fontWeightOptions = {
+    normal: t('sections.text.normal'),
+    medium: t('sections.text.medium'),
+    semibold: t('sections.text.semibold'),
+    bold: t('sections.text.bold'),
+    extrabold: t('sections.text.extrabold'),
+  };
+  const fontStyleOptions = {
+    normal: t('sections.text.normal'),
+    italic: t('sections.text.italic'),
+    oblique: t('sections.text.oblique'),
+  };
+  const decorationOptions = {
+    none: t('options.none'),
+    underline: t('sections.text.underline'),
+    strikethrough: t('sections.text.strikethrough'),
+  };
   const resolvedTextAlign =
     item.textAlign?.[currentBp] ?? item.textAlign?.desktop ?? 'left';
 
@@ -104,8 +101,8 @@ const TextConfigGroup = ({
           <button
             type='button'
             onClick={onRemove}
-            aria-label={`Remove ${label}`}
-            title={`Remove ${label}`}
+            aria-label={t('sections.removeItem', { label })}
+            title={t('sections.removeItem', { label })}
             className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
           >
             <Icon name='trash' className='size-3.5' />
@@ -116,7 +113,10 @@ const TextConfigGroup = ({
       {/* 1. Text Content Value */}
       {item.value !== undefined && (
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Text' forId={`${fieldPrefix}-text`} />
+          <ConfigLabel
+            label={t('sections.text.text')}
+            forId={`${fieldPrefix}-text`}
+          />
           {dataSource !== undefined ? (
             <DataPlaceholderPicker
               id={`${fieldPrefix}-text`}
@@ -142,12 +142,15 @@ const TextConfigGroup = ({
       {/* 2. Text Variant */}
       {item.variant && (
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Variant' forId={`${fieldPrefix}-variant`} />
+          <ConfigLabel
+            label={t('sections.text.variant')}
+            forId={`${fieldPrefix}-variant`}
+          />
           <ConfigInput
             id={`${fieldPrefix}-variant`}
             name={`${fieldPrefix}.variant`}
             inputType='select'
-            selectOptions={TEXT_VARIANT_OPTIONS}
+            selectOptions={textVariantOptions}
             currentValue={item.variant ?? 'body'}
             onValueChange={(val) => onUpdate(`${fieldPrefix}.variant`, val)}
             onOpenStateChange={onActiveSectionChange}
@@ -157,7 +160,10 @@ const TextConfigGroup = ({
 
       {/* 3. Text Color */}
       <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Color' forId={`${fieldPrefix}-color`} />
+        <ConfigLabel
+          label={t('sections.text.color')}
+          forId={`${fieldPrefix}-color`}
+        />
         <ConfigInput
           id={`${fieldPrefix}-color`}
           name={`${fieldPrefix}.textColor`}
@@ -173,7 +179,7 @@ const TextConfigGroup = ({
       <div className='grid grid-cols-2 gap-2'>
         <div className='flex flex-col gap-1.5'>
           <ConfigLabel
-            label='Align'
+            label={t('sections.text.align')}
             forId={`${fieldPrefix}-align`}
             breakpoint={currentBp}
           />
@@ -181,7 +187,7 @@ const TextConfigGroup = ({
             id={`${fieldPrefix}-align`}
             name={`${fieldPrefix}.textAlign`}
             inputType='select'
-            selectOptions={TEXT_ALIGN_OPTIONS}
+            selectOptions={textAlignOptions}
             currentValue={resolvedTextAlign}
             onValueChange={(val) =>
               onUpdate(`${fieldPrefix}.textAlign`, val, currentBp)
@@ -191,12 +197,15 @@ const TextConfigGroup = ({
         </div>
 
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Style' forId={`${fieldPrefix}-style`} />
+          <ConfigLabel
+            label={t('sections.text.style')}
+            forId={`${fieldPrefix}-style`}
+          />
           <ConfigInput
             id={`${fieldPrefix}-style`}
             name={`${fieldPrefix}.fontStyle`}
             inputType='select'
-            selectOptions={FONT_STYLE_OPTIONS}
+            selectOptions={fontStyleOptions}
             currentValue={item.fontStyle ?? 'normal'}
             onValueChange={(val) => onUpdate(`${fieldPrefix}.fontStyle`, val)}
             onOpenStateChange={onActiveSectionChange}
@@ -206,12 +215,15 @@ const TextConfigGroup = ({
 
       {/* 4. Text Decoration */}
       <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Decoration' forId={`${fieldPrefix}-decoration`} />
+        <ConfigLabel
+          label={t('sections.text.decoration')}
+          forId={`${fieldPrefix}-decoration`}
+        />
         <ConfigInput
           id={`${fieldPrefix}-decoration`}
           name={`${fieldPrefix}.decoration`}
           inputType='select'
-          selectOptions={DECORATION_OPTIONS}
+          selectOptions={decorationOptions}
           currentValue={item.decoration ?? 'none'}
           onValueChange={(val) =>
             onUpdate(
@@ -225,12 +237,15 @@ const TextConfigGroup = ({
 
       {/* 5. Font Weight */}
       <div className='flex flex-col gap-1.5'>
-        <ConfigLabel label='Weight' forId={`${fieldPrefix}-weight`} />
+        <ConfigLabel
+          label={t('sections.text.weight')}
+          forId={`${fieldPrefix}-weight`}
+        />
         <ConfigInput
           id={`${fieldPrefix}-weight`}
           name={`${fieldPrefix}.fontWeight`}
           inputType='select'
-          selectOptions={FONT_WEIGHT_OPTIONS}
+          selectOptions={fontWeightOptions}
           currentValue={
             (item.fontWeight && typeof item.fontWeight === 'number'
               ? item.fontWeight in FONT_WEIGHT_ALIASES

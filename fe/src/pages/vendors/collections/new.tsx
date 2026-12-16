@@ -1,5 +1,6 @@
 import { useRouter } from 'next/router';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import CollectionForm, {
   EMPTY_COLLECTION_FORM,
@@ -13,6 +14,7 @@ import type { NextPageWithLayout } from '@/pages/_app';
 import { collectionApi } from '@/services/collections';
 
 const NewCollectionPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.collections');
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -32,16 +34,17 @@ const NewCollectionPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Tạo bộ sưu tập'
+      title={t('new.title')}
       breadcrumb={[
-        { label: 'Bộ sưu tập', href: '/vendors/collections' },
-        { label: 'Tạo mới' },
+        { label: t('breadcrumb'), href: '/vendors/collections' },
+        { label: t('new.breadcrumb') },
       ]}
       size='narrow'
     >
       <CollectionForm
+        autoSlug
         initialValues={EMPTY_COLLECTION_FORM}
-        submitLabel='Tạo bộ sưu tập'
+        submitLabel={t('new.title')}
         cancelHref='/vendors/collections'
         saving={saving}
         error={error}

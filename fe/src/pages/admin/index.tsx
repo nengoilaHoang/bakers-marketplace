@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { PendingCount } from '@/components/admin/StatusBadges';
@@ -26,12 +27,13 @@ async function loadOverview(signal: AbortSignal) {
 }
 
 const AdminHomePage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
   const { data, isLoading, error, reload } = useApiData(loadOverview, 'overview');
 
   return (
     <DashboardPage
-      title='Tổng quan'
-      description='Những việc đang chờ quản trị viên xử lý.'
+      title={t('overview.title')}
+      description={t('overview.description')}
     >
       {isLoading ? (
         <>
@@ -43,26 +45,30 @@ const AdminHomePage: NextPageWithLayout = () => {
           <PanelSkeleton className='h-64' />
         </>
       ) : error || !data ? (
-        <ErrorState title='Không thể tải tổng quan' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />
+        <ErrorState
+          title={t('overview.loadError')}
+          message={error ?? t('shared.genericError')}
+          onRetry={reload}
+        />
       ) : (
         <>
           <div className='grid gap-4 sm:grid-cols-3'>
             <StatCard
-              label='Bài bị báo cáo'
+              label={t('overview.stats.reportedPosts')}
               value={data.reportedPosts.pagination.total}
               icon='flag'
               tone={data.reportedPosts.pagination.total > 0 ? 'warning' : 'default'}
               href='/admin/posts?view=reported'
             />
             <StatCard
-              label='Người dùng bị báo cáo'
+              label={t('overview.stats.reportedUsers')}
               value={data.reportedUsers.pagination.total}
               icon='users'
               tone={data.reportedUsers.pagination.total > 0 ? 'warning' : 'default'}
               href='/admin/users?reported=true'
             />
             <StatCard
-              label='Tài khoản đang bị khoá'
+              label={t('overview.stats.bannedUsers')}
               value={data.bannedUsers.pagination.total}
               icon='circle-alert'
               tone='danger'
@@ -71,16 +77,16 @@ const AdminHomePage: NextPageWithLayout = () => {
           </div>
 
           <Panel
-            title='Bài bị báo cáo nhiều nhất'
+            title={t('overview.topReported')}
             actions={
               <ButtonLink href='/admin/posts?view=reported' variant='ghost' size='sm'>
-                Xem tất cả
+                {t('overview.viewAll')}
                 <Icon name='chevron-right' className='size-4' />
               </ButtonLink>
             }
           >
             {data.reportedPosts.data.length === 0 ? (
-              <p className='text-body-sm text-ink-muted'>Không có bài nào đang chờ xử lý.</p>
+              <p className='text-body-sm text-ink-muted'>{t('overview.noPending')}</p>
             ) : (
               <ul className='flex flex-col divide-y divide-line'>
                 {data.reportedPosts.data.map((post) => (
@@ -93,7 +99,7 @@ const AdminHomePage: NextPageWithLayout = () => {
                         {post.title}
                       </Link>
                       <p className='text-body-sm text-ink-muted'>
-                        {post.author?.displayName ?? 'Tài khoản đã xoá'}
+                        {post.author?.displayName ?? t('shared.deletedAccount')}
                       </p>
                     </div>
                     <PendingCount count={post.pendingReportCount} />

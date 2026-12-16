@@ -87,10 +87,14 @@ export const ProductCreateSchema = ProductTableSchema.omit({
   createdAt: true,
 }).extend({
   imageFiles: z.array(z.file()).optional(),
+  /** Tồn kho lúc tạo (không gửi là 0); sau đó đổi ở trang tồn kho. */
+  initialStock: z.coerce.number().int().nonnegative().optional(),
 });
 
-/** Khi cập nhật, mọi trường đều không bắt buộc. */
-export const ProductUpdateSchema = ProductCreateSchema.partial().extend({
+/** Khi cập nhật, mọi trường đều không bắt buộc (tồn kho đổi qua API tồn kho, không qua đây). */
+export const ProductUpdateSchema = ProductCreateSchema.omit({
+  initialStock: true,
+}).partial().extend({
   retainImageIds: z.array(z.uuidv4()).optional(),
 });
 

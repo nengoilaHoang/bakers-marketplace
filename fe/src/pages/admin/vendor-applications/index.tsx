@@ -1,14 +1,11 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import KeywordSearch from '@/components/admin/KeywordSearch';
 import DashboardPage from '@/components/dashboard/DashboardPage';
 import { PanelSkeleton } from '@/components/dashboard/Panel';
 import AdminLayout from '@/components/layout/AdminLayout';
-import {
-  APPLICATION_STATUS,
-  ApplicationStatusBadge,
-  BUSINESS_TYPE_LABELS,
-} from '@/components/vendor-applications/ApplicationStatus';
+import { ApplicationStatusBadge } from '@/components/vendor-applications/ApplicationStatus';
 import { ButtonLink } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -20,12 +17,14 @@ import { useApiData } from '@/hooks/useApiData';
 import { readEnum, readPage, readString, useUrlFilters } from '@/hooks/useUrlFilters';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { getAdminVendorApplications, type ApplicationStatus } from '@/services/vendorApplications';
-import { formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
-const STATUSES = Object.keys(APPLICATION_STATUS) as ApplicationStatus[];
+const STATUSES: ApplicationStatus[] = ['PENDING', 'APPROVED', 'DECLINED', 'CANCELLED'];
 
 // Review Vendor Application: danh sách đơn đăng ký bán hàng, mới nhất trước.
 const AdminVendorApplicationsPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
+  const { formatDateTime } = useFormat();
   const { query, isReady, update } = useUrlFilters();
   const status = readEnum(query.status, STATUSES);
   const keyword = readString(query.keyword);
@@ -39,26 +38,26 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Đơn mở tiệm'
-      description='Khách hàng gửi đơn đăng ký bán hàng kèm giấy tờ. Duyệt thì tài khoản thành vendor, có thương hiệu và ví; từ chối phải ghi lý do.'
+      title={t('applications.title')}
+      description={t('applications.description')}
     >
       <div className='flex flex-wrap items-center gap-3'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
-            placeholder='Tìm theo thương hiệu, mã số thuế, email'
+            placeholder={t('applications.searchPlaceholder')}
             onSearch={(value) => update({ keyword: value })}
           />
         )}
         <Select
-          aria-label='Lọc theo trạng thái'
+          aria-label={t('shared.filterByStatus')}
           value={status ?? ''}
           onChange={(event) => update({ status: event.target.value })}
         >
-          <option value=''>Tất cả đơn</option>
+          <option value=''>{t('applications.allApplications')}</option>
           {STATUSES.map((item) => (
             <option key={item} value={item}>
-              {APPLICATION_STATUS[item].label}
+              {t(`status.application.${item}`)}
             </option>
           ))}
         </Select>
@@ -67,22 +66,26 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
       {isLoading ? (
         <PanelSkeleton className='h-80' />
       ) : error || !data ? (
-        <ErrorState title='Không thể tải đơn đăng ký' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />
+        <ErrorState
+          title={t('applications.loadError')}
+          message={error ?? t('shared.genericError')}
+          onRetry={reload}
+        />
       ) : data.data.length === 0 ? (
-        <EmptyState icon='store' title={status === 'PENDING' ? 'Không có đơn nào chờ duyệt' : 'Không có đơn nào khớp bộ lọc'} />
+        <EmptyState icon='store' title={status === 'PENDING' ? t('applications.emptyPending') : t('applications.empty')} />
       ) : (
         <>
-          <Table caption='Danh sách đơn đăng ký bán hàng'>
+          <Table caption={t('applications.caption')}>
             <thead>
               <tr>
-                <Th>Thương hiệu</Th>
-                <Th>Email đăng nhập</Th>
-                <Th>Loại hình</Th>
-                <Th>Mã số thuế</Th>
-                <Th>Gửi lúc</Th>
-                <Th>Trạng thái</Th>
+                <Th>{t('applications.columns.brand')}</Th>
+                <Th>{t('applications.columns.email')}</Th>
+                <Th>{t('applications.columns.businessType')}</Th>
+                <Th>{t('applications.columns.taxCode')}</Th>
+                <Th>{t('applications.columns.sentAt')}</Th>
+                <Th>{t('applications.columns.status')}</Th>
                 <Th>
-                  <span className='sr-only'>Chi tiết</span>
+                  <span className='sr-only'>{t('shared.details')}</span>
                 </Th>
               </tr>
             </thead>
@@ -100,10 +103,12 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
                     <Td className='whitespace-nowrap'>
                       <p className='text-ink'>{application.email}</p>
                       <p className='text-ink-muted'>
-                        {application.signInMethod === 'GOOGLE' ? 'Google' : 'Email và mật khẩu'}
+                        {application.signInMethod === 'GOOGLE'
+                          ? t('applications.signInGoogle')
+                          : t('applications.signInPassword')}
                       </p>
                     </Td>
-                    <Td className='whitespace-nowrap'>{BUSINESS_TYPE_LABELS[application.businessType]}</Td>
+                    <Td className='whitespace-nowrap'>{t(`status.businessType.${application.businessType}`)}</Td>
                     <Td className='whitespace-nowrap'>{application.taxCode}</Td>
                     <Td className='whitespace-nowrap text-ink-muted'>{formatDateTime(application.createdAt)}</Td>
                     <Td>
@@ -111,7 +116,7 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
                     </Td>
                     <Td align='right'>
                       <ButtonLink href={href} size='sm' variant={application.status === 'PENDING' ? 'outline' : 'ghost'}>
-                        {application.status === 'PENDING' ? 'Duyệt' : 'Chi tiết'}
+                        {application.status === 'PENDING' ? t('applications.review') : t('shared.details')}
                         <Icon name='chevron-right' className='size-4' />
                       </ButtonLink>
                     </Td>

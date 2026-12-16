@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 
@@ -9,15 +10,15 @@ import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
 import ApprovalCountdown from '@/components/orders/ApprovalCountdown';
 import OrderItemRow from '@/components/orders/OrderItemRow';
-import { StatusBadge, VENDOR_PART_STATUS } from '@/components/orders/OrderStatus';
+import { StatusBadge, useStatusLabel, VENDOR_PART_STATUS } from '@/components/orders/OrderStatus';
 import Timeline from '@/components/orders/Timeline';
 import PreOrderCycleList from '@/components/pre-orders/PreOrderCycleList';
 import {
-  describeSchedule,
   formatPlainDate,
   PRE_ORDER_STATUS,
   preOrderCode,
   PreOrderStatusBadge,
+  useDescribeSchedule,
 } from '@/components/pre-orders/PreOrderStatus';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
@@ -27,22 +28,28 @@ import { readString } from '@/hooks/useUrlFilters';
 import { ApiError } from '@/lib/api';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { approveVendorPreOrder, declineVendorPreOrder, getVendorPreOrder } from '@/services/preOrders';
-import { formatDateTime, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
-function getActionError(error: unknown): unknown {
+type T = ReturnType<typeof useTranslations<'vendor.preOrders.detail'>>;
+
+function getActionError(error: unknown, t: T): unknown {
   if (error instanceof ApiError && error.code === 'PRE_ORDER_NOT_PENDING') {
-    return new Error('Yêu cầu không còn chờ duyệt (khách đã huỷ hoặc đã được chốt).');
+    return new Error(t('errors.notPending'));
   }
   if (error instanceof ApiError && error.code === 'APPROVAL_EXPIRED') {
-    return new Error('Đã quá hạn duyệt yêu cầu này. Các món chưa duyệt sẽ được bỏ ra.');
+    return new Error(t('errors.expired'));
   }
   if (error instanceof ApiError && error.code === 'ALREADY_ANSWERED') {
-    return new Error('Tiệm đã trả lời yêu cầu này rồi.');
+    return new Error(t('errors.alreadyAnswered'));
   }
   return error;
 }
 
 const VendorPreOrderDetailPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.preOrders.detail');
+  const statusLabel = useStatusLabel();
+  const describeSchedule = useDescribeSchedule();
+  const { formatDateTime, formatMoney } = useFormat();
   const router = useRouter();
   // Không đặt tên `id`: VendorScope coi `query.id` của mọi trang /vendors là id bản phát hành storefront.
   const id = readString(router.query.preOrderId);
@@ -56,7 +63,7 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
   const [isApproving, setIsApproving] = useState(false);
 
   const code = data ? preOrderCode(data.id) : null;
-  const breadcrumb = [{ label: 'Đặt định kỳ', href: '/vendors/pre-orders' }, { label: code ?? 'Chi tiết' }];
+  const breadcrumb = [{ label: t('breadcrumb'), href: '/vendors/pre-orders' }, { label: code ?? t('detailBreadcrumb') }];
 
   async function approve() {
     if (!data) return;
@@ -66,9 +73,9 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
     try {
       const { data: updated } = await approveVendorPreOrder(data.id);
       setData(updated);
-      setNotice('Đã duyệt các món của tiệm cho cả đợt.');
+      setNotice(t('approved'));
     } catch (requestError) {
-      setActionError(getActionError(requestError));
+      setActionError(getActionError(requestError, t));
       reload();
     } finally {
       setIsApproving(false);
@@ -77,7 +84,7 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
 
   if (!id || isLoading) {
     return (
-      <DashboardPage title='Đặt định kỳ' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb}>
         <PanelSkeleton className='h-80' />
       </DashboardPage>
     );
@@ -85,10 +92,10 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
 
   if (error || !data) {
     return (
-      <DashboardPage title='Đặt định kỳ' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb}>
         <ErrorState
-          title='Không thể tải đặt định kỳ'
-          message={error ?? 'Đã có lỗi xảy ra.'}
+          title={t('loadError')}
+          message={error ?? t('genericError')}
           onRetry={reload}
         />
       </DashboardPage>
@@ -99,14 +106,17 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title={`Đặt định kỳ ${code}`}
+      title={t('title', { code: code ?? '' })}
       heading={
         <span className='flex flex-wrap items-center gap-3'>
-          Đặt định kỳ {code}
+          {t('title', { code: code ?? '' })}
           <PreOrderStatusBadge status={data.currentStatus} />
         </span>
       }
-      description={`Gửi lúc ${formatDateTime(data.requestedAt)} · ${data.customer?.displayName ?? 'Tài khoản đã xoá'}`}
+      description={t('sentAt', {
+        time: formatDateTime(data.requestedAt) ?? '',
+        customer: data.customer?.displayName ?? t('deletedAccount'),
+      })}
       breadcrumb={breadcrumb}
     >
       {notice && <Alert tone='success'>{notice}</Alert>}
@@ -115,10 +125,10 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
       <div className='grid items-start gap-6 lg:grid-cols-3'>
         <div className='flex flex-col gap-6 lg:col-span-2'>
           <Panel
-            title={`Món của tiệm mỗi kỳ (${data.items.length})`}
+            title={t('items.title', { count: data.items.length })}
             description={
               data.otherVendorItemCount > 0
-                ? `Yêu cầu còn ${data.otherVendorItemCount} món của tiệm khác, tiệm khác tự duyệt phần của họ.`
+                ? t('items.otherVendors', { count: data.otherVendorItemCount })
                 : undefined
             }
             actions={<StatusBadge style={VENDOR_PART_STATUS[data.myStatus]} />}
@@ -134,25 +144,29 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
               ))}
             </ul>
             <p className='mt-4 flex justify-between border-t border-line pt-4 text-body-sm'>
-              <span className='text-ink-muted'>Tiền phần của tiệm mỗi kỳ</span>
+              <span className='text-ink-muted'>{t('items.subtotal')}</span>
               <span className='font-semibold text-ink'>{formatMoney(data.mySubtotal, data.currency)}</span>
             </p>
           </Panel>
 
           <Panel
-            title='Lịch giao'
-            description={`${describeSchedule(data)} · từ ${formatPlainDate(data.startDate)} đến ${formatPlainDate(data.endDate)}`}
+            title={t('schedule.title')}
+            description={t('schedule.description', {
+              schedule: describeSchedule(data),
+              start: formatPlainDate(data.startDate),
+              end: formatPlainDate(data.endDate),
+            })}
           >
             <PreOrderCycleList cycles={data.cycles} orderHref={(orderId) => `/vendors/orders/${orderId}`} />
           </Panel>
 
-          <Panel title='Lịch sử'>
+          <Panel title={t('history')}>
             <Timeline
               highlightFirst
               entries={[...data.statusHistory].reverse().map((entry) => ({
                 id: entry.id,
-                title: PRE_ORDER_STATUS[entry.status].label,
-                description: [entry.note, entry.actor?.displayName && `bởi ${entry.actor.displayName}`]
+                title: statusLabel(PRE_ORDER_STATUS[entry.status]),
+                description: [entry.note, entry.actor?.displayName && t('by', { name: entry.actor.displayName })]
                   .filter(Boolean)
                   .join(' · '),
                 timestamp: entry.timestamp,
@@ -165,50 +179,50 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
           {canAnswer ? (
             <>
               <Panel
-                title='Duyệt đặt định kỳ'
-                description={`Nhận làm các món của tiệm cho cả ${data.cycleCount} kỳ. Mỗi kỳ hệ thống tự tạo đơn đã xác nhận, tiệm không cần duyệt lại.`}
+                title={t('approve.title')}
+                description={t('approve.description', { count: data.cycleCount })}
               >
                 {data.approvalDeadline && (
                   <ApprovalCountdown
                     deadline={data.approvalDeadline}
                     onExpire={reload}
-                    hint='Quá hạn thì các món của tiệm bị bỏ khỏi đặt định kỳ.'
+                    hint={t('approve.hint')}
                     className='mb-4'
                   />
                 )}
                 <Button block disabled={isApproving} onClick={() => void approve()}>
-                  {isApproving ? 'Đang duyệt...' : 'Duyệt cho cả đợt'}
+                  {isApproving ? t('approve.approving') : t('approve.submit')}
                 </Button>
               </Panel>
               <ReasonForm
-                title='Từ chối'
-                description='Các món của tiệm bị bỏ khỏi mọi kỳ. Món của tiệm khác vẫn giữ.'
-                label='Lý do từ chối'
-                placeholder='Ví dụ: Tiệm không nhận đơn định kỳ số lượng này'
-                submitLabel='Từ chối các món của tiệm'
+                title={t('decline.title')}
+                description={t('decline.description')}
+                label={t('decline.reason')}
+                placeholder={t('decline.placeholder')}
+                submitLabel={t('decline.submit')}
                 variant='danger'
                 onSubmit={async (reason) => {
                   try {
                     const { data: updated } = await declineVendorPreOrder(data.id, reason);
                     setData(updated);
                     setActionError(null);
-                    setNotice('Đã từ chối các món của tiệm.');
+                    setNotice(t('declined'));
                   } catch (requestError) {
                     reload();
-                    throw getActionError(requestError);
+                    throw getActionError(requestError, t);
                   }
                 }}
               />
             </>
           ) : data.myStatus === 'EXPIRED' ? (
-            <Alert tone='warning'>Tiệm không duyệt trước hạn nên các món của tiệm đã bị bỏ ra.</Alert>
+            <Alert tone='warning'>{t('expiredNotice')}</Alert>
           ) : (
             data.currentStatus === 'PENDING' && (
-              <Alert tone='info'>Tiệm đã trả lời. Yêu cầu đang chờ các tiệm khác.</Alert>
+              <Alert tone='info'>{t('waitingOthers')}</Alert>
             )
           )}
 
-          <Panel title='Giao tới'>
+          <Panel title={t('shipTo')}>
             <div className='flex flex-col gap-1 text-body-sm'>
               <p className='font-medium text-ink'>{data.shippingAddress.recipientName}</p>
               <p className='text-ink'>{data.shippingAddress.phone}</p>
@@ -217,7 +231,7 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
                 {data.shippingAddress.province}
               </p>
               {data.shippingAddress.note && (
-                <p className='mt-1 font-light text-ink-muted'>Ghi chú: {data.shippingAddress.note}</p>
+                <p className='mt-1 font-light text-ink-muted'>{t('note', { note: data.shippingAddress.note })}</p>
               )}
             </div>
           </Panel>

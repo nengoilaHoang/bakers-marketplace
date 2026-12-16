@@ -1,27 +1,44 @@
-import CategoryCircle from '@/components/ui/CategoryCircle';
+import { useTranslations } from 'next-intl';
+
+import CategoryCircle, { type CategoryCircleTone } from '@/components/ui/CategoryCircle';
+import type { IconName } from '@/components/ui/Icon';
 import Container from '@/components/ui/Container';
 
-const TOPICS = ['Bánh mì', 'Bánh kem', 'Cookie', 'Chocolate', 'Healthy', 'Dễ làm'];
+import HomeHeading from './HomeHeading';
 
-// Dải primary với các chủ đề tròn — mỗi chủ đề mở trang tìm công thức theo từ khoá đó.
+type TopicKey = 'bread' | 'cake' | 'cookie' | 'chocolate' | 'healthy' | 'easy';
+
+// Từ khoá tìm kiếm giữ tiếng Việt (khớp dữ liệu công thức); nhãn hiển thị dịch theo key.
+const TOPICS: Array<[TopicKey, string, CategoryCircleTone, IconName]> = [
+  ['bread', 'Bánh mì', 'khaki', 'croissant'], // i18n-ignore
+  ['cake', 'Bánh kem', 'rose', 'cake'], // i18n-ignore
+  ['cookie', 'Cookie', 'peach', 'cookie'],
+  ['chocolate', 'Chocolate', 'plum', 'candy'],
+  ['healthy', 'Healthy', 'sage', 'leaf'],
+  ['easy', 'Dễ làm', 'peach', 'sparkles'], // i18n-ignore
+];
+
+// Dải trắng mép răng cưa (giấy ren) với các chủ đề hình bánh tròn — mỗi chủ đề mở trang tìm công thức theo từ khoá đó.
 export default function TopicSection() {
+  const t = useTranslations('shop.landing.topics');
   return (
-    <section className='bg-primary py-14 text-on-primary lg:py-16'>
-      <Container className='flex flex-col items-center gap-8'>
-        <h2 className='text-center text-h3 font-medium uppercase'>
-          Hôm nay bạn muốn làm bánh gì?
-        </h2>
-        <ul className='grid w-full grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7'>
-          {TOPICS.map((topic) => (
-            <li key={topic}>
+    <section className='scallop-edge scallop-edge-top bg-card py-10 lg:py-12'>
+      <Container className='flex flex-col gap-6'>
+        <HomeHeading title={t('title')} />
+        <ul className='grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-7 sm:gap-x-5'>
+          {TOPICS.map(([key, query, tone, icon]) => (
+            <li key={key}>
               <CategoryCircle
-                label={topic}
-                href={`/recipes/search?q=${encodeURIComponent(topic)}`}
+                variant='macaron'
+                tone={tone}
+                icon={icon}
+                label={t(key)}
+                href={`/recipes/search?q=${encodeURIComponent(query)}`}
               />
             </li>
           ))}
           <li>
-            <CategoryCircle label='Xem tất cả' href='/recipes' withArrow />
+            <CategoryCircle variant='macaron' label={t('viewAll')} href='/recipes' withArrow />
           </li>
         </ul>
       </Container>

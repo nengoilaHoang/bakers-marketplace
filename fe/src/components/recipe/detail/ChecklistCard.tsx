@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import Checkbox from '@/components/ui/Checkbox';
+import { cn } from '@/lib/cn';
 
 type ChecklistItem =
   | string
@@ -18,44 +19,59 @@ type ChecklistCardProps = Readonly<{
   aside?: ReactNode;
   // Nội dung cuối thẻ (ví dụ nút thêm vào giỏ).
   footer?: ReactNode;
+  // Báo ra ngoài mỗi lần tick / bỏ tick (chỉ để Kiến phản ứng; ô tick vẫn tự giữ trạng thái).
+  onToggle?: (checked: boolean) => void;
+  // Chia danh sách thành 2 cột từ màn sm (thẻ nằm ngang, rộng).
+  columns?: boolean;
 }>;
 
-// Thẻ danh sách có ô tick: nguyên liệu, dụng cụ.
+// Thẻ danh sách có ô tick: nguyên liệu, dụng cụ. Tick thì dòng đó gạch ngang và mờ đi.
 export default function ChecklistCard({
   title,
   items,
   emptyText,
   aside,
   footer,
+  onToggle,
+  columns = false,
 }: ChecklistCardProps) {
   return (
-    <section className='flex flex-col gap-6 rounded-box border border-ink px-4 pt-3 pb-4 sm:pr-10'>
+    <section className='flex flex-col gap-4 rounded-card bg-card p-5 shadow-rest sm:p-6'>
       <div className='flex items-center justify-between gap-4'>
-        <h3 className='text-h3 font-medium text-ink'>{title}</h3>
+        <h3 className='font-heading text-h4 font-semibold text-ink'>{title}</h3>
         {aside}
       </div>
       {items.length === 0 && emptyText ? (
-        <p className='text-body-sm font-light text-ink-muted sm:pl-4'>
-          {emptyText}
-        </p>
+        <p className='text-body-sm text-ink-muted'>{emptyText}</p>
       ) : (
-        <ul className='flex flex-col gap-2 sm:pl-4'>
+        <ul
+          className={
+            columns ? 'grid gap-x-8 sm:grid-cols-2' : 'flex flex-col divide-y divide-line'
+          }
+        >
           {items.map((item, index) => {
             const label = typeof item === 'string' ? item : item.label;
             const imageUrl = typeof item === 'string' ? null : item.imageUrl;
 
             return (
-              <li key={`${index}-${label}`} className='flex items-center gap-3'>
+              <li
+                key={`${index}-${label}`}
+                className={cn(
+                  'flex items-center gap-3 py-2.5 transition-opacity duration-200 has-checked:opacity-55 motion-reduce:transition-none',
+                  columns ? 'border-b border-line last:border-b-0 sm:last:border-b' : 'first:pt-0 last:pb-0',
+                )}
+              >
                 <Checkbox
                   label={label}
-                  labelClassName='text-lead text-ink-muted'
+                  labelClassName='min-w-0 flex-1 text-body text-ink decoration-ink-subtle decoration-2 has-checked:text-ink-muted has-checked:line-through'
+                  onChange={(event) => onToggle?.(event.target.checked)}
                 />
                 {imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={imageUrl}
                     alt={label}
-                    className='size-8 shrink-0 rounded-control object-cover'
+                    className='size-9 shrink-0 rounded-control object-cover'
                   />
                 )}
               </li>

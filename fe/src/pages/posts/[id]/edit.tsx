@@ -1,8 +1,10 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useState, type FormEvent } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import KienFormError from '@/components/posts/KienFormError';
 import PostFields from '@/components/posts/PostFields';
 import Alert from '@/components/ui/Alert';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -15,7 +17,7 @@ import { getCurrentUser, getPostById, updatePost } from '@/services/posts';
 import type { PostRecipeSummary } from '@/types/post';
 import { stripRecipeToken } from '@/utils/postContent';
 
-function getErrorMessage(error: unknown): string {
+function getErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError && Array.isArray(error.details)) {
     const details = (error.details as { message: string }[])
       .map((detail) => detail.message)
@@ -24,10 +26,13 @@ function getErrorMessage(error: unknown): string {
     return details ? `${error.message} ${details}` : error.message;
   }
 
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
+  return errorMessage(error, fallback);
 }
 
 export default function EditPostPage() {
+  const t = useTranslations('community.postForm');
+  const tErrors = useTranslations('community.errors');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
 
@@ -39,6 +44,8 @@ export default function EditPostPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Chỉ phục vụ animation: tăng mỗi lần có lỗi để Kiến lắc đầu lại.
+  const [errorKey, setErrorKey] = useState(0);
 
   useEffect(() => {
     if (!router.isReady || !id) return;
@@ -55,7 +62,7 @@ export default function EditPostPage() {
         if (ignore) return;
 
         if (!user || post.authorId !== user.id) {
-          setLoadError('Bạn không có quyền sửa bài viết này.');
+          setLoadError(t('noPermission'));
           return;
         }
 
@@ -65,7 +72,7 @@ export default function EditPostPage() {
         setTagsInput(post.tags.map((tag) => tag.name).join(', '));
         setRecipe(post.recipe);
       } catch (requestError) {
-        if (!ignore) setLoadError(getErrorMessage(requestError));
+        if (!ignore) setLoadError(getErrorMessage(requestError, tErrors('generic')));
       } finally {
         if (!ignore) setIsLoading(false);
       }
@@ -76,7 +83,7 @@ export default function EditPostPage() {
     return () => {
       ignore = true;
     };
-  }, [id, router.isReady]);
+  }, [id, router.isReady, t, tErrors]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,7 +104,8 @@ export default function EditPostPage() {
 
       await router.push(`/posts/${id}`);
     } catch (requestError) {
-      setError(getErrorMessage(requestError));
+      setError(getErrorMessage(requestError, tErrors('generic')));
+      setErrorKey((value) => value + 1);
       setIsSubmitting(false);
     }
   }
@@ -106,73 +114,79 @@ export default function EditPostPage() {
 
   return (
     <>
-      <PageTitle title='Sửa bài viết' />
+      <PageTitle title={t('editTitle')} />
 
       <Container size='narrow' className='pt-6 pb-20'>
-        <Breadcrumb
-          className='-ml-2'
-          items={[
-            { label: 'Diễn đàn', href: '/' },
-            { label: title || 'Bài viết', href: postHref },
-            { label: 'Sửa' },
-          ]}
-        />
-        <h1 className='mt-6 font-heading text-h2 font-bold text-ink [font-variant-caps:small-caps]'>
-          Sửa bài viết
-        </h1>
+        <div className='mx-auto max-w-3xl'>
+          <Breadcrumb
+            className='-ml-2'
+            items={[
+              { label: t('breadcrumb.forum'), href: '/' },
+              { label: title || t('breadcrumb.post'), href: postHref },
+              { label: t('breadcrumb.edit') },
+            ]}
+          />
+          <h1 className='mt-6 font-heading text-h1 font-bold text-primary-deep'>
+            {t('editTitle')}
+          </h1>
 
-        <div className='mt-5'>
-          {isLoading ? (
-            <div
-              role='status'
-              aria-label='Đang tải bài viết'
-              className='h-96 animate-pulse rounded-control bg-surface-soft'
-            />
-          ) : loadError ? (
-            <Alert tone='danger' action={<ButtonLink href={postHref} variant='outline' size='sm'>Quay lại bài viết</ButtonLink>}>
-              {loadError}
-            </Alert>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              className='flex flex-col gap-8 rounded-control bg-page px-5 pt-8 pb-10 shadow-raised sm:px-9'
-            >
-              <PostFields
-                title={title}
-                content={content}
-                tagsInput={tagsInput}
-                onTitleChange={setTitle}
-                onContentChange={setContent}
-                onTagsInputChange={setTagsInput}
-                disabled={isSubmitting}
-              />
-
-              {recipe && (
-                <p className='flex flex-wrap items-center gap-2 rounded-box bg-highlight px-5 py-4 text-body-sm text-ink'>
-                  <Icon name='chef-hat' className='size-5 text-primary' />
-                  Công thức đính kèm:
-                  <Link
-                    href={`/recipes/${encodeURIComponent(recipe.id)}`}
-                    className='rounded-control font-medium underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                  >
-                    {recipe.title}
-                  </Link>
-                  <span className='font-light text-ink-muted'>(không đổi được sau khi đăng)</span>
-                </p>
-              )}
-
-              {error && <Alert tone='danger'>{error}</Alert>}
-
-              <div className='flex flex-wrap gap-4'>
-                <Button type='submit' disabled={isSubmitting} className='min-w-38'>
-                  {isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
-                </Button>
-                <ButtonLink href={postHref} variant='outline'>
-                  Hủy
-                </ButtonLink>
+          <div className='mt-6'>
+            {isLoading ? (
+              <div
+                role='status'
+                aria-label={t('loading')}
+                className='flex h-96 flex-col gap-5 rounded-card bg-card p-9 shadow-rest motion-safe:animate-pulse'
+              >
+                <div className='h-12 rounded-field bg-plum-50' />
+                <div className='flex-1 rounded-field bg-plum-50' />
+                <div className='h-12 rounded-field bg-plum-50' />
               </div>
-            </form>
-          )}
+            ) : loadError ? (
+              <Alert tone='danger' action={<ButtonLink href={postHref} variant='outline' size='sm'>{t('backToPost')}</ButtonLink>}>
+                {loadError}
+              </Alert>
+            ) : (
+              <form
+                onSubmit={handleSubmit}
+                className='flex flex-col gap-7 rounded-card bg-card px-5 pt-7 pb-8 shadow-rest sm:px-9 sm:pt-9 sm:pb-10'
+              >
+                <PostFields
+                  title={title}
+                  content={content}
+                  tagsInput={tagsInput}
+                  onTitleChange={setTitle}
+                  onContentChange={setContent}
+                  onTagsInputChange={setTagsInput}
+                  disabled={isSubmitting}
+                />
+
+                {recipe && (
+                  <p className='flex flex-wrap items-center gap-2 rounded-box bg-highlight-soft/70 px-5 py-4 text-body-sm text-ink'>
+                    <Icon name='chef-hat' className='size-5 text-primary' />
+                    {t('recipe.attached')}
+                    <Link
+                      href={`/recipes/${encodeURIComponent(recipe.id)}`}
+                      className='rounded-control font-semibold underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                    >
+                      {recipe.title}
+                    </Link>
+                    <span className='text-ink-muted'>{t('recipe.locked')}</span>
+                  </p>
+                )}
+
+                {error && <KienFormError shakeKey={errorKey}>{error}</KienFormError>}
+
+                <div className='flex flex-wrap items-center gap-3 border-t border-line pt-6'>
+                  <Button type='submit' disabled={isSubmitting} size='lg' className='min-w-38'>
+                    {isSubmitting ? tCommon('states.saving') : tCommon('actions.saveChanges')}
+                  </Button>
+                  <ButtonLink href={postHref} variant='ghost' size='lg'>
+                    {t('cancel')}
+                  </ButtonLink>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       </Container>
     </>

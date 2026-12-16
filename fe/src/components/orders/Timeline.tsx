@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 export type TimelineEntry = {
   id: string;
@@ -19,6 +19,7 @@ type TimelineProps = Readonly<{
 
 // Dòng thời gian dọc: chấm + tiêu đề + mô tả + thời điểm (lịch sử đơn, hành trình giao hàng).
 export default function Timeline({ entries, highlightFirst = false, className }: TimelineProps) {
+  const { formatDateTime } = useFormat();
   return (
     <ol className={cn('flex flex-col', className)}>
       {entries.map((entry, index) => {

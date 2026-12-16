@@ -3,6 +3,7 @@ import {
   ProductDetailsActionButtonConfig,
   ProductDetailsConfig,
 } from '@/types/layout-component/commerce-component';
+import { useTranslations } from 'next-intl';
 import Icon from '../../../ui/Icon';
 import { SectionId } from '../../ComponentInspector';
 import ButtonSection from '../ButtonSection';
@@ -37,6 +38,7 @@ function ActionButtonGroup({
   onActiveSectionChange: (isActive: boolean) => void;
   onRemove?: () => void;
 }>) {
+  const t = useTranslations('storefront.sections');
   return (
     <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
       <div className='flex items-center justify-between'>
@@ -47,8 +49,8 @@ function ActionButtonGroup({
           <button
             type='button'
             onClick={onRemove}
-            aria-label={`Remove ${title}`}
-            title={`Remove ${title}`}
+            aria-label={t('removeItem', { label: title })}
+            title={t('removeItem', { label: title })}
             className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
           >
             <Icon name='trash' className='size-3.5' />
@@ -67,8 +69,11 @@ function ActionButtonGroup({
   );
 }
 
-const DEFAULT_PRE_ORDER_BUTTON: ProductDetailsActionButtonConfig = {
-  label: 'Đặt trước',
+// label is set when the button is added (initial data, in the vendor's current language)
+const DEFAULT_PRE_ORDER_BUTTON: Omit<
+  ProductDetailsActionButtonConfig,
+  'label'
+> = {
   style: 'outline',
   size: { desktop: 'md' },
   padding: { top: 'sm', bottom: 'sm', left: 'md', right: 'md' },
@@ -87,20 +92,21 @@ const ProductDetailsActionsSection = ({
   onActiveSectionChange,
   zIndex,
 }: ProductDetailsActionsSectionProps) => {
+  const t = useTranslations('storefront.sections.pdActions');
   const preOrder = actions.preOrderButton;
 
   return (
     <ConfigSectionWrapper
       id={'product-details-actions' as SectionId}
-      title='Actions'
-      description='Configure quantity selector, item note input, and action buttons.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
       <div className='flex flex-col gap-3'>
         <div className='flex items-center justify-between'>
-          <ConfigLabel label='Show Quantity Selector' forId='pd-actions-qty' />
+          <ConfigLabel label={t('showQuantity')} forId='pd-actions-qty' />
           <ConfigInput
             id='pd-actions-qty'
             name='actions.showQuantitySelector'
@@ -117,13 +123,13 @@ const ProductDetailsActionsSection = ({
           <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
               <span className='text-xs font-semibold tracking-wide text-ink uppercase'>
-                Item Note
+                {t('itemNote')}
               </span>
               <button
                 type='button'
                 onClick={() => onUpdate('actions.itemNote.show', false)}
-                aria-label='Remove Item Note'
-                title='Remove Item Note'
+                aria-label={t('removeItemNote')}
+                title={t('removeItemNote')}
                 className='rounded p-0.5 text-ink-subtle transition-colors hover:bg-line/60 hover:text-ink'
               >
                 <Icon name='trash' className='size-3.5' />
@@ -131,7 +137,7 @@ const ProductDetailsActionsSection = ({
             </div>
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel
-                label='Placeholder'
+                label={t('placeholder')}
                 forId='pd-actions-note-placeholder'
               />
               <ConfigInput
@@ -149,7 +155,7 @@ const ProductDetailsActionsSection = ({
         )}
 
         <ActionButtonGroup
-          title='Add to Cart Button'
+          title={t('addToCartButton')}
           fieldPrefix='actions.addToCartButton'
           button={actions.addToCartButton}
           currentBp={currentBp}
@@ -159,7 +165,7 @@ const ProductDetailsActionsSection = ({
 
         {preOrder && (
           <ActionButtonGroup
-            title='Pre-order Button'
+            title={t('preOrderButton')}
             fieldPrefix='actions.preOrderButton'
             button={preOrder}
             currentBp={currentBp}
@@ -177,18 +183,21 @@ const ProductDetailsActionsSection = ({
                 onClick={() => onUpdate('actions.itemNote.show', true)}
                 className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
-                Add Item Note
+                {t('addItemNote')}
               </button>
             )}
             {!preOrder && (
               <button
                 type='button'
                 onClick={() =>
-                  onUpdate('actions.preOrderButton', DEFAULT_PRE_ORDER_BUTTON)
+                  onUpdate('actions.preOrderButton', {
+                    ...DEFAULT_PRE_ORDER_BUTTON,
+                    label: t('preOrderDefaultLabel'),
+                  })
                 }
                 className='text-[11px] font-medium text-ink-muted hover:text-ink'
               >
-                Add Pre-order Button
+                {t('addPreOrderButton')}
               </button>
             )}
           </div>

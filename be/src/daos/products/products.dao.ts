@@ -72,7 +72,9 @@ class ProductDAO {
               'product_collections.product_id',
               'products.id',
             ])
-            .where('slug', filters.collection);
+            // Slugs are unique per vendor: match the product's own vendor's collection
+            .whereRaw('?? = ??', ['collections.vendor_id', 'products.vendor_id'])
+            .where('collections.slug', filters.collection);
         });
       }
 
@@ -290,9 +292,11 @@ class ProductDAO {
     return product;
   }
 
+  /** Creates the product with its stock row (initialStock, default 0). */
   public async create(
     product: Partial<ProductRow>,
     trx?: Knex.Transaction,
+    initialStock = 0,
   ): Promise<Product> {
     const data = this.removeUndefined(product);
 
@@ -303,15 +307,21 @@ class ProductDAO {
 
       await t('product_stocks').insert({
         id: created.id,
-        stock: 0,
+        stock: initialStock,
       });
 
       return created.id;
     };
 
-    const createdId = trx
-      ? await run(trx)
-      : await this.db.instance.transaction(run);
+    if (trx) {
+      // Inside the caller's transaction the row is not committed yet, so a
+      // getById on the shared connection would miss it: hand back the id and
+      // let the caller fetch the full product after commit.
+      const createdId = await run(trx);
+      return { id: createdId } as Product;
+    }
+
+    const createdId = await this.db.instance.transaction(run);
     const product_ = await this.getById(createdId);
 
     return product_ as Product;

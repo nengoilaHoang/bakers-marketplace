@@ -1,0 +1,771 @@
+{
+  "shareButtons": {
+    "share": "Share",
+    "link": "Copy link",
+    "mail": "Email"
+  },
+  "createMenu": {
+    "label": "Create new",
+    "button": "Create",
+    "newPost": "Write a post",
+    "newRecipe": "Add a recipe"
+  },
+  "searchBar": {
+    "placeholder": "Search recipes",
+    "filter": "Filters",
+    "submit": "Search"
+  },
+  "ratingStars": {
+    "label": "Rated {value} out of 5",
+    "labelWithCount": "Rated {value} out of 5, {count, plural, one {# rating} other {# ratings}}"
+  },
+  "recipeGrid": {
+    "loading": "Loading recipes"
+  },
+  "articleCard": {
+    "imageLabel": "Image for post {title}",
+    "views": "{count, plural, one {# view} other {# views}}"
+  },
+  "collectionCard": {
+    "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
+    "new": "New collection"
+  },
+  "recipeCard": {
+    "imageAlt": "Photo of {title}",
+    "save": "Save recipe",
+    "unsave": "Unsave recipe",
+    "servings": "{count, plural, one {# serving} other {# servings}}",
+    "private": "Private"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "loadRecipes": "Couldn't load recipes. Please try again.",
+    "searchRecipes": "Couldn't search recipes. Please try again."
+  },
+  "feed": {
+    "greeting": {
+      "generic": {
+        "title": "Hi there",
+        "line": "See what's new in the community with Kiến."
+      },
+      "morning": {
+        "title": "Good morning",
+        "line": "Baked anything yet? Catch up on new posts with Kiến."
+      },
+      "noon": {
+        "title": "Good afternoon",
+        "line": "Take a lunch break with some new posts."
+      },
+      "afternoon": {
+        "title": "Good afternoon",
+        "line": "Anyone showing off a fresh bake this afternoon?"
+      },
+      "evening": {
+        "title": "Good evening",
+        "line": "Read some baking tips with Kiến tonight."
+      }
+    },
+    "title": "Forum",
+    "subtitle": "Ask questions and share tips and recipes with the baking community.",
+    "newPostButton": "+ Write a post",
+    "newPost": "Write a post",
+    "searchPlaceholder": "Search posts or #tag",
+    "filtering": "Filtering:",
+    "clearFilter": "Clear filter",
+    "loading": "Loading posts",
+    "loadError": "Couldn't load posts",
+    "empty": {
+      "searchTitle": "No matching posts",
+      "title": "No posts yet",
+      "searchDescription": "Try another keyword or clear the filter.",
+      "description": "Be the first to start a conversation.",
+      "searchKien": "Kiến looked everywhere but found nothing.",
+      "kien": "Go ahead and say hi first."
+    },
+    "checkingNewer": "Checking for new posts...",
+    "newerError": "Couldn't load new posts",
+    "loadNewer": "Load more new posts",
+    "checkNewer": "Check for new posts",
+    "loadingOlder": "Loading more posts...",
+    "olderError": "Couldn't load more posts",
+    "loadOlder": "Load more posts",
+    "end": {
+      "title": "You're all caught up.",
+      "kien": "No more posts, Kiến is taking a little nap."
+    }
+  },
+  "authorProfile": {
+    "title": "Profile",
+    "loading": "Loading profile",
+    "avatar": "{name}'s avatar",
+    "joined": "Joined {date}",
+    "roles": {
+      "vendor": "Shop",
+      "baker": "Baker",
+      "admin": "Admin"
+    },
+    "loginToReport": "<link>Log in</link> to report this user.",
+    "report": {
+      "title": "Report user",
+      "reason": "Reason",
+      "placeholder": "For example: offensive language, harassment, impersonation...",
+      "sending": "Sending...",
+      "submit": "Send report",
+      "sent": "Report sent. Thank you."
+    }
+  },
+  "post": {
+    "avatar": "{name}'s avatar",
+    "avatarFallback": "Avatar",
+    "deletedUser": "Deleted user",
+    "recipePrefix": "Recipe:",
+    "attachedRecipe": "Attached recipe",
+    "likeLabel": "Like · {count, plural, one {# like} other {# likes}}",
+    "unlikeLabel": "Unlike · {count, plural, one {# like} other {# likes}}",
+    "likesSr": "likes",
+    "commentsSr": "comments",
+    "saved": "Saved",
+    "save": "Save",
+    "tags": "Tags"
+  },
+  "postFields": {
+    "title": "Title",
+    "titlePlaceholder": "What would you like to share or ask?",
+    "content": "Content",
+    "contentPlaceholder": "Write your post...",
+    "tags": "Tags",
+    "tagsHint": "Separate with commas, up to 10 tags",
+    "tagsPlaceholder": "e.g. cake, matcha, tips"
+  },
+  "notificationBell": {
+    "buttonLabel": "Notifications ({count} unread)",
+    "title": "Notifications",
+    "readAll": "Mark all as read",
+    "connecting": "Connecting to live updates…",
+    "empty": "You have no notifications yet.",
+    "unread": "Unread:",
+    "settings": "Notification settings"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "loadingText": "Loading notifications…",
+    "unreadCount": "You have {count, plural, one {# unread notification} other {# unread notifications}}.",
+    "allReadText": "You've read all your notifications.",
+    "readAll": "Mark all as read",
+    "settings": "Notification settings",
+    "loading": "Loading notifications",
+    "loadError": "Couldn't load notifications",
+    "empty": {
+      "title": "You have no notifications yet",
+      "description": "New orders, comments, followers and more will show up here."
+    },
+    "kienRest": "All done, Kiến is taking a break.",
+    "unread": "Unread:",
+    "loadMore": "Load more",
+    "end": "You've seen all your notifications."
+  },
+  "avatarUpdater": {
+    "invalidFile": "Please choose a valid image file.",
+    "tooLarge": "Your avatar can't be larger than 5MB.",
+    "updated": "Avatar updated.",
+    "updateError": "Couldn't update your avatar. Please try again.",
+    "avatarOf": "{name}'s avatar",
+    "title": "Avatar",
+    "hint": "Choose a PNG, JPG or WEBP image (up to 5MB).",
+    "chooseAnother": "Choose another image",
+    "choose": "Choose image",
+    "save": "Save avatar",
+    "cancel": "Cancel"
+  },
+  "notificationPreferences": {
+    "title": "Notifications",
+    "description": "Choose which notifications you want to get in the bell at the top of the page. Click “Save preferences” to apply.",
+    "errors": {
+      "load": "Couldn't load your preferences.",
+      "save": "Couldn't save your preferences. You can try again."
+    },
+    "saved": "Notification preferences saved.",
+    "empty": "No notification preferences yet.",
+    "unavailable": "Standalone recipe comments aren't supported yet.",
+    "save": "Save preferences",
+    "discard": "Discard changes"
+  },
+  "savedPosts": {
+    "loading": "Loading saved posts",
+    "empty": {
+      "title": "You haven't saved any posts yet",
+      "description": "Click \"Save\" on a forum post to read it later.",
+      "kien": "Kiến's apron pocket is still empty.",
+      "action": "Go to the forum"
+    },
+    "loadMore": "Load more"
+  },
+  "userRecipes": {
+    "loadError": "Couldn't load your recipes",
+    "empty": {
+      "title": "You don't have any recipes yet",
+      "description": "Create your first recipe to start sharing with the community.",
+      "kien": "The batter's ready, just waiting for a recipe.",
+      "action": "Create a recipe"
+    },
+    "add": "+ Add recipe"
+  },
+  "userPosts": {
+    "confirmDelete": "Delete the post \"{title}\"?",
+    "loading": "Loading posts",
+    "empty": {
+      "title": "You don't have any posts yet",
+      "description": "Share your experience or ask the community a question.",
+      "kien": "This page is still blank.",
+      "action": "Write your first post"
+    },
+    "loadMore": "Load more"
+  },
+  "userHeader": {
+    "tabs": {
+      "posts": "Posts",
+      "recipes": "Recipes",
+      "saved": "Saved",
+      "settings": "Settings"
+    },
+    "avatar": "{name}'s avatar",
+    "avatarFallback": "Avatar",
+    "viewPublicProfile": "View public profile",
+    "followers": "{count, plural, one {<strong>#</strong> follower} other {<strong>#</strong> followers}}",
+    "following": "<strong>{count, number}</strong> following",
+    "tabsLabel": "Account sections"
+  },
+  "me": {
+    "title": "My page",
+    "tabs": {
+      "posts": "My posts",
+      "recipes": "My recipes",
+      "saved": "Saved posts"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "login": "Log in",
+    "loginRequired": "Please log in to edit your account.",
+    "account": "Account",
+    "displayName": "Display name",
+    "displayNameUpdated": "Display name updated.",
+    "currentEmail": "Current email",
+    "changeEmail": "Change email",
+    "loadingSettings": "Loading account settings…",
+    "googleEmailNote": "Accounts that log in with Google can't change their email. You can still edit your display name.",
+    "emailChangeHint": "Confirm from your current email first, then verify the new one. Your account email only changes after both steps.",
+    "newEmail": "New email",
+    "sendEmailChange": "Request email change",
+    "emailChangeSent": "We sent a confirmation request to {current}. Open the link within 15 minutes to confirm the change to {next}. After that you'll need to verify the new inbox too. If you don't see the email, check your Spam folder.",
+    "password": "Change password",
+    "googlePassword": "You log in with Google. Manage your password in your Google account.",
+    "noPassword": "This account doesn't have a password to reset.",
+    "passwordHint": "We'll send a password change link to your current email.",
+    "resendEmail": "Resend email",
+    "sendPasswordEmail": "Send password change email",
+    "passwordEmailSent": "Password change email sent. Use the link within 15 minutes and log in again after changing your password. If you don't see the email, check your Spam or Junk folder.",
+    "errors": {
+      "loadSettings": "Couldn't load account settings. Please try again.",
+      "displayNameLength": "Display name must be 1 to 255 characters.",
+      "saveProfile": "Couldn't save your profile. Please try again.",
+      "googleEmail": "Accounts that log in with Google can't change their email.",
+      "emailPermissionUnknown": "Couldn't confirm whether you can change your email. Please reload your account settings.",
+      "invalidNewEmail": "Enter a valid new email that's different from your current one.",
+      "changeEmail": "Couldn't send the email change request. Please try again.",
+      "passwordEmail": "Couldn't send the password change email. Please try again."
+    }
+  },
+  "userProfile": {
+    "title": "User profile",
+    "pageTitle": "{name} · Profile",
+    "tabs": {
+      "posts": "Posts",
+      "recipes": "Recipes"
+    },
+    "reasons": {
+      "SPAM": "Spam",
+      "HARASSMENT": "Harassment",
+      "INAPPROPRIATE_CONTENT": "Inappropriate content",
+      "IMPERSONATION": "Impersonation",
+      "OTHER": "Other reason"
+    },
+    "followed": "You're now following this user.",
+    "unfollowed": "Unfollowed.",
+    "reportSent": "Your report has been received.",
+    "errors": {
+      "notFound": "User not found.",
+      "load": "Couldn't load this profile. Please try again.",
+      "follow": "Couldn't update follow status. Please try again.",
+      "report": "Couldn't send the report. Please try again."
+    },
+    "viewStorefront": "View storefront",
+    "updating": "Updating…",
+    "following": "Following",
+    "follow": "Follow",
+    "actionsLabel": "User actions",
+    "report": "Report user",
+    "loginPrompt": "Log in to follow or report this user.",
+    "reportHelp": "Choose a reason for reporting {name}.",
+    "reason": "Reason",
+    "details": "More details (optional)",
+    "cancel": "Cancel",
+    "submitReport": "Send report"
+  },
+  "postDetail": {
+    "notFound": "Post not found.",
+    "confirmDelete": "Delete this post?",
+    "post": "Post",
+    "forum": "Forum",
+    "loading": "Loading post",
+    "backToForum": "Back to the forum",
+    "byAuthor": "By <author></author>",
+    "edited": "· edited",
+    "liked": "Liked · {count}",
+    "like": "Like · {count}",
+    "deletePost": "Delete post",
+    "viewRecipe": "View recipe",
+    "comments": {
+      "confirmDelete": "Delete this comment? Replies under it will be deleted too.",
+      "reply": "Reply",
+      "replyTo": "Reply to {name}",
+      "replyPlaceholder": "Reply to {name}...",
+      "send": "Send",
+      "title": "Comments ({count})",
+      "yourComment": "Your comment",
+      "placeholder": "Share your thoughts or questions...",
+      "submit": "Post comment",
+      "loginPrompt": "<link>Log in</link> to join the conversation.",
+      "empty": "No comments yet.",
+      "emptyKien": "Go ahead and say hi first."
+    },
+    "report": {
+      "sent": "Report sent. Thank you.",
+      "title": "Report post",
+      "reasonLabel": "Report reason",
+      "placeholder": "Reason (e.g. spam, misinformation...)",
+      "submit": "Send report"
+    }
+  },
+  "postForm": {
+    "required": "Please enter a title and content for your post.",
+    "newTitle": "Write a post",
+    "newSubtitle": "Ask a question, share your experience or attach one of your recipes.",
+    "recipe": {
+      "label": "Attach a recipe",
+      "hint": "Choose one of your recipes. The post keeps a copy from when it's published, so later recipe edits won't affect it. Attached recipes are always public.",
+      "loadError": "Couldn't load your recipes. You can still publish without a recipe.",
+      "none": "You don't have any recipes yet. <link>Create a recipe</link> first, then come back to attach it.",
+      "loading": "Loading recipes...",
+      "noneOption": "No recipe attached",
+      "private": "(private)",
+      "attached": "Attached recipe:",
+      "locked": "(can't be changed after publishing)"
+    },
+    "publishing": "Publishing...",
+    "publish": "Publish",
+    "cancel": "Cancel",
+    "noPermission": "You don't have permission to edit this post.",
+    "editTitle": "Edit post",
+    "breadcrumb": {
+      "forum": "Forum",
+      "post": "Post",
+      "edit": "Edit"
+    },
+    "loading": "Loading post",
+    "backToPost": "Back to post"
+  },
+  "bakerRegistration": {
+    "title": "Become a Baker",
+    "subtitle": "For people who bake often: adds recurring orders, everything else stays the same.",
+    "benefits": {
+      "preOrder": {
+        "title": "Recurring orders",
+        "text": "Order ingredients and bakes delivered monthly. Shops approve once, then an order is created for you each delivery."
+      },
+      "shopping": {
+        "title": "Shop as usual",
+        "text": "Place one-time orders, write recipes and post in the forum just like a customer account."
+      },
+      "instant": {
+        "title": "No approval needed",
+        "text": "Agree to the terms and your account becomes a Baker right away."
+      }
+    },
+    "terms": {
+      "charge": "For each delivery of a recurring order, your chosen card is charged when that delivery's order is created (00:00 on the delivery date).",
+      "stop": "To stop, skip individual deliveries or cancel the whole recurring order before the delivery date; orders already created for earlier deliveries will still be delivered.",
+      "price": "Prices for each delivery stay as they were when you sent the request. If a shop runs out of an item for a delivery, that item isn't delivered and you aren't charged for it.",
+      "noShop": "Baker accounts can't apply to open a shop. To sell, use a different customer account.",
+      "permanent": "A Baker account can't be changed back to a customer account."
+    },
+    "errors": {
+      "vendorPending": "You have a shop application awaiting approval. Cancel it on the Apply to sell page (or wait for a decision), then sign up as a Baker.",
+      "generic": "Couldn't sign you up right now. Please try again."
+    },
+    "customerOnly": "Only customer accounts can sign up as a Baker.",
+    "already": {
+      "title": "You're a Baker!",
+      "browse": "Pick items for a recurring order",
+      "myPreOrders": "My recurring orders",
+      "howTo": "Add items to your cart, go to Checkout, then choose <strong>Recurring order</strong>."
+    },
+    "termsTitle": "Baker terms",
+    "accept": "I've read and agree to the terms above",
+    "submitting": "Signing up..."
+  },
+  "recipeDetail": {
+    "loading": "Loading recipe details",
+    "loadingText": "Loading recipe details...",
+    "prep": {
+      "allSet": "All set!",
+      "ingredients": "Ingredients",
+      "noIngredients": "No ingredients yet.",
+      "tools": "Tools",
+      "noTools": "No tools yet."
+    },
+    "facts": {
+      "portion": "Servings",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "ingredients": "Ingredients",
+      "tools": "Tools",
+      "steps": "Steps",
+      "rating": "Rating",
+      "noRating": "None yet"
+    },
+    "authorProfile": "View author profile",
+    "postedOn": "Posted on {date}",
+    "private": "Private",
+    "imageAlt": "Photo of {title}",
+    "overview": "Overview",
+    "noDescription": "This recipe has no description yet.",
+    "tags": "Tags",
+    "notes": "Notes:",
+    "shopping": {
+      "title": "Buy ingredients & tools",
+      "browse": "Browse products",
+      "description": "Suggestions from shops on Bakers Marketplace, based on this recipe's ingredients and tools.",
+      "ingredients": "Ingredients",
+      "tools": "Tools",
+      "usedFor": "Used for: {items}"
+    },
+    "steps": {
+      "stepSr": "Step {number}.",
+      "viewModeLabel": "Step display mode",
+      "viewModes": {
+        "all": "All steps",
+        "single": "One at a time"
+      },
+      "imageAlt": "Illustration for step {number}",
+      "progress": "Step {current} / {total}",
+      "previous": "Previous step",
+      "goTo": "Go to step {number}",
+      "restart": "Start over",
+      "next": "Next step",
+      "title": "Method",
+      "empty": "No instructions yet."
+    }
+  },
+  "recipeList": {
+    "title": "Recipes",
+    "metaDescription": "Discover the latest recipes and find dishes that match the ingredients you have.",
+    "home": "Home",
+    "heroTitle": "Find recipes that suit you",
+    "heroDescription": "Search by dish name or pick the tools and ingredients you have.",
+    "latest": "Latest recipes",
+    "loadedCount": "{count, plural, one {# recipe loaded} other {# recipes loaded}}",
+    "empty": {
+      "title": "No recipes yet",
+      "description": "New recipes will show up here.",
+      "action": "Add a recipe"
+    },
+    "loadMoreError": "Couldn't load more recipes",
+    "loadingMore": "Loading more recipes...",
+    "loadMore": "Load more recipes",
+    "end": "You've reached the end of the recipe list."
+  },
+  "recipePage": {
+    "confirmDelete": "Delete the recipe “{title}”?",
+    "deleteError": "Couldn't delete the recipe. Please try again.",
+    "detailTitle": "Recipe details",
+    "metaDescription": "See the ingredients and instructions for this recipe.",
+    "breadcrumb": {
+      "home": "Home",
+      "recipes": "Recipes",
+      "detail": "Details",
+      "edit": "Edit"
+    },
+    "notFound": {
+      "title": "Recipe not found",
+      "description": "This recipe doesn't exist or has been deleted.",
+      "action": "Browse other recipes"
+    },
+    "loadError": "Couldn't load the recipe",
+    "deleting": "Deleting...",
+    "delete": "Delete",
+    "editTitleWithName": "Edit {title}",
+    "editTitle": "Edit recipe",
+    "editSubtitle": "Update the details and reorder steps and notes as needed.",
+    "loading": "Loading recipe",
+    "authorOnly": "Only the author can edit this recipe.",
+    "newPageTitle": "Add recipe",
+    "newTitle": "Add your recipe",
+    "newSubtitle": "Fill in the ingredients, tools, steps and notes for your recipe.",
+    "create": "Create recipe"
+  },
+  "recipeSearch": {
+    "resultsFor": "Results for “{query}”",
+    "title": "Search results",
+    "metaDescription": "Recipe search results based on the tools and ingredients you have.",
+    "breadcrumb": {
+      "home": "Home",
+      "recipes": "Recipes"
+    },
+    "descriptionWithQuery": "Recipes matching <strong>“{query}”</strong> and your filters.",
+    "description": "Recipes that match the tools and ingredients you picked.",
+    "forYou": "Recipes for you",
+    "searching": "Finding matching recipes...",
+    "resultsUnavailable": "Couldn't load results yet",
+    "resultCount": "{count, plural, one {# matching result} other {# matching results}}",
+    "sort": {
+      "label": "Sort by:",
+      "relevance": "Best match",
+      "missing": "Fewest missing items",
+      "newest": "Newest"
+    },
+    "loadError": "Couldn't load search results",
+    "empty": {
+      "title": "No matching recipes found",
+      "description": "Try a different keyword, pick more tools or switch to flexible matching."
+    },
+    "emptyKien": "Kiến searched the whole pot and found nothing.",
+    "card": {
+      "matched": "{matched}/{total} matched",
+      "missing": "Missing: {items}",
+      "imageAlt": "Photo of {title}",
+      "complete": "Full match",
+      "flexible": "Flexible match",
+      "servings": "{count, plural, one {# serving} other {# servings}}",
+      "noDescription": "This recipe has no description yet.",
+      "ingredients": "Ingredients",
+      "tools": "Tools"
+    },
+    "filter": {
+      "allSelected": "All selected",
+      "placeholder": "Pick what you have",
+      "searchIn": "Search {title}",
+      "searchPlaceholder": "Search {title}...",
+      "groupLabel": "{title} you have",
+      "all": "All",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "noMatch": "No matching items.",
+      "clearAll": "Clear all",
+      "done": "Done"
+    },
+    "panel": {
+      "tools": {
+        "oven": "Oven",
+        "mixer": "Hand mixer",
+        "stand-mixer": "Stand mixer",
+        "scale": "Digital scale",
+        "cake-pan": "Cake pan",
+        "whisk": "Whisk",
+        "spatula": "Spatula",
+        "rolling-pin": "Rolling pin",
+        "air-fryer": "Air fryer",
+        "other": "Other tools"
+      },
+      "ingredients": {
+        "flour": "Flour",
+        "sugar": "Sugar",
+        "egg": "Eggs",
+        "butter": "Butter",
+        "milk": "Milk",
+        "chocolate": "Chocolate",
+        "cream": "Cream",
+        "yeast": "Yeast",
+        "baking-powder": "Baking powder",
+        "vanilla": "Vanilla",
+        "other": "Other ingredients"
+      },
+      "matchModes": {
+        "complete": {
+          "title": "Full match",
+          "summary": "Everything you need to start",
+          "explanation": "All of the recipe's tools and ingredients must be in the two lists you pick. You can pick more than the recipe needs.",
+          "example": "For example: you have flour, eggs, milk and butter; a recipe that only needs flour, eggs and milk still matches, as long as you also have all the tools."
+        },
+        "flexible": {
+          "title": "Flexible match",
+          "summary": "Up to 2 missing per group",
+          "explanation": "Lets a recipe need up to 2 tools and up to 2 ingredients beyond what you picked. The two limits are counted separately and must both be met.",
+          "example": "For example: missing 1 tool and 2 ingredients still matches. Missing 3 ingredients doesn't, even if you have all the tools."
+        }
+      },
+      "formLabel": "Search recipes by tools and ingredients",
+      "queryLabel": "Dish name or keyword",
+      "queryPlaceholder": "What would you like to make?",
+      "clearQuery": "Clear keyword",
+      "submit": "Search<wide> recipes</wide>",
+      "filterHeading": "Filter by what you have",
+      "clearFilters": "Clear filters",
+      "toolsTitle": "Tools",
+      "ingredientsTitle": "Ingredients",
+      "matchLegend": "How recipes are matched — choose one mode",
+      "matchLabel": "Match level",
+      "explain": "Explain {mode}",
+      "closeExplain": "Close explanation"
+    }
+  },
+  "fileSelect": {
+    "label": "Upload image",
+    "hint": "Drag and drop or click to choose a file (JPG, PNG, WEBP, GIF)",
+    "removeImage": "Remove selected image",
+    "selectedImage": "Selected image",
+    "change": "Change file",
+    "removeFile": "Remove selected file",
+    "selectedVideo": "Selected video"
+  },
+  "sortableList": {
+    "drag": "Drag to reorder {item}",
+    "remove": "Remove {item}",
+    "add": "Add {item}",
+    "empty": "No {item} yet.",
+    "instructions": "Use the handle to drag and drop. With a keyboard, press Space to pick up, use the arrow keys to move, then press Space again to drop."
+  },
+  "recipeForm": {
+    "errors": {
+      "title": "Please enter a recipe name.",
+      "portion": "Servings must be a whole number greater than 0.",
+      "tagName": "Each tag needs a name. Enter a name or remove the empty row.",
+      "tagDuplicate": "Tags in a recipe can't repeat.",
+      "ingredientName": "Each ingredient needs a name. Enter a name or remove the empty row.",
+      "toolName": "Each tool needs a name. Enter a name or remove the empty row.",
+      "ingredientAmount": "Ingredient amounts must be 0 or more.",
+      "toolAmount": "Tool amounts must be 0 or more.",
+      "step": "Each step needs some text.",
+      "note": "Each note needs some text.",
+      "save": "Couldn't save the recipe. Please try again.",
+      "videoTooLarge": "Videos must be under 100MB. Choose a shorter video or compress it."
+    },
+    "general": {
+      "title": "General info",
+      "hint": "Dish name, introduction, cover photo or video and servings",
+      "name": "Recipe name",
+      "namePlaceholder": "For example: Chocolate chip cookies",
+      "description": "Short introduction",
+      "descriptionPlaceholder": "Tell people a little about your recipe.",
+      "portion": "Servings",
+      "portionPlaceholder": "Number of people",
+      "public": "Make this recipe public",
+      "cover": "Cover photo or video",
+      "coverUpload": "Upload a photo or video",
+      "coverHint": "Drag and drop or click to choose a photo (JPG, PNG, WEBP, GIF) or a video (MP4, WEBM, up to 100MB)"
+    },
+    "tags": {
+      "title": "Tags",
+      "hint": "Add tags to make the recipe easier to categorize and find",
+      "legend": "Tag list",
+      "empty": "No tags yet.",
+      "item": "Tag {number}",
+      "placeholder": "For example: Vegetarian",
+      "remove": "Remove tag {number}",
+      "add": "Add tag"
+    },
+    "ingredients": {
+      "title": "Ingredients",
+      "hint": "Name, amount and unit of each ingredient",
+      "legend": "Ingredient list",
+      "empty": "No ingredients yet.",
+      "image": "Choose image for ingredient {number}",
+      "name": "Name of ingredient {number}",
+      "namePlaceholder": "Ingredient name",
+      "amount": "Amount of ingredient {number}",
+      "unit": "Unit of ingredient {number}",
+      "unitPlaceholder": "g, ml…",
+      "remove": "Remove ingredient {number}",
+      "add": "Add ingredient",
+      "amountPlaceholder": "Amount"
+    },
+    "tools": {
+      "title": "Tools",
+      "hint": "The tools and quantities you'll need",
+      "legend": "Tool list",
+      "empty": "No tools yet.",
+      "image": "Choose image for tool {number}",
+      "name": "Name of tool {number}",
+      "namePlaceholder": "Tool name",
+      "amount": "Quantity of tool {number}",
+      "remove": "Remove tool {number}",
+      "add": "Add tool"
+    },
+    "steps": {
+      "title": "Steps",
+      "hint": "Step-by-step instructions",
+      "order": "Step order",
+      "item": "Step",
+      "image": "Photo or video for step {number} (optional)",
+      "addImage": "Add a photo or video for this step",
+      "add": "Add step",
+      "empty": "No steps yet.",
+      "placeholder": "Clear instructions for the reader",
+      "mediaHint": "JPG, PNG, WEBP or MP4, WEBM (up to 100MB)"
+    },
+    "notes": {
+      "title": "Notes",
+      "hint": "Little tips that make it easier to cook",
+      "order": "Note order",
+      "item": "Note",
+      "add": "Add note",
+      "empty": "No notes yet.",
+      "placeholder": "For example: You can swap the butter for coconut oil"
+    },
+    "cancel": "Cancel"
+  },
+  "recipeRatings": {
+    "errors": {
+      "load": "Couldn't load ratings. Please try again.",
+      "loadMore": "Couldn't load more ratings. Please try again.",
+      "invalid": "Choose 1 to 5 stars and keep your review under 2,000 characters.",
+      "reload": "Your change was saved, but the list couldn't be refreshed. Please try reloading the ratings.",
+      "update": "Couldn't update your rating. Please try again.",
+      "unavailable": "This recipe has been deleted or made private."
+    },
+    "deleted": "Your rating was deleted.",
+    "saved": "Your rating was saved.",
+    "title": "Recipe ratings",
+    "loading": "Loading ratings…",
+    "summary": "{average}/5 · {count, plural, one {# rating} other {# ratings}}",
+    "noRatings": "No ratings yet.",
+    "stars": "{star, plural, one {# star} other {# stars}}",
+    "distribution": "{star, plural, one {# star} other {# stars}}: {count}",
+    "roundingNote": "Decimal scores are grouped with the nearest star.",
+    "reload": "Reload ratings",
+    "ownerNote": "You're the author of this recipe, so you can't rate it. You can still read everyone's reviews.",
+    "loginButton": "Log in to rate",
+    "loginPrompt": "Log in to rate this recipe and share a review.",
+    "form": {
+      "yours": "Your rating",
+      "write": "Write a review",
+      "rate": "Rate this recipe",
+      "score": "Score from 1 to 5 (decimals allowed)",
+      "comment": "Review (optional)",
+      "placeholder": "Share what you thought of this recipe…",
+      "charCount": "{count}/2000 characters",
+      "save": "Save rating",
+      "submit": "Submit rating",
+      "deleting": "Deleting…",
+      "delete": "Delete rating"
+    },
+    "reviews": "Reviews",
+    "firstReview": "Be the first to rate this recipe.",
+    "avatar": "{name}'s avatar",
+    "you": "(You)",
+    "edited": "Edited",
+    "noComment": "No review.",
+    "media": "Review photos",
+    "loadMore": "See more ratings"
+  }
+}

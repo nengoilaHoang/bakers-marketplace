@@ -1,3 +1,4 @@
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
@@ -6,7 +7,7 @@ import Panel, { PanelSkeleton } from '@/components/dashboard/Panel';
 import StatCard from '@/components/dashboard/StatCard';
 import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
-import { ORDER_STATUS } from '@/components/orders/OrderStatus';
+import { ORDER_STATUS, useStatusLabel } from '@/components/orders/OrderStatus';
 import { PRE_ORDER_STATUS } from '@/components/pre-orders/PreOrderStatus';
 import BarChart from '@/components/statistics/BarChart';
 import BreakdownList from '@/components/statistics/BreakdownList';
@@ -35,22 +36,12 @@ import {
 import type { OrderStatus } from '@/types/order';
 import type { PreOrderStatus } from '@/types/preOrder';
 import type { RatingSort } from '@/types/statistics';
-import { formatDateTime, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 const TABS = ['sales', 'orders', 'ratings'] as const;
-type Tab = (typeof TABS)[number];
 
-const TAB_LABELS: Record<Tab, string> = {
-  sales: 'Doanh thu',
-  orders: 'Đơn hàng',
-  ratings: 'Đánh giá',
-};
-
-const TAB_HINTS: Record<Tab, string> = {
-  sales: 'Doanh thu chỉ tính đơn đã giao xong (Hoàn thành), theo ngày hoàn thành; món bị từ chối hoặc quá hạn không tính.',
-  orders: 'Đơn tính theo ngày đặt, đặt định kỳ theo ngày gửi yêu cầu. Kỳ sắp tới và doanh thu dự kiến tính mọi kỳ chưa tới.',
-  ratings: 'Tính các đánh giá khách gửi trong khoảng thời gian, cho sản phẩm của tiệm.',
-};
+// Nhãn và chú thích từng tab: vendor.statistics.tabs.<tab>, vendor.statistics.hints.<tab>
+type T = ReturnType<typeof useTranslations<'vendor.statistics'>>;
 
 const ORDER_STATUS_ORDER: OrderStatus[] = ['PENDING', 'APPROVED', 'COMPLETED', 'DECLINED', 'EXPIRED', 'CANCELLED', 'REFUNDED'];
 const PRE_ORDER_STATUS_ORDER: PreOrderStatus[] = [
@@ -68,22 +59,26 @@ function percent(part: number, total: number): string {
 }
 
 // 95 → "1 giờ 35 phút"
-function formatMinutes(minutes: number | null): string {
+function formatMinutes(minutes: number | null, t: T): string {
   if (minutes === null) return '—';
   const hours = Math.floor(minutes / 60);
-  return hours > 0 ? `${hours} giờ ${minutes % 60} phút` : `${minutes} phút`;
+  return hours > 0
+    ? t('duration.hoursMinutes', { hours, minutes: minutes % 60 })
+    : t('duration.minutes', { minutes });
 }
 
 type RangeQuery = { from: string; to: string };
 
 // View Sales Statistics + View Product Sales Statistics
 function SalesTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: string; isReady: boolean }) {
+  const t = useTranslations('vendor.statistics');
+  const { formatMoney } = useFormat();
   const sales = useApiData((signal) => getVendorSalesStatistics(range, { signal }), rangeKey, isReady);
   const products = useApiData((signal) => getVendorProductSalesStatistics(range, { signal }), rangeKey, isReady);
 
   if (sales.isLoading) return <PanelSkeleton className='h-80' />;
   if (sales.error || !sales.data) {
-    return <ErrorState title='Không thể tải doanh thu' message={sales.error ?? 'Đã có lỗi xảy ra.'} onRetry={sales.reload} />;
+    return <ErrorState title={t('sales.loadError')} message={sales.error ?? t('genericError')} onRetry={sales.reload} />;
   }
 
   const data = sales.data;
@@ -92,39 +87,39 @@ function SalesTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: s
   return (
     <>
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
-        <StatCard label='Doanh thu' value={money(data.grossAmount)} icon='chart' tone='success' />
-        <StatCard label='Hoa hồng sàn (5%)' value={money(data.commissionAmount)} icon='summary' />
-        <StatCard label='Tiệm thực nhận' value={money(data.netAmount)} icon='store' tone='success' />
-        <StatCard label='Đơn hoàn thành' value={data.orderCount} icon='package-check' />
-        <StatCard label='Trung bình mỗi đơn' value={money(data.averageOrderAmount)} icon='cart' />
+        <StatCard label={t('sales.gross')} value={money(data.grossAmount)} icon='chart' tone='success' />
+        <StatCard label={t('sales.commission')} value={money(data.commissionAmount)} icon='summary' />
+        <StatCard label={t('sales.net')} value={money(data.netAmount)} icon='store' tone='success' />
+        <StatCard label={t('sales.completedOrders')} value={data.orderCount} icon='package-check' />
+        <StatCard label={t('sales.average')} value={money(data.averageOrderAmount)} icon='cart' />
         <StatCard
-          label={`Đang giao (${data.inDelivery.orderCount} đơn, chưa tính)`}
+          label={t('sales.inDelivery', { count: data.inDelivery.orderCount })}
           value={money(data.inDelivery.grossAmount)}
           icon='truck'
           tone='info'
         />
       </div>
 
-      <Panel title='Doanh thu theo thời gian' description='Rê chuột lên từng cột để xem số tiền và số đơn.'>
-        <BarChart points={data.chart} bucket={data.range.bucket} label='Doanh thu' formatValue={money} />
+      <Panel title={t('sales.chartTitle')} description={t('sales.chartDescription')}>
+        <BarChart points={data.chart} bucket={data.range.bucket} label={t('sales.gross')} formatValue={money} />
       </Panel>
 
-      <Panel title='Sản phẩm bán chạy' description='Theo doanh thu, tối đa 20 sản phẩm.'>
+      <Panel title={t('sales.topProducts')} description={t('sales.topProductsDescription')}>
         {products.isLoading ? (
           <PanelSkeleton className='h-40' />
         ) : products.error || !products.data ? (
-          <ErrorState title='Không thể tải sản phẩm' message={products.error ?? 'Đã có lỗi xảy ra.'} onRetry={products.reload} />
+          <ErrorState title={t('sales.productsLoadError')} message={products.error ?? t('genericError')} onRetry={products.reload} />
         ) : products.data.products.length === 0 ? (
-          <EmptyState icon='cart' title='Chưa bán được sản phẩm nào trong khoảng này' />
+          <EmptyState icon='cart' title={t('sales.productsEmpty')} />
         ) : (
-          <Table caption='Sản phẩm bán chạy'>
+          <Table caption={t('sales.topProducts')}>
             <thead>
               <tr>
-                <Th>Sản phẩm</Th>
-                <Th>Đã bán</Th>
-                <Th>Số đơn</Th>
-                <Th>Doanh thu</Th>
-                <Th>Thực nhận</Th>
+                <Th>{t('sales.columns.product')}</Th>
+                <Th>{t('sales.columns.sold')}</Th>
+                <Th>{t('sales.columns.orders')}</Th>
+                <Th>{t('sales.columns.gross')}</Th>
+                <Th>{t('sales.columns.net')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -161,6 +156,9 @@ function SalesTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: s
 
 // View Order Statistics: đơn thường và đặt định kỳ
 function OrdersTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: string; isReady: boolean }) {
+  const t = useTranslations('vendor.statistics');
+  const statusLabel = useStatusLabel();
+  const { formatMoney } = useFormat();
   const { data, isLoading, error, reload } = useApiData(
     (signal) => getVendorOrderStatistics(range, { signal }),
     rangeKey,
@@ -169,7 +167,7 @@ function OrdersTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: 
 
   if (isLoading) return <PanelSkeleton className='h-80' />;
   if (error || !data) {
-    return <ErrorState title='Không thể tải thống kê đơn' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />;
+    return <ErrorState title={t('orders.loadError')} message={error ?? t('genericError')} onRetry={reload} />;
   }
 
   const { orders, preOrders } = data;
@@ -180,52 +178,52 @@ function OrdersTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: 
 
   return (
     <>
-      <Panel title='Đơn hàng' description='Đơn có sản phẩm của tiệm, đặt trong khoảng thời gian đã chọn.'>
+      <Panel title={t('orders.title')} description={t('orders.description')}>
         <div className='flex flex-col gap-6'>
           <div className='grid gap-4 sm:grid-cols-3'>
-            <StatCard label='Đơn nhận được' value={orders.total} icon='notebook' />
-            <StatCard label='Thời gian duyệt trung bình' value={formatMinutes(orders.averageAnswerMinutes)} icon='clock' />
-            <StatCard label='Đơn tự tạo từ đặt định kỳ' value={orders.fromPreOrders} icon='repeat' tone='info' />
+            <StatCard label={t('orders.received')} value={orders.total} icon='notebook' />
+            <StatCard label={t('orders.averageAnswer')} value={formatMinutes(orders.averageAnswerMinutes, t)} icon='clock' />
+            <StatCard label={t('orders.fromPreOrders')} value={orders.fromPreOrders} icon='repeat' tone='info' />
           </div>
           <div>
             <h3 className='mb-3 text-meta font-semibold text-ink uppercase'>
-              Phần của tiệm ({toAnswer} đơn, không tính đơn tự tạo từ đặt định kỳ)
+              {t('orders.myPart', { count: toAnswer })}
             </h3>
             <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5'>
               <StatCard
-                label='Chờ tiệm duyệt'
+                label={t('orders.answers.pending')}
                 value={`${pending} · ${percent(pending, toAnswer)}`}
                 icon='clipboard'
                 tone='warning'
                 href='/vendors/orders?view=awaiting'
               />
               <StatCard
-                label='Tiệm đã duyệt'
+                label={t('orders.answers.approved')}
                 value={`${approved} · ${percent(approved, toAnswer)}`}
                 icon='circle-check'
                 tone='success'
               />
               <StatCard
-                label='Tiệm từ chối'
+                label={t('orders.answers.declined')}
                 value={`${declined} · ${percent(declined, toAnswer)}`}
                 icon='close'
                 tone='danger'
               />
-              <StatCard label='Quá hạn duyệt' value={`${expired} · ${percent(expired, toAnswer)}`} icon='timer' />
+              <StatCard label={t('orders.answers.expired')} value={`${expired} · ${percent(expired, toAnswer)}`} icon='timer' />
               <StatCard
-                label='Khách huỷ trước khi duyệt'
+                label={t('orders.answers.cancelled')}
                 value={`${cancelled} · ${percent(cancelled, toAnswer)}`}
                 icon='remove'
               />
             </div>
           </div>
           <div>
-            <h3 className='mb-3 text-meta font-semibold text-ink uppercase'>Theo trạng thái đơn</h3>
+            <h3 className='mb-3 text-meta font-semibold text-ink uppercase'>{t('orders.byStatus')}</h3>
             <BreakdownList
-              emptyText='Chưa có đơn nào trong khoảng này.'
+              emptyText={t('orders.empty')}
               items={ORDER_STATUS_ORDER.filter((status) => orders.byStatus[status]).map((status) => ({
                 key: status,
-                label: ORDER_STATUS[status].label,
+                label: statusLabel(ORDER_STATUS[status]),
                 value: orders.byStatus[status] ?? 0,
               }))}
             />
@@ -233,27 +231,27 @@ function OrdersTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: 
         </div>
       </Panel>
 
-      <Panel title='Đặt định kỳ' description='Yêu cầu có sản phẩm của tiệm.'>
+      <Panel title={t('preOrders.title')} description={t('preOrders.description')}>
         <div className='flex flex-col gap-6'>
           <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
-            <StatCard label='Yêu cầu mới' value={preOrders.total} icon='repeat' />
-            <StatCard label='Kỳ sắp tới' value={preOrders.upcomingCycles} icon='calendar' tone='info' />
+            <StatCard label={t('preOrders.new')} value={preOrders.total} icon='repeat' />
+            <StatCard label={t('preOrders.upcoming')} value={preOrders.upcomingCycles} icon='calendar' tone='info' />
             <StatCard
-              label='Doanh thu dự kiến các kỳ tới'
+              label={t('preOrders.upcomingAmount')}
               value={formatMoney(preOrders.upcomingAmount, data.currency)}
               icon='chart'
               tone='success'
             />
-            <StatCard label='Kỳ khách bỏ qua' value={preOrders.skippedCycles} icon='refresh' />
-            <StatCard label='Kỳ tiệm thiếu hàng' value={preOrders.shortStockCycles} icon='triangle-alert' tone='warning' />
+            <StatCard label={t('preOrders.skipped')} value={preOrders.skippedCycles} icon='refresh' />
+            <StatCard label={t('preOrders.shortStock')} value={preOrders.shortStockCycles} icon='triangle-alert' tone='warning' />
           </div>
           <div>
-            <h3 className='mb-3 text-meta font-semibold text-ink uppercase'>Theo trạng thái yêu cầu</h3>
+            <h3 className='mb-3 text-meta font-semibold text-ink uppercase'>{t('preOrders.byStatus')}</h3>
             <BreakdownList
-              emptyText='Chưa có yêu cầu đặt định kỳ nào trong khoảng này.'
+              emptyText={t('preOrders.empty')}
               items={PRE_ORDER_STATUS_ORDER.filter((status) => preOrders.byStatus[status]).map((status) => ({
                 key: status,
-                label: PRE_ORDER_STATUS[status].label,
+                label: statusLabel(PRE_ORDER_STATUS[status]),
                 value: preOrders.byStatus[status] ?? 0,
               }))}
             />
@@ -266,15 +264,13 @@ function OrdersTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: 
 
 const RATING_PAGE_SIZE = 10;
 const RATING_SORTS: RatingSort[] = ['newest', 'oldest', 'lowest', 'highest'];
-const RATING_SORT_LABELS: Record<RatingSort, string> = {
-  newest: 'Mới nhất trước',
-  oldest: 'Cũ nhất trước',
-  lowest: 'Điểm thấp trước',
-  highest: 'Điểm cao trước',
-};
+// Nhãn thứ tự: vendor.statistics.ratings.sorts.<thứ tự>
 
 // View Rating Statistics: số liệu tổng hợp + tất cả đánh giá (lọc theo số sao / sản phẩm, có phân trang)
 function RatingsTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey: string; isReady: boolean }) {
+  const t = useTranslations('vendor.statistics');
+  const format = useFormatter();
+  const { formatDateTime } = useFormat();
   const { query, update } = useUrlFilters();
   const stars = readEnum(query.stars, ['1', '2', '3', '4', '5'] as const);
   const productId = readString(query.product);
@@ -298,11 +294,11 @@ function RatingsTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey:
 
   if (isLoading) return <PanelSkeleton className='h-80' />;
   if (error || !data) {
-    return <ErrorState title='Không thể tải đánh giá' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />;
+    return <ErrorState title={t('ratings.loadError')} message={error ?? t('genericError')} onRetry={reload} />;
   }
 
   if (data.ratingCount === 0) {
-    return <EmptyState icon='star' title='Chưa có đánh giá nào trong khoảng này' />;
+    return <EmptyState icon='star' title={t('ratings.empty')} />;
   }
 
   // Bấm lại đúng dòng đang chọn thì bỏ lọc
@@ -313,29 +309,29 @@ function RatingsTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey:
     <>
       <div className='grid gap-4 sm:grid-cols-2'>
         <StatCard
-          label='Điểm trung bình'
-          value={`${data.averageRating?.toLocaleString('vi-VN') ?? '—'} / 5`}
+          label={t('ratings.average')}
+          value={`${data.averageRating === null ? '—' : format.number(data.averageRating)} / 5`}
           icon='star'
           tone='warning'
         />
-        <StatCard label='Số đánh giá' value={data.ratingCount} icon='message' />
+        <StatCard label={t('ratings.count')} value={data.ratingCount} icon='message' />
       </div>
 
       <div className='grid items-start gap-6 lg:grid-cols-2'>
-        <Panel title='Phân bố số sao' description='Bấm một dòng để xem các đánh giá đó.'>
+        <Panel title={t('ratings.distribution')} description={t('ratings.distributionDescription')}>
           <BreakdownList
             total={data.ratingCount}
             selectedKey={stars ?? null}
             onSelect={(key) => toggle('stars', key, stars)}
             items={([5, 4, 3, 2, 1] as const).map((count) => ({
               key: String(count),
-              label: `${count} sao`,
+              label: t('ratings.stars', { count }),
               value: data.distribution[String(count) as '1'],
             }))}
           />
         </Panel>
 
-        <Panel title='Theo sản phẩm' description='Điểm thấp nhất ở trên. Bấm một món để xem đánh giá của món đó.'>
+        <Panel title={t('ratings.byProduct')} description={t('ratings.byProductDescription')}>
           <ul className='flex flex-col divide-y divide-line'>
             {data.products.map((product) => {
               const key = product.productId ?? '';
@@ -355,7 +351,7 @@ function RatingsTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey:
                     <span className='min-w-0 truncate text-body-sm font-medium text-ink'>{product.productTitle}</span>
                     <span className='flex shrink-0 items-center gap-2 text-body-sm text-ink-muted'>
                       <RatingStars value={product.averageRating} valuePosition='none' size='sm' />
-                      {product.averageRating.toLocaleString('vi-VN')} · {product.ratingCount} lượt
+                      {format.number(product.averageRating)} · {t('ratings.reviewCount', { count: product.ratingCount })}
                     </span>
                   </button>
                 </li>
@@ -366,28 +362,28 @@ function RatingsTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey:
       </div>
 
       <Panel
-        title='Tất cả đánh giá'
-        description='Trong khoảng thời gian chọn ở đầu trang. Lọc theo số sao, sản phẩm, hoặc đổi thứ tự bên dưới.'
+        title={t('ratings.all')}
+        description={t('ratings.allDescription')}
       >
         <div className='mb-4 flex flex-wrap items-center gap-3'>
           <Select
-            aria-label='Lọc theo số sao'
+            aria-label={t('ratings.filterStars')}
             value={stars ?? ''}
             onChange={(event) => update({ stars: event.target.value || undefined })}
           >
-            <option value=''>Mọi số sao</option>
+            <option value=''>{t('ratings.allStars')}</option>
             {(['5', '4', '3', '2', '1'] as const).map((count) => (
               <option key={count} value={count}>
-                {count} sao
+                {t('ratings.stars', { count: Number(count) })}
               </option>
             ))}
           </Select>
           <Select
-            aria-label='Lọc theo sản phẩm'
+            aria-label={t('ratings.filterProduct')}
             value={productId ?? ''}
             onChange={(event) => update({ product: event.target.value || undefined })}
           >
-            <option value=''>Mọi sản phẩm</option>
+            <option value=''>{t('ratings.allProducts')}</option>
             {data.products
               .filter((product) => product.productId)
               .map((product) => (
@@ -397,31 +393,31 @@ function RatingsTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey:
               ))}
           </Select>
           <Select
-            aria-label='Thứ tự'
+            aria-label={t('ratings.sort')}
             value={sort}
             onChange={(event) => update({ sort: event.target.value === 'newest' ? undefined : event.target.value })}
           >
             {RATING_SORTS.map((item) => (
               <option key={item} value={item}>
-                {RATING_SORT_LABELS[item]}
+                {t(`ratings.sorts.${item}`)}
               </option>
             ))}
           </Select>
           {(stars || productId) && (
             <Button variant='ghost' size='sm' onClick={() => update({ stars: undefined, product: undefined })}>
-              Bỏ lọc
+              {t('ratings.clearFilters')}
             </Button>
           )}
           {list.data && (
-            <span className='text-body-sm text-ink-muted'>{list.data.pagination.total} đánh giá</span>
+            <span className='text-body-sm text-ink-muted'>{t('ratings.total', { count: list.data.pagination.total })}</span>
           )}
         </div>
         {list.isLoading ? (
           <PanelSkeleton className='h-40' />
         ) : list.error || !list.data ? (
-          <ErrorState title='Không thể tải đánh giá' message={list.error ?? 'Đã có lỗi xảy ra.'} onRetry={list.reload} />
+          <ErrorState title={t('ratings.loadError')} message={list.error ?? t('genericError')} onRetry={list.reload} />
         ) : list.data.data.length === 0 ? (
-          <p className='text-body-sm text-ink-muted'>Không có đánh giá nào khớp bộ lọc.</p>
+          <p className='text-body-sm text-ink-muted'>{t('ratings.noMatch')}</p>
         ) : (
           <div className='flex flex-col gap-4'>
             <ul className='flex flex-col divide-y divide-line'>
@@ -434,10 +430,10 @@ function RatingsTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey:
                   {rating.comment ? (
                     <p className='text-body-sm text-ink'>{rating.comment}</p>
                   ) : (
-                    <p className='text-body-sm font-light text-ink-muted'>Không có nhận xét.</p>
+                    <p className='text-body-sm font-light text-ink-muted'>{t('ratings.noComment')}</p>
                   )}
                   <p className='text-caption font-light text-ink-muted'>
-                    {rating.raterName ?? 'Tài khoản đã xoá'} · {formatDateTime(rating.ratedAt)}
+                    {rating.raterName ?? t('deletedAccount')} · {formatDateTime(rating.ratedAt)}
                   </p>
                 </li>
               ))}
@@ -452,14 +448,15 @@ function RatingsTab({ range, rangeKey, isReady }: { range: RangeQuery; rangeKey:
 
 // Thống kê của tiệm: doanh thu (và sản phẩm bán chạy), đơn hàng (đơn thường + đặt định kỳ), đánh giá.
 const VendorStatisticsPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.statistics');
   const router = useRouter();
   const rangeState = useStatisticsRange();
   const tab = readEnum(router.query.tab, TABS) ?? 'sales';
   const props = { range: rangeState.range, rangeKey: rangeState.key, isReady: rangeState.isReady };
 
   return (
-    <DashboardPage title='Thống kê' description='Số liệu bán hàng của tiệm theo khoảng thời gian.'>
-      <nav aria-label='Loại thống kê'>
+    <DashboardPage title={t('title')} description={t('description')}>
+      <nav data-tour='stats-tabs' aria-label={t('tabsLabel')}>
         <ul className='flex flex-wrap gap-2'>
           {TABS.map((item) => (
             <li key={item}>
@@ -469,14 +466,14 @@ const VendorStatisticsPage: NextPageWithLayout = () => {
                 scroll={false}
                 aria-current={tab === item ? 'page' : undefined}
               >
-                {TAB_LABELS[item]}
+                {t(`tabs.${item}`)}
               </Chip>
             </li>
           ))}
         </ul>
       </nav>
 
-      <RangeFilter state={rangeState} hint={TAB_HINTS[tab]} />
+      <RangeFilter state={rangeState} hint={t(`hints.${tab}`)} />
 
       {tab === 'sales' && <SalesTab {...props} />}
       {tab === 'orders' && <OrdersTab {...props} />}

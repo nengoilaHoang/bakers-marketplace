@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
@@ -25,6 +26,7 @@ export default function ArticleCard({
   href = '#',
   className,
 }: ArticleCardProps) {
+  const t = useTranslations('community.articleCard');
   return (
     <article
       className={cn(
@@ -33,7 +35,7 @@ export default function ArticleCard({
       )}
     >
       <ImagePlaceholder
-        label={`Ảnh bài viết ${article.title}`}
+        label={t('imageLabel', { title: article.title })}
         className='aspect-474/350 border-b border-ink sm:aspect-auto sm:border-r sm:border-b-0'
       />
       <div className='flex flex-col gap-3 px-6 py-6 sm:px-10'>
@@ -50,7 +52,7 @@ export default function ArticleCard({
           {article.excerpt}
         </p>
         <div className='mt-auto flex items-center justify-between border-t border-line pt-2 text-micro font-light text-ink'>
-          <span>{article.views} lượt xem</span>
+          <span>{t('views', { count: article.views })}</span>
           <Icon name='heart' className='size-3.5' />
         </div>
       </div>

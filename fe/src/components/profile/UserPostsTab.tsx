@@ -1,22 +1,25 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import KienEmpty from '@/components/feed/KienEmpty';
+import { KIEN_NOTE } from '@/components/feed/kienHoldings';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
-import EmptyState from '@/components/ui/EmptyState';
 import Icon from '@/components/ui/Icon';
 import { deletePost, getMyPosts, getUserPosts } from '@/services/posts';
 import type { Post, PostCursor } from '@/types/post';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { errorMessage } from '@/lib/api';
-
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
-}
 
 export default function UserPostsTab({
   userId,
 }: Readonly<{ userId?: string }>) {
+  const t = useTranslations('community.userPosts');
+  const tPost = useTranslations('community.post');
+  const tErrors = useTranslations('community.errors');
+  const tCommon = useTranslations('common');
+  const { formatDate } = useFormat();
   const [posts, setPosts] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<PostCursor | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,7 +38,7 @@ export default function UserPostsTab({
           setCursor(page.cursor);
         }
       } catch (requestError) {
-        if (!ignore) setError(getErrorMessage(requestError));
+        if (!ignore) setError(errorMessage(requestError, tErrors('generic')));
       } finally {
         if (!ignore) setIsLoading(false);
       }
@@ -46,7 +49,7 @@ export default function UserPostsTab({
     return () => {
       ignore = true;
     };
-  }, [userId]);
+  }, [userId, tErrors]);
 
   async function handleLoadMore() {
     if (!cursor) return;
@@ -60,20 +63,20 @@ export default function UserPostsTab({
       setPosts((current) => [...current, ...page.posts]);
       setCursor(page.cursor);
     } catch (requestError) {
-      window.alert(getErrorMessage(requestError));
+      window.alert(errorMessage(requestError, tErrors('generic')));
     } finally {
       setIsLoadingMore(false);
     }
   }
 
   async function handleDelete(post: Post) {
-    if (!window.confirm(`Xoá bài "${post.title}"?`)) return;
+    if (!window.confirm(t('confirmDelete', { title: post.title }))) return;
 
     try {
       await deletePost(post.id);
       setPosts((current) => current.filter((item) => item.id !== post.id));
     } catch (requestError) {
-      window.alert(getErrorMessage(requestError));
+      window.alert(errorMessage(requestError, tErrors('generic')));
     }
   }
 
@@ -81,12 +84,12 @@ export default function UserPostsTab({
     return (
       <div
         role='status'
-        aria-label='Đang tải bài viết'
-        className='flex flex-col gap-3 motion-safe:animate-pulse'
+        aria-label={t('loading')}
+        className='flex flex-col gap-px overflow-hidden rounded-card bg-card shadow-rest motion-safe:animate-pulse'
       >
-        <div className='h-20 rounded-box bg-surface-soft' />
-        <div className='h-20 rounded-box bg-surface-soft' />
-        <div className='h-20 rounded-box bg-surface-soft' />
+        <div className='h-22 bg-plum-50/60' />
+        <div className='h-22 bg-plum-50/60' />
+        <div className='h-22 bg-plum-50/60' />
       </div>
     );
   }
@@ -95,43 +98,44 @@ export default function UserPostsTab({
 
   if (posts.length === 0) {
     return (
-      <EmptyState
-        icon='message'
-        title='Bạn chưa có bài viết nào'
-        description='Chia sẻ kinh nghiệm hoặc đặt câu hỏi cho cộng đồng.'
-        action={<ButtonLink href='/posts/new'>Viết bài đầu tiên</ButtonLink>}
+      <KienEmpty
+        title={t('empty.title')}
+        description={t('empty.description')}
+        line={t('empty.kien')}
+        kien={{ pose: 'wave', expression: 'happy', holding: KIEN_NOTE }}
+        action={<ButtonLink href='/posts/new'>{t('empty.action')}</ButtonLink>}
       />
     );
   }
 
   return (
     <>
-      <ul className='divide-y divide-line rounded-panel bg-surface'>
+      <ul className='divide-y divide-line overflow-hidden rounded-card bg-card shadow-rest'>
         {posts.map((post) => (
           <li
             key={post.id}
-            className='flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8'
+            className='flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-page/60 sm:flex-row sm:items-center sm:justify-between sm:px-6'
           >
             <div className='min-w-0'>
               <Link
                 href={`/posts/${post.id}`}
-                className='rounded-control text-h5 font-medium text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
+                className='rounded-control font-heading text-h5 font-semibold text-primary-deep outline-none hover:underline hover:decoration-accent hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
               >
                 {post.title}
               </Link>
-              <p className='mt-1 flex flex-wrap items-center gap-x-3 text-caption font-light text-ink-muted'>
+              <p className='mt-1 flex flex-wrap items-center gap-x-4 text-caption text-ink-subtle'>
                 <time dateTime={post.createdAt}>
                   {formatDate(post.createdAt)}
                 </time>
                 <span className='inline-flex items-center gap-1'>
                   <Icon name='heart' className='size-3.5' />
                   {post.likeCount}
-                  <span className='sr-only'>lượt thích</span>
+                  <span className='sr-only'>{tPost('likesSr')}</span>
                 </span>
                 <span className='inline-flex items-center gap-1'>
                   <Icon name='message' className='size-3.5' />
                   {post.commentCount}
-                  <span className='sr-only'>bình luận</span>
+                  <span className='sr-only'>{tPost('commentsSr')}</span>
                 </span>
               </p>
             </div>
@@ -142,7 +146,7 @@ export default function UserPostsTab({
                 size='sm'
               >
                 <Icon name='edit' className='size-4' />
-                Sửa
+                {tCommon('actions.edit')}
               </ButtonLink>
               <Button
                 variant='ghost'
@@ -150,7 +154,7 @@ export default function UserPostsTab({
                 onClick={() => void handleDelete(post)}
               >
                 <Icon name='trash' className='size-4' />
-                Xoá
+                {tCommon('actions.delete')}
               </Button>
             </div>
           </li>
@@ -164,7 +168,7 @@ export default function UserPostsTab({
             onClick={() => void handleLoadMore()}
             disabled={isLoadingMore}
           >
-            {isLoadingMore ? 'Đang tải...' : 'Tải thêm'}
+            {isLoadingMore ? tCommon('states.loading') : t('loadMore')}
           </Button>
         </div>
       )}

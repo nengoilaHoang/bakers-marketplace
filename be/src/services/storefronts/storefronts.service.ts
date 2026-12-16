@@ -10,6 +10,14 @@ import {
     CreatePageLayoutSchema,
 } from '#/models/storefronts/page-layouts.model.js';
 import { StorefrontRelease } from '#/models/storefronts/storefront-releases.model.js';
+import { UpdateBrandSchema } from '#/models/storefronts/brands.model.js';
+import fileService from '#/services/files.service.js';
+import {
+    DEFAULT_COLOR_PALETTE,
+    DEFAULT_PAGES,
+    DEFAULT_RELEASE_NAME,
+    DEFAULT_TYPOGRAPHY,
+} from '#/services/storefronts/default-storefront.js';
 import { StorefrontWithBrandPublicView } from '#/models/storefronts/storefronts.model.js';
 import {
     ThemeSettings,
@@ -22,6 +30,7 @@ import {
 } from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 import { Knex } from 'knex';
+import { randomUUID } from 'node:crypto';
 
 export class StorefrontService {
   constructor(
@@ -67,11 +76,86 @@ export class StorefrontService {
     return await this.pageLayoutDao.getNavPages(domain);
   };
 
+  /**
+   * Gives the vendor's brand the starter storefront (see default-storefront.ts) unless it has one.
+   * Runs at vendor approval, and on first visit for vendors approved before that existed.
+   */
+  public ensureDefaultStorefront = async (
+    vendorId: string,
+    trx?: Knex.Transaction,
+  ): Promise<void> => {
+    await withTransaction(async (t) => {
+      const brand = await this.storefrontDao.lockBrandForStorefront(vendorId, t);
+      if (!brand || brand.hasStorefront) return;
+
+      const releaseId = await this.storefrontDao.createStorefrontWithRelease(
+        brand.brandId,
+        {
+          displayName: DEFAULT_RELEASE_NAME,
+          colorPalette: DEFAULT_COLOR_PALETTE,
+          typography: DEFAULT_TYPOGRAPHY,
+        },
+        t,
+      );
+
+      for (const page of DEFAULT_PAGES) {
+        const { root, ...meta } = CreatePageLayoutSchema.parse(page);
+        const [rootId] = await this.layoutComponentDao.upsertBatch([root], t);
+        await this.pageLayoutDao.createPage(
+          { ...meta, storefrontReleaseId: releaseId, rootComponentId: rootId },
+          t,
+        );
+      }
+    }, trx);
+  };
+
   public getVendorStorefront = async (
     vendorId: string,
     simple: boolean = false,
   ): Promise<StorefrontWithBrandPublicView | null> => {
+    const storefront = await this.storefrontDao.getVendorStorefront(vendorId, simple);
+    if (storefront) return storefront;
+
+    await this.ensureDefaultStorefront(vendorId);
     return await this.storefrontDao.getVendorStorefront(vendorId, simple);
+  };
+
+  public getVendorBrand = async (vendorId: string, trx?: Knex.Transaction) => {
+    const brand = await this.storefrontDao.getVendorBrand(vendorId, trx);
+    if (!brand) throw new NotFoundError('Tài khoản chưa có thương hiệu.');
+    return brand;
+  };
+
+  public updateVendorBrand = async (vendorId: string, payload: unknown) => {
+    const parsed = UpdateBrandSchema.safeParse(payload);
+    if (!parsed.success) {
+      throw new UnprocessableEntityError(parsed.error.issues[0].message);
+    }
+    const { domain, logoFile } = parsed.data;
+    const domainConflict = 'Tên miền này đã được sử dụng.';
+    try {
+      return await withTransaction(async (trx) => {
+        if (domain && (await this.storefrontDao.domainUsedByAnotherBrand(domain, vendorId, trx))) {
+          throw new ConflictError(domainConflict);
+        }
+        // Reserve the domain and lock the vendor's brand before uploading a logo.
+        const updated = await this.storefrontDao.updateVendorBrand(vendorId, { domain }, trx);
+        if (!updated) throw new NotFoundError('Tài khoản chưa có thương hiệu.');
+        if (logoFile) {
+          const filename = `${randomUUID()}.${logoFile.type.slice('image/'.length)}`;
+          const file = new File([logoFile], filename, { type: logoFile.type });
+          const [logo] = await fileService.uploadFiles([file], trx, `community/brands/${vendorId}`);
+          await this.storefrontDao.updateVendorBrand(vendorId, { logo }, trx);
+        }
+        return this.getVendorBrand(vendorId, trx);
+      });
+    } catch (err) {
+      const pgError = err as { code?: string; constraint?: string };
+      if (pgError.code === '23505' && pgError.constraint === 'brands_domain_unique') {
+        throw new ConflictError(domainConflict);
+      }
+      throw err;
+    }
   };
 
   public getActiveRelease = async (

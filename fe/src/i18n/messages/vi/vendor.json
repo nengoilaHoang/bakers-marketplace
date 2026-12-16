@@ -1,0 +1,689 @@
+{
+  "stock": {
+    "alert": {
+      "MINIMUM": "Tối thiểu",
+      "REORDER": "Cần nhập lại",
+      "MAXIMUM": "Tối đa"
+    },
+    "status": {
+      "OUT": "Hết hàng",
+      "MINIMUM": "Dưới mức tối thiểu",
+      "REORDER": "Cần nhập lại",
+      "MAXIMUM": "Vượt mức tối đa",
+      "NORMAL": "Ổn định"
+    },
+    "thresholdOrder": "Mốc \"{lower}\" ({lowerValue}) phải nhỏ hơn mốc \"{higher}\" ({higherValue}).",
+    "levelBar": {
+      "ariaLabel": "Mức tồn kho"
+    },
+    "loadError": "Không thể tải tồn kho. Vui lòng thử lại."
+  },
+  "nav": {
+    "overview": "Tổng quan",
+    "orders": "Đơn hàng",
+    "preOrders": "Đặt định kỳ",
+    "statistics": "Thống kê",
+    "wallet": "Ví",
+    "products": "Sản phẩm",
+    "stocks": "Tồn kho",
+    "collections": "Bộ sưu tập",
+    "storefront": "Storefront",
+    "storefrontOverview": "Tổng quan",
+    "brand": "Thương hiệu",
+    "settings": "Cài đặt",
+    "guide": "Hướng dẫn",
+    "help": "Hỏi đáp",
+    "ariaLabel": "Điều hướng cửa hàng"
+  },
+  "collections": {
+    "loadError": "Không thể tải bộ sưu tập. Vui lòng thử lại.",
+    "breadcrumb": "Bộ sưu tập",
+    "detailBreadcrumb": "Chi tiết",
+    "loadErrorTitle": "Không thể tải bộ sưu tập",
+    "active": "Hoạt động",
+    "inactive": "Tắt",
+    "form": {
+      "title": "Thông tin bộ sưu tập",
+      "name": "Tên bộ sưu tập",
+      "namePlaceholder": "Ví dụ: Hàng mới về",
+      "slug": "Slug",
+      "slugHint": "Dùng trong đường dẫn, chỉ gồm chữ thường, số và dấu gạch ngang.",
+      "description": "Mô tả",
+      "active": "Đang hoạt động (hiển thị cho khách)",
+      "slugPlaceholder": "hang-moi-ve"
+    },
+    "new": {
+      "title": "Tạo bộ sưu tập",
+      "breadcrumb": "Tạo mới"
+    },
+    "edit": {
+      "title": "Sửa bộ sưu tập"
+    },
+    "list": {
+      "description": "Nhóm sản phẩm theo chủ đề để khách dễ tìm.",
+      "onlyActive": "Chỉ hiện bộ sưu tập đang hoạt động",
+      "emptyActive": "Không có bộ sưu tập nào đang hoạt động",
+      "empty": "Chưa có bộ sưu tập nào",
+      "emptyDescription": "Tạo bộ sưu tập rồi gán sản phẩm vào từ trang chi tiết sản phẩm.",
+      "caption": "Danh sách bộ sưu tập",
+      "name": "Tên",
+      "descriptionColumn": "Mô tả",
+      "status": "Trạng thái",
+      "actions": "Thao tác",
+      "edit": "Sửa {name}",
+      "delete": "Xoá {name}",
+      "confirmDelete": "Xoá bộ sưu tập \"{name}\"?",
+      "deleted": "Đã xoá \"{name}\"."
+    },
+    "detail": {
+      "slug": "Slug",
+      "productCount": "Số sản phẩm",
+      "createdAt": "Ngày tạo",
+      "products": "Sản phẩm ({count})",
+      "empty": {
+        "title": "Chưa có sản phẩm nào",
+        "description": "Mở trang chi tiết của một sản phẩm và thêm sản phẩm vào bộ sưu tập này.",
+        "action": "Đến danh sách sản phẩm"
+      }
+    }
+  },
+  "statsShared": {
+    "noData": "Chưa có số liệu.",
+    "barChart": {
+      "max": "Cao nhất: {value}",
+      "byDay": "Theo ngày",
+      "byMonth": "Theo tháng",
+      "orders": "{count} đơn",
+      "day": "Ngày",
+      "month": "Tháng",
+      "orderCount": "Số đơn"
+    },
+    "range": {
+      "ariaLabel": "Khoảng thời gian",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "between": "đến",
+      "presets": {
+        "7d": "7 ngày qua",
+        "30d": "30 ngày qua",
+        "month": "Tháng này",
+        "year": "Năm nay",
+        "custom": "Tự chọn khoảng ngày"
+      }
+    }
+  },
+  "home": {
+    "title": "Tổng quan",
+    "greeting": "Xin chào, {name}.",
+    "createProduct": "Tạo sản phẩm",
+    "loadError": "Không thể tải dữ liệu cửa hàng",
+    "stats": {
+      "products": "Sản phẩm",
+      "out": "Hết hàng",
+      "low": "Sắp hết, cần nhập",
+      "over": "Vượt mức tối đa"
+    },
+    "attention": {
+      "title": "Cần xử lý",
+      "description": "Sản phẩm hết hàng, sắp hết hoặc tồn quá nhiều.",
+      "viewStock": "Xem tồn kho",
+      "allGood": "Tồn kho của mọi sản phẩm đều ổn định."
+    },
+    "pending": {
+      "orderLabel": "Đơn {number}",
+      "preOrderLabel": "Đặt định kỳ {code}",
+      "timeLeft": {
+        "expired": "đã hết hạn",
+        "underMinute": "còn dưới 1 phút",
+        "minutes": "còn {minutes} phút",
+        "hours": "còn {hours} giờ",
+        "hoursMinutes": "còn {hours} giờ {minutes} phút"
+      },
+      "loadError": "Không thể tải đơn cần duyệt",
+      "genericError": "Đã có lỗi xảy ra.",
+      "title": "Đơn cần duyệt",
+      "description": "Đơn hàng và đặt định kỳ đang chờ tiệm trả lời. Hết hạn mà chưa duyệt thì món của tiệm bị bỏ khỏi đơn.",
+      "viewOrders": "Xem đơn hàng",
+      "empty": "Không có đơn nào chờ tiệm duyệt.",
+      "deletedAccount": "Tài khoản đã xoá",
+      "items": "{count} món",
+      "perCycle": "mỗi kỳ",
+      "approve": "Duyệt",
+      "more": "Còn {count} mục nữa:",
+      "ordersAwaiting": "{count} đơn hàng chờ duyệt",
+      "preOrdersAwaiting": "{count} đặt định kỳ chờ duyệt"
+    }
+  },
+  "productTable": {
+    "caption": "Danh sách sản phẩm",
+    "product": "Sản phẩm",
+    "price": "Giá bán",
+    "cost": "Giá vốn",
+    "stock": "Tồn kho",
+    "tags": "Tag",
+    "collections": "Bộ sưu tập",
+    "actions": "Thao tác",
+    "edit": "Sửa {title}",
+    "delete": "Xoá {title}"
+  },
+  "productForm": {
+    "general": {
+      "title": "Thông tin chung",
+      "brand": "Thương hiệu",
+      "brandPlaceholder": "Chọn thương hiệu",
+      "brandIdPlaceholder": "Mã thương hiệu (brand ID)",
+      "name": "Tên sản phẩm",
+      "namePlaceholder": "Ví dụ: Bánh trung thu thập cẩm",
+      "slug": "Slug",
+      "slugHint": "Dùng trong đường dẫn, chỉ gồm chữ thường, số và dấu gạch ngang.",
+      "description": "Mô tả",
+      "descriptionPlaceholder": "Nguyên liệu, hương vị, cách bảo quản…",
+      "slugPlaceholder": "banh-trung-thu-thap-cam"
+    },
+    "pricing": {
+      "title": "Giá và đơn vị",
+      "price": "Giá bán",
+      "priceHint": "Giá khách trả cho mỗi đơn vị.",
+      "cost": "Giá vốn",
+      "costHint": "Không lớn hơn giá bán.",
+      "unit": "Đơn vị",
+      "unitHint": "Hiện sau giá, ví dụ 45.000 VND/hộp.",
+      "unitPlaceholder": "Cái, hộp, ổ, kg…",
+      "expiration": "Hạn sử dụng",
+      "expirationHint": "Bỏ trống nếu sản phẩm không có hạn."
+    },
+    "stock": {
+      "title": "Tồn kho",
+      "initial": "Tồn kho ban đầu",
+      "initialHint": "Số lượng đang có để bán. Bỏ trống là 0 (khách chưa đặt được). Mốc cảnh báo cài ở trang Tồn kho sau khi tạo."
+    },
+    "collections": {
+      "title": "Bộ sưu tập",
+      "description": "Không bắt buộc. Sản phẩm hiện trong các bộ sưu tập đã chọn trên trang cửa hàng của tiệm.",
+      "loading": "Đang tải bộ sưu tập…",
+      "empty": "Tiệm chưa có bộ sưu tập nào. Tạo ở mục <link>Bộ sưu tập</link>, rồi gắn sản phẩm ở trang chi tiết sản phẩm.",
+      "hidden": "(đang ẩn)"
+    },
+    "images": {
+      "title": "Ảnh sản phẩm",
+      "alt": "Ảnh sản phẩm",
+      "remove": "Xóa ảnh",
+      "newAlt": "Ảnh mới",
+      "add": "Thêm ảnh sản phẩm"
+    }
+  },
+  "products": {
+    "breadcrumb": "Sản phẩm",
+    "detailBreadcrumb": "Chi tiết",
+    "list": {
+      "title": "Sản phẩm",
+      "description": "{count} sản phẩm trong cửa hàng của bạn.",
+      "create": "Tạo sản phẩm",
+      "loadError": "Không thể tải sản phẩm",
+      "empty": {
+        "title": "Chưa có sản phẩm nào",
+        "description": "Tạo sản phẩm đầu tiên để bắt đầu bán và quản lý tồn kho."
+      },
+      "searchPlaceholder": "Tìm theo tên, slug hoặc tag",
+      "searchLabel": "Tìm sản phẩm",
+      "noMatch": "Không có sản phẩm nào khớp “{keyword}”.",
+      "confirmDelete": "Xoá sản phẩm \"{title}\"?",
+      "deleted": "Đã xoá \"{title}\".",
+      "deleteInActiveOrders": "Không thể xoá \"{title}\" vì vẫn còn đơn hàng hoặc đặt định kỳ chưa xong có sản phẩm này. Hãy xử lý xong (duyệt, từ chối hoặc chờ giao xong) rồi xoá lại."
+    },
+    "search": {
+      "title": "Tìm sản phẩm",
+      "breadcrumb": "Tìm kiếm",
+      "placeholder": "Nhập tên sản phẩm",
+      "ariaLabel": "Từ khoá tìm kiếm",
+      "searching": "Đang tìm…",
+      "submit": "Tìm",
+      "empty": {
+        "title": "Không tìm thấy sản phẩm nào",
+        "description": "Thử từ khoá khác hoặc kiểm tra lại chính tả."
+      },
+      "found": "Tìm thấy {count} sản phẩm."
+    },
+    "new": {
+      "title": "Tạo sản phẩm",
+      "breadcrumb": "Tạo mới",
+      "fallbackBrand": "Thương hiệu 1 ({id})"
+    },
+    "edit": {
+      "title": "Sửa sản phẩm"
+    },
+    "detail": {
+      "collectionsFailed": "Đã tạo sản phẩm nhưng chưa gắn được {count} bộ sưu tập. Hãy chọn lại ở khung Bộ sưu tập bên phải.",
+      "info": "Thông tin",
+      "price": "Giá bán",
+      "cost": "Giá vốn",
+      "unit": "Đơn vị",
+      "slug": "Slug",
+      "expiration": "Hạn sử dụng",
+      "createdAt": "Ngày tạo",
+      "id": "Mã sản phẩm",
+      "notes": {
+        "title": "Ghi chú ({count})",
+        "empty": "Chưa có ghi chú nào.",
+        "remove": "Xoá ghi chú",
+        "placeholder": "Thêm ghi chú, ví dụ: bảo quản ngăn mát",
+        "ariaLabel": "Nội dung ghi chú",
+        "add": "Thêm ghi chú"
+      },
+      "images": {
+        "title": "Ảnh ({count})",
+        "empty": "Chưa có ảnh."
+      },
+      "stock": {
+        "title": "Tồn kho",
+        "manage": "Quản lý tồn kho"
+      },
+      "tags": {
+        "title": "Tag ({count})",
+        "empty": "Chưa có tag nào.",
+        "remove": "Xoá tag {name}",
+        "placeholder": "Tên tag",
+        "ariaLabel": "Tên tag mới"
+      },
+      "collections": {
+        "title": "Bộ sưu tập ({count})",
+        "empty": "Chưa thuộc bộ sưu tập nào.",
+        "remove": "Bỏ khỏi bộ sưu tập {name}",
+        "noneInShop": "Tiệm chưa có bộ sưu tập nào.",
+        "create": "Tạo bộ sưu tập",
+        "choose": "Chọn bộ sưu tập",
+        "add": "Thêm vào bộ sưu tập"
+      }
+    }
+  },
+  "stocks": {
+    "quickAdjust": {
+      "invalid": "Nhập số nguyên dương để điều chỉnh \"{title}\".",
+      "added": "{title}: nhập thêm {value} {unit}, còn {stock} {unit}.",
+      "removed": "{title}: xuất bớt {value} {unit}, còn {stock} {unit}.",
+      "placeholder": "Số lượng",
+      "ariaLabel": "Số lượng điều chỉnh cho {title}",
+      "add": "Nhập thêm cho {title}",
+      "remove": "Xuất bớt cho {title}"
+    },
+    "list": {
+      "title": "Tồn kho",
+      "description": "Theo dõi số lượng từng sản phẩm, lọc theo trạng thái và điều chỉnh nhanh.",
+      "loadError": "Không thể tải tồn kho",
+      "empty": {
+        "title": "Chưa có sản phẩm nào",
+        "description": "Tạo sản phẩm trước, sau đó quay lại đây để quản lý tồn kho.",
+        "action": "Tạo sản phẩm"
+      },
+      "all": "Tất cả sản phẩm",
+      "search": "Tìm theo tên sản phẩm",
+      "statusFilter": "Lọc theo trạng thái",
+      "allStatuses": "Mọi trạng thái",
+      "sort": {
+        "label": "Sắp xếp",
+        "status": "Cần xử lý trước",
+        "stockAsc": "Tồn kho tăng dần",
+        "stockDesc": "Tồn kho giảm dần",
+        "title": "Tên A → Z"
+      },
+      "noMatch": "Không có sản phẩm nào khớp bộ lọc.",
+      "caption": "Tồn kho theo sản phẩm",
+      "product": "Sản phẩm",
+      "stock": "Tồn kho",
+      "status": "Trạng thái",
+      "quickAdjust": "Điều chỉnh nhanh",
+      "details": "Chi tiết"
+    },
+    "detail": {
+      "breadcrumb": "Tồn kho",
+      "detailBreadcrumb": "Chi tiết",
+      "loadError": "Không thể tải sản phẩm",
+      "pageTitle": "Tồn kho · {title}",
+      "viewProduct": "Xem sản phẩm",
+      "notOwner": "Sản phẩm này không thuộc cửa hàng của bạn nên không thể điều chỉnh.",
+      "level": "Mức tồn kho",
+      "adjust": {
+        "title": "Điều chỉnh tồn kho",
+        "description": "Nhập thêm khi có hàng về, xuất bớt khi bán hoặc hỏng, đặt số mới sau khi kiểm kê.",
+        "mode": "Cách điều chỉnh",
+        "modes": {
+          "add": "Nhập thêm (+)",
+          "subtract": "Xuất bớt (−)",
+          "set": "Đặt số mới"
+        },
+        "amount": "Số lượng ({unit})",
+        "submit": "Cập nhật",
+        "invalidSet": "Nhập số nguyên ≥ 0.",
+        "invalidDelta": "Nhập số nguyên dương.",
+        "saved": "Đã cập nhật tồn kho."
+      },
+      "alerts": {
+        "title": "Mốc cảnh báo",
+        "description": "Trạng thái tồn kho được tính theo các mốc này. Các mốc phải tăng dần: Tối thiểu < Cần nhập lại < Tối đa.",
+        "valueLabel": "Giá trị mốc {label}",
+        "submit": "Lưu các mốc",
+        "invalid": "Mốc \"{label}\" phải là số nguyên ≥ 0.",
+        "saved": "Đã lưu các mốc cảnh báo."
+      }
+    }
+  },
+  "orders": {
+    "list": {
+      "title": "Đơn hàng",
+      "description": "Đơn có sản phẩm của tiệm. Tiệm duyệt hoặc từ chối các món của mình; món bị từ chối được bỏ khỏi đơn.",
+      "filter": "Lọc đơn hàng",
+      "views": {
+        "all": "Tất cả đơn",
+        "awaiting": "Cần tiệm duyệt",
+        "APPROVED": "Đã xác nhận",
+        "COMPLETED": "Hoàn thành",
+        "DECLINED": "Bị từ chối",
+        "EXPIRED": "Quá hạn duyệt",
+        "CANCELLED": "Khách đã huỷ"
+      },
+      "loadError": "Không thể tải đơn hàng",
+      "genericError": "Đã có lỗi xảy ra.",
+      "emptyAwaiting": "Không có đơn nào chờ tiệm duyệt",
+      "empty": "Chưa có đơn hàng nào",
+      "caption": "Danh sách đơn hàng",
+      "columns": {
+        "order": "Đơn",
+        "customer": "Khách hàng",
+        "myPart": "Phần của tiệm",
+        "status": "Trạng thái đơn",
+        "mySubtotal": "Tiền phần của tiệm",
+        "placedAt": "Ngày đặt"
+      },
+      "details": "Chi tiết",
+      "approve": "Duyệt",
+      "deletedAccount": "Tài khoản đã xoá",
+      "items": "{count} món",
+      "deadline": "Hạn duyệt: {time}"
+    },
+    "detail": {
+      "breadcrumb": "Đơn hàng",
+      "detailBreadcrumb": "Chi tiết",
+      "title": "Đơn {number}",
+      "loadError": "Không thể tải đơn hàng",
+      "genericError": "Đã có lỗi xảy ra.",
+      "placedAt": "Đặt lúc {time} · {customer}",
+      "deletedAccount": "Tài khoản đã xoá",
+      "viewPreOrder": "Xem đặt định kỳ",
+      "fromPreOrder": "Đơn tạo tự động cho kỳ {number}/{count} của đặt định kỳ {code}, tiệm đã duyệt từ đầu nên không cần duyệt lại.",
+      "items": {
+        "title": "Món của tiệm ({count})",
+        "otherVendors": "Đơn còn {count} món của tiệm khác, tiệm khác tự duyệt phần của họ.",
+        "subtotal": "Tiền phần của tiệm"
+      },
+      "shipment": {
+        "title": "Giao hàng",
+        "carrier": "Đơn vị vận chuyển",
+        "tracking": "Mã vận đơn",
+        "status": "Trạng thái"
+      },
+      "history": "Lịch sử đơn hàng",
+      "by": "bởi {name}",
+      "approve": {
+        "title": "Duyệt đơn",
+        "description": "Nhận làm các món của tiệm trong đơn. Khi mọi tiệm đã trả lời, đơn được xác nhận.",
+        "hint": "Quá hạn thì các món của tiệm bị bỏ khỏi đơn.",
+        "approving": "Đang duyệt...",
+        "submit": "Duyệt các món của tiệm"
+      },
+      "decline": {
+        "title": "Từ chối",
+        "description": "Các món của tiệm bị bỏ khỏi đơn và trả lại tồn kho. Món của tiệm khác vẫn giữ.",
+        "reason": "Lý do từ chối",
+        "placeholder": "Ví dụ: Tiệm hết nguyên liệu hôm nay",
+        "submit": "Từ chối các món của tiệm"
+      },
+      "approved": "Đã duyệt các món của tiệm trong đơn.",
+      "declined": "Đã từ chối các món của tiệm trong đơn.",
+      "expiredNotice": "Tiệm không duyệt trước hạn nên các món của tiệm đã bị bỏ khỏi đơn.",
+      "waitingOthers": "Tiệm đã trả lời. Đơn đang chờ các tiệm khác.",
+      "shipTo": "Giao tới",
+      "note": "Ghi chú: {note}",
+      "errors": {
+        "notPending": "Đơn không còn chờ duyệt (khách đã huỷ hoặc đơn đã được chốt).",
+        "expired": "Đã quá hạn duyệt đơn này. Các món chưa duyệt sẽ được bỏ khỏi đơn.",
+        "alreadyAnswered": "Tiệm đã trả lời đơn này rồi."
+      }
+    }
+  },
+  "preOrders": {
+    "list": {
+      "title": "Đặt định kỳ",
+      "description": "Baker đặt hàng lặp lại theo tháng. Tiệm duyệt một lần cho cả đợt; tới mỗi kỳ hệ thống tự tạo đơn đã xác nhận ở mục Đơn hàng.",
+      "filter": "Lọc đặt định kỳ",
+      "views": {
+        "all": "Tất cả",
+        "awaiting": "Cần tiệm duyệt",
+        "APPROVED": "Chờ bắt đầu",
+        "ACTIVE": "Đang giao định kỳ",
+        "COMPLETED": "Đã xong",
+        "DECLINED": "Bị từ chối",
+        "EXPIRED": "Quá hạn duyệt",
+        "CANCELLED": "Khách đã huỷ"
+      },
+      "loadError": "Không thể tải đặt định kỳ",
+      "genericError": "Đã có lỗi xảy ra.",
+      "emptyAwaiting": "Không có yêu cầu nào chờ tiệm duyệt",
+      "empty": "Chưa có yêu cầu đặt định kỳ nào",
+      "caption": "Danh sách đặt định kỳ",
+      "columns": {
+        "request": "Yêu cầu",
+        "customer": "Khách hàng",
+        "myPart": "Phần của tiệm",
+        "status": "Trạng thái",
+        "perCycle": "Tiền mỗi kỳ",
+        "nextCycle": "Kỳ tới"
+      },
+      "details": "Chi tiết",
+      "approve": "Duyệt",
+      "deletedAccount": "Tài khoản đã xoá",
+      "items": "{count} món",
+      "deadline": "Hạn duyệt: {time}"
+    },
+    "detail": {
+      "breadcrumb": "Đặt định kỳ",
+      "detailBreadcrumb": "Chi tiết",
+      "title": "Đặt định kỳ {code}",
+      "loadError": "Không thể tải đặt định kỳ",
+      "genericError": "Đã có lỗi xảy ra.",
+      "sentAt": "Gửi lúc {time} · {customer}",
+      "deletedAccount": "Tài khoản đã xoá",
+      "items": {
+        "title": "Món của tiệm mỗi kỳ ({count})",
+        "otherVendors": "Yêu cầu còn {count} món của tiệm khác, tiệm khác tự duyệt phần của họ.",
+        "subtotal": "Tiền phần của tiệm mỗi kỳ"
+      },
+      "schedule": {
+        "title": "Lịch giao",
+        "description": "{schedule} · từ {start} đến {end}"
+      },
+      "history": "Lịch sử",
+      "by": "bởi {name}",
+      "approve": {
+        "title": "Duyệt đặt định kỳ",
+        "description": "Nhận làm các món của tiệm cho cả {count} kỳ. Mỗi kỳ hệ thống tự tạo đơn đã xác nhận, tiệm không cần duyệt lại.",
+        "hint": "Quá hạn thì các món của tiệm bị bỏ khỏi đặt định kỳ.",
+        "approving": "Đang duyệt...",
+        "submit": "Duyệt cho cả đợt"
+      },
+      "decline": {
+        "title": "Từ chối",
+        "description": "Các món của tiệm bị bỏ khỏi mọi kỳ. Món của tiệm khác vẫn giữ.",
+        "reason": "Lý do từ chối",
+        "placeholder": "Ví dụ: Tiệm không nhận đơn định kỳ số lượng này",
+        "submit": "Từ chối các món của tiệm"
+      },
+      "approved": "Đã duyệt các món của tiệm cho cả đợt.",
+      "declined": "Đã từ chối các món của tiệm.",
+      "expiredNotice": "Tiệm không duyệt trước hạn nên các món của tiệm đã bị bỏ ra.",
+      "waitingOthers": "Tiệm đã trả lời. Yêu cầu đang chờ các tiệm khác.",
+      "shipTo": "Giao tới",
+      "note": "Ghi chú: {note}",
+      "errors": {
+        "notPending": "Yêu cầu không còn chờ duyệt (khách đã huỷ hoặc đã được chốt).",
+        "expired": "Đã quá hạn duyệt yêu cầu này. Các món chưa duyệt sẽ được bỏ ra.",
+        "alreadyAnswered": "Tiệm đã trả lời yêu cầu này rồi."
+      }
+    }
+  },
+  "wallet": {
+    "title": "Ví",
+    "description": "Tiền tiệm nhận từ các đơn hàng, đã trừ 5% hoa hồng sàn. Đơn trả tiền mặt (COD) cũng được tính.",
+    "loadError": "Không thể tải ví",
+    "genericError": "Đã có lỗi xảy ra.",
+    "balance": "Số dư",
+    "pending": "Đang chờ (đơn đang giao)",
+    "explainer": "Đơn được duyệt thì tiền phần của tiệm vào mục Đang chờ; giao thành công thì chuyển sang Số dư. Món bị từ chối, quá hạn duyệt hoặc đơn bị huỷ không được tính.",
+    "updatedAt": "Cập nhật lần cuối: {time}.",
+    "views": {
+      "all": "Tất cả",
+      "PENDING": "Đang chờ (đơn đang giao)",
+      "CREDITED": "Đã vào số dư"
+    },
+    "entryStatus": {
+      "PENDING": "Đang chờ",
+      "CREDITED": "Đã vào số dư"
+    },
+    "history": {
+      "title": "Lịch sử tiền vào",
+      "description": "Mỗi dòng là phần của tiệm trong một đơn, mới nhất trước.",
+      "filter": "Lọc lịch sử tiền vào",
+      "loadError": "Không thể tải lịch sử",
+      "empty": "Chưa có tiền vào ví",
+      "emptyFiltered": "Không có đơn nào ở mục này",
+      "emptyDescription": "Tiền sẽ vào ví khi tiệm duyệt đơn của khách.",
+      "caption": "Lịch sử tiền vào ví",
+      "columns": {
+        "order": "Đơn",
+        "status": "Trạng thái",
+        "gross": "Tiền hàng",
+        "commission": "Hoa hồng",
+        "net": "Tiệm nhận",
+        "time": "Thời gian"
+      },
+      "items": "{count} món",
+      "recurring": "Định kỳ",
+      "delivered": "Giao thành công",
+      "approved": "Được duyệt"
+    }
+  },
+  "statistics": {
+    "title": "Thống kê",
+    "description": "Số liệu bán hàng của tiệm theo khoảng thời gian.",
+    "tabsLabel": "Loại thống kê",
+    "genericError": "Đã có lỗi xảy ra.",
+    "deletedAccount": "Tài khoản đã xoá",
+    "tabs": {
+      "sales": "Doanh thu",
+      "orders": "Đơn hàng",
+      "ratings": "Đánh giá"
+    },
+    "hints": {
+      "sales": "Doanh thu chỉ tính đơn đã giao xong (Hoàn thành), theo ngày hoàn thành; món bị từ chối hoặc quá hạn không tính.",
+      "orders": "Đơn tính theo ngày đặt, đặt định kỳ theo ngày gửi yêu cầu. Kỳ sắp tới và doanh thu dự kiến tính mọi kỳ chưa tới.",
+      "ratings": "Tính các đánh giá khách gửi trong khoảng thời gian, cho sản phẩm của tiệm."
+    },
+    "duration": {
+      "hoursMinutes": "{hours} giờ {minutes} phút",
+      "minutes": "{minutes} phút"
+    },
+    "sales": {
+      "loadError": "Không thể tải doanh thu",
+      "gross": "Doanh thu",
+      "commission": "Hoa hồng sàn (5%)",
+      "net": "Tiệm thực nhận",
+      "completedOrders": "Đơn hoàn thành",
+      "average": "Trung bình mỗi đơn",
+      "inDelivery": "Đang giao ({count} đơn, chưa tính)",
+      "chartTitle": "Doanh thu theo thời gian",
+      "chartDescription": "Rê chuột lên từng cột để xem số tiền và số đơn.",
+      "topProducts": "Sản phẩm bán chạy",
+      "topProductsDescription": "Theo doanh thu, tối đa 20 sản phẩm.",
+      "productsLoadError": "Không thể tải sản phẩm",
+      "productsEmpty": "Chưa bán được sản phẩm nào trong khoảng này",
+      "columns": {
+        "product": "Sản phẩm",
+        "sold": "Đã bán",
+        "orders": "Số đơn",
+        "gross": "Doanh thu",
+        "net": "Thực nhận"
+      }
+    },
+    "orders": {
+      "loadError": "Không thể tải thống kê đơn",
+      "title": "Đơn hàng",
+      "description": "Đơn có sản phẩm của tiệm, đặt trong khoảng thời gian đã chọn.",
+      "received": "Đơn nhận được",
+      "averageAnswer": "Thời gian duyệt trung bình",
+      "fromPreOrders": "Đơn tự tạo từ đặt định kỳ",
+      "myPart": "Phần của tiệm ({count} đơn, không tính đơn tự tạo từ đặt định kỳ)",
+      "answers": {
+        "pending": "Chờ tiệm duyệt",
+        "approved": "Tiệm đã duyệt",
+        "declined": "Tiệm từ chối",
+        "expired": "Quá hạn duyệt",
+        "cancelled": "Khách huỷ trước khi duyệt"
+      },
+      "byStatus": "Theo trạng thái đơn",
+      "empty": "Chưa có đơn nào trong khoảng này."
+    },
+    "preOrders": {
+      "title": "Đặt định kỳ",
+      "description": "Yêu cầu có sản phẩm của tiệm.",
+      "new": "Yêu cầu mới",
+      "upcoming": "Kỳ sắp tới",
+      "upcomingAmount": "Doanh thu dự kiến các kỳ tới",
+      "skipped": "Kỳ khách bỏ qua",
+      "shortStock": "Kỳ tiệm thiếu hàng",
+      "byStatus": "Theo trạng thái yêu cầu",
+      "empty": "Chưa có yêu cầu đặt định kỳ nào trong khoảng này."
+    },
+    "ratings": {
+      "loadError": "Không thể tải đánh giá",
+      "empty": "Chưa có đánh giá nào trong khoảng này",
+      "average": "Điểm trung bình",
+      "count": "Số đánh giá",
+      "distribution": "Phân bố số sao",
+      "distributionDescription": "Bấm một dòng để xem các đánh giá đó.",
+      "stars": "{count} sao",
+      "byProduct": "Theo sản phẩm",
+      "byProductDescription": "Điểm thấp nhất ở trên. Bấm một món để xem đánh giá của món đó.",
+      "reviewCount": "{count} lượt",
+      "all": "Tất cả đánh giá",
+      "allDescription": "Trong khoảng thời gian chọn ở đầu trang. Lọc theo số sao, sản phẩm, hoặc đổi thứ tự bên dưới.",
+      "filterStars": "Lọc theo số sao",
+      "allStars": "Mọi số sao",
+      "filterProduct": "Lọc theo sản phẩm",
+      "allProducts": "Mọi sản phẩm",
+      "sort": "Thứ tự",
+      "sorts": {
+        "newest": "Mới nhất trước",
+        "oldest": "Cũ nhất trước",
+        "lowest": "Điểm thấp trước",
+        "highest": "Điểm cao trước"
+      },
+      "clearFilters": "Bỏ lọc",
+      "total": "{count} đánh giá",
+      "noMatch": "Không có đánh giá nào khớp bộ lọc.",
+      "noComment": "Không có nhận xét."
+    }
+  },
+  "brand": {
+    "title": "Thương hiệu",
+    "loading": "Đang tải thương hiệu…",
+    "logo": "Logo thương hiệu",
+    "logoAlt": "Logo {name}",
+    "logoHelp": "PNG, JPG hoặc WebP, tối đa 5 MB.",
+    "logoInvalid": "Hãy chọn ảnh PNG, JPG hoặc WebP có dung lượng tối đa 5 MB.",
+    "choose": "Chọn ảnh",
+    "chooseAnother": "Chọn ảnh khác",
+    "domain": "Tên miền cửa hàng",
+    "domainHelp": "Địa chỉ cửa hàng có dạng <strong>{path}</strong>.",
+    "domainChangeWarning": "Khi lưu, các liên kết dùng tên miền cũ sẽ hết hiệu lực.",
+    "saved": "Đã lưu thay đổi thương hiệu."
+  }
+}

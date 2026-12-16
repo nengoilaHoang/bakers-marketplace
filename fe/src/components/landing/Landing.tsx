@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import PostCard, { PostCardSkeleton } from '@/components/posts/PostCard';
 import { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
@@ -5,62 +7,75 @@ import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import PageTitle from '@/components/ui/PageTitle';
 import RecipeGrid, { RecipeGridSkeleton } from '@/components/ui/RecipeGrid';
-import SectionHeading from '@/components/ui/SectionHeading';
 import { useLatestPosts } from '@/hooks/useLatestPosts';
 import { useLatestRecipes } from '@/hooks/useLatestRecipes';
+import { useFormat } from '@/utils/format';
 import { toRecipeCardData } from '@/utils/recipeCard';
 
+import HomeHeading from './HomeHeading';
 import LandingHero from './LandingHero';
+import PeekKien from './PeekKien';
 import TopicSection from './TopicSection';
 
-// Trang chủ cho khách: giới thiệu, công thức mới, chủ đề, bài viết diễn đàn, lời mời đăng ký.
+// Trang chủ cho khách (hướng B): hero có Kiến, chủ đề, công thức mới, bài viết diễn đàn, lời mời đăng ký.
 export default function Landing() {
+  const t = useTranslations('shop.landing');
+  const tRecipeCard = useTranslations('community.recipeCard');
+  const format = useFormat();
   const { recipes, isLoading, error, retry } = useLatestRecipes(8);
   const latestPosts = useLatestPosts(3);
 
   return (
     <>
       <PageTitle
-        title='Cộng đồng làm bánh'
-        description='Tìm công thức, học hỏi từ cộng đồng và chuẩn bị nguyên liệu cho món bánh tiếp theo.'
+        title={t('pageTitle')}
+        description={t('pageDescription')}
       />
 
       <LandingHero />
 
-      <Container as='section' className='py-20 lg:py-24'>
-        <SectionHeading title='Mới cập nhật' actionHref='/recipes' />
-        <div className='mt-4'>
+      <TopicSection />
+
+      <Container as='section' className='pt-20 pb-20 lg:pt-24'>
+        <HomeHeading
+          title={t('latest.title')}
+          actionHref='/recipes'
+          aside={<PeekKien className='-mb-1 hidden w-16 sm:block' size={64} />}
+        />
+        <div className='mt-6'>
           {isLoading ? (
             <RecipeGridSkeleton />
           ) : error ? (
-            <ErrorState title='Không thể tải công thức mới nhất' message={error} onRetry={retry} />
+            <ErrorState title={t('latest.error')} message={error} onRetry={retry} />
           ) : recipes.length === 0 ? (
-            <EmptyState title='Chưa có công thức nào để hiển thị' />
+            <EmptyState title={t('latest.empty')} />
           ) : (
-            <RecipeGrid recipes={recipes.map(toRecipeCardData)} savable={false} />
+            <RecipeGrid recipes={recipes.map((recipe) => toRecipeCardData(recipe, tRecipeCard, format))} savable={false} />
           )}
         </div>
       </Container>
 
-      <TopicSection />
-
-      <section id='featured-posts' className='scroll-mt-8'>
-        <Container className='py-20 lg:py-24'>
-          <SectionHeading
-            title='Từ diễn đàn'
+      <section
+        id='featured-posts'
+        className='scallop-edge scallop-edge-top scroll-mt-8 bg-sage-100 py-14 [--scallop-color:var(--color-sage-100)] lg:py-16'
+      >
+        <Container>
+          <HomeHeading
+            title={t('forum.title')}
+            description={t('forum.description')}
             actionHref='/authen/login?next=%2F'
-            actionLabel='Tham gia thảo luận'
+            actionLabel={t('forum.action')}
           />
-          <div className='mx-auto mt-8 max-w-200'>
+          <div className='mt-8'>
             {latestPosts.isLoading ? (
-              <div role='status' aria-label='Đang tải bài viết' className='flex flex-col gap-7.5'>
+              <div role='status' aria-label={t('forum.loading')} className='grid gap-5 lg:grid-cols-3'>
                 <PostCardSkeleton />
                 <PostCardSkeleton />
               </div>
             ) : latestPosts.hasError || latestPosts.posts.length === 0 ? (
-              <EmptyState icon='message' title='Chưa có bài viết nào để hiển thị' />
+              <EmptyState icon='message' title={t('forum.empty')} className='bg-card' />
             ) : (
-              <ul className='flex flex-col gap-7.5'>
+              <ul className='grid gap-5 lg:grid-cols-3'>
                 {latestPosts.posts.map((post) => (
                   <li key={post.id}>
                     <PostCard post={post} />
@@ -72,15 +87,22 @@ export default function Landing() {
         </Container>
       </section>
 
-      <section className='bg-primary-strong py-10 lg:py-14'>
+      <section className='pt-20 pb-6 lg:pt-28'>
         <Container size='narrow'>
-          <div className='mx-auto flex max-w-196 flex-col items-center justify-center gap-8 rounded-control border-2 border-dashed border-accent px-6 py-12 text-center sm:flex-row sm:gap-16 lg:min-h-60'>
-            <p className='max-w-xs text-h1 font-medium text-balance text-on-primary'>
-              Chia sẻ công thức của bạn
-            </p>
-            <ButtonLink href='/authen/register' variant='outline-inverse' size='xl'>
-              + Tạo tài khoản
-            </ButtonLink>
+          <div className='relative flex flex-col items-center gap-6 overflow-hidden rounded-card bg-highlight-soft px-6 pt-10 pb-0 text-center shadow-rest sm:flex-row sm:items-end sm:gap-10 sm:px-12 sm:pt-12 sm:text-left'>
+            <div className='flex flex-col items-center gap-5 sm:items-start sm:pb-12'>
+              <p className='max-w-sm font-heading text-h1 font-bold text-balance text-primary-deep'>
+                {t('cta.title')}
+              </p>
+              <ButtonLink href='/authen/register' size='lg'>
+                {t('cta.action')}
+              </ButtonLink>
+            </div>
+            <PeekKien
+              className='w-48 shrink-0 pr-8 sm:ml-auto sm:w-56'
+              size={192}
+              kien={{ pose: 'idle', prop: 'whisk-bowl', expression: 'happy' }}
+            />
           </div>
         </Container>
       </section>

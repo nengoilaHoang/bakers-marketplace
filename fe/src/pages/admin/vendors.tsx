@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import KeywordSearch from '@/components/admin/KeywordSearch';
@@ -17,11 +18,13 @@ import { readEnum, readPage, readString, useUrlFilters } from '@/hooks/useUrlFil
 import type { NextPageWithLayout } from '@/pages/_app';
 import { getAdminVendors } from '@/services/admin';
 import type { UserStatus } from '@/types/user';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 const STATUSES = Object.keys(USER_STATUS) as UserStatus[];
 
 const AdminVendorsPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
+  const { formatDate } = useFormat();
   const { query, isReady, update } = useUrlFilters();
   const status = readEnum(query.status, STATUSES);
   const keyword = readString(query.keyword);
@@ -35,26 +38,26 @@ const AdminVendorsPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Vendor'
-      description='Các tài khoản bán hàng. Khoá một vendor từ trang chi tiết tài khoản.'
+      title={t('vendors.title')}
+      description={t('vendors.description')}
     >
       <div className='flex flex-wrap items-center gap-3'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
-            placeholder='Tìm theo tên, email, thương hiệu'
+            placeholder={t('vendors.searchPlaceholder')}
             onSearch={(value) => update({ keyword: value })}
           />
         )}
         <Select
-          aria-label='Lọc theo trạng thái'
+          aria-label={t('shared.filterByStatus')}
           value={status ?? ''}
           onChange={(event) => update({ status: event.target.value })}
         >
-          <option value=''>Mọi trạng thái</option>
+          <option value=''>{t('shared.allStatuses')}</option>
           {STATUSES.map((item) => (
             <option key={item} value={item}>
-              {USER_STATUS[item].label}
+              {t(`status.user.${item}`)}
             </option>
           ))}
         </Select>
@@ -64,24 +67,24 @@ const AdminVendorsPage: NextPageWithLayout = () => {
         <PanelSkeleton className='h-80' />
       ) : error || !data ? (
         <ErrorState
-          title='Không thể tải danh sách vendor'
-          message={error ?? 'Đã có lỗi xảy ra.'}
+          title={t('vendors.loadError')}
+          message={error ?? t('shared.genericError')}
           onRetry={reload}
         />
       ) : data.data.length === 0 ? (
-        <EmptyState icon='cart' title='Không có vendor nào khớp bộ lọc.' />
+        <EmptyState icon='cart' title={t('vendors.empty')} />
       ) : (
         <>
-          <Table caption='Danh sách vendor'>
+          <Table caption={t('vendors.caption')}>
             <thead>
               <tr>
-                <Th>Vendor</Th>
-                <Th>Thương hiệu</Th>
-                <Th>Mã số thuế</Th>
-                <Th>Trạng thái</Th>
-                <Th>Ngày duyệt</Th>
+                <Th>{t('vendors.columns.vendor')}</Th>
+                <Th>{t('vendors.columns.brand')}</Th>
+                <Th>{t('vendors.columns.taxCode')}</Th>
+                <Th>{t('vendors.columns.status')}</Th>
+                <Th>{t('vendors.columns.approvedAt')}</Th>
                 <Th>
-                  <span className='sr-only'>Chi tiết</span>
+                  <span className='sr-only'>{t('shared.details')}</span>
                 </Th>
               </tr>
             </thead>
@@ -107,7 +110,7 @@ const AdminVendorsPage: NextPageWithLayout = () => {
                   </Td>
                   <Td align='right'>
                     <ButtonLink href={`/admin/users/${vendor.id}`} variant='ghost' size='sm'>
-                      Chi tiết
+                      {t('shared.details')}
                       <Icon name='chevron-right' className='size-4' />
                     </ButtonLink>
                   </Td>

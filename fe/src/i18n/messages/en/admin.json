@@ -1,0 +1,409 @@
+{
+  "layout": {
+    "headerLabel": "Admin",
+    "navLabel": "Admin navigation",
+    "nav": {
+      "overview": "Overview",
+      "posts": "Posts",
+      "recipes": "Recipes",
+      "users": "Users",
+      "vendors": "Shops",
+      "vendorApplications": "Shop applications",
+      "shipments": "Shipping"
+    }
+  },
+  "shared": {
+    "deletedAccount": "Deleted account",
+    "adminFallback": "Admin",
+    "genericError": "Something went wrong.",
+    "details": "Details",
+    "filterByStatus": "Filter by status",
+    "allStatuses": "All statuses",
+    "pendingReports": "{count, plural, one {# report awaiting review.} other {# reports awaiting review.}}",
+    "reportDismissed": "Report dismissed.",
+    "pendingDismissed": "Pending reports dismissed.",
+    "warned": "Warning sent to {name}.",
+    "dismissReports": {
+      "title": "Dismiss reports",
+      "noteLabel": "Note",
+      "submit": "{count, plural, one {Dismiss # report} other {Dismiss # reports}}"
+    },
+    "warnForm": {
+      "reasonLabel": "Reason for warning",
+      "submit": "Send warning"
+    }
+  },
+  "status": {
+    "user": {
+      "ACTIVE": "Active",
+      "BANNED": "Banned",
+      "PENDING_VERIFICATION": "Unverified"
+    },
+    "role": {
+      "CUSTOMER": "Customer",
+      "BAKER": "Baker",
+      "VENDOR": "Shop",
+      "ADMIN": "Admin"
+    },
+    "post": {
+      "VISIBLE": "Visible",
+      "REMOVED": "Taken down"
+    },
+    "report": {
+      "PENDING": "Pending",
+      "RESOLVED": "Resolved",
+      "DISMISSED": "Dismissed"
+    },
+    "application": {
+      "PENDING": "Awaiting approval",
+      "APPROVED": "Approved",
+      "DECLINED": "Declined",
+      "CANCELLED": "Cancelled"
+    },
+    "businessType": {
+      "INDIVIDUAL": "Individual",
+      "HOUSEHOLD": "Household business",
+      "COMPANY": "Company"
+    },
+    "pendingCount": "{count} pending"
+  },
+  "reportTable": {
+    "empty": "No reports yet.",
+    "caption": "Reports",
+    "columns": {
+      "reporter": "Reported by",
+      "reason": "Reason",
+      "time": "Time",
+      "status": "Status",
+      "handling": "Handled by",
+      "actions": "Actions"
+    },
+    "dismiss": "Dismiss"
+  },
+  "takedown": {
+    "entry": "{action}: {name}, {time}",
+    "active": "Currently in effect"
+  },
+  "recipe": {
+    "noIngredients": "No ingredients yet.",
+    "noTools": "No tools yet.",
+    "noSteps": "No steps yet.",
+    "ingredients": "Ingredients ({count})",
+    "tools": "Tools ({count})",
+    "steps": "Steps ({count})",
+    "notes": "Notes",
+    "portion": "Serves: {portion}"
+  },
+  "overview": {
+    "title": "Overview",
+    "description": "Items waiting for an admin to review.",
+    "loadError": "Couldn't load the overview",
+    "stats": {
+      "reportedPosts": "Reported posts",
+      "reportedUsers": "Reported users",
+      "bannedUsers": "Banned accounts"
+    },
+    "topReported": "Most reported posts",
+    "viewAll": "View all",
+    "noPending": "No posts awaiting review."
+  },
+  "vendors": {
+    "title": "Shops",
+    "description": "Shop accounts. Ban a shop from its account details page.",
+    "searchPlaceholder": "Search by name, email or brand",
+    "loadError": "Couldn't load shops",
+    "empty": "No shops match the filters.",
+    "caption": "Shops",
+    "columns": {
+      "vendor": "Shop",
+      "brand": "Brand",
+      "taxCode": "Tax code",
+      "status": "Status",
+      "approvedAt": "Approved on"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Find accounts, review reports and moderation history, and warn or ban accounts.",
+    "searchPlaceholder": "Search by name or email",
+    "filterReported": "Filter by reports",
+    "allAccounts": "All accounts",
+    "reportedOnly": "Reported",
+    "filterRole": "Filter by role",
+    "allRoles": "All roles",
+    "loadError": "Couldn't load users",
+    "empty": "No accounts match the filters.",
+    "caption": "Users",
+    "columns": {
+      "account": "Account",
+      "role": "Role",
+      "status": "Status",
+      "reports": "Reports",
+      "warnings": "Warnings",
+      "createdAt": "Created on"
+    }
+  },
+  "userDetail": {
+    "title": "Users",
+    "loadError": "Couldn't load this account",
+    "description": "{email} · {role} · Joined {date}",
+    "unbanned": "{name} has been unbanned.",
+    "banned": "{name} has been banned.",
+    "bannedAlert": {
+      "title": "This account is banned",
+      "unban": "Unban",
+      "detail": "Banned by {name} at {time}. Reason: {reason}",
+      "noActiveBan": "No active ban found."
+    },
+    "reportsTitle": "Reports about this account ({count})",
+    "warningsTitle": "Warnings ({count})",
+    "noWarnings": "No warnings yet.",
+    "warningReports": {
+      "none": "No linked reports.",
+      "postFallback": "Post",
+      "aboutPost": "{count, plural, one {Resolved # report about the post} other {Resolved # reports about the post}} <link>{title}</link>",
+      "aboutUser": "{count, plural, one {Resolved # report about the account} other {Resolved # reports about the account}}"
+    },
+    "bansTitle": "Ban history ({count})",
+    "banHistory": {
+      "issued": "Banned",
+      "revoked": "Unbanned",
+      "empty": "Never banned."
+    },
+    "adminProtected": "Admin accounts can't be warned or banned.",
+    "warnForm": {
+      "title": "Warning",
+      "description": "Records a warning; pending reports about this account are marked as resolved. The account keeps working as usual."
+    },
+    "banForm": {
+      "title": "Ban account",
+      "description": "Logs the user out on every device and blocks logging in until the account is unbanned.",
+      "reasonLabel": "Reason for ban",
+      "submit": "Ban account"
+    },
+    "dismissDescription": "The account broke no rules: dismiss all pending reports."
+  },
+  "posts": {
+    "title": "Posts",
+    "description": "Review reported posts, take down posts that break the rules or dismiss invalid reports.",
+    "searchPlaceholder": "Search by title or content",
+    "filterLabel": "Filter posts",
+    "views": {
+      "all": "All posts",
+      "reported": "Reported",
+      "removed": "Taken down"
+    },
+    "empty": {
+      "reported": "No posts awaiting review.",
+      "all": "No posts match the filters.",
+      "removed": "No posts have been taken down."
+    },
+    "loadError": "Couldn't load posts",
+    "caption": "Posts",
+    "columns": {
+      "post": "Post",
+      "author": "Author",
+      "status": "Status",
+      "reports": "Reports",
+      "createdAt": "Posted on"
+    },
+    "reportTotal": "{count} total",
+    "review": "Review"
+  },
+  "postDetail": {
+    "title": "Posts",
+    "loadError": "Couldn't load this post",
+    "restored": "Post restored.",
+    "removed": "Post taken down.",
+    "removedAlert": {
+      "title": "This post has been taken down",
+      "restore": "Restore post",
+      "detail": "Taken down by {name} at {time}. Reason: {reason}",
+      "noActiveRemoval": "No active takedown found."
+    },
+    "content": "Content",
+    "attachedRecipe": "Attached recipe: {title}",
+    "attachedRecipeDescription": "A snapshot saved with the post when it was published. It doesn't change when the author edits the original recipe.",
+    "reportsTitle": "Reports ({count})",
+    "removalsTitle": "Takedown history ({count})",
+    "removalHistory": {
+      "issued": "Taken down",
+      "revoked": "Restored",
+      "empty": "Never taken down."
+    },
+    "removeForm": {
+      "title": "Take down post",
+      "description": "The post is hidden from every page and its pending reports are marked as resolved.",
+      "reasonLabel": "Reason for takedown",
+      "placeholder": "e.g. Spam advertising",
+      "submit": "Take down post"
+    },
+    "warnForm": {
+      "title": "Warn the author",
+      "description": "Records a warning for {name}. Pending reports on this post are marked as resolved."
+    },
+    "dismissDescription": "The post broke no rules: dismiss all pending reports."
+  },
+  "recipes": {
+    "title": "Recipes",
+    "description": "Browse public recipes and their creators. Private recipes don't appear here.",
+    "searchPlaceholder": "Search by name or description",
+    "loadError": "Couldn't load recipes",
+    "empty": "No recipes match that keyword.",
+    "caption": "Recipes",
+    "columns": {
+      "recipe": "Recipe",
+      "author": "Created by",
+      "createdAt": "Created on"
+    },
+    "view": "View"
+  },
+  "recipeDetail": {
+    "title": "Recipes",
+    "loadError": "Couldn't load this recipe",
+    "description": "Created {created} · Updated {updated}",
+    "viewPublic": "View recipe page",
+    "intro": "About",
+    "noDescription": "No description.",
+    "author": "Created by",
+    "viewAccount": "View account",
+    "authorDeleted": "This account has been deleted."
+  },
+  "applications": {
+    "title": "Shop applications",
+    "description": "Customers apply to sell with supporting documents. Approving makes the account a shop with a brand and wallet; declining requires a reason.",
+    "searchPlaceholder": "Search by brand, tax code or email",
+    "allApplications": "All applications",
+    "loadError": "Couldn't load applications",
+    "emptyPending": "No applications awaiting approval",
+    "empty": "No applications match the filters",
+    "caption": "Shop applications",
+    "columns": {
+      "brand": "Brand",
+      "email": "Login email",
+      "businessType": "Business type",
+      "taxCode": "Tax code",
+      "sentAt": "Submitted",
+      "status": "Status"
+    },
+    "signInGoogle": "Google",
+    "signInPassword": "Email and password",
+    "review": "Review"
+  },
+  "applicationDetail": {
+    "title": "Shop applications",
+    "loadError": "Couldn't load this application",
+    "description": "Submitted {time} · {email}",
+    "approved": "Approved. The shop account {email} for the brand {brand} has been created and the applicant has been notified by email.",
+    "declined": "Application declined.",
+    "errors": {
+      "APPLICATION_NOT_PENDING": "This application has already been reviewed.",
+      "EMAIL_NOT_VERIFIED": "The applicant hasn't verified their email yet, so it can't be approved.",
+      "EMAIL_TAKEN": "The login email on this application already belongs to another account. Decline the application with a reason.",
+      "TAX_CODE_TAKEN": "This tax code already belongs to another shop. Decline the application with a reason.",
+      "BRAND_NAME_TAKEN": "This brand name is already taken. Decline the application with a reason.",
+      "BUSINESS_EMAIL_TAKEN": "This business email already belongs to another shop. Decline the application with a reason.",
+      "CITIZEN_ID_TAKEN": "This citizen ID number already belongs to another shop. Decline the application with a reason.",
+      "BUSINESS_PHONE_TAKEN": "This business phone number already belongs to another shop. Decline the application with a reason."
+    },
+    "contentTitle": "Application details",
+    "approve": {
+      "title": "Approve application",
+      "description": "Creates a shop account with the application's login email, along with the shop profile, brand and wallet. The applicant gets an approval email.",
+      "submit": "Approve application",
+      "submitting": "Approving..."
+    },
+    "decline": {
+      "title": "Decline",
+      "description": "The applicant gets an email with the reason and can submit a new application.",
+      "reasonLabel": "Reason for declining",
+      "placeholder": "e.g. The ID photo is blurry and the number can't be read",
+      "submit": "Decline application"
+    },
+    "cancelled": {
+      "title": "The applicant cancelled this application",
+      "body": "Cancelled at <strong>{time}</strong>. It can no longer be approved or declined."
+    },
+    "result": {
+      "title": "Review result",
+      "status": "Status",
+      "reviewer": "Reviewed by",
+      "at": "At",
+      "declineReason": "Reason for declining"
+    },
+    "account": {
+      "title": "Login account",
+      "google": "Logs in with Google",
+      "password": "Logs in with email and password",
+      "storeAccount": "Shop account: {name}",
+      "storeAccountDeleted": "The shop account has been deleted",
+      "noAccountYet": "No account yet: it's created on approval"
+    }
+  },
+  "shipments": {
+    "title": "Shipping",
+    "description": "Shipments are created automatically once every shop has approved the order. Open a shipment to update its delivery step; the last step completes the order.",
+    "filterLabel": "Filter shipments",
+    "views": {
+      "all": "All shipments",
+      "active": "Shipping",
+      "delivered": "Delivered"
+    },
+    "loadError": "Couldn't load shipments",
+    "emptyActive": "No orders are being shipped",
+    "empty": "No shipments yet",
+    "caption": "Shipments",
+    "columns": {
+      "order": "Order",
+      "customer": "Customer",
+      "shipment": "Shipment",
+      "currentStep": "Current step",
+      "update": "Update"
+    },
+    "itemsAndTotal": "{count, plural, one {# item} other {# items}} · {total}",
+    "stepProgress": "Step {step}/{total} · {time}",
+    "update": "Update"
+  },
+  "shipmentDetail": {
+    "title": "Shipment",
+    "loadError": "Couldn't load this shipment",
+    "orderTitle": "Order {number}",
+    "heading": "Order {number}",
+    "description": "{carrier} · Tracking number {tracking}",
+    "errors": {
+      "stepChanged": "This shipment was just updated elsewhere. The page has reloaded; check it and try again.",
+      "alreadyDelivered": "This shipment has already been delivered."
+    },
+    "nextStep": {
+      "title": "Update next step",
+      "lastStepHint": "This is the last step: once confirmed, the order moves to Completed and the customer can leave a review.",
+      "hint": "Record where the package is and what happened. The customer sees this update in their shipment tracking.",
+      "moveTo": "Move to: <strong>{status}</strong>",
+      "location": "Location",
+      "locationPlaceholder": "e.g. Tan Binh warehouse, Ho Chi Minh City",
+      "description": "Description",
+      "descriptionPlaceholder": "e.g. The courier picked up the package at the shop",
+      "submitting": "Updating...",
+      "submit": "Confirm: {status}"
+    },
+    "progress": {
+      "title": "Delivery progress",
+      "deliveredAt": "Delivered at <strong>{time}</strong>",
+      "estimated": "Estimated delivery <strong>{time}</strong>"
+    },
+    "events": {
+      "title": "Tracking updates",
+      "description": "Newest first. The customer sees exactly these updates."
+    },
+    "itemsTitle": "Items delivered ({count})",
+    "orderTotal": "Order total",
+    "notices": {
+      "delivered": "Delivered. The order has moved to Completed.",
+      "advanced": "Moved to step: {status}."
+    },
+    "completed": "This shipment has been delivered and the order is completed.",
+    "shipTo": "Ship to",
+    "note": "Note: {note}",
+    "orderedBy": "Ordered by: {name}"
+  }
+}

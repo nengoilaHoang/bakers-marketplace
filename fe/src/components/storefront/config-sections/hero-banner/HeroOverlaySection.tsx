@@ -1,5 +1,6 @@
 import { BACKGROUND_COLOR_TOKENS } from '@/types/layout-component';
 import { HeroBannerOverlay } from '@/types/layout-component/commerce-component';
+import { useTranslations } from 'next-intl';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -14,12 +15,6 @@ type HeroOverlaySectionProps = {
   zIndex: number;
 };
 
-const OVERLAY_OPTIONS = {
-  none: 'None',
-  solid: 'Solid',
-  gradient: 'Gradient',
-} as const;
-
 const HeroOverlaySection = ({
   isOpen,
   toggleSection,
@@ -28,10 +23,15 @@ const HeroOverlaySection = ({
   onActiveSectionChange,
   zIndex,
 }: HeroOverlaySectionProps) => {
+  const t = useTranslations('storefront');
   const id: SectionId = 'hero-overlay';
-  const title = 'Overlay & Veil';
-  const description =
-    'Add tint or gradients to ensure text readability over backgrounds.';
+  const title = t('sections.heroOverlay.title');
+  const description = t('sections.heroOverlay.description');
+  const overlayOptions = {
+    none: t('options.none'),
+    solid: t('sections.heroOverlay.solid'),
+    gradient: t('sections.heroOverlay.gradient'),
+  };
 
   const opacityValue = overlay.type !== 'none' ? (overlay.opacity ?? 50) : 50;
   const colorValue =
@@ -54,12 +54,15 @@ const HeroOverlaySection = ({
       <div className='flex flex-col gap-4'>
         {/* 1. Overlay Type Selector */}
         <div className='flex items-center gap-1.5'>
-          <ConfigLabel label='Overlay Type' forId='overlay-type' />
+          <ConfigLabel
+            label={t('sections.heroOverlay.type')}
+            forId='overlay-type'
+          />
           <ConfigInput
             id='overlay-type'
             name='overlay.type'
             inputType='select'
-            selectOptions={OVERLAY_OPTIONS}
+            selectOptions={overlayOptions}
             currentValue={overlay.type}
             onValueChange={(val) => onUpdate('overlay.type', val)}
             onOpenStateChange={onActiveSectionChange}
@@ -83,7 +86,10 @@ const HeroOverlaySection = ({
 
             <div className='flex flex-col gap-2 pt-1'>
               <div className='flex items-center justify-between'>
-                <ConfigLabel label='Opacity' forId='overlay-opacity' />
+                <ConfigLabel
+                  label={t('sections.heroOverlay.opacity')}
+                  forId='overlay-opacity'
+                />
 
                 {/* Compact Number Input with % suffix */}
                 <div className='relative flex items-center'>

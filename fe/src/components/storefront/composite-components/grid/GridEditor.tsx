@@ -324,7 +324,11 @@ const GridEditor = ({
       if (!nearRight && !nearBottom) return;
 
       hoverExpandRef.current ??= {
-        baselineRows: currentRows,
+        // A grid without a row count yet gets its effective one, so undoing the expansion leaves a
+        // number (an undefined breakpoint value would be saved as `rows: {}`, which the API rejects)
+        baselineRows:
+          currentRows ??
+          Math.max(1, Math.ceil(slotEntries.length / currentCols)),
         baselineCols: currentCols,
         expandedRows: false,
         expandedCols: false,

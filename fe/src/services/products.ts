@@ -11,6 +11,7 @@ import type {
 	StockAlert,
 } from '@/types/product';
 import { extractBlobs } from '@/utils/extractBlobs';
+import { shrinkImagesDeep } from '@/utils/shrinkImage';
 
 export type * from '@/types/product';
 
@@ -60,12 +61,15 @@ export async function getProductBySlug(
   return request<{ data: Product }>(`/products/slug/${slug}`);
 }
 
-function buildProductBody(input: Partial<ProductInput>): BodyInit {
+async function buildProductBody(
+  input: Partial<ProductInput>,
+): Promise<BodyInit> {
   if (!input.imageFiles?.length && input.retainImageIds === undefined) {
     return JSON.stringify(input);
   }
   const formData = new FormData();
-  const serialized = extractBlobs(input, formData) as Record<string, unknown>;
+  const shrunk = await shrinkImagesDeep(input);
+  const serialized = extractBlobs(shrunk, formData) as Record<string, unknown>;
   delete serialized.imageFiles;
   for (const [key, value] of Object.entries(serialized)) {
     if (value === undefined) continue;
@@ -79,7 +83,7 @@ export async function createProduct(
 ): Promise<{ data: Product }> {
   return request<{ data: Product }>('/products', {
     method: 'POST',
-    body: buildProductBody(input),
+    body: await buildProductBody(input),
   });
 }
 
@@ -87,10 +91,9 @@ export async function updateProduct(
   id: string,
   input: Partial<ProductInput>,
 ): Promise<{ data: Product }> {
-  console.log(input);
   return request<{ data: Product }>(`/products/${id}`, {
     method: 'PATCH',
-    body: buildProductBody(input),
+    body: await buildProductBody(input),
   });
 }
 

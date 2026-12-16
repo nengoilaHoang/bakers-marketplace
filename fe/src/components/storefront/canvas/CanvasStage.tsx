@@ -7,6 +7,28 @@ import ComponentSearchProvider from './CanvasComponentSearch';
 import { CanvasIframe } from './CanvasIframe';
 import CanvasSelectionOverlay from './CanvasSelectionOverlay';
 
+const useDevicePixelRatio = () => {
+  const [ratio, setRatio] = useState(1);
+
+  useEffect(() => {
+    let query: MediaQueryList | null = null;
+
+    const update = () => {
+      const next = window.devicePixelRatio || 1;
+      setRatio(next);
+      // A resolution query only fires once, so re-subscribe for the new ratio
+      query?.removeEventListener('change', update);
+      query = window.matchMedia(`(resolution: ${next}dppx)`);
+      query.addEventListener('change', update);
+    };
+
+    update();
+    return () => query?.removeEventListener('change', update);
+  }, []);
+
+  return ratio;
+};
+
 type CanvasStageProps = {
   children: React.ReactNode;
 };
@@ -22,7 +44,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
   const panStartRef = useRef({ x: 0, y: 0 });
   const hasDraggedRef = useRef(false);
 
-  const { selectComponent, zoom, setZoom, breakpoint, isResizing } =
+  const { selectComponent, zoom, setZoom, breakpoint, isResizing, openPanels } =
     useStorefrontCanvasContext();
   const zoomRef = useRef(zoom);
 
@@ -31,6 +53,21 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
   }, [zoom]);
 
   const widthStyle = BREAKPOINT_PRESETS[breakpoint].width;
+
+  // The side panels (w-90) float over the stage: keep the frame in the space between them, so a
+  // Fluid frame fills it and a fixed-width frame is centred in it instead of sliding under a panel
+  // (the component library starts open)
+  const panelInsetClassName = `${openPanels.library ? 'pl-100' : ''} ${openPanels.inspector ? 'pr-100' : ''}`;
+
+  // With browser zoom (e.g. 90%) the iframe's width is snapped to device pixels and can end up
+  // a hair under the preset (1023.99px instead of 1024px). Its media queries then miss the
+  // breakpoint and Desktop renders Tablet styles. Round the frame up to whole device pixels
+  // (plus one) so the iframe viewport is never narrower than the preset.
+  const devicePixelRatio = useDevicePixelRatio();
+  const frameWidth =
+    typeof widthStyle === 'number'
+      ? `${(Math.ceil(widthStyle * devicePixelRatio) + 1) / devicePixelRatio}px`
+      : widthStyle;
 
   // Get the root of the iframe document when mounted
   const handleArtboardMount = useCallback((root: HTMLElement) => {
@@ -209,9 +246,9 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`flex-1 overflow-hidden bg-line/70 p-10 flex items-start justify-center relative select-none ${
+      className={`flex-1 overflow-hidden bg-line/70 p-10 flex items-start justify-center relative select-none transition-[padding] duration-200 ease-out ${
         isPanning ? 'cursor-grabbing' : 'cursor-grab'
-      }`}
+      } ${panelInsetClassName}`}
       style={{
         backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
         backgroundSize: '16px 16px',
@@ -222,8 +259,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
         style={{
           transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
           transformOrigin: 'top center',
-          width:
-            typeof widthStyle === 'number' ? `${widthStyle}px` : widthStyle,
+          width: frameWidth,
           transition: isPanning
             ? 'none'
             : 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',

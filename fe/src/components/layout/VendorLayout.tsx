@@ -1,29 +1,38 @@
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import type { DashboardNavItem } from '@/components/dashboard/DashboardSidebar';
+import { useTranslations } from 'next-intl';
 import React from 'react';
 import VendorSiteHeader from '../vendor/VendorSiteHeader';
 
-const VENDOR_NAV: DashboardNavItem[] = [
-  { label: 'Đơn hàng', href: '/vendors/orders', icon: 'notebook' },
-  { label: 'Đặt định kỳ', href: '/vendors/pre-orders', icon: 'repeat' },
-  { label: 'Thống kê', href: '/vendors/statistics', icon: 'chart' },
-  { label: 'Ví', href: '/vendors/wallet', icon: 'wallet' },
-  { label: 'Sản phẩm', href: '/vendors/products', icon: 'cart' },
-  { label: 'Tồn kho', href: '/vendors/stocks', icon: 'summary' },
-  { label: 'Bộ sưu tập', href: '/vendors/collections', icon: 'hand-platter' },
-  {
-    label: 'Storefront',
-    href: '/vendors/storefronts',
-    icon: 'smartphone',
-    inners: [
-      {
-        label: 'Tổng quan',
-        href: '/vendors/storefronts',
-      },
-    ],
-  },
-  { label: 'Cài đặt', href: '/settings', icon: 'edit' },
-];
+type T = ReturnType<typeof useTranslations<'vendor.nav'>>;
+
+function vendorNav(t: T): DashboardNavItem[] {
+  return [
+    { label: t('overview'), href: '/vendors', icon: 'home', exact: true },
+    { label: t('orders'), href: '/vendors/orders', icon: 'notebook' },
+    { label: t('preOrders'), href: '/vendors/pre-orders', icon: 'repeat' },
+    { label: t('statistics'), href: '/vendors/statistics', icon: 'chart' },
+    { label: t('wallet'), href: '/vendors/wallet', icon: 'wallet' },
+    { label: t('products'), href: '/vendors/products', icon: 'cart' },
+    { label: t('stocks'), href: '/vendors/stocks', icon: 'summary' },
+    { label: t('collections'), href: '/vendors/collections', icon: 'hand-platter' },
+    {
+      label: t('storefront'),
+      href: '/vendors/storefronts',
+      icon: 'smartphone',
+      inners: [
+        {
+          label: t('storefrontOverview'),
+          href: '/vendors/storefronts',
+        },
+        { label: t('brand'), href: '/storefront/brand' },
+      ],
+    },
+    { label: t('settings'), href: '/settings', icon: 'edit' },
+    { label: t('guide'), href: '/vendors/guide', icon: 'book-open' },
+    { label: t('help'), href: '/vendors/help', icon: 'help' },
+  ];
+}
 
 // Khu vendor dùng chung khung DashboardLayout với khu quản trị.
 const VendorLayout = ({
@@ -33,11 +42,12 @@ const VendorLayout = ({
   children: React.ReactNode;
   title?: string;
 }>) => {
+  const t = useTranslations('vendor.nav');
   return (
     <DashboardLayout
       header={<VendorSiteHeader />}
-      nav={VENDOR_NAV}
-      navLabel='Điều hướng cửa hàng'
+      nav={vendorNav(t)}
+      navLabel={t('ariaLabel')}
       title={title}
       className='h-screen overflow-hidden'
     >

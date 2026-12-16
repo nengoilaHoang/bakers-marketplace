@@ -26,6 +26,8 @@ type LayoutAction =
         value: unknown;
         bp?: string;
         recordHistory?: boolean;
+        /** When the edit happened (ms), to merge rapid edits of one field into one undo step */
+        at?: number;
       };
     }
   | {
@@ -69,9 +71,13 @@ type LayoutHistoryState = {
   past: LayoutStateWithRevision[];
   present: LayoutStateWithRevision;
   future: LayoutStateWithRevision[];
+  /** The last field edit, so typing in one input becomes a single undo step */
+  lastEdit?: { key: string; at: number };
 };
 
 const MAX_HISTORY_STEPS = 50;
+// Edits of the same field closer together than this are merged into one undo step
+const MERGE_EDITS_WITHIN_MS = 1000;
 
 export type LayoutState = {
   id: string;
@@ -819,6 +825,7 @@ const historyLayoutReducer = (
         past: history.past.slice(0, -1),
         present: previous,
         future: [history.present, ...history.future],
+        lastEdit: undefined,
       };
     }
     case 'REDO': {
@@ -828,6 +835,7 @@ const historyLayoutReducer = (
         past: [...history.past, history.present],
         present: next,
         future: remainingFuture,
+        lastEdit: undefined,
       };
     }
     case 'RESET': {
@@ -852,6 +860,33 @@ const historyLayoutReducer = (
           present: nextPresent,
         };
       }
+
+      const lastEdit =
+        action.type === 'UPDATE_COMPONENT' && action.payload.at !== undefined
+          ? {
+              key: [
+                action.payload.targetComponentId,
+                action.payload.pathname,
+                action.payload.bp ?? '',
+              ].join('|'),
+              at: action.payload.at,
+            }
+          : undefined;
+
+      // Another edit of the same field right after the last one: keep the undo step it made
+      if (
+        lastEdit &&
+        history.lastEdit?.key === lastEdit.key &&
+        lastEdit.at - history.lastEdit.at < MERGE_EDITS_WITHIN_MS &&
+        history.future.length === 0
+      ) {
+        return {
+          ...history,
+          present: nextPresent,
+          lastEdit,
+        };
+      }
+
       return {
         past: [
           ...history.past.slice(-(MAX_HISTORY_STEPS - 1)),
@@ -859,6 +894,7 @@ const historyLayoutReducer = (
         ],
         present: nextPresent,
         future: [],
+        lastEdit,
       };
     }
   }

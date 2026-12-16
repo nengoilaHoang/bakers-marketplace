@@ -1,6 +1,7 @@
 import { ApiError } from '@/lib/api';
 import { getProductBySlug } from '@/services/products';
 import type { Product } from '@/types/product';
+import { useTranslations } from 'next-intl';
 import {
   createContext,
   useContext,
@@ -31,10 +32,12 @@ export function ProductDetailsContextProvider({
   slug,
   children,
 }: ProductDetailsContextProviderProps) {
+  const t = useTranslations('storefront.product');
+  // error: the server's message, or true when there is none (shown as a fallback in the current language)
   const [fetched, setFetched] = useState<{
     slug: string;
     product: Product | null;
-    error: string | null;
+    error: string | true | null;
   } | null>(null);
 
   const shouldFetch = Boolean(slug && initialProduct === undefined);
@@ -54,10 +57,7 @@ export function ProductDetailsContextProvider({
           setFetched({
             slug,
             product: null,
-            error:
-              err instanceof ApiError
-                ? err.message
-                : 'Không thể tải thông tin sản phẩm.',
+            error: err instanceof ApiError ? err.message : true,
           });
         }
       });
@@ -72,9 +72,12 @@ export function ProductDetailsContextProvider({
     () => ({
       product: initialProduct ?? currentFetch?.product ?? null,
       isLoading: shouldFetch && !currentFetch,
-      error: currentFetch?.error ?? null,
+      error:
+        currentFetch?.error === true
+          ? t('loadFailed')
+          : (currentFetch?.error ?? null),
     }),
-    [currentFetch, initialProduct, shouldFetch],
+    [currentFetch, initialProduct, shouldFetch, t],
   );
 
   return (

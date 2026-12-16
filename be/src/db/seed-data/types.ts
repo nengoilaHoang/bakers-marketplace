@@ -1,3 +1,4 @@
+import type { CollectionSlug } from './collections.js';
 import type { IngredientImageKey, StepImageKey, ToolImageKey } from './image-keys.js';
 
 /** [stars 1..5, comment] */
@@ -45,8 +46,8 @@ export type ProductData = {
   tags: string[];
   notes: string[];
   image: ProductImageKey;
-  /** Existing collections only. */
-  collections: Array<'banh-trung-thu' | 'hang-moi-ve'>;
+  /** Slugs from COLLECTION_TEMPLATES (seed-data/collections.ts); the shop gets its own copy. */
+  collections: CollectionSlug[];
   /** Ratings left by buyers after delivery. */
   reviews: Review[];
 };

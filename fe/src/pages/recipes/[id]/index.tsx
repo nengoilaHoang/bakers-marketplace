@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 
@@ -17,6 +18,8 @@ import useAuth from '@/hooks/user/useAuthContext';
 import { deleteRecipe } from '@/services/recipes';
 
 export default function RecipeDetailPage() {
+  const t = useTranslations('community.recipePage');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
   const { account, isAuthenticating } = useAuth();
@@ -27,7 +30,7 @@ export default function RecipeDetailPage() {
   const isOwner = Boolean(recipe?.userId && recipe.userId === account?.id);
 
   async function handleDelete() {
-    if (!recipe || !window.confirm(`Xóa công thức “${recipe.title}”?`)) {
+    if (!recipe || !window.confirm(t('confirmDelete', { title: recipe.title }))) {
       return;
     }
 
@@ -41,7 +44,7 @@ export default function RecipeDetailPage() {
       setDeleteError(
         requestError instanceof Error
           ? requestError.message
-          : 'Không thể xóa công thức. Vui lòng thử lại.',
+          : t('deleteError'),
       );
       setIsDeleting(false);
     }
@@ -50,17 +53,18 @@ export default function RecipeDetailPage() {
   return (
     <>
       <PageTitle
-        title={recipe?.title ?? 'Chi tiết công thức'}
-        description={recipe?.description || 'Xem nguyên liệu và hướng dẫn thực hiện công thức.'}
+        title={recipe?.title ?? t('detailTitle')}
+        description={recipe?.description || t('metaDescription')}
       />
 
-      <Container size='content' className='pt-6 pb-20'>
+      {/* Trải bề ngang trang như trang danh sách công thức */}
+      <Container className='pt-5 pb-20'>
         <Breadcrumb
           className='-ml-2'
           items={[
-            { label: 'Trang chủ', href: '/' },
-            { label: 'Công thức', href: '/recipes' },
-            { label: recipe?.title ?? 'Chi tiết' },
+            { label: t('breadcrumb.home'), href: '/' },
+            { label: t('breadcrumb.recipes'), href: '/recipes' },
+            { label: recipe?.title ?? t('breadcrumb.detail') },
           ]}
         />
 
@@ -76,13 +80,13 @@ export default function RecipeDetailPage() {
           <EmptyState
             icon='search'
             className='mt-8'
-            title='Không tìm thấy công thức'
-            description='Công thức này không tồn tại hoặc đã bị xóa.'
-            action={<ButtonLink href='/recipes'>Xem công thức khác</ButtonLink>}
+            title={t('notFound.title')}
+            description={t('notFound.description')}
+            action={<ButtonLink href='/recipes'>{t('notFound.action')}</ButtonLink>}
           />
         ) : error ? (
           <div className='mt-8'>
-            <ErrorState title='Không thể tải công thức' message={error} onRetry={retry} />
+            <ErrorState title={t('loadError')} message={error} onRetry={retry} />
           </div>
         ) : recipe ? (
           <RecipeDetailView
@@ -93,19 +97,17 @@ export default function RecipeDetailPage() {
                   <ButtonLink
                     href={`/recipes/${encodeURIComponent(recipe.id)}/edit`}
                     variant='outline'
-                    className='uppercase'
                   >
                     <Icon name='edit' className='size-5' />
-                    Sửa
+                    {tCommon('actions.edit')}
                   </ButtonLink>
                   <Button
                     variant='outline'
                     onClick={() => void handleDelete()}
                     disabled={isDeleting}
-                    className='uppercase'
                   >
                     <Icon name='trash' className='size-5' />
-                    {isDeleting ? 'Đang xóa...' : 'Xóa'}
+                    {isDeleting ? t('deleting') : t('delete')}
                   </Button>
                 </>
               )

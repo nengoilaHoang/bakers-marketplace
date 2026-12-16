@@ -1,5 +1,6 @@
 import Alert from '@/components/ui/Alert';
-import { ApiError, errorMessage } from '@/lib/api';
+import { useErrorMessage } from '@/hooks/useErrorMessage';
+import { ApiError } from '@/lib/api';
 
 type Issue = { message?: unknown };
 
@@ -13,7 +14,8 @@ function toIssues(details: unknown): string[] {
 
 // Hộp lỗi sau khi gửi form: câu báo lỗi + danh sách lỗi từng trường (nếu API trả về).
 export default function ApiErrorAlert({ error }: { error: unknown }) {
-  const message = errorMessage(error);
+  const getErrorMessage = useErrorMessage();
+  const message = getErrorMessage(error);
   const issues = error instanceof ApiError ? toIssues(error.details) : [];
 
   return (

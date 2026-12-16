@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -24,14 +25,15 @@ type BreakdownListProps = Readonly<{
 export default function BreakdownList({
   items,
   total,
-  emptyText = 'Chưa có số liệu.',
+  emptyText,
   onSelect,
   selectedKey = null,
 }: BreakdownListProps) {
+  const t = useTranslations('vendor.statsShared');
   const sum = total ?? items.reduce((acc, item) => acc + item.value, 0);
 
   if (items.length === 0 || sum === 0) {
-    return <p className='text-body-sm text-ink-muted'>{emptyText}</p>;
+    return <p className='text-body-sm text-ink-muted'>{emptyText ?? t('noData')}</p>;
   }
 
   return (

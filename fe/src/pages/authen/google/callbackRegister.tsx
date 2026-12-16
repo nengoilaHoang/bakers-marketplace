@@ -1,3 +1,4 @@
+import { useErrorMessage } from '@/hooks/useErrorMessage';
 import useAuth from '@/hooks/user/useAuthContext';
 import { ApiError } from '@/lib/api';
 import {
@@ -9,20 +10,42 @@ import {
 import { googleRegister } from '@/services/users';
 import { startVendorGoogleSignup } from '@/services/vendorApplications';
 import Head from 'next/head';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import StatusMascot from '@/components/authen/StatusMascot';
+import { useFieldWatch } from '@/components/authen/useFieldWatch';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
 import Input from '@/components/ui/Input';
+
+// Lỗi hiển thị: key dịch, câu mô tả do Google gửi (giữ nguyên), hoặc lỗi API (dịch lúc render).
+type CallbackError =
+  | {
+      key:
+        | 'cancelled'
+        | 'googleFailed'
+        | 'invalidRequest'
+        | 'googleAccountUnusable'
+        | 'displayNameRequired'
+        | 'failed';
+    }
+  | { text: string }
+  | { error: ApiError };
 
 function firstQueryValue(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
 }
 
 export default function GoogleOAuthRegisterCallbackPage() {
+  const t = useTranslations('auth.googleRegister');
+  const tc = useTranslations('auth.googleCallback');
+  const tf = useTranslations('auth.fields');
+  const getErrorMessage = useErrorMessage();
   const router = useRouter();
   const { setAccount } = useAuth();
   const callbackStarted = useRef(false);
@@ -31,9 +54,10 @@ export default function GoogleOAuthRegisterCallbackPage() {
   );
   const [displayName, setDisplayName] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setError] = useState<CallbackError | null>(null);
   // Lượt Google của trang đăng ký bán hàng: quay lại trang đó thay vì hỏi tên hiển thị
   const [isVendorSignup, setIsVendorSignup] = useState(false);
+  const watch = useFieldWatch();
 
   useEffect(() => {
     if (!router.isReady || callbackStarted.current) {
@@ -55,10 +79,12 @@ export default function GoogleOAuthRegisterCallbackPage() {
       consumeGoogleOAuthState(state, 'register');
       queueMicrotask(() =>
         setError(
-          oauthErrorDescription ||
-            (oauthError === 'access_denied'
-              ? 'Bạn đã hủy đăng ký bằng Google.'
-              : 'Google không thể xác thực tài khoản.'),
+          oauthErrorDescription
+            ? { text: oauthErrorDescription }
+            : {
+                key:
+                  oauthError === 'access_denied' ? 'cancelled' : 'googleFailed',
+              },
         ),
       );
       return;
@@ -66,7 +92,7 @@ export default function GoogleOAuthRegisterCallbackPage() {
 
     if (!code || !state || !consumeGoogleOAuthState(state, 'register')) {
       queueMicrotask(() =>
-        setError('Yêu cầu đăng ký Google không hợp lệ hoặc đã hết hạn.'),
+        setError({ key: 'invalidRequest' }),
       );
       return;
     }
@@ -80,8 +106,8 @@ export default function GoogleOAuthRegisterCallbackPage() {
         .catch((e) => {
           setError(
             e instanceof ApiError
-              ? e.message
-              : 'Không thể dùng tài khoản Google này. Vui lòng thử lại.',
+              ? { error: e }
+              : { key: 'googleAccountUnusable' },
           );
         });
       return;
@@ -95,7 +121,7 @@ export default function GoogleOAuthRegisterCallbackPage() {
     const normalizedDisplayName = displayName.trim();
 
     if (!authorizationCode || !normalizedDisplayName) {
-      setError('Vui lòng nhập tên hiển thị.');
+      setError({ key: 'displayNameRequired' });
       return;
     }
 
@@ -112,14 +138,19 @@ export default function GoogleOAuthRegisterCallbackPage() {
         return router.replace('/');
       })
       .catch((e) => {
-        setError(
-          e instanceof ApiError
-            ? e.message
-            : 'Không thể hoàn tất đăng ký. Vui lòng thử lại.',
-        );
+        setError(e instanceof ApiError ? { error: e } : { key: 'failed' });
       })
       .finally(() => setSubmitting(false));
   };
+
+  const error =
+    failure === null
+      ? null
+      : 'error' in failure
+        ? getErrorMessage(failure.error)
+        : 'text' in failure
+          ? failure.text
+          : t(`errors.${failure.key}`);
 
   return (
     <>
@@ -127,26 +158,38 @@ export default function GoogleOAuthRegisterCallbackPage() {
         <meta name='robots' content='noindex' />
       </Head>
       {error && !authorizationCode ? (
-        <AuthShell title='Không thể tiếp tục đăng ký' status='error'>
+        <AuthShell
+          title={t('errorTitle')}
+          status='error'
+          mascot={<StatusMascot status='error' />}
+        >
           <div className='flex flex-col gap-4'>
             <Alert tone='danger'>{error}</Alert>
             <ButtonLink
               href={isVendorSignup ? '/authen/register-vendor' : '/authen/register'}
               size='lg'
-              shape='rounded'
+             
               block
             >
-              {isVendorSignup ? 'Quay lại đăng ký bán hàng' : 'Quay lại đăng ký'}
+              {isVendorSignup ? t('backToVendorSignup') : t('backToSignup')}
             </ButtonLink>
           </div>
         </AuthShell>
       ) : authorizationCode ? (
         <AuthShell
-          title='Hoàn tất đăng ký'
-          description='Nhập tên hiển thị. Email sẽ được lấy trực tiếp từ tài khoản Google của bạn.'
+          title={t('completeTitle')}
+          mascot={
+            <Mascot
+              pose='point'
+              expression={error ? 'worried' : displayName.trim() ? 'happy' : 'smile'}
+              track={watch.target}
+              size={256}
+            />
+          }
+          description={t('completeDescription')}
         >
-          <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
-            <Field label='Tên hiển thị' htmlFor='google-display-name' size='sm'>
+          <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
+            <Field label={tf('displayName')} htmlFor='google-display-name' size='sm'>
               <Input
                 id='google-display-name'
                 name='displayName'
@@ -157,7 +200,7 @@ export default function GoogleOAuthRegisterCallbackPage() {
                 maxLength={255}
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
-                placeholder='Nguyễn Văn An'
+                placeholder={tf('displayNamePlaceholder')}
               />
             </Field>
 
@@ -166,20 +209,21 @@ export default function GoogleOAuthRegisterCallbackPage() {
             <Button
               type='submit'
               size='lg'
-              shape='rounded'
+             
               block
               disabled={submitting}
               className='mt-2'
             >
-              {submitting ? 'Đang hoàn tất...' : 'Hoàn tất đăng ký'}
+              {submitting ? t('submitting') : t('completeTitle')}
             </Button>
           </form>
         </AuthShell>
       ) : (
         <AuthShell
-          title='Đang xác thực tài khoản Google'
+          title={t('loadingTitle')}
           status='loading'
-          description='Vui lòng không đóng trang này.'
+          description={tc('keepOpen')}
+          mascot={<StatusMascot status='loading' />}
         />
       )}
     </>

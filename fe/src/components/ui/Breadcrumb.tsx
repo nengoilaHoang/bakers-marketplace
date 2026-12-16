@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Fragment } from 'react';
 
@@ -19,9 +20,10 @@ export default function Breadcrumb({
   tone = 'default',
   className,
 }: BreadcrumbProps) {
+  const t = useTranslations('common');
   const color = tone === 'inverse' ? 'text-on-primary/90' : 'text-ink-muted';
   return (
-    <nav aria-label='Đường dẫn' className={className}>
+    <nav aria-label={t('breadcrumb')} className={className}>
       <ol className={cn('flex flex-wrap items-center text-caption', color)}>
         {items.map((item, index) => {
           const isLast = index === items.length - 1;

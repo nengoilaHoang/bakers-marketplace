@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
@@ -24,14 +25,11 @@ import { productApi } from '@/services/products';
 import type { Product } from '@/types/product';
 import type { StockStatus } from '@/types/stock';
 import {
-  STOCK_ALERT_LABELS,
   STOCK_ALERT_TYPES,
-  STOCK_STATUS_LABELS,
+  STOCK_STATUSES as STATUSES,
   STOCK_STATUS_PRIORITY,
   getStockStatus,
 } from '@/utils/stockStatus';
-
-const STATUSES = Object.keys(STOCK_STATUS_LABELS) as StockStatus[];
 
 type SortKey = 'status' | 'stock-asc' | 'stock-desc' | 'title';
 
@@ -59,6 +57,7 @@ function QuickAdjust({
   onNotice: (notice: Notice) => void;
   onDone: () => void;
 }) {
+  const t = useTranslations('vendor.stocks.quickAdjust');
   const [amount, setAmount] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -68,7 +67,7 @@ function QuickAdjust({
     if (!Number.isInteger(value) || value <= 0) {
       onNotice({
         tone: 'danger',
-        text: `Nhập số nguyên dương để điều chỉnh "${product.title}".`,
+        text: t('invalid', { title: product.title }),
       });
       return;
     }
@@ -80,7 +79,12 @@ function QuickAdjust({
       setAmount('');
       onNotice({
         tone: 'success',
-        text: `${product.title}: ${sign > 0 ? 'nhập thêm' : 'xuất bớt'} ${value} ${product.unit}, còn ${response.data.stock} ${product.unit}.`,
+        text: t(sign > 0 ? 'added' : 'removed', {
+          title: product.title,
+          value,
+          unit: product.unit,
+          stock: response.data.stock,
+        }),
       });
       onDone();
     } catch (error) {
@@ -99,12 +103,13 @@ function QuickAdjust({
           size='sm'
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
-          placeholder='Số lượng'
-          aria-label={`Số lượng điều chỉnh cho ${product.title}`}
+          placeholder={t('placeholder')}
+          aria-label={t('ariaLabel', { title: product.title })}
+          data-tour='stock-quick-adjust'
         />
       </div>
       <IconButton
-        label={`Nhập thêm cho ${product.title}`}
+        label={t('add', { title: product.title })}
         variant='muted'
         size='sm'
         disabled={isSaving}
@@ -113,7 +118,7 @@ function QuickAdjust({
         <Icon name='plus' className='size-4' />
       </IconButton>
       <IconButton
-        label={`Xuất bớt cho ${product.title}`}
+        label={t('remove', { title: product.title })}
         variant='muted'
         size='sm'
         disabled={isSaving}
@@ -126,6 +131,8 @@ function QuickAdjust({
 }
 
 const StockListPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.stocks');
+  const ts = useTranslations('vendor.stock');
   const { products, isLoading, error, reload } = useVendorStocks();
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<StockStatus | 'ALL'>('ALL');
@@ -169,8 +176,8 @@ const StockListPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Tồn kho'
-      description='Theo dõi số lượng từng sản phẩm, lọc theo trạng thái và điều chỉnh nhanh.'
+      title={t('list.title')}
+      description={t('list.description')}
     >
       {isLoading ? (
         <>
@@ -183,25 +190,25 @@ const StockListPage: NextPageWithLayout = () => {
         </>
       ) : error ? (
         <ErrorState
-          title='Không thể tải tồn kho'
+          title={t('list.loadError')}
           message={error}
           onRetry={reload}
         />
       ) : products.length === 0 ? (
         <EmptyState
           icon='cart'
-          title='Chưa có sản phẩm nào'
-          description='Tạo sản phẩm trước, sau đó quay lại đây để quản lý tồn kho.'
+          title={t('list.empty.title')}
+          description={t('list.empty.description')}
           action={
-            <ButtonLink href='/vendors/products/new'>Tạo sản phẩm</ButtonLink>
+            <ButtonLink href='/vendors/products/new'>{t('list.empty.action')}</ButtonLink>
           }
         />
       ) : (
         <>
           {/* Tổng quan: bấm vào thẻ để lọc theo trạng thái */}
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+          <div data-tour='stock-stats' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
             <StatCard
-              label='Tất cả sản phẩm'
+              label={t('list.all')}
               value={products.length}
               icon='cart'
               active={statusFilter === 'ALL'}
@@ -210,7 +217,7 @@ const StockListPage: NextPageWithLayout = () => {
             {STATUSES.map((status) => (
               <StatCard
                 key={status}
-                label={STOCK_STATUS_LABELS[status]}
+                label={ts(`status.${status}`)}
                 value={counts[status]}
                 icon={STOCK_STATUS_STYLES[status].icon}
                 tone={STOCK_STATUS_STYLES[status].tone}
@@ -226,33 +233,33 @@ const StockListPage: NextPageWithLayout = () => {
                 type='search'
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
-                placeholder='Tìm theo tên sản phẩm'
-                aria-label='Tìm theo tên sản phẩm'
+                placeholder={t('list.search')}
+                aria-label={t('list.search')}
               />
             </div>
             <Select
-              aria-label='Lọc theo trạng thái'
+              aria-label={t('list.statusFilter')}
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value as StockStatus | 'ALL')
               }
             >
-              <option value='ALL'>Mọi trạng thái</option>
+              <option value='ALL'>{t('list.allStatuses')}</option>
               {STATUSES.map((status) => (
                 <option key={status} value={status}>
-                  {STOCK_STATUS_LABELS[status]}
+                  {ts(`status.${status}`)}
                 </option>
               ))}
             </Select>
             <Select
-              aria-label='Sắp xếp'
+              aria-label={t('list.sort.label')}
               value={sortKey}
               onChange={(event) => setSortKey(event.target.value as SortKey)}
             >
-              <option value='status'>Cần xử lý trước</option>
-              <option value='stock-asc'>Tồn kho tăng dần</option>
-              <option value='stock-desc'>Tồn kho giảm dần</option>
-              <option value='title'>Tên A → Z</option>
+              <option value='status'>{t('list.sort.status')}</option>
+              <option value='stock-asc'>{t('list.sort.stockAsc')}</option>
+              <option value='stock-desc'>{t('list.sort.stockDesc')}</option>
+              <option value='title'>{t('list.sort.title')}</option>
             </Select>
           </div>
 
@@ -260,23 +267,23 @@ const StockListPage: NextPageWithLayout = () => {
 
           {visibleProducts.length === 0 ? (
             <p className='text-body-sm text-ink-muted'>
-              Không có sản phẩm nào khớp bộ lọc.
+              {t('list.noMatch')}
             </p>
           ) : (
-            <Table caption='Tồn kho theo sản phẩm'>
+            <Table caption={t('list.caption')}>
               <thead>
                 <tr>
-                  <Th>Sản phẩm</Th>
-                  <Th align='right'>Tồn kho</Th>
-                  <Th>Trạng thái</Th>
+                  <Th>{t('list.product')}</Th>
+                  <Th align='right'>{t('list.stock')}</Th>
+                  <Th>{t('list.status')}</Th>
                   {STOCK_ALERT_TYPES.map((alertType) => (
                     <Th key={alertType} align='right'>
-                      {STOCK_ALERT_LABELS[alertType]}
+                      {ts(`alert.${alertType}`)}
                     </Th>
                   ))}
-                  <Th>Điều chỉnh nhanh</Th>
+                  <Th>{t('list.quickAdjust')}</Th>
                   <Th>
-                    <span className='sr-only'>Chi tiết</span>
+                    <span className='sr-only'>{t('list.details')}</span>
                   </Th>
                 </tr>
               </thead>
@@ -322,7 +329,7 @@ const StockListPage: NextPageWithLayout = () => {
                         variant='ghost'
                         size='sm'
                       >
-                        Chi tiết
+                        {t('list.details')}
                         <Icon name='chevron-right' className='size-4' />
                       </ButtonLink>
                     </Td>

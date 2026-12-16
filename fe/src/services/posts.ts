@@ -49,7 +49,8 @@ function toPostsPage(response: PostsApiResponse): PostsPage {
   const payload = response.data;
 
   if (!payload || !Array.isArray(payload.data)) {
-    throw new Error('Dữ liệu bài viết trả về không đúng định dạng.');
+    // Câu lỗi định dạng để dev đọc; giao diện hiện câu dự phòng đã dịch (errorMessage bỏ qua câu không phải tiếng Việt)
+    throw new Error('Invalid posts response.');
   }
 
   return {
@@ -73,7 +74,7 @@ function isPostSummary(value: unknown): value is Post {
 
 function toPostFeedPage(response: { data: unknown }): PostFeedPage {
   if (typeof response.data !== 'object' || response.data === null) {
-    throw new Error('Dữ liệu bảng tin trả về không đúng định dạng.');
+    throw new Error('Invalid feed response.');
   }
 
   const page = response.data as Partial<PostFeedPage>;
@@ -87,7 +88,7 @@ function toPostFeedPage(response: { data: unknown }): PostFeedPage {
     typeof page.hasMoreOlder !== 'boolean' ||
     page.newerPosts.length + page.olderPosts.length > page.pageSize
   ) {
-    throw new Error('Dữ liệu bảng tin trả về không đúng định dạng.');
+    throw new Error('Invalid feed response.');
   }
 
   return {

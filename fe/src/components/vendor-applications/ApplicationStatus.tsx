@@ -1,32 +1,30 @@
+import { useTranslations } from 'next-intl';
+
 import Badge from '@/components/ui/Badge';
 import type { ApplicationStatus } from '@/types/vendorApplication';
-import type { CompanyEntityType, VendorBusinessType } from '@/types/user';
+import type { CompanyEntityType } from '@/types/user';
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
-export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; tone: Tone }> = {
-  PENDING: { label: 'Chờ duyệt', tone: 'warning' },
-  APPROVED: { label: 'Đã duyệt', tone: 'success' },
-  DECLINED: { label: 'Bị từ chối', tone: 'danger' },
-  CANCELLED: { label: 'Đã huỷ', tone: 'neutral' },
+// Nhãn trạng thái / loại hình nằm ở auth.application (dịch lúc render).
+export const APPLICATION_STATUS: Record<ApplicationStatus, { tone: Tone }> = {
+  PENDING: { tone: 'warning' },
+  APPROVED: { tone: 'success' },
+  DECLINED: { tone: 'danger' },
+  CANCELLED: { tone: 'neutral' },
 };
 
-export const BUSINESS_TYPE_LABELS: Record<VendorBusinessType, string> = {
-  INDIVIDUAL: 'Cá nhân',
-  HOUSEHOLD: 'Hộ kinh doanh',
-  COMPANY: 'Doanh nghiệp',
-};
-
-export const ENTITY_TYPE_LABELS: Record<CompanyEntityType, string> = {
-  LIMITED_LIABILITY_COMPANY: 'Công ty TNHH',
-  JOINT_STOCK_COMPANY: 'Công ty cổ phần',
-  PARTNERSHIP_COMPANY: 'Công ty hợp danh',
-  PRIVATE_ENTERPRISE: 'Doanh nghiệp tư nhân',
-  STATE_OWNED_ENTERPRISE: 'Doanh nghiệp nhà nước',
-  OTHER: 'Khác',
-};
+// Thứ tự loại hình doanh nghiệp trong ô chọn.
+export const ENTITY_TYPES: CompanyEntityType[] = [
+  'LIMITED_LIABILITY_COMPANY',
+  'JOINT_STOCK_COMPANY',
+  'PARTNERSHIP_COMPANY',
+  'PRIVATE_ENTERPRISE',
+  'STATE_OWNED_ENTERPRISE',
+  'OTHER',
+];
 
 export function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
-  const style = APPLICATION_STATUS[status];
-  return <Badge tone={style.tone}>{style.label}</Badge>;
+  const t = useTranslations('auth.application.status');
+  return <Badge tone={APPLICATION_STATUS[status].tone}>{t(status)}</Badge>;
 }

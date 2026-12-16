@@ -285,6 +285,21 @@ class PreOrderDAO {
     return Number(row?.total ?? 0);
   }
 
+  /** All cycles of the request and how many of them were skipped, for the skip limit. */
+  public async countSkippedCycles(
+    requestId: string,
+    trx: Knex.Transaction,
+  ): Promise<{ total: number; skipped: number }> {
+    const row = await trx('pre_order_cycles')
+      .where('preOrderRequestId', requestId)
+      .first(
+        trx.raw('count(*)::int AS total'),
+        trx.raw("count(*) FILTER (WHERE current_status = 'SKIPPED')::int AS skipped"),
+      );
+
+    return { total: Number(row?.total ?? 0), skipped: Number(row?.skipped ?? 0) };
+  }
+
   public async skipCycle(
     cycleId: string,
     trx: Knex.Transaction,

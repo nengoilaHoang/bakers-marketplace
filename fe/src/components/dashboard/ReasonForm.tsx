@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 
 import Button, { type ButtonVariant } from '@/components/ui/Button';
@@ -35,6 +36,7 @@ export default function ReasonForm({
   children,
   onSubmit,
 }: ReasonFormProps) {
+  const t = useTranslations('common.states');
   const inputId = useId();
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -78,7 +80,7 @@ export default function ReasonForm({
             variant={variant}
             disabled={isSubmitting || (required && !reason.trim())}
           >
-            {isSubmitting ? 'Đang xử lý…' : submitLabel}
+            {isSubmitting ? t('processing') : submitLabel}
           </Button>
         </div>
       </div>

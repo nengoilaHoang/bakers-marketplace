@@ -1,8 +1,8 @@
+import { useTranslations } from 'next-intl';
+
 import CoverImage from '@/components/ui/CoverImage';
 import Icon from '@/components/ui/Icon';
 import type { ApplicationFile, VendorApplicationDetail } from '@/types/vendorApplication';
-
-import { BUSINESS_TYPE_LABELS, ENTITY_TYPE_LABELS } from './ApplicationStatus';
 
 type Row = { label: string; value: React.ReactNode };
 
@@ -39,6 +39,7 @@ function ImageDoc({ label, file }: { label: string; file: ApplicationFile }) {
 
 // Giấy phép kinh doanh (PDF): mở ở tab mới.
 function PdfDoc({ label, file }: { label: string; file: ApplicationFile }) {
+  const t = useTranslations('auth.application.details');
   return (
     <a
       href={file.url}
@@ -49,7 +50,7 @@ function PdfDoc({ label, file }: { label: string; file: ApplicationFile }) {
       <Icon name='file' className='size-6 shrink-0 text-ink-muted' />
       <span className='flex min-w-0 flex-col'>
         <span className='font-medium text-ink'>{label}</span>
-        <span className='truncate text-caption text-ink-muted'>{file.originalName ?? 'Tệp PDF'}</span>
+        <span className='truncate text-caption text-ink-muted'>{file.originalName ?? t('pdfFile')}</span>
       </span>
       <Icon name='arrow-right' className='ml-auto size-4 shrink-0 text-ink-muted' />
     </a>
@@ -58,24 +59,25 @@ function PdfDoc({ label, file }: { label: string; file: ApplicationFile }) {
 
 // Toàn bộ nội dung một đơn đăng ký bán hàng: thông tin kinh doanh, liên hệ, giấy tờ (dùng cho người nộp và admin).
 export default function ApplicationDetails({ application }: { application: VendorApplicationDetail }) {
+  const t = useTranslations('auth.application');
   const { individual, company, contactInfo } = application;
 
   return (
     <div className='flex flex-col gap-8'>
       <InfoList
-        title='Thông tin kinh doanh'
+        title={t('details.business')}
         rows={[
-          { label: 'Loại hình', value: BUSINESS_TYPE_LABELS[application.businessType] },
-          { label: 'Tên thương hiệu', value: application.brandName },
-          { label: 'Mã số thuế', value: application.taxCode },
-          ...(individual ? [{ label: 'Số CCCD', value: individual.citizenId }] : []),
+          { label: t('details.businessType'), value: t(`businessType.${application.businessType}`) },
+          { label: t('details.brandName'), value: application.brandName },
+          { label: t('details.taxCode'), value: application.taxCode },
+          ...(individual ? [{ label: t('details.citizenId'), value: individual.citizenId }] : []),
           ...(company
             ? [
-                { label: 'Tên pháp lý', value: company.legalBusinessName },
-                { label: 'Loại hình doanh nghiệp', value: ENTITY_TYPE_LABELS[company.entityType] },
-                { label: 'Năm thành lập', value: company.yearOfEstablishment },
+                { label: t('details.legalName'), value: company.legalBusinessName },
+                { label: t('details.entityType'), value: t(`entityType.${company.entityType}`) },
+                { label: t('details.year'), value: company.yearOfEstablishment },
                 {
-                  label: 'Website',
+                  label: t('details.website'),
                   value: company.businessWebsiteUrl ? (
                     <a href={company.businessWebsiteUrl} target='_blank' rel='noreferrer' className='hover:underline'>
                       {company.businessWebsiteUrl}
@@ -90,29 +92,29 @@ export default function ApplicationDetails({ application }: { application: Vendo
       />
       {company && (
         <section className='flex flex-col gap-2'>
-          <h3 className='text-meta font-semibold text-ink uppercase'>Mô tả kinh doanh</h3>
+          <h3 className='text-meta font-semibold text-ink uppercase'>{t('details.description')}</h3>
           <p className='text-body-sm whitespace-pre-line text-ink'>{company.businessDescription}</p>
         </section>
       )}
       <InfoList
-        title='Liên hệ'
+        title={t('details.contact')}
         rows={[
-          { label: 'Người đại diện', value: contactInfo.representativeName },
-          { label: 'Chức vụ', value: contactInfo.representativeRole },
-          { label: 'Email kinh doanh', value: contactInfo.businessEmail },
-          { label: 'Số điện thoại kinh doanh', value: contactInfo.businessPhone },
-          { label: 'Địa chỉ kinh doanh', value: contactInfo.businessAddress },
+          { label: t('details.representativeName'), value: contactInfo.representativeName },
+          { label: t('details.representativeRole'), value: contactInfo.representativeRole },
+          { label: t('details.businessEmail'), value: contactInfo.businessEmail },
+          { label: t('details.businessPhone'), value: contactInfo.businessPhone },
+          { label: t('details.businessAddress'), value: contactInfo.businessAddress },
         ]}
       />
       <section className='flex flex-col gap-3'>
-        <h3 className='text-meta font-semibold text-ink uppercase'>Giấy tờ</h3>
+        <h3 className='text-meta font-semibold text-ink uppercase'>{t('details.documents')}</h3>
         {individual && (
           <div className='grid gap-4 sm:grid-cols-2'>
-            <ImageDoc label='CCCD mặt trước' file={individual.identityCardFrontDoc} />
-            <ImageDoc label='CCCD mặt sau' file={individual.identityCardBackDoc} />
+            <ImageDoc label={t('details.idFront')} file={individual.identityCardFrontDoc} />
+            <ImageDoc label={t('details.idBack')} file={individual.identityCardBackDoc} />
           </div>
         )}
-        {company && <PdfDoc label='Giấy phép kinh doanh' file={company.businessLicenseDoc} />}
+        {company && <PdfDoc label={t('details.businessLicense')} file={company.businessLicenseDoc} />}
       </section>
     </div>
   );

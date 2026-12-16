@@ -1,5 +1,6 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { ProductDetailsConfig } from '@/types/layout-component/commerce-component';
+import { useTranslations } from 'next-intl';
 import { SectionId } from '../../ComponentInspector';
 import BreakpointContainer from '../BreakpointContainer';
 import ConfigInput from '../ConfigInput';
@@ -20,16 +21,6 @@ type ProductDetailsLayoutSectionProps = {
   zIndex?: number;
 };
 
-const LAYOUT_OPTIONS = {
-  split: 'Split (2 Columns)',
-  stacked: 'Stacked (1 Column)',
-} as const;
-
-const MEDIA_POS_OPTIONS = {
-  left: 'Left',
-  right: 'Right',
-} as const;
-
 const SPLIT_RATIO_OPTIONS = {
   '40:60': '40 : 60',
   '50:50': '50 : 50',
@@ -49,6 +40,13 @@ const ProductDetailsLayoutSection = ({
   onActiveSectionChange,
   zIndex,
 }: ProductDetailsLayoutSectionProps) => {
+  const t = useTranslations('storefront.sections.pdLayout');
+  const tOptions = useTranslations('storefront.options');
+  const layoutOptions = { split: t('split'), stacked: t('stacked') };
+  const mediaPosOptions = {
+    left: tOptions('left'),
+    right: tOptions('right'),
+  };
   const currentLayout = layout[currentBp] ?? layout.desktop ?? 'split';
   const currentSplitRatio =
     splitRatio[currentBp] ?? splitRatio.desktop ?? '50:50';
@@ -57,23 +55,23 @@ const ProductDetailsLayoutSection = ({
   return (
     <ConfigSectionWrapper
       id={'product-details-layout' as SectionId}
-      title='Layout Settings'
-      description='Configure layout mode, media placement, split ratio, and spacing.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
       <div className='flex flex-col gap-3'>
-        <BreakpointContainer breakpoint={currentBp} label='Layout'>
+        <BreakpointContainer breakpoint={currentBp} label={t('layout')}>
           <div className='flex flex-col gap-2'>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Layout Mode' forId='pd-layout' />
+              <ConfigLabel label={t('mode')} forId='pd-layout' />
               <ConfigInput
                 id='pd-layout'
                 name='layout'
                 inputType='select'
                 currentValue={currentLayout}
-                selectOptions={LAYOUT_OPTIONS}
+                selectOptions={layoutOptions}
                 onValueChange={(val) => onUpdate('layout', val, currentBp)}
                 onOpenStateChange={onActiveSectionChange}
               />
@@ -81,7 +79,7 @@ const ProductDetailsLayoutSection = ({
 
             {currentLayout === 'split' && (
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label='Split Ratio' forId='pd-split-ratio' />
+                <ConfigLabel label={t('splitRatio')} forId='pd-split-ratio' />
                 <ConfigInput
                   id='pd-split-ratio'
                   name='splitRatio'
@@ -97,7 +95,7 @@ const ProductDetailsLayoutSection = ({
             )}
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Gap' forId='pd-gap' />
+              <ConfigLabel label={t('gap')} forId='pd-gap' />
               <ConfigInput
                 id='pd-gap'
                 name='gap'
@@ -115,21 +113,24 @@ const ProductDetailsLayoutSection = ({
             {currentLayout === 'split' && (
               <>
                 <div className='flex items-center gap-2'>
-                  <ConfigLabel label='Media Position' forId='pd-media-pos' />
+                  <ConfigLabel
+                    label={t('mediaPosition')}
+                    forId='pd-media-pos'
+                  />
                   <ConfigInput
                     id='pd-media-pos'
                     name='mediaPosition'
                     inputType='select'
                     className='flex-1'
                     currentValue={mediaPosition}
-                    selectOptions={MEDIA_POS_OPTIONS}
+                    selectOptions={mediaPosOptions}
                     onValueChange={(val) => onUpdate('mediaPosition', val)}
                     onOpenStateChange={onActiveSectionChange}
                   />
                 </div>
 
                 <div className='flex items-center justify-between'>
-                  <ConfigLabel label='Sticky Details' forId='pd-sticky' />
+                  <ConfigLabel label={t('stickyDetails')} forId='pd-sticky' />
                   <ConfigInput
                     id='pd-sticky'
                     name='stickyDetails'

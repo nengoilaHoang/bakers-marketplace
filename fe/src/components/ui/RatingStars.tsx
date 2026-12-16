@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
 import { useState } from 'react';
 
@@ -68,7 +69,9 @@ export default function RatingStars({
   valuePosition = 'start',
   className,
 }: RatingStarsProps) {
-  const label = `Đánh giá ${value} trên 5${count != null ? `, ${count} lượt` : ''}`;
+  const t = useTranslations('community.ratingStars');
+  const label =
+    count != null ? t('labelWithCount', { value, count }) : t('label', { value });
   const valueText = valuePosition === 'end' ? value.toFixed(1) : String(value);
 
   return (

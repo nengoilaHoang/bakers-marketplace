@@ -1,6 +1,10 @@
+import { useTranslations } from 'next-intl';
+
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Switch from '@/components/ui/Switch';
+
+import SettingsHeading from './SettingsHeading';
 import request from '@/lib/api';
 import { useEffect, useRef, useState } from 'react';
 
@@ -18,10 +22,13 @@ type Result = { data: { items: Preference[] } };
 const endpoint = '/users/me/notification-preferences';
 
 export default function NotificationPreferences() {
+  const t = useTranslations('community.notificationPreferences');
+  const tCommon = useTranslations('common');
   const [items, setItems] = useState<Preference[]>([]);
   const [changes, setChanges] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(true);
-  const [error, setError] = useState('');
+  // Khoá câu lỗi (dịch lúc render), rỗng = không lỗi
+  const [error, setError] = useState<'' | 'load' | 'save'>('');
   const [saved, setSaved] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -50,7 +57,7 @@ export default function NotificationPreferences() {
         }
       } catch {
         if (!controller.signal.aborted) {
-          setError('Không tải được tùy chọn.');
+          setError('load');
           setLoadFailed(true);
         }
       } finally {
@@ -90,7 +97,7 @@ export default function NotificationPreferences() {
       }
     } catch {
       if (!signal.aborted)
-        setError('Chưa lưu được tùy chọn. Bạn có thể thử lại.');
+        setError('save');
     } finally {
       if (!signal.aborted) setBusy(false);
     }
@@ -100,15 +107,14 @@ export default function NotificationPreferences() {
     <section
       id='notifications'
       aria-labelledby='notifications-title'
-      className='flex scroll-mt-4 flex-col gap-5 rounded-panel border border-line bg-page px-5 py-6 sm:px-8'
+      className='flex scroll-mt-24 flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8 sm:py-8'
     >
-      <div className='flex flex-col gap-1'>
-        <h2 id='notifications-title' className='text-h3 text-ink'>
-          Thông báo
-        </h2>
+      <div className='flex flex-col gap-2'>
+        <SettingsHeading id='notifications-title' icon='bell'>
+          {t('title')}
+        </SettingsHeading>
         <p className='text-body-sm text-ink-muted'>
-          Chọn những loại thông báo bạn muốn nhận ở chuông trên đầu trang. Bấm
-          “Lưu tùy chọn” để áp dụng.
+          {t('description')}
         </p>
       </div>
       {error && (
@@ -116,32 +122,32 @@ export default function NotificationPreferences() {
           tone='danger'
           action={
             loadFailed && (
-              <button onClick={() => setAttempt((i) => i + 1)}>Thử lại</button>
+              <button onClick={() => setAttempt((i) => i + 1)}>{tCommon('actions.retry')}</button>
             )
           }
         >
-          {error}
+          {t(`errors.${error}`)}
         </Alert>
       )}
-      {saved && <Alert tone='success'>Đã lưu tùy chọn nhận thông báo.</Alert>}
+      {saved && <Alert tone='success'>{t('saved')}</Alert>}
       {busy && (
-        <output className='text-body-sm text-ink-muted'>Đang xử lý…</output>
+        <output className='text-body-sm text-ink-muted'>{tCommon('states.processing')}</output>
       )}
       {!busy && !error && !items.length && (
         <p className='text-body-sm text-ink-muted'>
-          Chưa có tùy chọn nhận thông báo.
+          {t('empty')}
         </p>
       )}
       {groups.map((group) => (
         <fieldset
           key={group}
           disabled={busy || loadFailed}
-          className='flex flex-col'
+          className='flex flex-col rounded-box bg-page/70 px-4 py-3 sm:px-5'
         >
-          <legend className='mb-1 text-lead font-medium text-ink'>
+          <legend className='float-left mb-1 w-full pt-1 text-body font-semibold text-primary-deep'>
             {group}
           </legend>
-          <ul className='divide-y divide-line'>
+          <ul className='clear-left divide-y divide-line'>
             {items
               .filter((row) => row.group === group)
               .map((item) => {
@@ -155,7 +161,7 @@ export default function NotificationPreferences() {
                       {item.label}
                       {!item.available && (
                         <small className='block text-meta text-ink-muted'>
-                          Chưa hỗ trợ bình luận công thức độc lập.
+                          {t('unavailable')}
                         </small>
                       )}
                     </label>
@@ -178,12 +184,12 @@ export default function NotificationPreferences() {
           </ul>
         </fieldset>
       ))}
-      <div className='flex flex-wrap gap-3'>
+      <div className='flex flex-wrap gap-3 border-t border-line pt-5'>
         <Button
           disabled={!dirty || busy || loadFailed}
           onClick={() => void save()}
         >
-          Lưu tùy chọn
+          {t('save')}
         </Button>
         <Button
           variant='outline'
@@ -194,7 +200,7 @@ export default function NotificationPreferences() {
             setSaved(false);
           }}
         >
-          Hủy thay đổi
+          {t('discard')}
         </Button>
       </div>
     </section>

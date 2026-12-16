@@ -1,5 +1,6 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { ResponsiveProp } from '@/types/layout-component';
+import { useTranslations } from 'next-intl';
 import { SectionId } from '../../ComponentInspector';
 import BreakpointContainer from '../BreakpointContainer';
 import ConfigInput from '../ConfigInput';
@@ -18,11 +19,6 @@ type CollectionGridLayoutSectionProps = {
   zIndex: number;
   currentBp: DeviceBreakpoint;
 };
-
-const LAYOUT_OPTIONS = {
-  pagination: 'Pagination',
-  infinite_scroll: 'Infinite Scroll',
-} as const;
 
 const clampInt = (
   raw: number,
@@ -48,6 +44,11 @@ const CollectionGridLayoutSection = ({
   zIndex,
   currentBp,
 }: CollectionGridLayoutSectionProps) => {
+  const t = useTranslations('storefront.sections.gridPagination');
+  const layoutOptions = {
+    pagination: t('pagination'),
+    infinite_scroll: t('infiniteScroll'),
+  };
   const id: SectionId = 'collection-grid-layout';
   const activeCols = cols[currentBp] ?? cols.desktop ?? 4;
   const activeGap = gap[currentBp] ?? gap.desktop ?? 16;
@@ -64,20 +65,20 @@ const CollectionGridLayoutSection = ({
   return (
     <ConfigSectionWrapper
       id={id}
-      title='Grid & Pagination'
-      description='Configure columns, spacing, and pagination behavior.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
       <div className='flex flex-col gap-3'>
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Pagination Mode' forId='cg-layout-mode' />
+          <ConfigLabel label={t('mode')} forId='cg-layout-mode' />
           <ConfigInput
             id='cg-layout-mode'
             name='layout'
             inputType='select'
-            selectOptions={LAYOUT_OPTIONS}
+            selectOptions={layoutOptions}
             currentValue={layout}
             onValueChange={handleLayoutChange}
             onOpenStateChange={onActiveSectionChange}
@@ -86,7 +87,7 @@ const CollectionGridLayoutSection = ({
 
         {layout === 'pagination' && (
           <div className='flex flex-row items-center justify-between gap-1.5'>
-            <ConfigLabel label='Page Size' forId='cg-page-size' />
+            <ConfigLabel label={t('pageSize')} forId='cg-page-size' />
             <ConfigInput
               id='cg-page-size'
               name='pageSize'
@@ -103,10 +104,10 @@ const CollectionGridLayoutSection = ({
           </div>
         )}
 
-        <BreakpointContainer label='Columns & Spacing' breakpoint={currentBp}>
+        <BreakpointContainer label={t('columnsSpacing')} breakpoint={currentBp}>
           <div className='grid grid-cols-2 gap-2'>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Columns' forId='cg-cols' />
+              <ConfigLabel label={t('columns')} forId='cg-cols' />
               <ConfigInput
                 id='cg-cols'
                 name='cols'
@@ -123,7 +124,7 @@ const CollectionGridLayoutSection = ({
             </div>
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Gap' forId='cg-gap' />
+              <ConfigLabel label={t('gap')} forId='cg-gap' />
               <div className='relative flex items-center'>
                 <ConfigInput
                   id='cg-gap'
