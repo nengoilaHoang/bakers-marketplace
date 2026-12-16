@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn';
 
 import SiteFooterB from './SiteFooterB';
 import SiteHeaderB from './SiteHeaderB';
+import SideDecor from './SideDecor';
 
 export type SiteShellProps = Readonly<{
   title?: string;
@@ -26,7 +27,9 @@ export default function SiteShell({ title, children, activeHref, hideFooter = fa
   const t = useTranslations('common.layout');
   return (
     <MotionProvider>
-      <ThemeRoot theme='site' className={cn('flex min-h-screen flex-col', className)}>
+      {/* isolate: hình trang trí hai lề (-z-10) nằm trên nền trang nhưng dưới mọi nội dung */}
+      <ThemeRoot theme='site' className={cn('isolate flex min-h-screen flex-col', className)}>
+        <SideDecor />
         {title && (
           <Head>
             <title>{`${title} — ${BRAND.name}`}</title>

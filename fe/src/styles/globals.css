@@ -261,6 +261,10 @@
   --container-page: 76rem;
   --container-content: 66.5rem;
   --container-narrow: 62rem;
+
+  /* --- Điểm ngắt thêm ------------------------------------------------------ */
+  /* 3xl: màn hình rất rộng, hai lề ngoài max-w-page đủ chỗ trang trí (site/SideDecor) */
+  --breakpoint-3xl: 115rem;
 }
 
 /* Mặc định cho mọi trang, kể cả trang chưa bọc SiteLayout/ThemeRoot.
@@ -433,6 +437,12 @@
     background-color: var(--color-ink, #111827);
     opacity: 1;
   }
+}
+
+/* Lưới ba cột cho hình trang trí hai lề (site/SideDecor): hai cột ngoài rộng đúng bằng phần lề
+   hai bên nội dung max-w-page, cột giữa trùng với khung nội dung. */
+@utility side-decor-grid {
+  grid-template-columns: 1fr min(100%, var(--container-page)) 1fr;
 }
 
 @utility clip-triangle-up {

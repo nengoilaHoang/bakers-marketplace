@@ -57,7 +57,8 @@ export default function RecipeDetailPage() {
         description={recipe?.description || t('metaDescription')}
       />
 
-      <Container size='content' className='pt-5 pb-20'>
+      {/* Trải bề ngang trang như trang danh sách công thức */}
+      <Container className='pt-5 pb-20'>
         <Breadcrumb
           className='-ml-2'
           items={[

@@ -134,6 +134,7 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
       {recipe.coverImgUrl ? (
         <CoverMedia
           variant='player'
+          autoPlay
           src={recipe.coverImgUrl}
           alt={t('imageAlt', { title: recipe.title })}
           className='mt-7 aspect-4/3 w-full rounded-card object-cover shadow-rest sm:aspect-1420/730'

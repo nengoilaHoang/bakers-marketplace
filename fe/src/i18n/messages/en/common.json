@@ -33,7 +33,8 @@
     "label": "Language",
     "vi": "Vietnamese",
     "en": "English",
-    "settingsHint": "Interface language on this browser. Content posted by users (product names, posts, recipes) stays as it was written."
+    "settingsHint": "Interface language on this browser. Content posted by users (product names, posts, recipes) stays as it was written.",
+    "switchTo": "Switch to {language}"
   },
   "brand": {
     "tagline": "Where baking lovers share recipes and shop for quality ingredients.",

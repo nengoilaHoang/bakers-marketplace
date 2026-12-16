@@ -115,66 +115,67 @@ export default function Feed() {
     <>
       <PageTitle title={t('title')} />
 
-      <section className='pt-8 pb-6 lg:pt-12'>
-        <Container size='content'>
-          <div className='mx-auto flex max-w-3xl flex-col gap-6'>
-            <div className='flex items-center gap-4'>
-              <span className='grid size-16 shrink-0 place-items-center rounded-full bg-highlight-soft shadow-rest'>
-                <Mascot framing='head' size={52} expression='happy' className='h-auto w-13' />
-              </span>
-              <div className='min-w-0'>
-                <p className='text-lead font-semibold text-primary-deep'>
-                  {greeting.title}
-                  {displayName && <>, {displayName}</>}
-                </p>
-                <p className='text-body-sm text-ink-muted'>{greeting.line}</p>
-              </div>
-            </div>
-
-            <div className='flex flex-col gap-5 rounded-card bg-card p-5 shadow-rest sm:p-7'>
-              <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-end'>
-                <div>
-                  <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
-                  <p className='mt-1 text-body text-ink-muted'>
-                    {t('subtitle')}
-                  </p>
-                </div>
-                <ButtonLink href='/posts/new' className='self-start sm:self-auto'>
-                  {t('newPostButton')}
-                </ButtonLink>
-              </div>
-
-              <SearchBar
-                key={searchKey}
-                variant='pill'
-                id='feed-search'
-                placeholder={t('searchPlaceholder')}
-                defaultValue={q || (tag ? `#${tag}` : '')}
-                onSearch={(value) => applySearch(parseSearchInput(value))}
-              />
-
-              {isSearching && (
-                <p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink'>
-                  <span>
-                    {t('filtering')} {q && <strong className='font-semibold'>“{q}” </strong>}
-                    {tag && <strong className='font-semibold'>#{tag}</strong>}
-                  </span>
-                  <button
-                    type='button'
-                    onClick={() => applySearch({})}
-                    className='rounded-control font-medium text-rose-700 underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                  >
-                    {t('clearFilter')}
-                  </button>
-                </p>
-              )}
+      {/* Điện thoại / tablet: lời chào + khung diễn đàn ở trên, bài viết bên dưới (một cột).
+          Desktop: trải bề ngang trang như trang công thức; bài viết chiếm cột chính,
+          lời chào + tìm kiếm + nút viết bài thành cột phải cố định,
+          dính khi cuộn, nên lướt xa vẫn tìm và viết bài được (top chừa chỗ cho header dính: lg có thêm
+          hàng ô tìm kiếm, từ xl chỉ còn một hàng). */}
+      <Container className='pt-6 pb-16 lg:flex lg:items-start lg:gap-8 lg:pt-8 lg:pb-24'>
+        <aside className='mx-auto flex max-w-3xl flex-col gap-6 pb-6 lg:sticky lg:top-40 lg:order-last lg:mx-0 lg:w-80 lg:max-w-none lg:shrink-0 lg:pb-0 xl:top-24 xl:w-96'>
+          <div className='flex items-center gap-4'>
+            <span className='grid size-16 shrink-0 place-items-center rounded-full bg-highlight-soft shadow-rest'>
+              <Mascot framing='head' size={52} expression='happy' className='h-auto w-13' />
+            </span>
+            <div className='min-w-0'>
+              <p className='text-lead font-semibold text-primary-deep'>
+                {greeting.title}
+                {displayName && <>, {displayName}</>}
+              </p>
+              <p className='text-body-sm text-ink-muted'>{greeting.line}</p>
             </div>
           </div>
-        </Container>
-      </section>
 
-      <Container size='content' className='pb-16 lg:pb-24'>
-        <div className='mx-auto max-w-3xl'>
+          <div className='flex flex-col gap-5 rounded-card bg-card p-5 shadow-rest sm:p-7'>
+            <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-end lg:flex-col lg:items-start'>
+              <div>
+                <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
+                <p className='mt-1 text-body text-ink-muted'>
+                  {t('subtitle')}
+                </p>
+              </div>
+              <ButtonLink href='/posts/new' className='self-start sm:self-auto lg:self-start'>
+                {t('newPostButton')}
+              </ButtonLink>
+            </div>
+
+            <SearchBar
+              key={searchKey}
+              variant='pill'
+              id='feed-search'
+              placeholder={t('searchPlaceholder')}
+              defaultValue={q || (tag ? `#${tag}` : '')}
+              onSearch={(value) => applySearch(parseSearchInput(value))}
+            />
+
+            {isSearching && (
+              <p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink'>
+                <span>
+                  {t('filtering')} {q && <strong className='font-semibold'>“{q}” </strong>}
+                  {tag && <strong className='font-semibold'>#{tag}</strong>}
+                </span>
+                <button
+                  type='button'
+                  onClick={() => applySearch({})}
+                  className='rounded-control font-medium text-rose-700 underline decoration-accent underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                >
+                  {t('clearFilter')}
+                </button>
+              </p>
+            )}
+          </div>
+        </aside>
+
+        <div className='mx-auto max-w-3xl lg:mx-0 lg:max-w-none lg:min-w-0 lg:flex-1'>
           {isInitialLoading ? (
             <div role='status' aria-label={t('loading')} className='flex flex-col gap-5'>
               <PostCardSkeleton />
@@ -203,7 +204,7 @@ export default function Feed() {
             <>
               <div
                 ref={topSentinelRef}
-                className='mb-5 flex min-h-12 flex-col items-center justify-center gap-3 text-center'
+                className='mb-4 flex min-h-9 flex-col items-center justify-center gap-3 text-center'
                 aria-live='polite'
               >
                 {isLoadingNewer ? (

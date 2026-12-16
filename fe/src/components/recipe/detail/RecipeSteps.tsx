@@ -1,6 +1,6 @@
 import { m } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { celebrate } from '@/components/mascot/celebrate';
 import Mascot from '@/components/mascot/Mascot';
@@ -64,11 +64,11 @@ function stepImage(step: RecipeStep) {
   return step.coverImgUrl ?? null;
 }
 
-// Video thì phát tại chỗ (có nút điều khiển), ảnh thì như cũ.
+// Video thì phát tại chỗ (tự phát khi cuộn tới, có nút điều khiển), ảnh thì như cũ.
 function StepMedia({ src, alt }: { src: string; alt: string }) {
   const className = 'aspect-video w-full rounded-media';
   return isVideoUrl(src) ? (
-    <CoverMedia variant='player' src={src} alt={alt} className={className} />
+    <CoverMedia variant='player' autoPlay src={src} alt={alt} className={className} />
   ) : (
     <CoverImage src={src} alt={alt} sizes={STEP_IMAGE_SIZES} className={className} />
   );
@@ -165,7 +165,6 @@ function isTypingTarget(target: EventTarget | null) {
 function SingleStep({ steps }: { steps: RecipeStep[] }) {
   const t = useTranslations('community.recipeDetail.steps');
   const [index, setIndex] = useState(0);
-  const panelRef = useRef<HTMLDivElement>(null);
   const total = steps.length;
   const step = steps[Math.min(index, total - 1)];
   const isFirst = index === 0;
@@ -177,11 +176,8 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
   const goTo = (next: number) => {
     const clamped = Math.max(0, Math.min(next, total - 1));
     if (clamped === index) return;
+    // Đổi bước không cuộn trang: người xem đang nhìn ở đâu thì vẫn ở đó.
     setIndex(clamped);
-    // Bước mới ngắn hơn bước cũ mà đầu khung đã cuộn khỏi màn hình thì kéo lên lại.
-    const panel = panelRef.current;
-    if (panel && panel.getBoundingClientRect().top < 0)
-      panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
 
   // Tới bước cuối: Kiến bưng bánh ra, pháo giấy (tối đa 1 lần mỗi phiên, tắt khi giảm chuyển động).
@@ -200,7 +196,7 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
   }, [total]);
 
   return (
-    <div ref={panelRef} className='mt-5 flex scroll-mt-28 flex-col gap-6'>
+    <div className='mt-5 flex flex-col gap-4'>
       <div className='flex flex-col gap-1'>
         <p className='font-heading text-h4 font-semibold text-primary-deep' aria-live='polite'>
           {t('progress', { current: index + 1, total })}
@@ -238,14 +234,15 @@ function SingleStep({ steps }: { steps: RecipeStep[] }) {
         </div>
       </div>
 
-      {/* Điều hướng nằm trên ảnh, chữ ở cuối: mô tả dài cỡ nào thì ảnh và nút cũng không dịch chỗ. */}
+      {/* Điều hướng nằm trên ảnh, chữ ở cuối: mô tả dài cỡ nào thì ảnh và nút cũng không dịch chỗ.
+          Từ sm: nút trước, số bước, nút tiếp chung một hàng cho gọn; điện thoại thì số bước lên hàng riêng. */}
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <Button variant='outline' disabled={isFirst} onClick={() => goTo(index - 1)} className='max-sm:px-3'>
           <Icon name='chevron-left' className='size-4' />
           {t('previous')}
         </Button>
 
-        <ol className='order-first flex w-full flex-wrap justify-center gap-2'>
+        <ol className='order-first flex w-full flex-wrap justify-center gap-2 sm:order-none sm:w-auto sm:flex-1'>
           {steps.map((item, itemIndex) => (
             <li key={item.id}>
               <button
