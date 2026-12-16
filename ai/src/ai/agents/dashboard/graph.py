@@ -272,7 +272,21 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
                     "tool_calls": None,
                 }
             )
-        text = extract_text_content(reply.content).strip() or "Done."
+        text = extract_text_content(reply.content).strip()
+        if not text:
+            if state["step_summaries"]:
+                text = "\n".join(state["step_summaries"])
+            else:
+                retry_reply = await llm.ainvoke(
+                    [
+                        SystemMessage(content=system_text),
+                        *state["history"],
+                    ]
+                )
+                text = (
+                    extract_text_content(retry_reply.content).strip()
+                    or "Xin lỗi, mình chưa thể trả lời câu hỏi này lúc này. Bạn thử hỏi cụ thể hơn nhé!"
+                )
         return {
             "final_reply": text,
             "generated_messages": [

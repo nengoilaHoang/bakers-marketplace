@@ -42,6 +42,7 @@ router.get(
 router.get('/wallet/:vendorId', aiInternalVendorController.getWalletSummary);
 router.get('/sales/:vendorId', aiInternalVendorController.getSalesSummary);
 router.get('/orders/:vendorId', aiInternalVendorController.getOrdersSummary);
+router.get('/pre-orders/:vendorId', aiInternalVendorController.getPreOrders);
 router.get('/ratings/:vendorId', aiInternalVendorController.getRatingsSummary);
 router.get(
   '/products/:vendorId',

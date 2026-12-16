@@ -616,10 +616,34 @@ class PreOrderDAO {
 
     return paginate<VendorRequestRow, VendorPreOrderListItem>(
       filtered,
-      (rows) =>
-        this.withVendorColumns(rows, vendorId)
+      (rows) => {
+        const ordered = this.withVendorColumns(rows, vendorId);
+        switch (query.sortBy) {
+          case 'total_desc':
+            ordered.orderBy('my_subtotal', 'desc');
+            break;
+          case 'total_asc':
+            ordered.orderBy('my_subtotal', 'asc');
+            break;
+          case 'items_desc':
+            ordered.orderBy('my_item_count', 'desc');
+            break;
+          case 'items_asc':
+            ordered.orderBy('my_item_count', 'asc');
+            break;
+          case 'cycles_desc':
+            ordered.orderBy('r.cycleCount', 'desc');
+            break;
+          case 'cycles_asc':
+            ordered.orderBy('r.cycleCount', 'asc');
+            break;
+          case 'oldest':
+            return ordered.orderBy('r.requestedAt', 'asc').orderBy('r.id', 'asc');
+        }
+        return ordered
           .orderBy('r.requestedAt', 'desc')
-          .orderBy('r.id', 'desc'),
+          .orderBy('r.id', 'desc');
+      },
       query,
       (row) => this.toVendorListItem(row),
     );

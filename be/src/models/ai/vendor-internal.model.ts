@@ -1,3 +1,5 @@
+import { PreOrderStatusSchema } from '#/models/pre-orders/pre-orders.model.js';
+import { StatisticsRangeSchema } from '#/models/statistics/statistics.model.js';
 import { z } from 'zod';
 
 export const VendorIdParamsSchema = z.object({ vendorId: z.uuidv4() });
@@ -12,7 +14,54 @@ export const InternalProductsQuerySchema = z.object({
   stockFilter: z.enum(['all', 'out_of_stock', 'low']).default('all'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
+  sortBy: z
+    .enum(['created_at', 'price', 'cost', 'stock', 'title'])
+    .default('created_at'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
+
+export const InternalOrdersQuerySchema = StatisticsRangeSchema.extend({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  sortBy: z
+    .enum([
+      'recent',
+      'oldest',
+      'total_desc',
+      'total_asc',
+      'items_desc',
+      'items_asc',
+    ])
+    .default('recent'),
+});
+
+export type InternalOrdersQuery = z.infer<typeof InternalOrdersQuerySchema>;
+
+export const InternalPreOrdersQuerySchema = z.object({
+  status: PreOrderStatusSchema.optional(),
+  awaiting: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  sortBy: z
+    .enum([
+      'recent',
+      'oldest',
+      'total_desc',
+      'total_asc',
+      'items_desc',
+      'items_asc',
+      'cycles_desc',
+      'cycles_asc',
+    ])
+    .default('recent'),
+});
+
+export type InternalPreOrdersQuery = z.infer<
+  typeof InternalPreOrdersQuerySchema
+>;
 
 export const InternalProductCreateBodySchema = z.object({
   title: z.string().trim().min(1).max(255),

@@ -2,6 +2,8 @@ import {
   InternalBulkProductCreateBodySchema,
   InternalBulkProductDeleteBodySchema,
   InternalBulkProductUpdateBodySchema,
+  InternalOrdersQuerySchema,
+  InternalPreOrdersQuerySchema,
   InternalProductCreateBodySchema,
   InternalProductsQuerySchema,
   InternalProductUpdateBodySchema,
@@ -50,11 +52,18 @@ export class AiInternalVendorController {
   public getOrdersSummary = asyncHandler(
     async (req: Request, res: Response) => {
       const { vendorId } = VendorIdParamsSchema.parse(req.params);
-      const rangeInput = StatisticsRangeSchema.parse(req.query);
-      const data = await this.service.getOrdersSummary(vendorId, rangeInput);
+      const query = InternalOrdersQuerySchema.parse(req.query);
+      const data = await this.service.getOrdersSummary(vendorId, query);
       return res.status(200).json({ data });
     },
   );
+
+  public getPreOrders = asyncHandler(async (req: Request, res: Response) => {
+    const { vendorId } = VendorIdParamsSchema.parse(req.params);
+    const query = InternalPreOrdersQuerySchema.parse(req.query);
+    const data = await this.service.getPreOrders(vendorId, query);
+    return res.status(200).json({ data });
+  });
 
   public getRatingsSummary = asyncHandler(
     async (req: Request, res: Response) => {
