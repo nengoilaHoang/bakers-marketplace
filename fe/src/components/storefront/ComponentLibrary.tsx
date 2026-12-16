@@ -4,7 +4,7 @@ import { GrabOffsetModifier } from '@/hooks/storefront/useLayoutComponent';
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
-import { ComponentType } from '@/types/layout-component';
+import { ComponentCategory } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
   ProductCardCommerceComponent,
@@ -69,7 +69,7 @@ const HERO_PLACEHOLDER_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
 const buildGridPreview = (t: LibraryT): FlattenCompositeComponent => ({
   id: 'preview-grid',
   name: t('names.grid'),
-  type: 'COMPOSITE',
+  componentCategory: 'COMPOSITE',
   componentType: 'GRID',
   children: [],
   slots: {
@@ -84,8 +84,8 @@ const buildGridPreview = (t: LibraryT): FlattenCompositeComponent => ({
     padding: { top: 'none', bottom: 'none', left: 'none', right: 'none' },
     surfaceTheme: { backgroundColor: 'transparent' },
     layout: 'UNIFORM',
-    cols: { desktop: 2, tablet: 2, mobile: 1 },
-    rows: { desktop: 1, tablet: 1, mobile: 2 },
+    cols: { desktop: 1, tablet: 1, mobile: 1 },
+    rows: { desktop: 1, tablet: 1, mobile: 1 },
     gap: { desktop: 12, tablet: 10, mobile: 8 },
     borderRadius: 8,
     densePacking: false,
@@ -101,7 +101,7 @@ const buildGridPreview = (t: LibraryT): FlattenCompositeComponent => ({
 const buildHeroBannerPreview = (t: LibraryT): HeroBannerCommerceComponent => ({
   id: 'preview-hero-banner',
   name: t('names.heroBanner'),
-  type: 'COMMERCE',
+  componentCategory: 'COMMERCE',
   componentType: 'HERO_BANNER',
   config: {
     w: 'full',
@@ -157,7 +157,7 @@ const buildProductCardPreview = (
 ): ProductCardCommerceComponent => ({
   id: 'preview-product-card',
   name: t('names.productCard'),
-  type: 'COMMERCE',
+  componentCategory: 'COMMERCE',
   componentType: 'PRODUCT_CARD',
   config: {
     w: 'full',
@@ -255,7 +255,7 @@ const buildProductCardBlueprint = (
 const buildRichTextPreview = (t: LibraryT): RichTextLeafComponent => ({
   id: 'preview-rich-text',
   name: t('names.richText'),
-  type: 'LEAF',
+  componentCategory: 'LEAF',
   componentType: 'RICH_TEXT',
   config: {
     w: 'full',
@@ -277,7 +277,7 @@ const buildRichTextPreview = (t: LibraryT): RichTextLeafComponent => ({
 const buildCollectionGridPreview = (t: LibraryT): FlattenRepeaterComponent => ({
   id: 'preview-collection-grid',
   name: t('names.collectionGrid'),
-  type: 'REPEATER',
+  componentCategory: 'REPEATER',
   componentType: 'COLLECTION_GRID',
   itemTemplate: null,
   config: {
@@ -302,7 +302,7 @@ const buildProductDetailsPreview = (
 ): ProductDetailsCommerceComponent => ({
   id: 'preview-product-details',
   name: t('names.productDetails'),
-  type: 'COMMERCE',
+  componentCategory: 'COMMERCE',
   componentType: 'PRODUCT_DETAILS',
   config: {
     w: 'full',
@@ -481,7 +481,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
 
   const { ref: dragRef } = useDraggable({
     id: c.id,
-    type: c.type,
+    type: c.componentCategory,
     data: {
       componentId: c.id,
       isPreview: true,
@@ -536,7 +536,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
           <span className='shrink-0 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-medium text-ink-muted'>
             {meta
               ? t(`library.categories.${meta.category}`)
-              : t(`componentTypes.${c.type}`)}
+              : t(`componentTypes.${c.componentCategory}`)}
           </span>
         </div>
 
@@ -576,7 +576,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
   );
 };
 
-const COMPONENT_TABS: Array<ComponentType | 'ALL' | 'UNPLACED'> = [
+const COMPONENT_TABS: Array<ComponentCategory | 'ALL' | 'UNPLACED'> = [
   'ALL',
   'LEAF',
   'COMMERCE',
@@ -588,7 +588,9 @@ const COMPONENT_TABS: Array<ComponentType | 'ALL' | 'UNPLACED'> = [
 const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
   const t = useTranslations('storefront.library');
   const componentPreviews = useMemo(() => getComponentPreviews(t), [t]);
-  const [type, setType] = useState<ComponentType | 'ALL' | 'UNPLACED'>('ALL');
+  const [type, setType] = useState<ComponentCategory | 'ALL' | 'UNPLACED'>(
+    'ALL',
+  );
 
   const { breakpoint } = useStorefrontCanvasContext();
   const { state } = useStorefrontLayoutContext();
@@ -606,7 +608,7 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
           if (type === 'ALL') {
             return true;
           }
-          return c.type === type;
+          return c.componentCategory === type;
         });
 
   return (

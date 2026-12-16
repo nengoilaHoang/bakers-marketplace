@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import adminRouter from '#/routes/admin.route.js';
+import aiRouter from '#/routes/ai.route.js';
 import authenRouter from '#/routes/authen.route.js';
 import collectionsRouter from '#/routes/collections.route.js';
 import layoutComponentsRouter from '#/routes/layout-components.route.js';
@@ -36,6 +37,7 @@ router.use('/products', productsRouter);
 router.use('/collections', collectionsRouter);
 router.use('/users', usersRouter);
 router.use('/admin', adminRouter);
+router.use('/ai', aiRouter);
 router.use('/orders', ordersRouter);
 router.use('/vendor/orders', vendorOrdersRouter);
 router.use('/pre-orders', preOrdersRouter);

@@ -685,5 +685,42 @@
     "domainHelp": "Your storefront address will be <strong>{path}</strong>.",
     "domainChangeWarning": "Once saved, links using the old domain will stop working.",
     "saved": "Brand changes saved."
+  },
+  "aiChat": {
+    "launcher": "Store AI",
+    "launcherAria": "Open Store AI Assistant",
+    "title": "Store Assistant",
+    "closeAria": "Close Store Assistant",
+    "newChat": "New chat",
+    "renameTitle": "Rename session",
+    "sessionTitleLabel": "Session title",
+    "renameAria": "Rename {name}",
+    "deleteAria": "Delete {name}",
+    "titleUpdated": "Session title updated",
+    "titleUpdateFailed": "Couldn't update session title",
+    "sessionDeleted": "Session deleted",
+    "sessionDeleteFailed": "Couldn't delete session",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "saveChanges": "Save changes",
+    "emptyPrompt": "Ask anything about your sales, product profits, wallet balance, orders, or how to use the vendor dashboard.",
+    "quickPrompts": {
+      "wallet": "How much money is in my wallet?",
+      "sales": "Show my sales & top products this month",
+      "orders": "How many orders are awaiting approval?"
+    },
+    "placeholder": "Ask about your store...",
+    "thinkingAria": "AI is thinking",
+    "stopAria": "Stop response",
+    "cancelled": "Response stopped",
+    "loadingSessionAria": "Loading session",
+    "loadSessionFailed": "Couldn't load conversation history.",
+    "sendFailed": "Couldn't send message. Please try again.",
+    "actions": {
+      "viewProduct": "View product",
+      "viewProductNamed": "View {name}",
+      "viewProducts": "View products",
+      "viewStock": "View stock"
+    }
   }
 }

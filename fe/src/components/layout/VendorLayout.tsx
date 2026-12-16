@@ -2,6 +2,7 @@ import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import type { DashboardNavItem } from '@/components/dashboard/DashboardSidebar';
 import { useTranslations } from 'next-intl';
 import React from 'react';
+import VendorAiChatSidebar from '../vendor/VendorAiChatSidebar';
 import VendorSiteHeader from '../vendor/VendorSiteHeader';
 
 type T = ReturnType<typeof useTranslations<'vendor.nav'>>;
@@ -15,7 +16,11 @@ function vendorNav(t: T): DashboardNavItem[] {
     { label: t('wallet'), href: '/vendors/wallet', icon: 'wallet' },
     { label: t('products'), href: '/vendors/products', icon: 'cart' },
     { label: t('stocks'), href: '/vendors/stocks', icon: 'summary' },
-    { label: t('collections'), href: '/vendors/collections', icon: 'hand-platter' },
+    {
+      label: t('collections'),
+      href: '/vendors/collections',
+      icon: 'hand-platter',
+    },
     {
       label: t('storefront'),
       href: '/vendors/storefronts',
@@ -25,7 +30,7 @@ function vendorNav(t: T): DashboardNavItem[] {
           label: t('storefrontOverview'),
           href: '/vendors/storefronts',
         },
-        { label: t('brand'), href: '/storefront/brand' },
+        { label: t('brand'), href: '/vendors/storefronts/brand' },
       ],
     },
     { label: t('settings'), href: '/settings', icon: 'edit' },
@@ -52,6 +57,7 @@ const VendorLayout = ({
       className='h-screen overflow-hidden'
     >
       {children}
+      <VendorAiChatSidebar />
     </DashboardLayout>
   );
 };

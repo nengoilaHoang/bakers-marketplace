@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Image } from '#/models/images.model.js';
+import type { Image } from '#/models/files/images.model.js';
 
 export const RatingValueSchema = z.number().min(1).max(5);
 export const RatingCreateSchema = z.object({

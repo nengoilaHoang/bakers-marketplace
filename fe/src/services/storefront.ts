@@ -326,3 +326,9 @@ export async function updateReleaseThemeSettings(
   );
   return data;
 }
+
+export async function deleteStorefrontPage(pageId: string): Promise<void> {
+  await request<void>(`/pages/${pageId}`, {
+    method: 'DELETE',
+  });
+}

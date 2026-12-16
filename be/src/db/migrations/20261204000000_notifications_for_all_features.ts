@@ -37,7 +37,7 @@ const TYPES: NotificationType[] = [
   { key: 'pre_order.expired', label: 'Tiệm không phản hồi yêu cầu đặt định kỳ kịp hạn', group: 'Đặt định kỳ', roles: ['BAKER'] },
   { key: 'pre_order.cycle_ordered', label: 'Đơn của kỳ giao mới đã được tạo', group: 'Đặt định kỳ', roles: ['BAKER'] },
   // Applicant
-  { key: 'vendor_application.reviewed', label: 'Kết quả duyệt đơn đăng ký bán hàng', group: 'Đơn đăng ký bán hàng', roles: ['CUSTOMER'] },
+  { key: 'vendor_application.reviewed', label: 'Đơn đăng ký bán hàng được duyệt', group: 'Đơn đăng ký bán hàng', roles: ['VENDOR'] },
   // Anyone who posts or reports
   { key: 'moderation.post', label: 'Bài viết của tôi bị gỡ hoặc được khôi phục', group: 'Kiểm duyệt', roles: MEMBERS },
   { key: 'moderation.warning', label: 'Tôi bị cảnh cáo', group: 'Kiểm duyệt', roles: MEMBERS },
@@ -58,7 +58,7 @@ const TYPES: NotificationType[] = [
   { key: 'vendor.stock.alert', label: 'Tồn kho chạm mốc cảnh báo hoặc hết hàng', group: 'Kho hàng', roles: ['VENDOR'] },
   // Admin
   { key: 'admin.report.created', label: 'Có báo cáo vi phạm mới', group: 'Quản trị', roles: ['ADMIN'] },
-  { key: 'admin.vendor_application', label: 'Đơn đăng ký bán hàng mới, vừa sửa hoặc bị huỷ', group: 'Quản trị', roles: ['ADMIN'] },
+  { key: 'admin.vendor_application', label: 'Đơn đăng ký bán hàng mới', group: 'Quản trị', roles: ['ADMIN'] },
 ];
 
 const TRIGGERS: { table: string; fn: string; timing: string }[] = [
@@ -376,21 +376,16 @@ export async function up(knex: Knex): Promise<void> {
       RETURN NULL;
     END $$;
 
-    -- VENDOR APPLICATIONS: admins hear about new / edited / cancelled ones, the applicant about the review
+    -- VENDOR APPLICATIONS: admins hear about verified pending applications, the new vendor about approval
     CREATE FUNCTION notification_vendor_application() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
-      IF TG_OP = 'INSERT' THEN
-        IF NEW.status = 'PENDING' THEN
-          PERFORM queue_notification('admin.vendor_application', NEW.applicant_id, 'vendor_application', NEW.id,
-            'vendor_application', NEW.id, NULL, 'ADMIN',
-            jsonb_build_object('brandName', NEW.brand_name, 'action', 'SUBMITTED'));
-        END IF;
-      ELSIF OLD.status = 'PENDING' AND NEW.status IN ('PENDING', 'CANCELLED') THEN
-        PERFORM queue_notification('admin.vendor_application', NEW.applicant_id, 'vendor_application', NEW.id,
-          'vendor_application', NEW.id, NULL, 'ADMIN', jsonb_build_object(
-            'brandName', NEW.brand_name,
-            'action', CASE WHEN NEW.status = 'CANCELLED' THEN 'CANCELLED' ELSE 'UPDATED' END));
-      ELSIF OLD.status = 'PENDING' AND NEW.status IN ('APPROVED', 'DECLINED') THEN
+      IF NEW.status = 'PENDING' AND NEW.email_verified_at IS NOT NULL
+         AND (TG_OP = 'INSERT' OR OLD.email_verified_at IS NULL) THEN
+        PERFORM queue_notification('admin.vendor_application', NULL, 'vendor_application', NEW.id,
+          'vendor_application', NEW.id, NULL, 'ADMIN',
+          jsonb_build_object('brandName', NEW.brand_name, 'email', NEW.email, 'action', 'SUBMITTED'));
+      ELSIF TG_OP = 'UPDATE' AND OLD.status = 'PENDING' AND NEW.status = 'APPROVED'
+            AND NEW.applicant_id IS NOT NULL THEN
         PERFORM queue_notification('vendor_application.reviewed', NEW.reviewed_by, 'vendor_application', NEW.id,
           'vendor_application', NEW.id, ARRAY[NEW.applicant_id], NULL, jsonb_build_object(
             'brandName', NEW.brand_name, 'decision', NEW.status, 'reason', NEW.decline_reason));

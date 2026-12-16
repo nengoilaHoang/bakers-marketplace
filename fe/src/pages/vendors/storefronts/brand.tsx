@@ -1,5 +1,5 @@
-import VendorGuard from '@/components/layout/VendorGuard';
 import VendorLayout from '@/components/layout/VendorLayout';
+import VendorScope from '@/components/layout/VendorScope';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -15,7 +15,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 const LOGO_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
-function BrandForm({ initial }: { initial: VendorBrandSettings }) {
+function BrandForm({ initial }: Readonly<{ initial: VendorBrandSettings }>) {
   const t = useTranslations('vendor.brand');
   const tc = useTranslations('common');
   const [brand, setBrand] = useState(initial);
@@ -84,7 +84,10 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
     >
       <fieldset disabled={saving} className='space-y-6'>
         <legend className='mb-5 text-h4 font-semibold'>{brand.name}</legend>
-        <div data-tour='brand-logo' className='flex flex-wrap items-center gap-5'>
+        <div
+          data-tour='brand-logo'
+          className='flex flex-wrap items-center gap-5'
+        >
           <div className='grid size-24 shrink-0 place-items-center overflow-hidden rounded-box border border-line bg-surface-soft'>
             {logoUrl ? (
               <Image
@@ -121,7 +124,10 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
             </label>
           </div>
         </div>
-        <div data-tour='brand-domain' className='space-y-2 border-t border-line pt-5'>
+        <div
+          data-tour='brand-domain'
+          className='space-y-2 border-t border-line pt-5'
+        >
           <label htmlFor='brand-domain' className='block font-semibold'>
             {t('domain')}
           </label>
@@ -143,7 +149,7 @@ function BrandForm({ initial }: { initial: VendorBrandSettings }) {
           />
           <p
             id='domain-help'
-            className='break-words text-body-sm text-ink-muted'
+            className='wrap-break-word text-body-sm text-ink-muted'
           >
             {t.rich('domainHelp', {
               path: `/store/${(domainChanged ? normalizedDomain : brand.domain) || 'tiem-banh.vn'}`,
@@ -177,7 +183,7 @@ function BrandSettings() {
       .catch((err) => {
         if (!controller.signal.aborted) setError(errorMessage(err));
       });
-    return () => controller.abort();
+    return () => controller.abort('cleanup');
   }, [attempt]);
 
   return (
@@ -204,7 +210,7 @@ function BrandSettings() {
       ) : brand ? (
         <BrandForm initial={brand} />
       ) : (
-        <p role='status'>{t('loading')}</p>
+        <output>{t('loading')}</output>
       )}
     </section>
   );
@@ -216,15 +222,15 @@ const BrandPage: NextPageWithLayout = () => {
 };
 
 // getLayout không gọi hook được: tiêu đề dịch trong component riêng
-function BrandLayout({ children }: { children: React.ReactNode }) {
+function BrandLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const t = useTranslations('vendor.brand');
   return <VendorLayout title={t('title')}>{children}</VendorLayout>;
 }
 
 BrandPage.getLayout = (page) => (
-  <VendorGuard>
+  <VendorScope>
     <BrandLayout>{page}</BrandLayout>
-  </VendorGuard>
+  </VendorScope>
 );
 
 export default BrandPage;

@@ -151,7 +151,7 @@ const ComponentInspector = ({
   return (
     <aside
       aria-label={t('aria')}
-      className={`absolute top-0 bottom-0 right-0 z-50 min-w-0 w-90 ${
+      className={`absolute top-0 bottom-0 right-0 z-40 min-w-0 w-90 ${
         isOpen ? 'translate-x-0' : 'translate-x-full'
       } bg-surface border-l border-line transition-transform duration-200 ease-out`}
     >
@@ -177,7 +177,7 @@ const ComponentInspector = ({
         <div className='pb-2 space-y-2.5'>
           <div>
             <p className='text-[11px] font-bold tracking-wider uppercase text-ink-subtle'>
-              {component.type} &bull; {component.componentType}
+              {component.componentCategory} &bull; {component.componentType}
             </p>
             {isChangingName ? (
               <div className='mt-1 flex items-center gap-1'>

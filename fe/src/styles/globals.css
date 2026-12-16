@@ -247,7 +247,8 @@
     0 -3px 7px 0 rgb(0 0 0 / 0.25), 0 8px 4px 0 rgb(0 0 0 / 0.25);
   --shadow-soft: 0 2px 4px 0 rgb(0 0 0 / 0.25);
   /* spotlight: phủ tối cả màn hình quanh vùng đang được hướng dẫn (tour hướng dẫn) */
-  --shadow-spotlight: 0 0 0 200vmax color-mix(in oklab, var(--color-neutral-950) 62%, transparent);
+  --shadow-spotlight: 0 0 0 200vmax
+    color-mix(in oklab, var(--color-neutral-950) 62%, transparent);
   /* rest / lift: bóng mềm pha plum của khu người dùng (hướng B); lift khi hover hoặc nổi. */
   --shadow-rest:
     0 1px 2px color-mix(in oklab, var(--color-plum-500) 6%, transparent),
@@ -340,7 +341,7 @@
     font-family: var(--font-body);
   }
 
-	/* Hide root scrollbar on public storefront pages */
+  /* Hide root scrollbar on public storefront pages */
   html:has([data-storefront-view]) {
     overflow-x: hidden;
     scrollbar-width: none; /* Firefox */
@@ -376,7 +377,7 @@
     --text-h5--line-height: var(--font-heading-line-height);
   }
 
-	[data-storefront-theme] :is(h1, h2, h3, h4, h5, h6) {
+  [data-storefront-theme] :is(h1, h2, h3, h4, h5, h6) {
     font-family: var(--font-heading);
     font-weight: var(--font-heading-weight);
     line-height: var(--font-heading-line-height);
@@ -409,14 +410,17 @@
 }
 
 @utility animate-scrolling-text {
-  animation: scrolling-text var(--tw-duration, 2.5s) ease-in-out infinite alternate;
+  animation: scrolling-text var(--tw-duration, 2.5s) ease-in-out infinite
+    alternate;
 }
 
 @keyframes scrolling-text {
-  0%, 15% {
+  0%,
+  15% {
     transform: translateX(0);
   }
-  85%, 100% {
+  85%,
+  100% {
     transform: translateX(var(--scroll-offset, 0px));
   }
 }
@@ -425,6 +429,20 @@
    hai bên nội dung max-w-page, cột giữa trùng với khung nội dung. */
 @utility side-decor-grid {
   grid-template-columns: 1fr min(100%, var(--container-page)) 1fr;
+}
+
+@keyframes ai-dot-color {
+  0%,
+  60%,
+  100% {
+    background-color: var(--color-ink-muted, #9ca3af);
+    opacity: 0.35;
+  }
+  20%,
+  40% {
+    background-color: var(--color-ink, #111827);
+    opacity: 1;
+  }
 }
 
 @utility clip-triangle-up {
@@ -443,7 +461,12 @@
     bottom: -0.8125rem;
     height: 0.875rem;
     pointer-events: none;
-    background: radial-gradient(circle at 0.625rem 0, transparent 0.59rem, var(--scallop-color, var(--color-card)) 0.625rem) 0 0 / 1.25rem 0.875rem repeat-x;
+    background: radial-gradient(
+        circle at 0.625rem 0,
+        transparent 0.59rem,
+        var(--scallop-color, var(--color-card)) 0.625rem
+      )
+      0 0 / 1.25rem 0.875rem repeat-x;
   }
 }
 
@@ -457,6 +480,11 @@
     height: 0.875rem;
     pointer-events: none;
     transform: scaleY(-1);
-    background: radial-gradient(circle at 0.625rem 0, transparent 0.59rem, var(--scallop-color, var(--color-card)) 0.625rem) 0 0 / 1.25rem 0.875rem repeat-x;
+    background: radial-gradient(
+        circle at 0.625rem 0,
+        transparent 0.59rem,
+        var(--scallop-color, var(--color-card)) 0.625rem
+      )
+      0 0 / 1.25rem 0.875rem repeat-x;
   }
 }

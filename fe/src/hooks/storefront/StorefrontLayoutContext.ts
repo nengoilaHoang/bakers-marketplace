@@ -13,6 +13,7 @@ export interface StorefrontLayoutContextValue {
     newComponent: NewFlattenComponent,
     breakpoint: DeviceBreakpoint,
     slot: number,
+    autoPlace?: boolean,
   ) => void;
   updateComponent: (
     targetComponentId: string,

@@ -28,10 +28,13 @@ export async function shrinkImage(file: File): Promise<File> {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/webp', QUALITY),
     );
-    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
+    if (blob?.type !== 'image/webp' || blob.size >= file.size) return file;
 
     const name = file.name.replace(/\.[^.]+$/, '') + '.webp';
-    return new File([blob], name, { type: 'image/webp', lastModified: file.lastModified });
+    return new File([blob], name, {
+      type: 'image/webp',
+      lastModified: file.lastModified,
+    });
   } catch {
     // Ảnh không đọc được trên trình duyệt này: gửi nguyên bản, để máy chủ tự kiểm tra
     return file;
@@ -42,11 +45,16 @@ export async function shrinkImage(file: File): Promise<File> {
 export async function shrinkImagesDeep<T>(value: T): Promise<T> {
   if (value instanceof File) return (await shrinkImage(value)) as T;
   if (Array.isArray(value)) {
-    return (await Promise.all(value.map((item) => shrinkImagesDeep(item)))) as T;
+    return (await Promise.all(
+      value.map((item) => shrinkImagesDeep(item)),
+    )) as T;
   }
   if (value !== null && typeof value === 'object' && !(value instanceof Blob)) {
     const entries = await Promise.all(
-      Object.entries(value).map(async ([key, item]) => [key, await shrinkImagesDeep(item)]),
+      Object.entries(value).map(async ([key, item]) => [
+        key,
+        await shrinkImagesDeep(item),
+      ]),
     );
     return Object.fromEntries(entries) as T;
   }

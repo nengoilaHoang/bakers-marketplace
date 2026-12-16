@@ -334,7 +334,6 @@ const FONT_WEIGHT_MAP: Record<string, number> = {
   normal: 400,
   medium: 500,
   semibold: 600,
-  'semi-bold': 600,
   bold: 700,
   extrabold: 800,
   'extra-bold': 800,

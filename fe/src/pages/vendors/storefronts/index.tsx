@@ -213,7 +213,10 @@ const StorefrontPage: NextPageWithLayout = () => {
             {t('themePage.previewHint')}
           </p>
           <div className='flex flex-wrap items-center gap-3'>
-            <Link href='/storefront/brand' className='text-body-sm font-medium underline lg:hidden'>
+            <Link
+              href='/vendors/storefronts/brand'
+              className='text-body-sm font-medium underline lg:hidden'
+            >
               {t('themePage.editBrand')}
             </Link>
             <StorefrontTutorialButton />
@@ -227,7 +230,9 @@ const StorefrontPage: NextPageWithLayout = () => {
               if (!hasUnsavedThemeChanges) return;
               event.preventDefault();
               await saveThemeSettings();
-              void router.push(`${pathname}/releases/${currentRelease.id}/edit`);
+              void router.push(
+                `${pathname}/releases/${currentRelease.id}/edit`,
+              );
             }}
             data-tour='storefront-preview'
             className='block'
@@ -284,7 +289,10 @@ const StorefrontPage: NextPageWithLayout = () => {
                   className='grid grid-cols-2 gap-2.5 rounded-box border border-line bg-highlight-soft/50 p-3'
                 >
                   <div className='flex flex-col items-start gap-1.5'>
-                    <ConfigLabel label={t(`colorTokens.${bgKey}`)} forId={bgKey} />
+                    <ConfigLabel
+                      label={t(`colorTokens.${bgKey}`)}
+                      forId={bgKey}
+                    />
                     <ConfigInput
                       id={bgKey}
                       name={bgKey}
@@ -294,7 +302,10 @@ const StorefrontPage: NextPageWithLayout = () => {
                     />
                   </div>
                   <div className='flex flex-col items-start gap-1.5'>
-                    <ConfigLabel label={t(`colorTokens.${fgKey}`)} forId={fgKey} />
+                    <ConfigLabel
+                      label={t(`colorTokens.${fgKey}`)}
+                      forId={fgKey}
+                    />
                     <ConfigInput
                       id={fgKey}
                       name={fgKey}
@@ -311,7 +322,9 @@ const StorefrontPage: NextPageWithLayout = () => {
 
         <section id='typography' className='flex flex-col gap-5 p-5'>
           <div>
-            <h2 className='text-body-sm font-semibold text-ink'>{t('themePage.typography')}</h2>
+            <h2 className='text-body-sm font-semibold text-ink'>
+              {t('themePage.typography')}
+            </h2>
             <p className='mt-0.5 text-meta text-ink-muted'>
               {t('themePage.typographyHint')}
             </p>
@@ -324,7 +337,10 @@ const StorefrontPage: NextPageWithLayout = () => {
             </span>
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label={t('themePage.fontFamily')} forId='headingFont' />
+              <ConfigLabel
+                label={t('themePage.fontFamily')}
+                forId='headingFont'
+              />
               <ConfigInput
                 id='headingFont'
                 name='headingFont'
@@ -339,7 +355,10 @@ const StorefrontPage: NextPageWithLayout = () => {
 
             <div className='grid grid-cols-2 gap-2.5'>
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label={t('themePage.weight')} forId='headingWeight' />
+                <ConfigLabel
+                  label={t('themePage.weight')}
+                  forId='headingWeight'
+                />
                 <ConfigInput
                   id='headingWeight'
                   name='headingWeight'
@@ -353,7 +372,10 @@ const StorefrontPage: NextPageWithLayout = () => {
               </div>
 
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label={t('themePage.lineHeight')} forId='headingLineHeight' />
+                <ConfigLabel
+                  label={t('themePage.lineHeight')}
+                  forId='headingLineHeight'
+                />
                 <ConfigInput
                   id='headingLineHeight'
                   name='headingLineHeight'
@@ -426,7 +448,10 @@ const StorefrontPage: NextPageWithLayout = () => {
               </div>
 
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label={t('themePage.lineHeight')} forId='bodyLineHeight' />
+                <ConfigLabel
+                  label={t('themePage.lineHeight')}
+                  forId='bodyLineHeight'
+                />
                 <ConfigInput
                   id='bodyLineHeight'
                   name='bodyLineHeight'
@@ -443,7 +468,10 @@ const StorefrontPage: NextPageWithLayout = () => {
             </div>
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label={t('themePage.letterSpacing')} forId='bodyLetterSpacing' />
+              <ConfigLabel
+                label={t('themePage.letterSpacing')}
+                forId='bodyLetterSpacing'
+              />
               <ConfigInput
                 id='bodyLetterSpacing'
                 name='bodyLetterSpacing'

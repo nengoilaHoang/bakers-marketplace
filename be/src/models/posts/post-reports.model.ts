@@ -28,7 +28,7 @@ export class PostReport implements PostReportData {
   note?: string | null;
   createdAt?: Date;
 
-  constructor(data: ReportData) {
+  constructor(data: ReportData & { targetPostId: string }) {
     Object.assign(this, data);
   }
 }

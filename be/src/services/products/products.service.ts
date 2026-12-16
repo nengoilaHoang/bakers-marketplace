@@ -5,7 +5,15 @@ import productDAO, {
 	PaginatedProducts,
 	type LockedStock,
 } from '#/daos/products/products.dao.js';
+import storefrontsDao from '#/daos/storefronts/storefronts.dao.js';
 import db from '#/db/index.js';
+import type {
+	InternalBulkProductDeleteBody,
+	InternalBulkProductUpdateBody,
+	InternalProductCreateBody,
+	InternalProductUpdateBody,
+	InternalStockUpdateBody,
+} from '#/models/ai/vendor-internal.model.js';
 import fileService from '#/services/files.service.js';
 
 import {
@@ -517,7 +525,408 @@ class ProductService {
     return this.getExistingProduct(productId);
   }
 
+  // ---------- vendor bulk & AI helpers ----------
+
+  public async createForVendor(
+    vendorId: string,
+    body: InternalProductCreateBody,
+  ): Promise<Product> {
+    const brand = await storefrontsDao.getVendorBrand(vendorId);
+    if (!brand) {
+      throw new NotFoundError('Không tìm thấy thương hiệu của cửa hàng.');
+    }
+
+    const slug = await this.resolveUniqueSlug(body.title, body.slug);
+
+    return this.create({
+      brandId: brand.id,
+      vendorId,
+      title: body.title,
+      description: body.description ?? null,
+      slug,
+      unitPrice: body.unitPrice,
+      unitCost: body.unitCost,
+      currency: 'VND',
+      unit: body.unit,
+      expirationDate: body.expirationDate ?? null,
+      initialStock: body.initialStock ?? 0,
+    });
+  }
+
+  public async bulkCreateForVendor(
+    vendorId: string,
+    items: InternalProductCreateBody[],
+  ) {
+    const brand = await storefrontsDao.getVendorBrand(vendorId);
+    if (!brand) {
+      throw new NotFoundError('Không tìm thấy thương hiệu của cửa hàng.');
+    }
+
+    const usedSlugs = new Set<string>();
+    const entries: Array<{ product: Partial<ProductRow>; initialStock: number }> =
+      [];
+
+    for (const item of items) {
+      if (item.unitPrice < item.unitCost) {
+        throw new BadRequestError(
+          `Giá bán của "${item.title}" (${item.unitPrice}) không được thấp hơn giá vốn (${item.unitCost}).`,
+        );
+      }
+
+      const slug = await this.resolveUniqueSlug(
+        item.title,
+        item.slug,
+        usedSlugs,
+      );
+      usedSlugs.add(slug);
+
+      entries.push({
+        product: {
+          brandId: brand.id,
+          vendorId,
+          title: item.title,
+          description: item.description ?? null,
+          slug,
+          unitPrice: item.unitPrice,
+          unitCost: item.unitCost,
+          currency: 'VND',
+          unit: item.unit,
+          expirationDate: item.expirationDate ?? null,
+        },
+        initialStock: item.initialStock ?? 0,
+      });
+    }
+
+    const createdSummary = await this.productDAO.bulkCreate(entries);
+    return {
+      createdCount: createdSummary.length,
+      items: createdSummary.slice(0, 30),
+    };
+  }
+
+  public async updateForVendor(
+    vendorId: string,
+    productId: string,
+    body: InternalProductUpdateBody,
+  ) {
+    await this.assertOwnedByVendor(vendorId, productId);
+    return this.update(productId, body);
+  }
+
+  public async updateStockForVendor(
+    vendorId: string,
+    productId: string,
+    body: InternalStockUpdateBody,
+  ) {
+    if (body.stock !== undefined) {
+      return this.updateStock(vendorId, productId, body.stock);
+    }
+    if (body.delta !== undefined) {
+      return this.adjustStock(vendorId, productId, body.delta);
+    }
+    throw new BadRequestError('Thiếu số lượng tồn kho.');
+  }
+
+  public async bulkUpdateForVendor(
+    vendorId: string,
+    body: InternalBulkProductUpdateBody,
+  ) {
+    const allProducts = await this.productDAO.getByVendorId(vendorId);
+    const productsById = new Map(allProducts.map((p) => [p.id, p]));
+
+    const applyAdj = (
+      current: number,
+      adj: { mode: 'percent' | 'fixed'; value: number },
+    ) =>
+      adj.mode === 'percent'
+        ? Math.round(current * (1 + adj.value / 100))
+        : Math.round(current + adj.value);
+
+    const updatedSummary: Array<{
+      id: string;
+      title: string;
+      unitPrice: number;
+      unitCost: number;
+      stockQuantity: number;
+    }> = [];
+
+    await db.instance.transaction(async (trx) => {
+      const daoUpdates: Array<{
+        id: string;
+        productPatch?: Partial<ProductRow>;
+        nextStock?: number;
+      }> = [];
+
+      if (body.items) {
+        for (const item of body.items) {
+          const product = productsById.get(item.productId);
+          if (!product) {
+            throw new NotFoundError(
+              `Không tìm thấy sản phẩm '${item.productId}' của cửa hàng này.`,
+            );
+          }
+
+          const nextPrice = item.unitPrice ?? product.unitPrice;
+          const nextCost = item.unitCost ?? product.unitCost;
+          this.assertBulkPrice(product.title, nextPrice, nextCost);
+
+          const productPatch: Partial<ProductRow> = {};
+          if (item.title !== undefined) productPatch.title = item.title;
+          if (item.description !== undefined)
+            productPatch.description = item.description;
+          if (item.slug !== undefined) productPatch.slug = item.slug;
+          if (item.unitPrice !== undefined)
+            productPatch.unitPrice = item.unitPrice;
+          if (item.unitCost !== undefined) productPatch.unitCost = item.unitCost;
+          if (item.unit !== undefined) productPatch.unit = item.unit;
+          if (item.expirationDate !== undefined)
+            productPatch.expirationDate = item.expirationDate;
+
+          const nextStock = await this.computeNextBulkStock(
+            product,
+            item.setStock,
+            item.stockDelta,
+            trx,
+          );
+
+          daoUpdates.push({
+            id: product.id,
+            productPatch:
+              Object.keys(productPatch).length > 0 ? productPatch : undefined,
+            nextStock:
+              item.setStock !== undefined || item.stockDelta !== undefined
+                ? nextStock
+                : undefined,
+          });
+
+          updatedSummary.push({
+            id: product.id,
+            title: item.title ?? product.title,
+            unitPrice: nextPrice,
+            unitCost: nextCost,
+            stockQuantity: nextStock,
+          });
+        }
+      } else {
+        const targets = this.filterVendorProducts(
+          allProducts,
+          body.productIds,
+          body.query,
+        );
+
+        for (const product of targets) {
+          const nextPrice =
+            body.setUnitPrice !== undefined
+              ? body.setUnitPrice
+              : body.priceAdjustment
+                ? applyAdj(product.unitPrice, body.priceAdjustment)
+                : product.unitPrice;
+          const nextCost =
+            body.setUnitCost !== undefined
+              ? body.setUnitCost
+              : body.costAdjustment
+                ? applyAdj(product.unitCost, body.costAdjustment)
+                : product.unitCost;
+
+          this.assertBulkPrice(product.title, nextPrice, nextCost);
+
+          const productPatch: Partial<ProductRow> | undefined =
+            nextPrice !== product.unitPrice || nextCost !== product.unitCost
+              ? { unitPrice: nextPrice, unitCost: nextCost }
+              : undefined;
+
+          const nextStock = await this.computeNextBulkStock(
+            product,
+            body.setStock,
+            body.stockDelta,
+            trx,
+          );
+
+          daoUpdates.push({
+            id: product.id,
+            productPatch,
+            nextStock:
+              body.setStock !== undefined || body.stockDelta !== undefined
+                ? nextStock
+                : undefined,
+          });
+
+          updatedSummary.push({
+            id: product.id,
+            title: product.title,
+            unitPrice: nextPrice,
+            unitCost: nextCost,
+            stockQuantity: nextStock,
+          });
+        }
+      }
+
+      await this.productDAO.bulkUpdate(daoUpdates, trx);
+    });
+
+    return {
+      updatedCount: updatedSummary.length,
+      items: updatedSummary.slice(0, 30),
+    };
+  }
+
+  public async deleteForVendor(vendorId: string, productId: string) {
+    await this.assertOwnedByVendor(vendorId, productId);
+    await this.delete(productId);
+    return { deleted: true as const, id: productId };
+  }
+
+  public async bulkDeleteForVendor(
+    vendorId: string,
+    body: InternalBulkProductDeleteBody,
+  ) {
+    const allProducts = await this.productDAO.getByVendorId(vendorId);
+    const productsById = new Map(allProducts.map((p) => [p.id, p]));
+
+    if (body.productIds) {
+      for (const id of body.productIds) {
+        if (!productsById.has(id)) {
+          throw new NotFoundError(
+            `Không tìm thấy sản phẩm '${id}' của cửa hàng này.`,
+          );
+        }
+      }
+    }
+
+    const targets = this.filterVendorProducts(
+      allProducts,
+      body.productIds,
+      body.query,
+    );
+
+    const targetIds = targets.map((p) => p.id);
+    const activeOrdersMap =
+      await this.productDAO.countActiveOrdersByProductIds(targetIds);
+
+    for (const product of targets) {
+      const activeOrders = activeOrdersMap.get(product.id) ?? 0;
+      if (activeOrders > 0) {
+        throw new ConflictError(
+          `Sản phẩm "${product.title}" đang nằm trong ${activeOrders} đơn chưa hoàn tất.`,
+          'PRODUCT_IN_ACTIVE_ORDERS',
+        );
+      }
+    }
+
+    await db.instance.transaction(async (trx) => {
+      await this.productDAO.bulkDelete(targetIds, vendorId, trx);
+    });
+
+    return {
+      deletedCount: targets.length,
+      deletedIds: targetIds,
+      items: targets.slice(0, 30).map((p) => ({
+        id: p.id,
+        title: p.title,
+      })),
+    };
+  }
+
   // ---------- helpers ----------
+
+  private slugifyTitle(title: string): string {
+    const ascii = title
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[đĐ]/g, 'd')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return ascii || `product-${Date.now()}`;
+  }
+
+  private async resolveUniqueSlug(
+    title: string,
+    requestedSlug?: string,
+    usedSlugs?: Set<string>,
+  ): Promise<string> {
+    let slug = requestedSlug ?? this.slugifyTitle(title);
+    const taken =
+      usedSlugs?.has(slug) || (await this.productDAO.isSlugTaken(slug));
+    if (taken) {
+      if (requestedSlug) {
+        throw new BadRequestError(
+          `Đường dẫn "${requestedSlug}" đã được dùng.`,
+        );
+      }
+      slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+    return slug;
+  }
+
+  private async assertOwnedByVendor(
+    vendorId: string,
+    productId: string,
+  ): Promise<void> {
+    const ownerId = await this.productDAO.getVendorId(productId);
+    if (ownerId === undefined) {
+      throw new NotFoundError('Không tìm thấy sản phẩm.');
+    }
+    if (ownerId !== vendorId) {
+      throw new ForbiddenError('Bạn không có quyền chỉnh sửa sản phẩm này.');
+    }
+  }
+
+  private assertBulkPrice(title: string, nextPrice: number, nextCost: number) {
+    if (nextPrice < 0 || nextCost < 0) {
+      throw new BadRequestError(
+        `Giá hoặc giá vốn của "${title}" không được âm.`,
+      );
+    }
+    if (nextPrice < nextCost) {
+      throw new BadRequestError(
+        `Giá bán của "${title}" (${nextPrice}) không được thấp hơn giá vốn (${nextCost}).`,
+      );
+    }
+  }
+
+  private async computeNextBulkStock(
+    product: Product,
+    setStock: number | undefined,
+    stockDelta: number | undefined,
+    trx: Knex.Transaction,
+  ): Promise<number> {
+    if (setStock === undefined && stockDelta === undefined) {
+      return product.stock?.stock ?? 0;
+    }
+    const locked = await this.productDAO.lockStock(product.id, trx);
+    if (!locked) {
+      throw new NotFoundError(
+        `Không tìm thấy tồn kho của "${product.title}".`,
+      );
+    }
+    const nextStock =
+      setStock !== undefined ? setStock : locked.stock + (stockDelta ?? 0);
+    if (!Number.isInteger(nextStock) || nextStock < 0) {
+      throw new BadRequestError(
+        `Tồn kho của "${product.title}" phải là số nguyên không âm (kết quả: ${nextStock}).`,
+      );
+    }
+    return nextStock;
+  }
+
+  private filterVendorProducts(
+    allProducts: Product[],
+    productIds?: string[],
+    query?: string,
+  ): Product[] {
+    const idSet = productIds ? new Set(productIds) : null;
+    const q = query?.trim().toLowerCase() ?? '';
+    const targets = allProducts.filter((p) => {
+      if (idSet && !idSet.has(p.id)) return false;
+      if (q && !p.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (targets.length === 0) {
+      throw new NotFoundError('Không tìm thấy sản phẩm nào phù hợp.');
+    }
+    return targets;
+  }
 
   private assertPriceIsSane(unitPrice: number, unitCost: number): void {
     if (unitPrice < unitCost) {

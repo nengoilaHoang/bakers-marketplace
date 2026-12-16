@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { faqSectionFor, normalizeVi, searchFaq, type FaqSection } from '../faqSearch';
+import {
+	faqSectionFor,
+	normalizeVi,
+	searchFaq,
+	type FaqSection,
+} from '../faqSearch';
 import { VENDOR_FAQ } from '../vendorFaq';
 
 const SAMPLE: FaqSection[] = [
@@ -9,15 +14,26 @@ const SAMPLE: FaqSection[] = [
     title: 'Tồn kho',
     paths: ['/vendors/stocks'],
     items: [
-      { id: 'nhap-kho', question: 'Làm sao cập nhật tồn kho?', answer: 'Vào Tồn kho, nhập số rồi bấm +.' },
-      { id: 'canh-bao', question: 'Cảnh báo sắp hết hàng là gì?', answer: 'Đặt ngưỡng để được báo.', steps: ['Mở sản phẩm', 'Đặt ngưỡng'] },
+      {
+        id: 'nhap-kho',
+        question: 'Làm sao cập nhật tồn kho?',
+        answer: 'Vào Tồn kho, nhập số rồi bấm +.',
+      },
+      {
+        id: 'canh-bao',
+        question: 'Cảnh báo sắp hết hàng là gì?',
+        answer: 'Đặt ngưỡng để được báo.',
+        steps: ['Mở sản phẩm', 'Đặt ngưỡng'],
+      },
     ],
   },
   {
     id: 'don-hang',
     title: 'Đơn hàng',
     paths: ['/vendors/orders'],
-    items: [{ id: 'duyet', question: 'Duyệt đơn thế nào?', answer: 'Bấm Duyệt đơn.' }],
+    items: [
+      { id: 'duyet', question: 'Duyệt đơn thế nào?', answer: 'Bấm Duyệt đơn.' },
+    ],
   },
 ];
 
@@ -40,7 +56,9 @@ describe('searchFaq', () => {
   });
 
   it('requires every word (AND) across question, answer and steps', () => {
-    expect(searchFaq(SAMPLE, 'mo san pham nguong')[0].items.map((i) => i.id)).toEqual(['canh-bao']);
+    expect(
+      searchFaq(SAMPLE, 'mo san pham nguong')[0].items.map((i) => i.id),
+    ).toEqual(['canh-bao']);
     expect(searchFaq(SAMPLE, 'duyet kho')).toEqual([]);
   });
 
@@ -70,7 +88,9 @@ describe('VENDOR_FAQ content', () => {
   it('has unique section and question ids and no empty section', () => {
     const sectionIds = VENDOR_FAQ.map((s) => s.id);
     expect(new Set(sectionIds).size).toBe(sectionIds.length);
-    const itemIds = VENDOR_FAQ.flatMap((s) => s.items.map((i) => `${s.id}/${i.id}`));
+    const itemIds = VENDOR_FAQ.flatMap((s) =>
+      s.items.map((i) => `${s.id}/${i.id}`),
+    );
     expect(new Set(itemIds).size).toBe(itemIds.length);
     VENDOR_FAQ.forEach((s) => expect(s.items.length).toBeGreaterThan(0));
   });
@@ -85,7 +105,7 @@ describe('VENDOR_FAQ content', () => {
       '/vendors/stocks',
       '/vendors/collections',
       '/vendors/storefronts',
-      '/storefront/brand',
+      '/vendors/storefronts/brand',
     ]) {
       expect(faqSectionFor(path), path).not.toBeNull();
     }

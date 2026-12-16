@@ -4,9 +4,10 @@ ENV NODE_ENV=development
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://backend:4000/api}
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
-COPY package*.json ./
+COPY fe/package*.json ./
 RUN npm ci
-COPY . .
+COPY fe/ .
+COPY shared/vendor-knowledge ./shared/vendor-knowledge
 EXPOSE 3000
 CMD ["npm", "start"]
 
@@ -23,5 +24,6 @@ USER node
 COPY --chown=node:node --from=builder /app/.next/standalone ./
 COPY --chown=node:node --from=builder /app/.next/static ./.next/static
 COPY --chown=node:node --from=builder /app/public ./public
+COPY --chown=node:node --from=builder /app/shared/vendor-knowledge ./shared/vendor-knowledge
 EXPOSE 3000
 CMD ["node", "server.js"]

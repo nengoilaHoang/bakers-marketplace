@@ -34,6 +34,14 @@ export class FilesDao {
       await queryBuilder('images').insert(imageRows);
     }
 
+    const videoRows = insertedFiles
+      .filter((file) => file.contentType?.startsWith('video/'))
+      .map((file) => ({ id: file.id }));
+
+    if (videoRows.length > 0) {
+      await queryBuilder('videos').insert(videoRows);
+    }
+
     return insertedFiles;
   };
 

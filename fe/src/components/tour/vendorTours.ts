@@ -28,7 +28,16 @@ export type Tour = Readonly<{
   steps: readonly TourStep[];
 }>;
 
-export type TourId = 'lam-quen' | 'san-pham' | 'ton-kho' | 'cua-hang' | 'bo-suu-tap' | 'don-hang' | 'dinh-ky' | 'doanh-thu' | 'thong-bao';
+export type TourId =
+  | 'lam-quen'
+  | 'san-pham'
+  | 'ton-kho'
+  | 'cua-hang'
+  | 'bo-suu-tap'
+  | 'don-hang'
+  | 'dinh-ky'
+  | 'doanh-thu'
+  | 'thong-bao';
 
 // Chữ của một tour trong một ngôn ngữ: số bước phải đúng bằng số bước trong TOUR_LAYOUTS.
 export type TourText = Readonly<{
@@ -72,7 +81,10 @@ export const TOUR_LAYOUTS: readonly TourLayout[] = [
       { path: '/vendors', target: '[data-tour="vendor-pending-orders"]' },
       { path: '/vendors', target: '[data-tour="vendor-stats"]' },
       { path: '/vendors', target: '[data-tour="vendor-attention"]' },
-      { path: '/vendors', target: [BELL, 'header [role="group"] + div > button'] },
+      {
+        path: '/vendors',
+        target: [BELL, 'header [role="group"] + div > button'],
+      },
       { path: '/vendors', target: [nav('/vendors/guide')] },
     ],
   },
@@ -83,10 +95,25 @@ export const TOUR_LAYOUTS: readonly TourLayout[] = [
     steps: [
       { path: '/vendors/products', target: nav('/vendors/products') },
       { path: '/vendors/products', target: PAGE_ACTIONS },
-      { path: '/vendors/products/new', target: '#product-title', highlight: 'section' },
-      { path: '/vendors/products/new', target: '#product-price', highlight: 'section' },
-      { path: '/vendors/products/new', target: '#product-initial-stock', highlight: 'section' },
-      { path: '/vendors/products/new', target: '[data-tour="product-collections"]' },
+      {
+        path: '/vendors/products/new',
+        target: '#product-title',
+        highlight: 'section',
+      },
+      {
+        path: '/vendors/products/new',
+        target: '#product-price',
+        highlight: 'section',
+      },
+      {
+        path: '/vendors/products/new',
+        target: '#product-initial-stock',
+        highlight: 'section',
+      },
+      {
+        path: '/vendors/products/new',
+        target: '[data-tour="product-collections"]',
+      },
       { path: '/vendors/products/new', target: '[data-tour="product-images"]' },
       { path: '/vendors/products/new', target: '[data-tour="product-submit"]' },
     ],
@@ -97,9 +124,19 @@ export const TOUR_LAYOUTS: readonly TourLayout[] = [
     tone: 'warning',
     steps: [
       { path: '/vendors/stocks', target: nav('/vendors/stocks') },
-      { path: '/vendors/stocks', target: ['[data-tour="stock-stats"]', PAGE_HEADER] },
-      { path: '/vendors/stocks', target: [STOCK_ADJUST, 'table input[type="number"]', PAGE_HEADER], highlight: 'td' },
-      { path: '/vendors/stocks', target: ['table a[href^="/vendors/stocks/"]', PAGE_HEADER] },
+      {
+        path: '/vendors/stocks',
+        target: ['[data-tour="stock-stats"]', PAGE_HEADER],
+      },
+      {
+        path: '/vendors/stocks',
+        target: [STOCK_ADJUST, 'table input[type="number"]', PAGE_HEADER],
+        highlight: 'td',
+      },
+      {
+        path: '/vendors/stocks',
+        target: ['table a[href^="/vendors/stocks/"]', PAGE_HEADER],
+      },
     ],
   },
   {
@@ -107,12 +144,24 @@ export const TOUR_LAYOUTS: readonly TourLayout[] = [
     icon: 'smartphone',
     tone: 'danger',
     steps: [
-      { path: '/storefront/brand', target: nav('/vendors/storefronts') },
-      { path: '/storefront/brand', target: '[data-tour="brand-logo"]' },
-      { path: '/storefront/brand', target: '[data-tour="brand-domain"]' },
+      {
+        path: '/vendors/storefronts/brand',
+        target: nav('/vendors/storefronts'),
+      },
+      {
+        path: '/vendors/storefronts/brand',
+        target: '[data-tour="brand-logo"]',
+      },
+      {
+        path: '/vendors/storefronts/brand',
+        target: '[data-tour="brand-domain"]',
+      },
       { path: '/vendors/storefronts', target: '#color-palette' },
       { path: '/vendors/storefronts', target: '#typography' },
-      { path: '/vendors/storefronts', target: '[data-tour="storefront-preview"]' },
+      {
+        path: '/vendors/storefronts',
+        target: '[data-tour="storefront-preview"]',
+      },
       { path: '/vendors/storefronts', target: '[data-tour="header-actions"]' },
     ],
   },
@@ -152,10 +201,16 @@ export const TOUR_LAYOUTS: readonly TourLayout[] = [
     icon: 'chart',
     tone: 'warning',
     steps: [
-      { path: '/vendors/statistics', target: [STATS_TABS, 'nav:has(a[href*="tab="])'] },
+      {
+        path: '/vendors/statistics',
+        target: [STATS_TABS, 'nav:has(a[href*="tab="])'],
+      },
       { path: '/vendors/statistics', target: [STATS_RANGE, 'select'] },
       { path: '/vendors/wallet', target: nav('/vendors/wallet') },
-      { path: '/vendors/wallet', target: [WALLET_FILTER, 'select', PAGE_HEADER] },
+      {
+        path: '/vendors/wallet',
+        target: [WALLET_FILTER, 'select', PAGE_HEADER],
+      },
     ],
   },
   {
@@ -176,7 +231,10 @@ function buildTours(texts: TourTexts): readonly Tour[] {
       ...layout,
       title: text.title,
       description: text.description,
-      steps: layout.steps.map((step, index) => ({ ...step, ...text.steps[index] })),
+      steps: layout.steps.map((step, index) => ({
+        ...step,
+        ...text.steps[index],
+      })),
     };
   });
 }

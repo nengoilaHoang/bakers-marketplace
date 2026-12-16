@@ -2,10 +2,10 @@ import { z } from 'zod';
 import {
 	BaseLayoutComponentConfigSchema,
 	BaseLayoutComponentSchema,
-	ComponentTypeSchema,
 	CreateBaseLayoutComponentSchema,
 	UpdateBaseLayoutComponentSchema,
 } from '../base-layout-components.model.js';
+import { ComponentCategorySchema } from '../enums.model.js';
 import {
 	CreateLayoutComponentSchema,
 	LayoutComponentSchema,
@@ -54,7 +54,7 @@ export const BaseRepeaterComponentConfigSchema =
   });
 
 export const BaseRepeaterComponentSchema = BaseLayoutComponentSchema.extend({
-  type: z.literal(ComponentTypeSchema.enum.REPEATER).readonly(),
+  componentCategory: z.literal(ComponentCategorySchema.enum.REPEATER).readonly(),
   componentType: RepeaterComponentTypeSchema.readonly(),
   itemTemplate: z.lazy((): z.ZodType => LayoutComponentSchema),
 });
@@ -68,14 +68,14 @@ const UpdateItemTemplateSchema = z
 
 export const UpdateBaseRepeaterComponentSchema =
   UpdateBaseLayoutComponentSchema.extend({
-    type: z.literal(ComponentTypeSchema.enum.REPEATER).readonly(),
+    componentCategory: z.literal(ComponentCategorySchema.enum.REPEATER).readonly(),
     componentType: RepeaterComponentTypeSchema.readonly(),
     itemTemplate: UpdateItemTemplateSchema,
   });
 
 export const CreateBaseRepeaterComponentSchema =
   CreateBaseLayoutComponentSchema.extend({
-    type: z.literal(ComponentTypeSchema.enum.REPEATER).readonly(),
+    componentCategory: z.literal(ComponentCategorySchema.enum.REPEATER).readonly(),
     componentType: RepeaterComponentTypeSchema.readonly(),
     itemTemplate: UpdateItemTemplateSchema,
   });

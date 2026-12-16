@@ -90,6 +90,27 @@ export class PageLayoutService {
 
     return await this.pageLayoutDao.updatePageMetadata(pageId, parsed.data);
   };
+
+  public deletePage = async (
+    pageId: string,
+    vendorId: string,
+  ): Promise<void> => {
+    const isOwner = await this.pageLayoutDao.checkOwnership(pageId, vendorId);
+    if (!isOwner) {
+      throw new NotFoundError(`Page with ${pageId} does not exist.`);
+    }
+
+    const existing = await this.pageLayoutDao.getPageSummaryById(pageId);
+    if (!existing) {
+      throw new NotFoundError(`Page with ${pageId} does not exist.`);
+    }
+
+    if (existing.type === 'HOME') {
+      throw new UnprocessableEntityError('Home page cannot be deleted.');
+    }
+
+    await this.pageLayoutDao.deletePage(pageId);
+  };
 }
 
 const pageLayoutService = new PageLayoutService(

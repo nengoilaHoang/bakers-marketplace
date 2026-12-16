@@ -1,10 +1,10 @@
 import { FlattenComponent } from '@/utils/flattenLayout';
 import { getBaseLayoutClassesAndStyle } from '@/utils/layoutClasses';
 import {
-	Draggable,
-	DragOperation,
-	Droppable,
-	Modifier,
+    Draggable,
+    DragOperation,
+    Droppable,
+    Modifier,
 } from '@dnd-kit/abstract';
 import type { Coordinates } from '@dnd-kit/geometry';
 import { useDraggable } from '@dnd-kit/react';
@@ -63,7 +63,7 @@ const useLayoutComponent = ({
 
   const { ref, handleRef, isDragging, isDropping } = useDraggable({
     id: component.id,
-    type: component.type,
+    type: component.componentCategory,
     disabled: isPreview || isRoot || isResizing, // disabled when isPreview to allow the parent div to be draggable
     data: {
       componentId: component.id,

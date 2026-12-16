@@ -1,5 +1,4 @@
 // components/storefront/canvas/CanvasStage.tsx
-// components/storefront/canvas/CanvasStage.tsx
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import { BREAKPOINT_PRESETS } from '@/types/canvas';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -57,7 +56,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
   // The side panels (w-90) float over the stage: keep the frame in the space between them, so a
   // Fluid frame fills it and a fixed-width frame is centred in it instead of sliding under a panel
   // (the component library starts open)
-  const panelInsetClassName = `${openPanels.library ? 'pl-100' : ''} ${openPanels.inspector ? 'pr-100' : ''}`;
+  const panelInsetClassName = `${openPanels.library ? 'pl-100' : ''} ${openPanels.inspector || openPanels.aiChat ? 'pr-100' : ''}`;
 
   // With browser zoom (e.g. 90%) the iframe's width is snapped to device pixels and can end up
   // a hair under the preset (1023.99px instead of 1024px). Its media queries then miss the
@@ -119,7 +118,7 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
       new Set([window, ...(iframeWindow ? [iframeWindow] : [])]),
     );
 
-    const interceptZoom = (e: WheelEvent) => {
+    const interceptScroll = (e: WheelEvent) => {
       const isMod = e.ctrlKey || e.metaKey;
 
       const fromIframe = iframeWindow && e.currentTarget === iframeWindow;
@@ -172,13 +171,13 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
     };
 
     for (const target of targets) {
-      target.addEventListener('wheel', interceptZoom, { passive: false });
+      target.addEventListener('wheel', interceptScroll, { passive: false });
       target.addEventListener('keydown', zoomShortcuts);
     }
 
     return () => {
       for (const target of targets) {
-        target.removeEventListener('wheel', interceptZoom);
+        target.removeEventListener('wheel', interceptScroll);
         target.removeEventListener('keydown', zoomShortcuts);
       }
     };

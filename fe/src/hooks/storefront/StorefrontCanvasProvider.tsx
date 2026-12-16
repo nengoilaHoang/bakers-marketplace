@@ -28,7 +28,7 @@ const StorefrontCanvasProvider = ({
   );
   const [openPanels, setOpenPanels] = useState<
     Record<CanvasSidePanel, boolean>
-  >({ library: false, inspector: false });
+  >({ library: false, inspector: false, aiChat: false });
   const setPanelOpen = useCallback((panel: CanvasSidePanel, open: boolean) => {
     setOpenPanels((prev) =>
       prev[panel] === open ? prev : { ...prev, [panel]: open },

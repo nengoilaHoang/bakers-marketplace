@@ -4,10 +4,26 @@ import { isCustomerArea, isQuietPath } from '../area';
 
 describe('isCustomerArea', () => {
   it('is true for customer pages', () => {
-    for (const p of ['/', '/recipes', '/recipes/abc', '/cart', '/khong-ton-tai', '/vendorsx']) expect(isCustomerArea(p)).toBe(true);
+    for (const p of [
+      '/',
+      '/recipes',
+      '/recipes/abc',
+      '/cart',
+      '/khong-ton-tai',
+      '/vendorsx',
+    ])
+      expect(isCustomerArea(p)).toBe(true);
   });
   it('is false for vendor, admin and storefront pages', () => {
-    for (const p of ['/vendors', '/vendors/orders', '/admin', '/admin/users', '/store/abc', '/store']) expect(isCustomerArea(p)).toBe(false);
+    for (const p of [
+      '/vendors',
+      '/vendors/orders',
+      '/admin',
+      '/admin/users',
+      '/store/abc',
+      '/store',
+    ])
+      expect(isCustomerArea(p)).toBe(false);
   });
   it('ignores query and hash', () => {
     expect(isCustomerArea('/admin?tab=1')).toBe(false);
@@ -16,9 +32,9 @@ describe('isCustomerArea', () => {
 });
 
 describe('isCustomerArea — vendor pages outside /vendors', () => {
-  it('treats /storefront (vendor brand editor) as vendor area', () => {
-    expect(isCustomerArea('/storefront/brand')).toBe(false);
-    expect(isCustomerArea('/storefront')).toBe(false);
+  it('treats /vendors/storefronts (vendor brand editor) as vendor area', () => {
+    expect(isCustomerArea('/vendors/storefronts/brand')).toBe(false);
+    expect(isCustomerArea('/vendors/storefronts')).toBe(false);
   });
 });
 

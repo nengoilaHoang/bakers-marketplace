@@ -46,7 +46,9 @@ export default function ChecklistCard({
       ) : (
         <ul
           className={
-            columns ? 'grid gap-x-8 sm:grid-cols-2' : 'flex flex-col divide-y divide-line'
+            columns
+              ? 'grid gap-x-8 sm:grid-cols-2'
+              : 'flex flex-col divide-y divide-line'
           }
         >
           {items.map((item, index) => {
@@ -58,12 +60,14 @@ export default function ChecklistCard({
                 key={`${index}-${label}`}
                 className={cn(
                   'flex items-center gap-3 py-2.5 transition-opacity duration-200 has-checked:opacity-55 motion-reduce:transition-none',
-                  columns ? 'border-b border-line last:border-b-0 sm:last:border-b' : 'first:pt-0 last:pb-0',
+                  columns
+                    ? 'border-b border-line last:border-b-0 sm:last:border-b'
+                    : 'first:pt-0 last:pb-0',
                 )}
               >
                 <Checkbox
                   label={label}
-                  labelClassName='min-w-0 flex-1 text-body text-ink decoration-ink-subtle decoration-2 has-checked:text-ink-muted has-checked:line-through'
+                  labelClassName='min-w-0 flex-1 select-none text-body text-ink decoration-ink-subtle decoration-2 has-checked:text-ink-muted has-checked:line-through'
                   onChange={(event) => onToggle?.(event.target.checked)}
                 />
                 {imageUrl && (

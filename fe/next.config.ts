@@ -8,8 +8,8 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   reactStrictMode: true,
   experimental: {
-    // /api được chuyển tiếp sang BE; tạo công thức nhiều ảnh trên mạng chậm có thể quá 30 giây mặc định
-    proxyTimeout: 120_000,
+    // /api được chuyển tiếp sang BE; tạo công thức nhiều ảnh/video hoặc chờ AI trả lời có thể lâu hơn 30 giây mặc định
+    proxyTimeout: 300_000,
     proxyClientMaxBodySize: '150mb',
   },
   env: {
