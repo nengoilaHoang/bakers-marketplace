@@ -1,10 +1,7 @@
-import collectionsDao from '#/daos/products/collections.dao.js';
 import productsDao from '#/daos/products/products.dao.js';
 import storefrontsDao from '#/daos/storefronts/storefronts.dao.js';
 import type { InternalProductsQuery } from '#/models/ai/vendor-internal.model.js';
-import type { CollectionDataSourceSchema } from '#/models/layout-components/repeater/base-repeater-components.model.js';
 import type { StatisticsRangeInput } from '#/models/statistics/statistics.model.js';
-import type { z } from 'zod';
 import vendorOrderService from '#/services/orders/vendor-orders.service.js';
 import vendorWalletService from '#/services/payments/vendor-wallets.service.js';
 import statisticsService from '#/services/statistics/statistics.service.js';
@@ -123,76 +120,6 @@ export class AiInternalVendorService {
       totalPages,
       items,
     };
-  }
-
-  public async testDataSource(
-    vendorId: string,
-    dataSource: z.infer<typeof CollectionDataSourceSchema>,
-  ) {
-    if (dataSource.type === 'collection') {
-      const [activeCollections, matched] = await Promise.all([
-        collectionsDao.getAll(vendorId, true),
-        collectionsDao.getBySlug(vendorId, dataSource.collectionSlug),
-      ]);
-      return {
-        valid: true,
-        exists: Boolean(matched),
-        matchCount: matched?.products.length ?? 0,
-        availableCollections: activeCollections.slice(0, 20).map((c) => ({
-          slug: c.slug,
-          name:
-            (c as { name?: string; title?: string }).name ??
-            (c as { title?: string }).title ??
-            c.slug,
-        })),
-      };
-    }
-
-    if (dataSource.type === 'query') {
-      const allProducts = await productsDao.getByVendorId(vendorId);
-      const availableTags = new Set<string>();
-      for (const p of allProducts) {
-        for (const t of p.tags ?? []) {
-          if (t.name) availableTags.add(t.name);
-        }
-      }
-
-      const tagSet = dataSource.tags?.length
-        ? new Set(dataSource.tags.map((t) => t.toLowerCase()))
-        : null;
-
-      const matches = allProducts.filter((p) => {
-        if (tagSet) {
-          const pTags = (p.tags ?? []).map((t) => t.name.toLowerCase());
-          if (!pTags.some((t) => tagSet.has(t))) return false;
-        }
-        if (
-          dataSource.minPrice !== undefined &&
-          p.unitPrice < dataSource.minPrice
-        ) {
-          return false;
-        }
-        if (
-          dataSource.maxPrice !== undefined &&
-          p.unitPrice > dataSource.maxPrice
-        ) {
-          return false;
-        }
-        if (dataSource.inStockOnly && (p.stock?.stock ?? 0) <= 0) {
-          return false;
-        }
-        return true;
-      });
-
-      return {
-        valid: true,
-        matchCount: matches.length,
-        sampleTitles: matches.slice(0, 5).map((p) => p.title),
-        availableTags: Array.from(availableTags).slice(0, 30),
-      };
-    }
-
-    return { valid: true };
   }
 }
 

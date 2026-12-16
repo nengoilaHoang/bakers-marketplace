@@ -14,6 +14,7 @@ import { CollectionDataSourceSchema } from '#/models/layout-components/repeater/
 import aiInternalVendorService, {
   AiInternalVendorService,
 } from '#/services/ai/ai-internal-vendor.service.js';
+import layoutComponentService from '#/services/pages/layout-component.service.js';
 import productService from '#/services/products/products.service.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import type { Request, Response } from 'express';
@@ -143,7 +144,10 @@ export class AiInternalVendorController {
     async (req: Request, res: Response) => {
       const { vendorId } = VendorIdParamsSchema.parse(req.params);
       const dataSource = CollectionDataSourceSchema.parse(req.body);
-      const data = await this.service.testDataSource(vendorId, dataSource);
+      const data = await layoutComponentService.testDataSource(
+        vendorId,
+        dataSource,
+      );
       return res.status(200).json({ data });
     },
   );

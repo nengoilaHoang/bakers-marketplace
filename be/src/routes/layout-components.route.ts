@@ -40,5 +40,6 @@ router.put(
   layoutComponentController.saveBatch,
 );
 router.delete('/batch', layoutComponentController.deleteBatch);
+router.post('/test-data-source', layoutComponentController.testDataSource);
 
 export default router;

@@ -4,6 +4,7 @@ import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontCo
 import useFetchStorefrontProducts from '@/hooks/useFetchStorefrontProduct';
 import useVendorCollections from '@/hooks/useVendorCollections';
 import { cn } from '@/lib/cn';
+import { testVendorDataSource } from '@/services/ai';
 import type { Collection } from '@/types/collection';
 import type { PageLayoutSummary } from '@/types/page-layout';
 import { Product } from '@/types/product';
@@ -79,6 +80,11 @@ const UrlPicker = ({
   const [filterMaxPrice, setFilterMaxPrice] = useState('');
   const [filterInStock, setFilterInStock] = useState(false);
   const [filterSort, setFilterSort] = useState('');
+  const [isTestingUrl, setIsTestingUrl] = useState(false);
+  const [urlTestResult, setUrlTestResult] = useState<{
+    ok: boolean;
+    label: string;
+  } | null>(null);
 
   const builtUrl = useMemo(() => {
     if (urlType === 'page') return selectedPage;
@@ -106,6 +112,87 @@ const UrlPicker = ({
     filterInStock,
     filterSort,
   ]);
+
+  useEffect(() => {
+    queueMicrotask(() => setUrlTestResult(null));
+  }, [builtUrl]);
+
+  const handleTestUrl = async () => {
+    if (!builtUrl || isTestingUrl) return;
+    setIsTestingUrl(true);
+    setUrlTestResult(null);
+    try {
+      if (builtUrl.startsWith('/collections/')) {
+        const slug = builtUrl.slice('/collections/'.length).split(/[?#]/)[0];
+        const res = await testVendorDataSource({
+          type: 'collection',
+          collectionSlug: slug,
+        });
+        setUrlTestResult({
+          ok: Boolean(res.exists),
+          label: res.exists
+            ? t('urlMatchesCount', { count: res.matchCount ?? 0 })
+            : t('urlNotFound'),
+        });
+      } else if (
+        builtUrl === '/products' ||
+        builtUrl.startsWith('/products?')
+      ) {
+        const qs = builtUrl.includes('?') ? builtUrl.split('?')[1] : '';
+        const params = new URLSearchParams(qs);
+        const category = params.get('category');
+        const minPriceRaw = params.get('minPrice');
+        const maxPriceRaw = params.get('maxPrice');
+        const sortRaw = params.get('sort');
+        const minPrice =
+          minPriceRaw !== null && minPriceRaw !== ''
+            ? Number(minPriceRaw)
+            : undefined;
+        const maxPrice =
+          maxPriceRaw !== null && maxPriceRaw !== ''
+            ? Number(maxPriceRaw)
+            : undefined;
+        const res = await testVendorDataSource({
+          type: 'query',
+          ...(category ? { tags: [category] } : {}),
+          ...(minPrice !== undefined && !Number.isNaN(minPrice)
+            ? { minPrice }
+            : {}),
+          ...(maxPrice !== undefined && !Number.isNaN(maxPrice)
+            ? { maxPrice }
+            : {}),
+          ...(params.get('inStock') === 'true' ? { inStockOnly: true } : {}),
+          ...(sortRaw === 'newest' ||
+          sortRaw === 'price_asc' ||
+          sortRaw === 'price_desc' ||
+          sortRaw === 'popular'
+            ? { sort: sortRaw }
+            : {}),
+        });
+        const count = res.matchCount ?? 0;
+        setUrlTestResult({
+          ok: count > 0,
+          label: t('urlMatchesCount', { count }),
+        });
+      } else if (builtUrl.startsWith('/products/')) {
+        const exists = builtUrl in productSelectableOptions;
+        setUrlTestResult({
+          ok: exists,
+          label: exists ? t('urlExists') : t('urlNotFound'),
+        });
+      } else {
+        const exists = builtUrl in pageSelectableOptions;
+        setUrlTestResult({
+          ok: exists,
+          label: exists ? t('urlExists') : t('urlNotFound'),
+        });
+      }
+    } catch {
+      setUrlTestResult({ ok: false, label: t('urlTestFailed') });
+    } finally {
+      setIsTestingUrl(false);
+    }
+  };
 
   const openModal = () => {
     setIsModalOpen(true);
@@ -211,12 +298,8 @@ const UrlPicker = ({
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingProducts, loadProductNextPage]);
 
-  const productSelectableOptions = useMemo(
-    () =>
-      Object.fromEntries(
-        productOptions.map((p) => [`/products/${p.slug}`, p.title]),
-      ),
-    [productOptions],
+  const productSelectableOptions = Object.fromEntries(
+    productOptions.map((p) => [`/products/${p.slug}`, p.title]),
   );
 
   const collectionSelectableOptions = useMemo(
@@ -227,24 +310,20 @@ const UrlPicker = ({
     [collectionOptions],
   );
 
-  const pageSelectableOptions = useMemo(
-    () =>
-      Object.fromEntries(
-        // Same addresses as the storefront header: the product list lives at /products whatever
-        // its slug, and the product page needs a product (pick it under "product")
-        pageOptions
-          .filter((p) => p.type !== 'PRODUCT')
-          .map((p) => {
-            const href =
-              p.type === 'HOME'
-                ? '/'
-                : p.type === 'COLLECTION'
-                  ? '/products'
-                  : `/${p.slug.replace(/^\/+/, '')}`;
-            return [href, `${p.name} (${href})`];
-          }),
-      ),
-    [pageOptions],
+  const pageSelectableOptions = Object.fromEntries(
+    // Same addresses as the storefront header: the product list lives at /products whatever
+    // its slug, and the product page needs a product (pick it under "product")
+    pageOptions
+      .filter((p) => p.type !== 'PRODUCT')
+      .map((p) => {
+        const href =
+          p.type === 'HOME'
+            ? '/'
+            : p.type === 'COLLECTION'
+              ? '/products'
+              : `/${p.slug.replace(/^\/+/, '')}`;
+        return [href, `${p.name} (${href})`];
+      }),
   );
 
   return (
@@ -269,7 +348,7 @@ const UrlPicker = ({
           {/* 1. URL Type */}
           <div className='flex flex-col gap-1.5'>
             <ConfigLabel label={t('urlType')} size='md' />
-            <div className='grid grid-cols-3 gap-1.5 rounded-lg bg-surface-soft p-1'>
+            <div className='bg-surface-soft grid grid-cols-3 gap-1.5 rounded-lg p-1'>
               {(['page', 'collection', 'product'] as const).map((type) => (
                 <button
                   key={type}
@@ -331,7 +410,7 @@ const UrlPicker = ({
             <div className='flex flex-col gap-4'>
               <div className='flex flex-col gap-1.5'>
                 <ConfigLabel label={t('productTargetType')} size='md' />
-                <div className='grid grid-cols-2 gap-1.5 rounded-lg bg-surface-soft p-1'>
+                <div className='bg-surface-soft grid grid-cols-2 gap-1.5 rounded-lg p-1'>
                   {(
                     [
                       { id: 'direct', label: t('direct') },
@@ -381,7 +460,7 @@ const UrlPicker = ({
                   />
                 </div>
               ) : (
-                <div className='grid grid-cols-2 gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
+                <div className='border-line bg-highlight-soft/60 grid grid-cols-2 gap-3 rounded-lg border p-3'>
                   <div className='col-span-2 flex flex-col gap-1'>
                     <ConfigLabel
                       label={t('category')}
@@ -454,7 +533,7 @@ const UrlPicker = ({
                     />
                   </div>
 
-                  <label className='flex items-center gap-2 self-end pb-1.5 text-xs text-ink-muted'>
+                  <label className='text-ink-muted flex items-center gap-2 self-end pb-1.5 text-xs'>
                     <input
                       type='checkbox'
                       checked={filterInStock}
@@ -468,11 +547,31 @@ const UrlPicker = ({
           )}
 
           {/* Resulting URL Preview */}
-          <div className='flex flex-col gap-1 rounded-md border border-line bg-highlight-soft px-3 py-2'>
-            <span className='text-[11px] font-medium text-ink-muted'>
-              {t('generatedUrl')}
-            </span>
-            <code className='break-all text-xs text-ink'>{builtUrl}</code>
+          <div className='border-line bg-highlight-soft flex flex-col gap-1.5 rounded-md border px-3 py-2'>
+            <div className='flex items-center justify-between gap-2'>
+              <span className='text-ink-muted text-[11px] font-medium'>
+                {t('generatedUrl')}
+              </span>
+              <button
+                type='button'
+                disabled={!builtUrl || isTestingUrl}
+                onClick={() => void handleTestUrl()}
+                className='border-line bg-surface text-ink hover:bg-surface-soft rounded border px-2 py-0.5 text-[11px] font-medium transition disabled:pointer-events-none disabled:opacity-50'
+              >
+                {isTestingUrl ? t('testingUrl') : t('testUrl')}
+              </button>
+            </div>
+            <code className='text-ink text-xs break-all'>{builtUrl}</code>
+            {urlTestResult && (
+              <span
+                className={cn(
+                  'text-[11px] font-medium',
+                  urlTestResult.ok ? 'text-emerald-700' : 'text-red-600',
+                )}
+              >
+                {urlTestResult.label}
+              </span>
+            )}
           </div>
 
           {/* Actions */}
@@ -480,14 +579,14 @@ const UrlPicker = ({
             <button
               type='button'
               onClick={closeModal}
-              className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft'
+              className='border-line bg-surface text-ink-muted hover:bg-highlight-soft rounded-md border px-3 py-1.5 text-xs font-medium transition'
             >
               {t('cancel')}
             </button>
             <button
               type='button'
               onClick={handleApply}
-              className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted'
+              className='bg-ink hover:bg-ink-muted rounded-md px-3 py-1.5 text-xs font-medium text-white transition'
             >
               {t('apply')}
             </button>
