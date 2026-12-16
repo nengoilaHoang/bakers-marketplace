@@ -2,6 +2,7 @@ import { URL_MAX_LENGTH } from '#/utils/constants.js';
 import type { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
+  await knex.raw('CREATE EXTENSION IF NOT EXISTS vector;');
   await knex.raw('CREATE EXTENSION IF NOT EXISTS pg_trgm;');
   await knex.raw('CREATE EXTENSION IF NOT EXISTS unaccent;');
 
@@ -878,6 +879,8 @@ export async function up(knex: Knex): Promise<void> {
       table.string('unit', 255).notNullable();
 
       table.date('expiration_date').nullable().defaultTo(null);
+
+      table.specificType('embedding', 'vector(768)').nullable();
 
       table
         .timestamp('created_at', { useTz: true, precision: 3 })

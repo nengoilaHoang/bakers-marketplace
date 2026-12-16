@@ -80,29 +80,54 @@ export default function RecipeShoppingList({ recipeId }: RecipeShoppingListProps
           const group = items.filter((item) => item.kind === kind);
           if (group.length === 0) return null;
 
+          const byItem = new Map<string, RecipeSuggestedProduct[]>();
+          for (const entry of group) {
+            const primaryItem = entry.matchedItems[0] ?? t(titleKey);
+            const list = byItem.get(primaryItem);
+            if (list) {
+              list.push(entry);
+            } else {
+              byItem.set(primaryItem, [entry]);
+            }
+          }
+
           return (
             <div key={kind} className='mt-8'>
               <h3 className='font-heading text-h4 font-semibold text-ink'>{t(titleKey)}</h3>
-              <ul className={`mt-5 ${GRID_CLASSES}`}>
-                {group.map(({ product, matchedItems }) => (
-                  <li key={product.id}>
-                    <ProductCard
-                      className='h-full'
-                      product={{
-                        title: product.title,
-                        href: `/products/${product.slug}`,
-                        imageUrl: productImageUrl(product),
-                        unitPrice: product.unitPrice,
-                        currency: product.currency,
-                        unit: product.unit,
-                        stock: product.stock?.stock ?? null,
-                        description: t('usedFor', { items: matchedItems.join(', ') }),
-                        brandName: product.brand?.name,
-                      }}
-                    />
-                  </li>
+              <div className='mt-5 flex flex-col gap-6'>
+                {Array.from(byItem.entries()).map(([itemName, itemProducts]) => (
+                  <div key={itemName}>
+                    <h4 className='text-body font-semibold text-ink'>
+                      {itemName}
+                    </h4>
+                    <ul className='mt-3 flex gap-4 overflow-x-auto pb-2 sm:gap-5'>
+                      {itemProducts.map(({ product, matchedItems }) => (
+                        <li
+                          key={`${itemName}-${product.id}`}
+                          className='w-44 shrink-0 sm:w-56'
+                        >
+                          <ProductCard
+                            className='h-full'
+                            product={{
+                              title: product.title,
+                              href: `/products/${product.slug}`,
+                              imageUrl: productImageUrl(product),
+                              unitPrice: product.unitPrice,
+                              currency: product.currency,
+                              unit: product.unit,
+                              stock: product.stock?.stock ?? null,
+                              description: t('usedFor', {
+                                items: matchedItems.join(', '),
+                              }),
+                              brandName: product.brand?.name,
+                            }}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           );
         })
