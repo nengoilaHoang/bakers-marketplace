@@ -64,6 +64,48 @@ COMPONENT_CATEGORY_MAP = {
     "PRODUCT_DETAILS": "COMMERCE",
 }
 VALID_COLLECTION_DATA_SOURCE_TYPES = {"route", "preset", "collection", "query"}
+VALID_COLOR_PALETTE_KEYS = {
+    "colorBackground",
+    "colorSurface",
+    "colorBorder",
+    "colorTextPrimary",
+    "colorTextSecondary",
+    "colorPrimary",
+    "colorPrimaryForeground",
+    "colorSecondary",
+    "colorSecondaryForeground",
+    "colorAccent",
+    "colorAccentForeground",
+}
+VALID_TYPOGRAPHY_KEYS = {
+    "headingFont",
+    "bodyFont",
+    "headingWeight",
+    "bodyWeight",
+    "headingLineHeight",
+    "bodyLineHeight",
+    "headingLetterSpacing",
+    "bodyLetterSpacing",
+}
+VALID_FONT_FAMILIES = {
+    # System fonts
+    "Arial", "Helvetica", "Verdana", "Trebuchet MS", "Tahoma", "Segoe UI",
+    "Calibri", "Candara", "Corbel", "Lucida Sans", "Lucida Grande", "Gill Sans",
+    "Futura", "Century Gothic", "Optima", "Geneva", "Franklin Gothic Medium",
+    "Impact", "Arial Black", "Times New Roman", "Times", "Georgia", "Garamond",
+    "Cambria", "Baskerville", "Palatino", "Palatino Linotype", "Book Antiqua",
+    "Didot", "Bodoni MT", "Constantia", "Big Caslon", "Courier New", "Courier",
+    "Lucida Console", "Monaco", "Consolas", "Menlo", "Andale Mono",
+    "Comic Sans MS", "Brush Script MT", "Copperplate", "Papyrus",
+    # Google fonts
+    "Inter", "Geist", "Plus Jakarta Sans", "Manrope", "Figtree", "DM Sans",
+    "Roboto", "Open Sans", "Outfit", "Lexend", "Montserrat", "Poppins",
+    "Space Grotesk", "Bricolage Grotesque", "Syne", "Epilogue", "Cabinet Grotesk",
+    "Albert Sans", "Instrument Serif", "Playfair Display", "DM Serif Display",
+    "Fraunces", "Merriweather", "Newsreader", "Bodoni Moda", "Lora",
+    "JetBrains Mono", "Fira Code", "Geist Mono", "Space Mono", "IBM Plex Mono",
+    "Source Code Pro",
+}
 VALID_BG_COLORS = {
     "transparent",
     "colorBackground",
@@ -293,10 +335,15 @@ def compact_context(context: dict) -> dict:
         if k in context and context[k] is not None
     }
     theme_settings = context.get("themeSettings")
-    if isinstance(theme_settings, dict) and isinstance(
-        theme_settings.get("colorPalette"), dict
-    ):
-        result["colorPalette"] = theme_settings["colorPalette"]
+    if isinstance(theme_settings, dict):
+        if isinstance(theme_settings.get("colorPalette"), dict):
+            result["colorPalette"] = theme_settings["colorPalette"]
+        if isinstance(theme_settings.get("typography"), dict):
+            result["typography"] = {
+                k: v
+                for k, v in theme_settings["typography"].items()
+                if k in VALID_TYPOGRAPHY_KEYS
+            }
     raw_pages = context.get("pages")
     if isinstance(raw_pages, list):
         result["pages"] = [
@@ -879,6 +926,10 @@ def validate_and_apply_patch(
             if not isinstance(palette, dict):
                 return False, ["update_theme_settings.payload.color_palette must be an object."]
             for key, val in palette.items():
+                if key not in VALID_COLOR_PALETTE_KEYS:
+                    return False, [
+                        f"Unknown colorPalette key {key!r}. Must be one of: {', '.join(sorted(VALID_COLOR_PALETTE_KEYS))}."
+                    ]
                 if not isinstance(val, str) or not HEX_COLOR_RE.match(val):
                     return False, [
                         f"Theme color '{key}' must be a valid hex color (#RGB, #RRGGBB, or #RRGGBBAA), got {val!r}."
@@ -888,6 +939,52 @@ def validate_and_apply_patch(
                 cp = ts.setdefault("colorPalette", {})
                 if isinstance(cp, dict):
                     cp.update(palette)
+        typography = payload.get("typography")
+        if typography is not None:
+            if not isinstance(typography, dict):
+                return False, ["update_theme_settings.payload.typography must be an object."]
+            for key in typography:
+                if key not in VALID_TYPOGRAPHY_KEYS:
+                    return False, [
+                        f"Unknown typography key {key!r}. Must be one of: {', '.join(sorted(VALID_TYPOGRAPHY_KEYS))}."
+                    ]
+            for font_key in ("headingFont", "bodyFont"):
+                if font_key in typography and typography[font_key] is not None:
+                    fval = typography[font_key]
+                    if not isinstance(fval, str) or fval not in VALID_FONT_FAMILIES:
+                        return False, [
+                            f"Invalid font family {fval!r} for '{font_key}'. Must be one of: {', '.join(sorted(VALID_FONT_FAMILIES))}."
+                        ]
+            for weight_key in ("headingWeight", "bodyWeight"):
+                if weight_key in typography and typography[weight_key] is not None:
+                    wval = typography[weight_key]
+                    if isinstance(wval, bool) or not isinstance(wval, int) or wval < 100 or wval > 900:
+                        return False, [
+                            f"'{weight_key}' must be an integer between 100 and 900 (got {wval!r})."
+                        ]
+            line_height_bounds = {
+                "headingLineHeight": (0.8, 2.5),
+                "bodyLineHeight": (1.0, 2.5),
+            }
+            for lh_key, (lh_min, lh_max) in line_height_bounds.items():
+                if lh_key in typography and typography[lh_key] is not None:
+                    lh_val = typography[lh_key]
+                    if isinstance(lh_val, bool) or not isinstance(lh_val, (int, float)) or lh_val < lh_min or lh_val > lh_max:
+                        return False, [
+                            f"'{lh_key}' must be a unitless number between {lh_min} and {lh_max} (got {lh_val!r})."
+                        ]
+            for ls_key in ("headingLetterSpacing", "bodyLetterSpacing"):
+                if ls_key in typography and typography[ls_key] is not None:
+                    ls_val = typography[ls_key]
+                    if isinstance(ls_val, bool) or not isinstance(ls_val, (int, float)) or ls_val < -0.1 or ls_val > 0.5:
+                        return False, [
+                            f"'{ls_key}' must be a numeric value in em between -0.1 and 0.5 (got {ls_val!r})."
+                        ]
+            ts = layout.setdefault("themeSettings", {})
+            if isinstance(ts, dict):
+                ty = ts.setdefault("typography", {})
+                if isinstance(ty, dict):
+                    ty.update(typography)
         return True, []
 
     if op == "create_page":

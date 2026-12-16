@@ -1,6 +1,10 @@
 import type { GuideTopic } from '#/models/ai/enums.model.js';
 import type { PropType } from '#/models/ai/enums.model.js';
 import type { ComponentCategory } from '#/models/layout-components/enums.model.js';
+import {
+  GoogleFontTypeSchema,
+  SystemFontTypeSchema,
+} from '#/models/storefronts/typography.model.js';
 
 export type PropDefinitionSeed = {
   key: string;
@@ -867,7 +871,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticleSeed[] = [
     chunks: [
       {
         content:
-          'Storefront color palettes expose 11 semantic tokens: colorBackground, colorSurface, colorBorder, colorTextPrimary, colorTextSecondary, colorPrimary, colorPrimaryForeground, colorSecondary, colorSecondaryForeground, colorAccent, and colorAccentForeground. Prefer these tokens instead of hardcoded hex codes so theme edits stay coherent.',
+          'Storefront color palettes expose 11 camelCase semantic tokens: colorBackground, colorSurface, colorBorder, colorTextPrimary, colorTextSecondary, colorPrimary, colorPrimaryForeground, colorSecondary, colorSecondaryForeground, colorAccent, and colorAccentForeground. On components (such as surfaceTheme), prefer these tokens instead of hardcoded hex codes so theme edits stay coherent. When updating the theme palette itself with propose_theme_patch, use these exact camelCase keys and pass valid hex color values (#RGB, #RRGGBB, or #RRGGBBAA)—never token names or "transparent".',
         metadata: { section: 'palette-tokens' },
       },
       {
@@ -885,7 +889,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticleSeed[] = [
     chunks: [
       {
         content:
-          'Theme typography defines headingFont, bodyFont, headingWeight, bodyWeight, headingLineHeight, bodyLineHeight, headingLetterSpacing, and bodyLetterSpacing. Leave component fontWeight unset when you want text to inherit the theme weights automatically.',
+          `Theme typography uses camelCase keys: headingFont, bodyFont, headingWeight (standard CSS integer weights 100–900, e.g. 400, 500, 600, 700), bodyWeight (100–900), headingLineHeight (unitless number 0.8–2.5, e.g. 1.2), bodyLineHeight (unitless number 1.0–2.5, e.g. 1.5), headingLetterSpacing (numeric value in em from -0.1 to 0.5, e.g. -0.02—never pass strings like "0.02em"), and bodyLetterSpacing (numeric value in em from -0.1 to 0.5). Allowed Google fonts: ${GoogleFontTypeSchema.options.join(', ')}. Allowed system fonts: ${SystemFontTypeSchema.options.join(', ')}. Leave component fontWeight unset when you want text to inherit the theme weights automatically.`,
         metadata: { section: 'typography-inheritance' },
       },
       {
