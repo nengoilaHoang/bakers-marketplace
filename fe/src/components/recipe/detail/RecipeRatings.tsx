@@ -248,7 +248,7 @@ export default function RecipeRatings({ recipeId, ownerId, onSummaryChange }: {
                   </div>
                   <Field label={t('form.score')} htmlFor={`recipe-rating-score-${recipeId}`}>
                     <div className='w-40'>
-                      <Input id={`recipe-rating-score-${recipeId}`} type='number' min={1} max={5} step='any' required
+                      <Input id={`recipe-rating-score-${recipeId}`} type='number' min={1} max={5} step={1} required
                         value={rating || ''} disabled={busy}
                         onChange={(event) => setDraft({ key: requestKey, rating: event.target.valueAsNumber || 0, comment })} />
                     </div>
