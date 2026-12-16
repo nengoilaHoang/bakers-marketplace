@@ -32,6 +32,9 @@ MAX_STEP_RETRIES = 2
 
 NON_RESPONSIVE_PATHS = {
     "config.content.body",
+    "config.eyebrow.value",
+    "config.title.value",
+    "config.subtitle.value",
     "config.label",
     "config.url",
     "config.altText",
@@ -50,6 +53,58 @@ VALID_PAGE_TYPES = {
     "COLLECTION_LIST",
     "PRODUCT",
     "CUSTOM",
+}
+COMPONENT_CATEGORY_MAP = {
+    "GRID": "COMPOSITE",
+    "RICH_TEXT": "LEAF",
+    "BUTTON": "LEAF",
+    "COLLECTION_GRID": "REPEATER",
+    "HERO_BANNER": "COMMERCE",
+    "PRODUCT_CARD": "COMMERCE",
+    "PRODUCT_DETAILS": "COMMERCE",
+}
+VALID_COLLECTION_DATA_SOURCE_TYPES = {"route", "preset", "collection", "query"}
+VALID_COLOR_PALETTE_KEYS = {
+    "colorBackground",
+    "colorSurface",
+    "colorBorder",
+    "colorTextPrimary",
+    "colorTextSecondary",
+    "colorPrimary",
+    "colorPrimaryForeground",
+    "colorSecondary",
+    "colorSecondaryForeground",
+    "colorAccent",
+    "colorAccentForeground",
+}
+VALID_TYPOGRAPHY_KEYS = {
+    "headingFont",
+    "bodyFont",
+    "headingWeight",
+    "bodyWeight",
+    "headingLineHeight",
+    "bodyLineHeight",
+    "headingLetterSpacing",
+    "bodyLetterSpacing",
+}
+VALID_FONT_FAMILIES = {
+    # System fonts
+    "Arial", "Helvetica", "Verdana", "Trebuchet MS", "Tahoma", "Segoe UI",
+    "Calibri", "Candara", "Corbel", "Lucida Sans", "Lucida Grande", "Gill Sans",
+    "Futura", "Century Gothic", "Optima", "Geneva", "Franklin Gothic Medium",
+    "Impact", "Arial Black", "Times New Roman", "Times", "Georgia", "Garamond",
+    "Cambria", "Baskerville", "Palatino", "Palatino Linotype", "Book Antiqua",
+    "Didot", "Bodoni MT", "Constantia", "Big Caslon", "Courier New", "Courier",
+    "Lucida Console", "Monaco", "Consolas", "Menlo", "Andale Mono",
+    "Comic Sans MS", "Brush Script MT", "Copperplate", "Papyrus",
+    # Google fonts
+    "Inter", "Geist", "Plus Jakarta Sans", "Manrope", "Figtree", "DM Sans",
+    "Roboto", "Open Sans", "Outfit", "Lexend", "Montserrat", "Poppins",
+    "Space Grotesk", "Bricolage Grotesque", "Syne", "Epilogue", "Cabinet Grotesk",
+    "Albert Sans", "Instrument Serif", "Playfair Display", "DM Serif Display",
+    "Fraunces", "Merriweather", "Newsreader", "Bodoni Moda", "Lora",
+    "JetBrains Mono", "Fira Code", "Geist Mono", "Space Mono", "IBM Plex Mono",
+    "Source Code Pro",
 }
 VALID_BG_COLORS = {
     "transparent",
@@ -280,10 +335,15 @@ def compact_context(context: dict) -> dict:
         if k in context and context[k] is not None
     }
     theme_settings = context.get("themeSettings")
-    if isinstance(theme_settings, dict) and isinstance(
-        theme_settings.get("colorPalette"), dict
-    ):
-        result["colorPalette"] = theme_settings["colorPalette"]
+    if isinstance(theme_settings, dict):
+        if isinstance(theme_settings.get("colorPalette"), dict):
+            result["colorPalette"] = theme_settings["colorPalette"]
+        if isinstance(theme_settings.get("typography"), dict):
+            result["typography"] = {
+                k: v
+                for k, v in theme_settings["typography"].items()
+                if k in VALID_TYPOGRAPHY_KEYS
+            }
     raw_pages = context.get("pages")
     if isinstance(raw_pages, list):
         result["pages"] = [
@@ -540,6 +600,13 @@ def validate_and_apply_patch(
             errors.append(f"Invalid component_category: {category!r}.")
         if not comp_type:
             errors.append("Missing component_type.")
+        elif (
+            comp_type in COMPONENT_CATEGORY_MAP
+            and category != COMPONENT_CATEGORY_MAP[comp_type]
+        ):
+            errors.append(
+                f"Component type '{comp_type}' must have component_category='{COMPONENT_CATEGORY_MAP[comp_type]}', not '{category}'."
+            )
         cfg = comp.get("config")
         if not isinstance(cfg, dict):
             errors.append("component.config must be an object.")
@@ -569,9 +636,14 @@ def validate_and_apply_patch(
                     and media_url.strip()
                     and media_url.strip() not in defined_media_urls
                 ):
-                    errors.append(
-                        f"'{media_url_key}' must reuse an existing media URL already defined in the storefront context."
-                    )
+                    if defined_media_urls:
+                        errors.append(
+                            f"'{media_url_key}' must reuse an existing media URL already defined in the storefront context, or be omitted."
+                        )
+                    else:
+                        errors.append(
+                            f"No media URLs exist in the storefront context yet — omit '{media_url_key}' instead of inventing a URL."
+                        )
 
             if comp_type == "HERO_BANNER":
                 for text_key in ("title", "subtitle"):
@@ -583,6 +655,23 @@ def validate_and_apply_patch(
                             errors.append(
                                 f"HERO_BANNER config.{text_key}.value must be a string."
                             )
+
+            if comp_type == "COLLECTION_GRID":
+                ds = cfg.get("dataSource")
+                if (
+                    not isinstance(ds, dict)
+                    or ds.get("type") not in VALID_COLLECTION_DATA_SOURCE_TYPES
+                ):
+                    errors.append(
+                        "COLLECTION_GRID config.dataSource.type must be one of 'route', 'preset' (e.g. {'type': 'preset', 'preset': 'best_sellers'}), 'collection', or 'query'."
+                    )
+                if cfg.get("layout") == "pagination" and (
+                    not isinstance(cfg.get("pageSize"), int)
+                    or cfg["pageSize"] < 1
+                ):
+                    errors.append(
+                        "COLLECTION_GRID config.pageSize must be a positive integer when layout='pagination'."
+                    )
 
             if comp_type == "PRODUCT_CARD":
                 thumb = cfg.get("thumbnail")
@@ -737,6 +826,33 @@ def validate_and_apply_patch(
             ]
 
         if (
+            pathname == "config.content"
+            and isinstance(value, str)
+            and (
+                target.get("componentType") == "RICH_TEXT"
+                or isinstance((target.get("config") or {}).get("content"), dict)
+            )
+        ):
+            return False, [
+                "'config.content' is an object; use 'config.content.body' instead when updating text."
+            ]
+
+        if (
+            pathname in {"config.eyebrow", "config.title", "config.subtitle"}
+            and isinstance(value, str)
+            and (
+                target.get("componentType") == "HERO_BANNER"
+                or isinstance(
+                    (target.get("config") or {}).get(pathname.split(".")[1]),
+                    dict,
+                )
+            )
+        ):
+            return False, [
+                f"'{pathname}' is an object; use '{pathname}.value' instead when updating text."
+            ]
+
+        if (
             pathname
             in {
                 "config.desktopMediaUrl",
@@ -803,6 +919,74 @@ def validate_and_apply_patch(
                                 bp_slots.pop(k, None)
         return True, []
 
+    if op == "update_theme_settings":
+        payload = patch.get("payload") or {}
+        palette = payload.get("color_palette") or payload.get("colorPalette")
+        if palette is not None:
+            if not isinstance(palette, dict):
+                return False, ["update_theme_settings.payload.color_palette must be an object."]
+            for key, val in palette.items():
+                if key not in VALID_COLOR_PALETTE_KEYS:
+                    return False, [
+                        f"Unknown colorPalette key {key!r}. Must be one of: {', '.join(sorted(VALID_COLOR_PALETTE_KEYS))}."
+                    ]
+                if not isinstance(val, str) or not HEX_COLOR_RE.match(val):
+                    return False, [
+                        f"Theme color '{key}' must be a valid hex color (#RGB, #RRGGBB, or #RRGGBBAA), got {val!r}."
+                    ]
+            ts = layout.setdefault("themeSettings", {})
+            if isinstance(ts, dict):
+                cp = ts.setdefault("colorPalette", {})
+                if isinstance(cp, dict):
+                    cp.update(palette)
+        typography = payload.get("typography")
+        if typography is not None:
+            if not isinstance(typography, dict):
+                return False, ["update_theme_settings.payload.typography must be an object."]
+            for key in typography:
+                if key not in VALID_TYPOGRAPHY_KEYS:
+                    return False, [
+                        f"Unknown typography key {key!r}. Must be one of: {', '.join(sorted(VALID_TYPOGRAPHY_KEYS))}."
+                    ]
+            for font_key in ("headingFont", "bodyFont"):
+                if font_key in typography and typography[font_key] is not None:
+                    fval = typography[font_key]
+                    if not isinstance(fval, str) or fval not in VALID_FONT_FAMILIES:
+                        return False, [
+                            f"Invalid font family {fval!r} for '{font_key}'. Must be one of: {', '.join(sorted(VALID_FONT_FAMILIES))}."
+                        ]
+            for weight_key in ("headingWeight", "bodyWeight"):
+                if weight_key in typography and typography[weight_key] is not None:
+                    wval = typography[weight_key]
+                    if isinstance(wval, bool) or not isinstance(wval, int) or wval < 100 or wval > 900:
+                        return False, [
+                            f"'{weight_key}' must be an integer between 100 and 900 (got {wval!r})."
+                        ]
+            line_height_bounds = {
+                "headingLineHeight": (0.8, 2.5),
+                "bodyLineHeight": (1.0, 2.5),
+            }
+            for lh_key, (lh_min, lh_max) in line_height_bounds.items():
+                if lh_key in typography and typography[lh_key] is not None:
+                    lh_val = typography[lh_key]
+                    if isinstance(lh_val, bool) or not isinstance(lh_val, (int, float)) or lh_val < lh_min or lh_val > lh_max:
+                        return False, [
+                            f"'{lh_key}' must be a unitless number between {lh_min} and {lh_max} (got {lh_val!r})."
+                        ]
+            for ls_key in ("headingLetterSpacing", "bodyLetterSpacing"):
+                if ls_key in typography and typography[ls_key] is not None:
+                    ls_val = typography[ls_key]
+                    if isinstance(ls_val, bool) or not isinstance(ls_val, (int, float)) or ls_val < -0.1 or ls_val > 0.5:
+                        return False, [
+                            f"'{ls_key}' must be a numeric value in em between -0.1 and 0.5 (got {ls_val!r})."
+                        ]
+            ts = layout.setdefault("themeSettings", {})
+            if isinstance(ts, dict):
+                ty = ts.setdefault("typography", {})
+                if isinstance(ty, dict):
+                    ty.update(typography)
+        return True, []
+
     if op == "create_page":
         payload = patch.get("payload") or {}
         name = (payload.get("name") or "").strip()
@@ -821,6 +1005,16 @@ def validate_and_apply_patch(
             isinstance(p, dict) and p.get("slug") == slug for p in pages
         ):
             errors.append(f"A page with slug {slug!r} already exists.")
+        if (
+            page_type != "CUSTOM"
+            and isinstance(pages, list)
+            and any(
+                isinstance(p, dict) and p.get("type") == page_type for p in pages
+            )
+        ):
+            errors.append(
+                f"A page with type {page_type!r} already exists in this release; use 'CUSTOM' instead."
+            )
         root_tree = payload.get("root")
         if root_tree is not None:
             if not isinstance(root_tree, dict):
@@ -973,11 +1167,11 @@ def validate_and_apply_patch(
 
 
 @lru_cache(maxsize=32)
-def build_graph(api_key: str | None = None):
+def build_graph(api_key: str | None = None, vendor_id: str | None = None):
     llm = build_llm(api_key)
     planner_llm = build_planner_llm(api_key)
     embeddings = build_embeddings()
-    tools = create_tools(embeddings)
+    tools = create_tools(embeddings, vendor_id=vendor_id, api_key=api_key)
 
     planner_agent = create_agent(
         model=planner_llm,

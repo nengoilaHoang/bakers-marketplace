@@ -933,8 +933,12 @@ const historyLayoutReducer = (
       };
     }
     default: {
-      const nextPresent = layoutReducer(history.present, action);
-      if (nextPresent === history.present) return history;
+      const rawNext = layoutReducer(history.present, action);
+      if (rawNext === history.present) return history;
+      const nextPresent: LayoutStateWithRevision = {
+        ...rawNext,
+        revision: history.present.revision + 1,
+      };
       if (
         action.type === 'UPDATE_COMPONENT' &&
         action.payload.recordHistory === false

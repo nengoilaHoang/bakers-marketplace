@@ -1,6 +1,10 @@
 import type { GuideTopic } from '#/models/ai/enums.model.js';
 import type { PropType } from '#/models/ai/enums.model.js';
 import type { ComponentCategory } from '#/models/layout-components/enums.model.js';
+import {
+  GoogleFontTypeSchema,
+  SystemFontTypeSchema,
+} from '#/models/storefronts/typography.model.js';
 
 export type PropDefinitionSeed = {
   key: string;
@@ -75,7 +79,7 @@ const BASE_PLACEMENT_PROPS: PropDefinitionSeed[] = [
     defaultValue: null,
     enumOptions: [],
     description:
-      'Responsive column span (1–50) when placed inside a BENTO grid. Supports desktop/tablet/mobile.',
+      'Responsive column span (1–50) when placed inside a BENTO grid (responsive: pass bp). Supports desktop/tablet/mobile.',
   },
   {
     key: 'rowSpan',
@@ -84,7 +88,7 @@ const BASE_PLACEMENT_PROPS: PropDefinitionSeed[] = [
     defaultValue: null,
     enumOptions: [],
     description:
-      'Responsive row span (1–50) when placed inside a BENTO grid. Supports desktop/tablet/mobile.',
+      'Responsive row span (1–50) when placed inside a BENTO grid (responsive: pass bp). Supports desktop/tablet/mobile.',
   },
 ];
 
@@ -183,7 +187,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: '{"desktop":1,"tablet":1,"mobile":1}',
         enumOptions: [],
         description:
-          'Responsive column count (1–12) for desktop, tablet, and mobile.',
+          'Responsive column count (1–12) for desktop, tablet, and mobile (responsive: pass bp).',
       },
       {
         key: 'rows',
@@ -192,7 +196,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Optional responsive row count (1–50) for desktop, tablet, and mobile.',
+          'Optional responsive row count (1–50) for desktop, tablet, and mobile (responsive: pass bp).',
       },
       {
         key: 'rowHeight',
@@ -230,7 +234,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
     description:
       'Repeater block that fetches a dynamic list of products from a dataSource and renders its itemTemplate (usually PRODUCT_CARD) in a responsive uniform grid.',
     usageGuidelines:
-      'Use COLLECTION_GRID for product catalogs, best sellers, new arrivals, or related products. Always pair it with a PRODUCT_CARD itemTemplate. Use pagination for catalog/search pages and infinite_scroll or small pageSize for home sections.',
+      'Use COLLECTION_GRID for product catalogs, best sellers, new arrivals, or related products. Always pair it with a PRODUCT_CARD itemTemplate. Use pagination for catalog/search pages and infinite_scroll or small pageSize for home sections. Always call test_data_source before proposing type "collection" or "query" to verify matching collections/products exist.',
     allowedChildren: ['PRODUCT_CARD'],
     exampleConfigJson: JSON.stringify({
       w: 'full',
@@ -266,7 +270,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: '{"desktop":4,"tablet":2,"mobile":1}',
         enumOptions: [],
         description:
-          'Responsive product columns (1–12) for desktop, tablet, and mobile.',
+          'Responsive product columns (1–12) for desktop, tablet, and mobile (responsive: pass bp).',
       },
       {
         key: 'gap',
@@ -274,7 +278,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: false,
         defaultValue: '{"desktop":16,"tablet":16,"mobile":12}',
         enumOptions: [],
-        description: 'Responsive gap between product cards in pixels (>= 0).',
+        description:
+          'Responsive gap between product cards in pixels >= 0 (responsive: pass bp).',
       },
       {
         key: 'layout',
@@ -302,7 +307,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
     description:
       'Leaf content block supporting HTML, Markdown, or JSON rich text, with optional interpolation tokens and box styling.',
     usageGuidelines:
-      'Use RICH_TEXT for headings, shop introductions, promotional callouts, story sections, and editorial cards. Keep body HTML clean and semantic (h2, h3, p, ul, strong). Pair surfaceTheme backgroundColor with readable foregroundColor tokens.',
+      'Use RICH_TEXT for headings, shop introductions, promotional callouts, story sections, and editorial cards. Update text via config.content.body (never set config.content to a string, and omit bp). Keep body HTML clean and semantic (h2, h3, p, ul, strong). Pair surfaceTheme backgroundColor with readable foregroundColor tokens.',
     allowedChildren: [],
     exampleConfigJson: JSON.stringify({
       w: 'full',
@@ -328,7 +333,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Rich text content as HTML string, Markdown string, JSON object, or interpolated string (e.g. {{product.title}} without URLs).',
+          'Rich text content as HTML string, Markdown string, JSON object, or interpolated string without URLs. Always update via pathname config.content.body, never config.content (non-responsive: omit bp).',
       },
       {
         key: 'content.format',
@@ -336,7 +341,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: false,
         defaultValue: 'html',
         enumOptions: ['html', 'markdown', 'json'],
-        description: 'Format used to interpret content.body.',
+        description: 'Format used to interpret content.body (non-responsive: omit bp).',
       },
     ],
   },
@@ -369,7 +374,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Button text label. Supports interpolated placeholders without URLs.',
+          'Button text label. Supports interpolated placeholders without URLs (non-responsive: omit bp).',
       },
       {
         key: 'url',
@@ -378,7 +383,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Destination URL: full http(s) URL, relative path starting with / or #, or interpolated string.',
+          'Destination URL: full http(s) URL, relative path starting with / or #, or interpolated string (non-responsive: omit bp).',
       },
       {
         key: 'style',
@@ -386,7 +391,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: false,
         defaultValue: 'solid',
         enumOptions: ['solid', 'outline', 'ghost'],
-        description: 'Visual button variant.',
+        description: 'Visual button variant (non-responsive: omit bp).',
       },
       {
         key: 'size',
@@ -394,7 +399,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: false,
         defaultValue: '{"desktop":"md","tablet":"md","mobile":"md"}',
         enumOptions: [],
-        description: 'Responsive button size (sm, md, lg).',
+        description: 'Responsive button size: sm, md, lg (responsive: pass bp).',
       },
       {
         key: 'target',
@@ -402,7 +407,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: false,
         defaultValue: '_self',
         enumOptions: ['_self', '_blank'],
-        description: 'Link target window.',
+        description: 'Link target window (non-responsive: omit bp).',
       },
     ],
   },
@@ -516,7 +521,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: true,
         defaultValue: null,
         enumOptions: [],
-        description: 'Desktop image or video URL.',
+        description: 'Desktop image or video URL (non-responsive: omit bp).',
       },
       {
         key: 'mobileMediaUrl',
@@ -524,7 +529,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: false,
         defaultValue: null,
         enumOptions: [],
-        description: 'Optional mobile-specific media URL.',
+        description: 'Optional mobile-specific media URL (non-responsive: omit bp).',
       },
       {
         key: 'altText',
@@ -532,7 +537,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: true,
         defaultValue: null,
         enumOptions: [],
-        description: 'Accessible alternative text describing the banner.',
+        description:
+          'Accessible alternative text describing the banner (non-responsive: omit bp).',
       },
       {
         key: 'overlay',
@@ -550,7 +556,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Optional small label above title with value and TextConfig style props.',
+          'Optional small label object with value and TextConfig style props; update text via config.eyebrow.value (no bp).',
       },
       {
         key: 'title',
@@ -558,7 +564,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: true,
         defaultValue: null,
         enumOptions: [],
-        description: 'Headline text object with value and TextConfig props.',
+        description:
+          'Headline text object with value and TextConfig props; update text via config.title.value (no bp).',
       },
       {
         key: 'subtitle',
@@ -567,7 +574,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Supporting text object with value and TextConfig props.',
+          'Supporting text object with value and TextConfig props; update text via config.subtitle.value (no bp).',
       },
       {
         key: 'contentPosition',
@@ -864,7 +871,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticleSeed[] = [
     chunks: [
       {
         content:
-          'Storefront color palettes expose 11 semantic tokens: colorBackground, colorSurface, colorBorder, colorTextPrimary, colorTextSecondary, colorPrimary, colorPrimaryForeground, colorSecondary, colorSecondaryForeground, colorAccent, and colorAccentForeground. Prefer these tokens instead of hardcoded hex codes so theme edits stay coherent.',
+          'Storefront color palettes expose 11 camelCase semantic tokens: colorBackground, colorSurface, colorBorder, colorTextPrimary, colorTextSecondary, colorPrimary, colorPrimaryForeground, colorSecondary, colorSecondaryForeground, colorAccent, and colorAccentForeground. On components (such as surfaceTheme), prefer these tokens instead of hardcoded hex codes so theme edits stay coherent. When updating the theme palette itself with propose_theme_patch, use these exact camelCase keys and pass valid hex color values (#RGB, #RRGGBB, or #RRGGBBAA)—never token names or "transparent".',
         metadata: { section: 'palette-tokens' },
       },
       {
@@ -882,7 +889,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticleSeed[] = [
     chunks: [
       {
         content:
-          'Theme typography defines headingFont, bodyFont, headingWeight, bodyWeight, headingLineHeight, bodyLineHeight, headingLetterSpacing, and bodyLetterSpacing. Leave component fontWeight unset when you want text to inherit the theme weights automatically.',
+          `Theme typography uses camelCase keys: headingFont, bodyFont, headingWeight (standard CSS integer weights 100–900, e.g. 400, 500, 600, 700), bodyWeight (100–900), headingLineHeight (unitless number 0.8–2.5, e.g. 1.2), bodyLineHeight (unitless number 1.0–2.5, e.g. 1.5), headingLetterSpacing (numeric value in em from -0.1 to 0.5, e.g. -0.02—never pass strings like "0.02em"), and bodyLetterSpacing (numeric value in em from -0.1 to 0.5). Allowed Google fonts: ${GoogleFontTypeSchema.options.join(', ')}. Allowed system fonts: ${SystemFontTypeSchema.options.join(', ')}. Leave component fontWeight unset when you want text to inherit the theme weights automatically.`,
         metadata: { section: 'typography-inheritance' },
       },
       {
@@ -923,7 +930,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticleSeed[] = [
     chunks: [
       {
         content:
-          'Place HERO_BANNER in slot 1 (grids are 1-indexed, starting at 1) of the HOME page root grid. Choose aspect 16:9 or 21:9 on desktop and 4:3 on mobile with fit: cover. Provide meaningful altText and optionally a mobileMediaUrl for vertical framing.',
+          'Place HERO_BANNER in slot 1 (grids are 1-indexed, starting at 1) of the HOME page root grid. Choose aspect 16:9 or 21:9 on desktop and 4:3 on mobile with fit: cover. Note that title, subtitle, and eyebrow are objects—update their text via config.title.value, config.subtitle.value, or config.eyebrow.value (without bp). Provide meaningful altText and reuse existing desktopMediaUrl / mobileMediaUrl values from the storefront context when needed (never pass file upload fields).',
         metadata: { section: 'hero-placement' },
       },
       {

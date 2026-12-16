@@ -167,3 +167,35 @@ export const rejectAiPatch = async (
   );
   return res.data;
 };
+
+export type DataSourceTestPayload =
+  | { type: 'collection'; collectionSlug: string }
+  | {
+      type: 'query';
+      tags?: string[];
+      minPrice?: number;
+      maxPrice?: number;
+      sort?: 'newest' | 'price_asc' | 'price_desc' | 'popular';
+      inStockOnly?: boolean;
+    };
+
+export type DataSourceTestResult = {
+  valid: boolean;
+  exists?: boolean;
+  matchCount?: number;
+};
+
+export const testVendorDataSource = async (
+  dataSource: DataSourceTestPayload,
+  signal?: AbortSignal,
+): Promise<DataSourceTestResult> => {
+  const res = await request<{ data: DataSourceTestResult }>(
+    '/layout-components/test-data-source',
+    {
+      method: 'POST',
+      body: JSON.stringify(dataSource),
+      signal,
+    },
+  );
+  return res.data;
+};

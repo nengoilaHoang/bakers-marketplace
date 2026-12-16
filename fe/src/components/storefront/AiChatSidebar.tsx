@@ -53,9 +53,11 @@ type PatchEntry = {
 
 const PatchGroupCard = ({
   patches,
+  allowRevert,
   onRevert,
 }: {
   patches: PatchEntry[];
+  allowRevert: boolean;
   onRevert: () => void;
 }) => {
   const t = useTranslations('storefront.aiChat');
@@ -63,7 +65,9 @@ const PatchGroupCard = ({
   const revertible = patches.filter((patch) =>
     LAYOUT_PATCH_OPS.has(patch.patch.op),
   );
-  const canRevert = revertible.length > 0;
+  const allReverted =
+    revertible.length > 0 && revertible.every((patch) => patch.rejected);
+  const canRevert = allowRevert && revertible.length > 0;
 
   return (
     <div className='border-line bg-surface relative flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2'>
@@ -97,14 +101,14 @@ const PatchGroupCard = ({
             <div className='border-line bg-surface absolute top-full right-0 z-20 mt-1 min-w-28 rounded-md border p-1 shadow-lg'>
               <button
                 type='button'
-                disabled={!canRevert}
+                disabled={!canRevert || allReverted}
                 onClick={() => {
                   close();
                   onRevert();
                 }}
                 className='text-ink hover:bg-highlight-soft flex w-full items-center rounded px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50'
               >
-                {t('revert')}
+                {allReverted ? t('reverted') : t('revert')}
               </button>
             </div>
           )}
@@ -489,12 +493,21 @@ const SessionSelect = ({
 
 const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
   const t = useTranslations('storefront.aiChat');
-  const { currentRelease, revalidatePages } = useVendorStorefrontContext();
+  const { currentRelease, revalidatePages, applyThemeSettingsPatch } =
+    useVendorStorefrontContext();
   const layoutCtx = useStorefrontLayoutContext();
   const { state: layoutState } = layoutCtx;
   const { breakpoint, selectedComponentId, selectComponent, setPanelOpen } =
     useStorefrontCanvasContext();
+
   const abortRef = useRef<AbortController | null>(null);
+  const [undoSync, setUndoSync] = useState<{
+    bubbleId: string;
+    expectedRevision: number;
+  } | null>(null);
+  const pendingRef = useRef<{ bubbleId: string; preRevision: number } | null>(
+    null,
+  );
 
   useEffect(() => {
     setPanelOpen('aiChat', open);
@@ -558,15 +571,20 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
 
     const flushPendingPatches = () => {
       if (pendingPatches.length === 0) return;
-      bubbles.push({
-        id: crypto.randomUUID(),
-        role: 'ASSISTANT',
-        content:
-          pendingPatches.length === 1
-            ? pendingPatches[0].patch.summary
-            : `Proposed ${pendingPatches.length} changes:`,
-        patches: pendingPatches,
-      });
+      const lastBubble = bubbles.at(-1);
+      if (lastBubble?.role === 'ASSISTANT' && !lastBubble.cancelled) {
+        lastBubble.patches = [...(lastBubble.patches ?? []), ...pendingPatches];
+      } else {
+        bubbles.push({
+          id: crypto.randomUUID(),
+          role: 'ASSISTANT',
+          content:
+            pendingPatches.length === 1
+              ? pendingPatches[0].patch.summary
+              : `Proposed ${pendingPatches.length} changes:`,
+          patches: pendingPatches,
+        });
+      }
       pendingPatches = [];
     };
 
@@ -729,6 +747,7 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
         (msg) => msg.proposedPatch != null,
       );
 
+      const preRevision = layoutCtx.state.revision;
       const patchEntries: PatchEntry[] = [];
       let needsPageRevalidate = false;
       for (const pm of patchMessages) {
@@ -752,6 +771,19 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
               message:
                 pageErr instanceof Error
                   ? pageErr.message
+                  : t('patchApplyFailed', { op: patch.op }),
+            });
+          }
+        } else if (patch.op === 'update_theme_settings') {
+          try {
+            await applyThemeSettingsPatch(patch.payload);
+            applied = true;
+          } catch (themeErr) {
+            toastStore.addToast({
+              type: 'error',
+              message:
+                themeErr instanceof Error
+                  ? themeErr.message
                   : t('patchApplyFailed', { op: patch.op }),
             });
           }
@@ -788,6 +820,14 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
       );
 
       if (visibleReplies.length > 0) {
+        const targetBubbleId = visibleReplies.at(-1)!.id;
+        if (
+          patchEntries.some(
+            (e) => e.applied && LAYOUT_PATCH_OPS.has(e.patch.op),
+          )
+        ) {
+          pendingRef.current = { bubbleId: targetBubbleId, preRevision };
+        }
         setMessages((prev) => [
           ...prev,
           ...visibleReplies.map((msg, idx) => ({
@@ -799,10 +839,18 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
           })),
         ]);
       } else if (patchEntries.length > 0) {
+        const targetBubbleId = crypto.randomUUID();
+        if (
+          patchEntries.some(
+            (e) => e.applied && LAYOUT_PATCH_OPS.has(e.patch.op),
+          )
+        ) {
+          pendingRef.current = { bubbleId: targetBubbleId, preRevision };
+        }
         setMessages((prev) => [
           ...prev,
           {
-            id: crypto.randomUUID(),
+            id: targetBubbleId,
             role: 'ASSISTANT' as const,
             content:
               patchEntries.length === 1
@@ -837,7 +885,40 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
     }
   };
 
+  useEffect(() => {
+    if (
+      pendingRef.current &&
+      layoutCtx.state.revision > pendingRef.current.preRevision
+    ) {
+      setUndoSync({
+        bubbleId: pendingRef.current.bubbleId,
+        expectedRevision: layoutCtx.state.revision,
+      });
+      pendingRef.current = null;
+    }
+  }, [layoutCtx.state.revision]);
+
+  const lastPatchedBubbleId = useMemo(
+    () =>
+      [...messages].reverse().find((m) => (m.patches?.length ?? 0) > 0)?.id ??
+      null,
+    [messages],
+  );
+
+  const canRevertBubble = (msg: ChatBubbleMessage) =>
+    msg.id === lastPatchedBubbleId &&
+    Boolean(
+      msg.patches?.some((p) => LAYOUT_PATCH_OPS.has(p.patch.op) && !p.rejected),
+    ) &&
+    layoutCtx.canUndo &&
+    undoSync !== null &&
+    undoSync.bubbleId === msg.id &&
+    layoutCtx.state.revision === undoSync.expectedRevision;
+
   const handleRevert = async (bubbleId: string, patches: PatchEntry[]) => {
+    if (bubbleId !== lastPatchedBubbleId) {
+      return;
+    }
     const targets = patches.filter(
       (e) => !e.rejected && LAYOUT_PATCH_OPS.has(e.patch.op),
     );
@@ -847,8 +928,11 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
 
     try {
       await Promise.all(targets.map((p) => rejectAiPatch(p.messageId)));
-      if (layoutCtx.canUndo) {
-        layoutCtx.undo();
+      const appliedCount = targets.filter((p) => p.applied).length;
+      for (let i = 0; i < appliedCount; i += 1) {
+        if (layoutCtx.canUndo) {
+          layoutCtx.undo();
+        }
       }
 
       const targetIds = new Set(targets.map((p) => p.messageId));
@@ -968,18 +1052,19 @@ const AiChatSidebar = ({ open, onClose }: AiChatSidebarProps) => {
                 ) : (
                   <ChatMarkdown content={msg.content} />
                 )}
-              {msg.patches && msg.patches.length > 0 && (
-                <div className='mt-2'>
-                  <PatchGroupCard
-                    patches={msg.patches}
-                    onRevert={() =>
-                      void handleRevert(msg.id, msg.patches || [])
-                    }
-                  />
-                </div>
-              )}
+                {msg.patches && msg.patches.length > 0 && (
+                  <div className='mt-2'>
+                    <PatchGroupCard
+                      patches={msg.patches}
+                      allowRevert={canRevertBubble(msg)}
+                      onRevert={() =>
+                        void handleRevert(msg.id, msg.patches || [])
+                      }
+                    />
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
           ),
         )}
 

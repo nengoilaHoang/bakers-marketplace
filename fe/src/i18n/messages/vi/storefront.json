@@ -672,6 +672,12 @@
     "newest": "Mới nhất",
     "inStockOnly": "Chỉ hàng còn",
     "generatedUrl": "Đường dẫn tạo ra",
+    "testUrl": "Kiểm tra",
+    "testingUrl": "Đang kiểm tra…",
+    "urlExists": "Đường dẫn hợp lệ",
+    "urlNotFound": "Không tìm thấy đích",
+    "urlMatchesCount": "{count, plural, =0 {Không có sản phẩm phù hợp} other {Khớp # sản phẩm}}",
+    "urlTestFailed": "Không kiểm tra được đường dẫn",
     "cancel": "Huỷ",
     "apply": "Áp dụng"
   },

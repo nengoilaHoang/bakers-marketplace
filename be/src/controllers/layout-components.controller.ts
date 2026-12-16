@@ -1,7 +1,9 @@
 import { BatchLayoutComponentPayload } from '#/models/layout-components/layout-components.model.js';
+import { CollectionDataSourceSchema } from '#/models/layout-components/repeater/base-repeater-components.model.js';
 import layoutComponentService, {
     LayoutComponentService,
 } from '#/services/pages/layout-component.service.js';
+import type { AuthenticatedRequest } from '#/types/request.types.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import { Request, Response } from 'express';
 
@@ -36,6 +38,17 @@ export class LayoutComponentController {
       message: 'Layout components deleted successfully',
     });
   });
+
+  public testDataSource = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response) => {
+      const dataSource = CollectionDataSourceSchema.parse(req.body);
+      const data = await this.layoutComponentService.testDataSource(
+        req.user.id,
+        dataSource,
+      );
+      return res.status(200).json({ data });
+    },
+  );
 }
 
 const layoutComponentController = new LayoutComponentController(

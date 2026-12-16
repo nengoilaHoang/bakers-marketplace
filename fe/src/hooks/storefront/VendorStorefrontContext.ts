@@ -16,6 +16,10 @@ export type VendorStorefrontContextValue = {
     value: ColorPalette[K],
   ) => void;
   saveThemeSettings: () => Promise<void>;
+  applyThemeSettingsPatch: (patch: {
+    colorPalette?: Partial<Omit<ColorPalette, 'id'>>;
+    typography?: Partial<Omit<Typography, 'id'>>;
+  }) => Promise<void>;
   hasUnsavedThemeChanges: boolean;
   revalidatePages: () => Promise<void>;
   copyRelease: (

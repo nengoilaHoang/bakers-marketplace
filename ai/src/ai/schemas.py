@@ -27,7 +27,15 @@ PropType = Literal[
 
 ComponentCategory = Literal["COMPOSITE", "LEAF", "REPEATER", "COMMERCE"]
 
-PageLayoutType = Literal["HOME", "COLLECTION", "PRODUCT", "CUSTOM"]
+PageLayoutType = Literal[
+    "HOME",
+    "ABOUT_US",
+    "SEARCH",
+    "COLLECTION",
+    "COLLECTION_LIST",
+    "PRODUCT",
+    "CUSTOM",
+]
 
 DeviceBreakpoint = Literal["desktop", "tablet", "mobile"]
 
@@ -154,6 +162,7 @@ class HistoryMessage(BaseModel):
 
 class ChatRequest(BaseModel):
     session_id: str
+    vendor_id: str | None = None
     messages: list[HistoryMessage]
     context: dict[str, Any] = Field(default_factory=dict)
 

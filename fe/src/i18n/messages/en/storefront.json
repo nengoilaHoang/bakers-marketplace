@@ -672,6 +672,12 @@
     "newest": "Newest",
     "inStockOnly": "In stock only",
     "generatedUrl": "Generated URL",
+    "testUrl": "Test URL",
+    "testingUrl": "Testing…",
+    "urlExists": "URL exists",
+    "urlNotFound": "Target not found",
+    "urlMatchesCount": "{count, plural, =0 {No matching products} one {1 matching product} other {# matching products}}",
+    "urlTestFailed": "Couldn't test URL",
     "cancel": "Cancel",
     "apply": "Apply URL"
   },
