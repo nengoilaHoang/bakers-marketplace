@@ -634,10 +634,35 @@ export default function VendorAiChatSidebar() {
         viewProducts: t('actions.viewProducts'),
         viewStock: t('actions.viewStock'),
       };
+      const flushPendingToolsToLastAssistant = () => {
+        if (pendingCharts.length === 0 && pendingToolMsgs.length === 0) return;
+        const lastBubble = bubbles.at(-1);
+        if (
+          lastBubble &&
+          lastBubble.role === 'ASSISTANT' &&
+          !lastBubble.cancelled
+        ) {
+          if (pendingCharts.length > 0) {
+            lastBubble.charts = [
+              ...(lastBubble.charts ?? []),
+              ...pendingCharts,
+            ];
+          }
+          const extraActions = extractToolActions(pendingToolMsgs, actionLabels);
+          if (extraActions.length > 0) {
+            const seen = new Set((lastBubble.actions ?? []).map((a) => a.href));
+            lastBubble.actions = [
+              ...(lastBubble.actions ?? []),
+              ...extraActions.filter((a) => !seen.has(a.href)),
+            ];
+          }
+        }
+        pendingCharts = [];
+        pendingToolMsgs = [];
+      };
       for (const rec of records) {
         if (rec.sender === 'USER') {
-          pendingCharts = [];
-          pendingToolMsgs = [];
+          flushPendingToolsToLastAssistant();
           bubbles.push({
             id: rec.id,
             role: 'USER',
@@ -668,6 +693,7 @@ export default function VendorAiChatSidebar() {
           pendingToolMsgs = [];
         }
       }
+      flushPendingToolsToLastAssistant();
       setMessages(bubbles);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('loadSessionFailed'));

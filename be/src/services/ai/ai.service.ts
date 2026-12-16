@@ -179,6 +179,7 @@ export class AiService {
       '/chat',
       {
         session_id: sessionId,
+        vendor_id: userId,
         messages: parsed.data.messages.map((msg) => ({
           sender: msg.sender,
           content: msg.content,

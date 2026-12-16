@@ -1,9 +1,11 @@
 from typing import Any
 
+import httpx
 from langchain.tools import tool
 from langchain_ollama import OllamaEmbeddings
 
 from ... import db
+from ...config import settings
 from ...schemas import (
     ComponentCategory,
     CreatePagePatch,
@@ -231,7 +233,33 @@ def propose_delete_components_patch(
     return patch.model_dump(exclude_none=True)
 
 
-def create_tools(embeddings: OllamaEmbeddings) -> list:
+def create_tools(
+    embeddings: OllamaEmbeddings,
+    vendor_id: str | None = None,
+    api_key: str | None = None,
+) -> list:
+    @tool
+    async def test_data_source(data_source: dict[str, Any]) -> dict[str, Any]:
+        """Test a COLLECTION_GRID dataSource against the vendor's actual store data before proposing it.
+        Use this whenever configuring `type: "collection"` (`collectionSlug`) or `type: "query"` (`tags`, `minPrice`, `maxPrice`, `inStockOnly`) to verify matching products/collections exist.
+        Returns `valid`, `matchCount` (and `exists` / `availableCollections` or `availableTags`).
+        """
+        if not vendor_id:
+            return {"valid": False, "error": "Vendor context unavailable."}
+        base_url = settings.backend_url.rstrip("/")
+        secret = settings.ai_service_secret or api_key or settings.google_api_key or ""
+        headers = {"x-ai-service-secret": secret} if secret else {}
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                f"{base_url}/ai/internal/vendor/data-source/{vendor_id}/test",
+                json=data_source,
+                headers=headers,
+            )
+            if resp.status_code >= 400:
+                return {"valid": False, "status": resp.status_code, "message": resp.text}
+            body = resp.json()
+            return body.get("data", body)
+
     @tool
     def search_knowledge_chunks(
         query: str,
@@ -257,6 +285,7 @@ def create_tools(embeddings: OllamaEmbeddings) -> list:
     return [
         search_knowledge_chunks,
         search_component_schemas,
+        test_data_source,
         propose_theme_patch,
         propose_create_page_patch,
         propose_update_page_meta_patch,

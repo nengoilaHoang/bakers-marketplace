@@ -230,7 +230,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
     description:
       'Repeater block that fetches a dynamic list of products from a dataSource and renders its itemTemplate (usually PRODUCT_CARD) in a responsive uniform grid.',
     usageGuidelines:
-      'Use COLLECTION_GRID for product catalogs, best sellers, new arrivals, or related products. Always pair it with a PRODUCT_CARD itemTemplate. Use pagination for catalog/search pages and infinite_scroll or small pageSize for home sections.',
+      'Use COLLECTION_GRID for product catalogs, best sellers, new arrivals, or related products. Always pair it with a PRODUCT_CARD itemTemplate. Use pagination for catalog/search pages and infinite_scroll or small pageSize for home sections. Always call test_data_source before proposing type "collection" or "query" to verify matching collections/products exist.',
     allowedChildren: ['PRODUCT_CARD'],
     exampleConfigJson: JSON.stringify({
       w: 'full',
@@ -303,7 +303,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
     description:
       'Leaf content block supporting HTML, Markdown, or JSON rich text, with optional interpolation tokens and box styling.',
     usageGuidelines:
-      'Use RICH_TEXT for headings, shop introductions, promotional callouts, story sections, and editorial cards. Keep body HTML clean and semantic (h2, h3, p, ul, strong). Pair surfaceTheme backgroundColor with readable foregroundColor tokens.',
+      'Use RICH_TEXT for headings, shop introductions, promotional callouts, story sections, and editorial cards. Update text via config.content.body (never set config.content to a string, and omit bp). Keep body HTML clean and semantic (h2, h3, p, ul, strong). Pair surfaceTheme backgroundColor with readable foregroundColor tokens.',
     allowedChildren: [],
     exampleConfigJson: JSON.stringify({
       w: 'full',
@@ -329,7 +329,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Rich text content as HTML string, Markdown string, JSON object, or interpolated string without URLs (non-responsive: omit bp).',
+          'Rich text content as HTML string, Markdown string, JSON object, or interpolated string without URLs. Always update via pathname config.content.body, never config.content (non-responsive: omit bp).',
       },
       {
         key: 'content.format',

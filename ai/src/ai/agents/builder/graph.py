@@ -54,6 +54,16 @@ VALID_PAGE_TYPES = {
     "PRODUCT",
     "CUSTOM",
 }
+COMPONENT_CATEGORY_MAP = {
+    "GRID": "COMPOSITE",
+    "RICH_TEXT": "LEAF",
+    "BUTTON": "LEAF",
+    "COLLECTION_GRID": "REPEATER",
+    "HERO_BANNER": "COMMERCE",
+    "PRODUCT_CARD": "COMMERCE",
+    "PRODUCT_DETAILS": "COMMERCE",
+}
+VALID_COLLECTION_DATA_SOURCE_TYPES = {"route", "preset", "collection", "query"}
 VALID_BG_COLORS = {
     "transparent",
     "colorBackground",
@@ -543,6 +553,13 @@ def validate_and_apply_patch(
             errors.append(f"Invalid component_category: {category!r}.")
         if not comp_type:
             errors.append("Missing component_type.")
+        elif (
+            comp_type in COMPONENT_CATEGORY_MAP
+            and category != COMPONENT_CATEGORY_MAP[comp_type]
+        ):
+            errors.append(
+                f"Component type '{comp_type}' must have component_category='{COMPONENT_CATEGORY_MAP[comp_type]}', not '{category}'."
+            )
         cfg = comp.get("config")
         if not isinstance(cfg, dict):
             errors.append("component.config must be an object.")
@@ -572,9 +589,14 @@ def validate_and_apply_patch(
                     and media_url.strip()
                     and media_url.strip() not in defined_media_urls
                 ):
-                    errors.append(
-                        f"'{media_url_key}' must reuse an existing media URL already defined in the storefront context."
-                    )
+                    if defined_media_urls:
+                        errors.append(
+                            f"'{media_url_key}' must reuse an existing media URL already defined in the storefront context, or be omitted."
+                        )
+                    else:
+                        errors.append(
+                            f"No media URLs exist in the storefront context yet — omit '{media_url_key}' instead of inventing a URL."
+                        )
 
             if comp_type == "HERO_BANNER":
                 for text_key in ("title", "subtitle"):
@@ -586,6 +608,23 @@ def validate_and_apply_patch(
                             errors.append(
                                 f"HERO_BANNER config.{text_key}.value must be a string."
                             )
+
+            if comp_type == "COLLECTION_GRID":
+                ds = cfg.get("dataSource")
+                if (
+                    not isinstance(ds, dict)
+                    or ds.get("type") not in VALID_COLLECTION_DATA_SOURCE_TYPES
+                ):
+                    errors.append(
+                        "COLLECTION_GRID config.dataSource.type must be one of 'route', 'preset' (e.g. {'type': 'preset', 'preset': 'best_sellers'}), 'collection', or 'query'."
+                    )
+                if cfg.get("layout") == "pagination" and (
+                    not isinstance(cfg.get("pageSize"), int)
+                    or cfg["pageSize"] < 1
+                ):
+                    errors.append(
+                        "COLLECTION_GRID config.pageSize must be a positive integer when layout='pagination'."
+                    )
 
             if comp_type == "PRODUCT_CARD":
                 thumb = cfg.get("thumbnail")
@@ -740,6 +779,18 @@ def validate_and_apply_patch(
             ]
 
         if (
+            pathname == "config.content"
+            and isinstance(value, str)
+            and (
+                target.get("componentType") == "RICH_TEXT"
+                or isinstance((target.get("config") or {}).get("content"), dict)
+            )
+        ):
+            return False, [
+                "'config.content' is an object; use 'config.content.body' instead when updating text."
+            ]
+
+        if (
             pathname in {"config.eyebrow", "config.title", "config.subtitle"}
             and isinstance(value, str)
             and (
@@ -839,6 +890,16 @@ def validate_and_apply_patch(
             isinstance(p, dict) and p.get("slug") == slug for p in pages
         ):
             errors.append(f"A page with slug {slug!r} already exists.")
+        if (
+            page_type != "CUSTOM"
+            and isinstance(pages, list)
+            and any(
+                isinstance(p, dict) and p.get("type") == page_type for p in pages
+            )
+        ):
+            errors.append(
+                f"A page with type {page_type!r} already exists in this release; use 'CUSTOM' instead."
+            )
         root_tree = payload.get("root")
         if root_tree is not None:
             if not isinstance(root_tree, dict):
@@ -991,11 +1052,11 @@ def validate_and_apply_patch(
 
 
 @lru_cache(maxsize=32)
-def build_graph(api_key: str | None = None):
+def build_graph(api_key: str | None = None, vendor_id: str | None = None):
     llm = build_llm(api_key)
     planner_llm = build_planner_llm(api_key)
     embeddings = build_embeddings()
-    tools = create_tools(embeddings)
+    tools = create_tools(embeddings, vendor_id=vendor_id, api_key=api_key)
 
     planner_agent = create_agent(
         model=planner_llm,

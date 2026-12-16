@@ -67,7 +67,7 @@ async def chat(
     authorization: Annotated[str | None, Header()] = None,
 ):
     api_key = authorization.split(" ")[1] if authorization else None
-    graph = build_graph(api_key)
+    graph = build_graph(api_key, vendor_id=payload.vendor_id)
 
     result = await run_cancellable(
         request,

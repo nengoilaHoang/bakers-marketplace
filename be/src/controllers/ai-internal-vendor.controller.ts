@@ -10,6 +10,7 @@ import {
   VendorProductParamsSchema,
 } from '#/models/ai/vendor-internal.model.js';
 import { StatisticsRangeSchema } from '#/models/statistics/statistics.model.js';
+import { CollectionDataSourceSchema } from '#/models/layout-components/repeater/base-repeater-components.model.js';
 import aiInternalVendorService, {
   AiInternalVendorService,
 } from '#/services/ai/ai-internal-vendor.service.js';
@@ -134,6 +135,15 @@ export class AiInternalVendorController {
       const { vendorId } = VendorIdParamsSchema.parse(req.params);
       const body = InternalBulkProductDeleteBodySchema.parse(req.body);
       const data = await productService.bulkDeleteForVendor(vendorId, body);
+      return res.status(200).json({ data });
+    },
+  );
+
+  public testDataSource = asyncHandler(
+    async (req: Request, res: Response) => {
+      const { vendorId } = VendorIdParamsSchema.parse(req.params);
+      const dataSource = CollectionDataSourceSchema.parse(req.body);
+      const data = await this.service.testDataSource(vendorId, dataSource);
       return res.status(200).json({ data });
     },
   );

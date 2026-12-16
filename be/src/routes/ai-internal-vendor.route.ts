@@ -73,5 +73,9 @@ router.delete(
   '/products/:vendorId/:productId',
   aiInternalVendorController.deleteProduct,
 );
+router.post(
+  '/data-source/:vendorId/test',
+  aiInternalVendorController.testDataSource,
+);
 
 export default router;
