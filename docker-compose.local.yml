@@ -136,8 +136,8 @@ services:
 
   ai:
     build:
-      context: ./ai
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ai/Dockerfile
     container_name: bakers_ai
     restart: always
     networks:

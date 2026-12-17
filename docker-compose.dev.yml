@@ -103,9 +103,7 @@ services:
         condition: service_healthy
 
   ai:
-    build:
-      context: ./ai
-      dockerfile: Dockerfile
+    image: nengoilahoang/bakers-marketplace-ai:latest
     container_name: bakers_ai
     restart: always
     networks:

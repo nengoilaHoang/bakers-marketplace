@@ -46,6 +46,14 @@ jobs:
           push: true
           tags: nengoilahoang/bakers-marketplace-be:latest
 
+      - name: Build Image AI và đẩy lên Docker Hub
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./ai/Dockerfile
+          push: true
+          tags: nengoilahoang/bakers-marketplace-ai:latest
+
       - name: Build Image FE và đẩy lên Docker Hub
         uses: docker/build-push-action@v5
         with:
@@ -88,10 +96,12 @@ jobs:
             # 2. Xóa image backend cũ để đảm bảo tải bản mới sạch sẽ
             sudo docker rmi nengoilahoang/bakers-marketplace-be:latest || true
             sudo docker rmi nengoilahoang/bakers-marketplace-fe:latest || true
+            sudo docker rmi nengoilahoang/bakers-marketplace-ai:latest || true
 
             # 3. Kéo image mới nhất vừa build trên Docker Hub về
             sudo docker pull nengoilahoang/bakers-marketplace-be:latest
             sudo docker pull nengoilahoang/bakers-marketplace-fe:latest
+            sudo docker pull nengoilahoang/bakers-marketplace-ai:latest
 
             # 4. Khởi động lại toàn bộ services
             sudo docker compose -f $COMPOSE_FILE up -d
