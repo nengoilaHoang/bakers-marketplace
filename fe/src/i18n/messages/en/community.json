@@ -457,7 +457,15 @@
       "description": "Suggestions from shops on Bakers Marketplace, based on this recipe's ingredients and tools.",
       "ingredients": "Ingredients",
       "tools": "Tools",
-      "usedFor": "Used for: {items}"
+      "usedFor": "Used for: {items}",
+      "kindLabel": "Choose ingredients or tools",
+      "itemFilterLabel": "Filter by item",
+      "all": "All",
+      "overviewHint": "One top pick per item. Choose an item to see more options.",
+      "optionsFor": "{count, plural, one {# option} other {# options}} for {item}",
+      "moreOptions": "+{count, plural, one {# more option} other {# more options}}",
+      "showMore": "Show {count, plural, one {# more product} other {# more products}}",
+      "showLess": "Show less"
     },
     "steps": {
       "stepSr": "Step {number}.",

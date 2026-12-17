@@ -457,7 +457,15 @@
       "description": "Gợi ý từ các tiệm trên Bakers Marketplace, dựa theo nguyên liệu và dụng cụ của công thức này.",
       "ingredients": "Nguyên liệu",
       "tools": "Dụng cụ",
-      "usedFor": "Dùng cho: {items}"
+      "usedFor": "Dùng cho: {items}",
+      "kindLabel": "Chọn nguyên liệu hoặc dụng cụ",
+      "itemFilterLabel": "Lọc theo từng món",
+      "all": "Tất cả",
+      "overviewHint": "Mỗi món một gợi ý tiêu biểu. Chọn một món để xem thêm lựa chọn.",
+      "optionsFor": "{count} lựa chọn cho {item}",
+      "moreOptions": "+{count} lựa chọn khác",
+      "showMore": "Xem thêm {count} sản phẩm",
+      "showLess": "Thu gọn"
     },
     "steps": {
       "stepSr": "Bước {number}.",
