@@ -2,7 +2,7 @@ from typing import Any
 
 import httpx
 from langchain.tools import tool
-from langchain_ollama import OllamaEmbeddings
+from langchain_core.embeddings import Embeddings
 
 from ... import db
 from ...config import settings
@@ -234,7 +234,7 @@ def propose_delete_components_patch(
 
 
 def create_tools(
-    embeddings: OllamaEmbeddings,
+    embeddings: Embeddings,
     vendor_id: str | None = None,
     api_key: str | None = None,
 ) -> list:

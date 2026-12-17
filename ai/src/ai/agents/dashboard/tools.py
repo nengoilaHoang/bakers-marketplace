@@ -2,7 +2,7 @@ from typing import Any, Literal, Mapping
 
 import httpx
 from langchain.tools import tool
-from langchain_ollama import OllamaEmbeddings
+from langchain_core.embeddings import Embeddings
 
 from ... import db
 from ...config import settings
@@ -10,7 +10,7 @@ from ...config import settings
 
 def create_vendor_tools(
     vendor_id: str,
-    embeddings: OllamaEmbeddings,
+    embeddings: Embeddings,
     api_key: str | None = None,
 ) -> list:
     base_url = settings.backend_url.rstrip("/")
