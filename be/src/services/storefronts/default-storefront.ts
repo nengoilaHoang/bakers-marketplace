@@ -58,7 +58,7 @@ const text = (
 const rootGrid = (name: string, children: unknown[]) => ({
   name,
   description: null,
-  type: 'COMPOSITE',
+  componentCategory: 'COMPOSITE',
   componentType: 'GRID',
   config: {
     w: 'full',
@@ -86,7 +86,7 @@ const rootGrid = (name: string, children: unknown[]) => ({
 const productCard = {
   name: 'Thẻ sản phẩm',
   description: null,
-  type: 'COMMERCE',
+  componentCategory: 'COMMERCE',
   componentType: 'PRODUCT_CARD',
   config: {
     w: 'full',
@@ -123,7 +123,7 @@ const productCard = {
 const productGrid = {
   name: 'Danh sách sản phẩm',
   description: null,
-  type: 'REPEATER',
+  componentCategory: 'REPEATER',
   componentType: 'COLLECTION_GRID',
   config: {
     w: 'full',
@@ -145,7 +145,7 @@ const productGrid = {
 const productDetails = {
   name: 'Chi tiết sản phẩm',
   description: null,
-  type: 'COMMERCE',
+  componentCategory: 'COMMERCE',
   componentType: 'PRODUCT_DETAILS',
   config: {
     w: 'full',
