@@ -1,4 +1,5 @@
 import Icon from '@/components/ui/Icon';
+import LanguageSwitch from '@/components/ui/LanguageSwitch';
 import Modal from '@/components/ui/Modal';
 import { aiChatStore } from '@/hooks/storefront/aiChatStore';
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
@@ -855,6 +856,7 @@ const CanvasTopBar = () => {
             +
           </button>
         </div>
+        <LanguageSwitch />
         <button
           type='button'
           aria-label={t('topBar.aiChatAria')}

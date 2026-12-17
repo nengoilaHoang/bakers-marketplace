@@ -1,6 +1,7 @@
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import type { DashboardNavItem } from '@/components/dashboard/DashboardSidebar';
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/router';
 import React from 'react';
 import VendorAiChatSidebar from '../vendor/VendorAiChatSidebar';
 import VendorSiteHeader from '../vendor/VendorSiteHeader';
@@ -33,7 +34,6 @@ function vendorNav(t: T): DashboardNavItem[] {
         { label: t('brand'), href: '/vendors/storefronts/brand' },
       ],
     },
-    { label: t('settings'), href: '/settings', icon: 'edit' },
     { label: t('guide'), href: '/vendors/guide', icon: 'book-open' },
     { label: t('help'), href: '/vendors/help', icon: 'help' },
   ];
@@ -48,6 +48,9 @@ const VendorLayout = ({
   title?: string;
 }>) => {
   const t = useTranslations('vendor.nav');
+  const { pathname } = useRouter();
+  // Mục Storefront không hiện trợ lý AI
+  const showAiChat = !pathname.startsWith('/vendors/storefronts');
   return (
     <DashboardLayout
       header={<VendorSiteHeader />}
@@ -57,7 +60,7 @@ const VendorLayout = ({
       className='h-screen overflow-hidden'
     >
       {children}
-      <VendorAiChatSidebar />
+      {showAiChat && <VendorAiChatSidebar />}
     </DashboardLayout>
   );
 };
