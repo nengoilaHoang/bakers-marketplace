@@ -2,14 +2,8 @@ import type { Knex } from 'knex';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MEMBERS } from '../seed-data/users.js';
 
-const CUSTOMERS = [
-  'minhanh@example.com', 'baongoc@example.com', 'hoangnam@example.com',
-  'thaovy@example.com', 'quochuy@example.com', 'thutrang@example.com',
-  ...Array.from({ length: 6 }, (_, index) => `hoang${index + 1}@gmail.com`),
-  ...MEMBERS.filter((member) => member.role === 'CUSTOMER').map((member) => member.email),
-];
+const OWNER_EMAIL = 'thaovy@example.com';
 
 // UUIDs and SHA-256 values are fixed for this batch. Each stepN.mp4 belongs to step_order N.
 const RECIPES = [
@@ -403,6 +397,10 @@ export async function up(knex: Knex): Promise<void> {
   await knex.raw("SELECT pg_advisory_xact_lock(hashtext('20261217000000_add_recipe_step_videos'))");
   await knex.raw("SELECT set_config('notifications.muted', 'on', true)");
 
+  const owner = await knex('users').select('id')
+    .where({ email: OWNER_EMAIL, role: 'CUSTOMER', status: 'ACTIVE' }).first();
+  if (!owner) throw new Error(`Không tìm thấy tài khoản CUSTOMER đang ACTIVE của Thảo Vy (${OWNER_EMAIL}).`);
+
   const recipes = [];
   for (const { id, title, description, portion, coverImgId } of RECIPES) {
     const matches = await knex('recipes').select('id', 'title', 'is_snapshot', 'cover_img_id')
@@ -414,11 +412,8 @@ export async function up(knex: Knex): Promise<void> {
       throw new Error(`Trùng UUID hoặc tên công thức: ${title}`);
     }
     if (matches.length) continue;
-    const author = await knex('users').select('id').whereIn('email', CUSTOMERS)
-      .where({ role: 'CUSTOMER', status: 'ACTIVE' }).orderByRaw('random()').first();
-    if (!author) throw new Error('Chưa có tài khoản seed CUSTOMER đang ACTIVE.');
     recipes.push({
-      id, title, description, portion, coverImgId, userId: author.id,
+      id, title, description, portion, coverImgId, userId: owner.id,
       isPublic: true, isSnapshot: false,
     });
   }
@@ -428,6 +423,13 @@ export async function up(knex: Knex): Promise<void> {
   // Both cover_img_id foreign keys reference images.id. The MIME type and URL stay in files.
   await knex('images').insert(files.map(({ id }) => ({ id }))).onConflict('id').ignore();
   if (recipes.length) await knex('recipes').insert(recipes).onConflict('id').ignore();
+
+  // Earlier runs selected a random author. Keep each original recipe and its relations intact.
+  await knex('recipes')
+    .whereIn('id', RECIPES.map(({ id }) => id))
+    .where({ isSnapshot: false })
+    .whereRaw('user_id IS DISTINCT FROM ?', [owner.id])
+    .update({ userId: owner.id });
 
   for (const recipe of RECIPES) {
     const recipeId = recipe.id;
