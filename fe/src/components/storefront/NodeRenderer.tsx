@@ -31,7 +31,10 @@ const NodeRenderer = ({
   const resolvedSourceParentId = sourceParentId ?? '';
   const resolvedSourceSlot = sourceSlot ?? 0;
 
-  if (component.type === 'COMPOSITE' && component.componentType === 'GRID') {
+  if (
+    component.componentCategory === 'COMPOSITE' &&
+    component.componentType === 'GRID'
+  ) {
     return (
       <GridComponent
         component={component}
@@ -43,7 +46,7 @@ const NodeRenderer = ({
   }
 
   if (
-    component.type === 'COMMERCE' &&
+    component.componentCategory === 'COMMERCE' &&
     component.componentType === 'HERO_BANNER'
   ) {
     return (
@@ -57,7 +60,7 @@ const NodeRenderer = ({
   }
 
   if (
-    component.type === 'COMMERCE' &&
+    component.componentCategory === 'COMMERCE' &&
     component.componentType === 'PRODUCT_CARD'
   ) {
     return (
@@ -71,7 +74,7 @@ const NodeRenderer = ({
   }
 
   if (
-    component.type === 'COMMERCE' &&
+    component.componentCategory === 'COMMERCE' &&
     component.componentType === 'PRODUCT_DETAILS'
   ) {
     return (
@@ -85,7 +88,7 @@ const NodeRenderer = ({
   }
 
   if (
-    component.type === 'REPEATER' &&
+    component.componentCategory === 'REPEATER' &&
     component.componentType === 'COLLECTION_GRID'
   ) {
     return (
@@ -98,7 +101,10 @@ const NodeRenderer = ({
     );
   }
 
-  if (component.type === 'LEAF' && component.componentType === 'RICH_TEXT') {
+  if (
+    component.componentCategory === 'LEAF' &&
+    component.componentType === 'RICH_TEXT'
+  ) {
     return (
       <RichTextComponent
         component={component}
@@ -109,7 +115,10 @@ const NodeRenderer = ({
     );
   }
 
-  if (component.type === 'LEAF' && component.componentType === 'BUTTON') {
+  if (
+    component.componentCategory === 'LEAF' &&
+    component.componentType === 'BUTTON'
+  ) {
     return (
       <ButtonComponent
         component={component}

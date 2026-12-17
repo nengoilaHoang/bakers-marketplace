@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -19,6 +20,7 @@ import { collectionApi } from '@/services/collections';
 import type { Collection } from '@/types/collection';
 
 const CollectionListPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.collections');
   const [collections, setCollections] = useState<Collection[]>([]);
   const [onlyActive, setOnlyActive] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -57,14 +59,14 @@ const CollectionListPage: NextPageWithLayout = () => {
   }, [onlyActive, attempt]);
 
   async function handleDelete(collection: Collection) {
-    if (!confirm(`Xoá bộ sưu tập "${collection.name}"?`)) return;
+    if (!confirm(t('list.confirmDelete', { name: collection.name }))) return;
 
     try {
       await collectionApi.remove(collection.id);
       setCollections((current) =>
         current.filter((item) => item.id !== collection.id),
       );
-      setNotice({ tone: 'success', text: `Đã xoá "${collection.name}".` });
+      setNotice({ tone: 'success', text: t('list.deleted', { name: collection.name }) });
     } catch (deleteError) {
       setNotice({ tone: 'danger', text: (deleteError as Error).message });
     }
@@ -72,17 +74,17 @@ const CollectionListPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Bộ sưu tập'
-      description='Nhóm sản phẩm theo chủ đề để khách dễ tìm.'
+      title={t('breadcrumb')}
+      description={t('list.description')}
       actions={
         <ButtonLink href='/vendors/collections/new' size='sm'>
           <Icon name='plus' className='size-4' />
-          Tạo bộ sưu tập
+          {t('new.title')}
         </ButtonLink>
       }
     >
       <Checkbox
-        label='Chỉ hiện bộ sưu tập đang hoạt động'
+        label={t('list.onlyActive')}
         checked={onlyActive}
         onChange={(event) => setOnlyActive(event.target.checked)}
       />
@@ -93,7 +95,7 @@ const CollectionListPage: NextPageWithLayout = () => {
         <PanelSkeleton className='h-64' />
       ) : error ? (
         <ErrorState
-          title='Không thể tải bộ sưu tập'
+          title={t('loadErrorTitle')}
           message={error}
           onRetry={() => setAttempt((current) => current + 1)}
         />
@@ -102,25 +104,25 @@ const CollectionListPage: NextPageWithLayout = () => {
           icon='hand-platter'
           title={
             onlyActive
-              ? 'Không có bộ sưu tập nào đang hoạt động'
-              : 'Chưa có bộ sưu tập nào'
+              ? t('list.emptyActive')
+              : t('list.empty')
           }
-          description='Tạo bộ sưu tập rồi gán sản phẩm vào từ trang chi tiết sản phẩm.'
+          description={t('list.emptyDescription')}
           action={
             <ButtonLink href='/vendors/collections/new'>
-              Tạo bộ sưu tập
+              {t('new.title')}
             </ButtonLink>
           }
         />
       ) : (
-        <Table caption='Danh sách bộ sưu tập'>
+        <Table caption={t('list.caption')}>
           <thead>
             <tr>
-              <Th>Tên</Th>
-              <Th>Mô tả</Th>
-              <Th>Trạng thái</Th>
+              <Th>{t('list.name')}</Th>
+              <Th>{t('list.descriptionColumn')}</Th>
+              <Th>{t('list.status')}</Th>
               <Th>
-                <span className='sr-only'>Thao tác</span>
+                <span className='sr-only'>{t('list.actions')}</span>
               </Th>
             </tr>
           </thead>
@@ -143,21 +145,21 @@ const CollectionListPage: NextPageWithLayout = () => {
                 </Td>
                 <Td>
                   <Badge tone={collection.isActive ? 'success' : 'neutral'}>
-                    {collection.isActive ? 'Hoạt động' : 'Tắt'}
+                    {collection.isActive ? t('active') : t('inactive')}
                   </Badge>
                 </Td>
                 <Td align='right'>
                   <div className='flex justify-end gap-1'>
                     <IconLink
                       href={`/vendors/collections/${collection.id}/edit`}
-                      label={`Sửa ${collection.name}`}
+                      label={t('list.edit', { name: collection.name })}
                       variant='ghost'
                       size='sm'
                     >
                       <Icon name='edit' className='size-4' />
                     </IconLink>
                     <IconButton
-                      label={`Xoá ${collection.name}`}
+                      label={t('list.delete', { name: collection.name })}
                       variant='ghost'
                       size='sm'
                       onClick={() => void handleDelete(collection)}

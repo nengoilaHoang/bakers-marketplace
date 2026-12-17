@@ -1,13 +1,13 @@
 import { BaseLayoutComponent, BaseLayoutComponentConfig } from '..';
 import {
-	ButtonLeafComponent,
-	CreateButtonLeafComponent,
-	UpdateButtonLeafComponent,
+    ButtonLeafComponent,
+    CreateButtonLeafComponent,
+    UpdateButtonLeafComponent,
 } from './button';
 import {
-	CreateRichTextLeafComponent,
-	RichTextLeafComponent,
-	UpdateRichTextLeafComponent,
+    CreateRichTextLeafComponent,
+    RichTextLeafComponent,
+    UpdateRichTextLeafComponent,
 } from './rich-text';
 
 export type LeafComponentType =
@@ -25,21 +25,21 @@ export type LeafComponentType =
 export interface BaseLeafComponent<
   TConfig = unknown,
 > extends BaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'LEAF';
+  componentCategory: 'LEAF';
   componentType: LeafComponentType;
 }
 
 export interface UpdateBaseLeafComponent<
   TConfig = BaseLayoutComponentConfig<unknown>,
 > extends BaseLeafComponent<TConfig> {
-  type: 'LEAF';
+  componentCategory: 'LEAF';
   componentType: LeafComponentType;
 }
 
 export interface CreateBaseLeafComponent<
   TConfig = BaseLayoutComponentConfig<unknown>,
 > extends BaseLeafComponent<TConfig> {
-  type: 'LEAF';
+  componentCategory: 'LEAF';
   componentType: LeafComponentType;
 }
 

@@ -4,7 +4,7 @@ import { GrabOffsetModifier } from '@/hooks/storefront/useLayoutComponent';
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import useVendorStorefrontContext from '@/hooks/storefront/useVendorStorefrontContext';
-import { ComponentType } from '@/types/layout-component';
+import { ComponentCategory } from '@/types/layout-component';
 import {
   HeroBannerCommerceComponent,
   ProductCardCommerceComponent,
@@ -18,6 +18,7 @@ import {
   FlattenRepeaterComponent,
 } from '@/utils/flattenLayout';
 import { useDraggable } from '@dnd-kit/react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../ui/Icon';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
@@ -28,10 +29,18 @@ type ComponentLibraryProps = {
 };
 
 type ComponentPreviewMeta = {
-  category: string;
-  description: string;
+  category: 'layout' | 'commerce' | 'content' | 'repeater';
+  description:
+    | 'grid'
+    | 'heroBanner'
+    | 'productCard'
+    | 'productDetails'
+    | 'richText'
+    | 'collectionGrid';
   previewHeightClass?: string;
 };
+
+export type LibraryT = ReturnType<typeof useTranslations<'storefront.library'>>;
 
 const HERO_PLACEHOLDER_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
@@ -53,11 +62,14 @@ const HERO_PLACEHOLDER_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
   </svg>`,
 )}`;
 
+// The sample names and text below are initial data of a newly added component: they are built in the
+// vendor's current language at insertion time, then saved with the layout like anything the vendor types.
+
 // 1. COMPOSITE: GRID
-export const DEFAULT_GRID_PREVIEW: FlattenCompositeComponent = {
+const buildGridPreview = (t: LibraryT): FlattenCompositeComponent => ({
   id: 'preview-grid',
-  name: 'Grid Layout',
-  type: 'COMPOSITE',
+  name: t('names.grid'),
+  componentCategory: 'COMPOSITE',
   componentType: 'GRID',
   children: [],
   slots: {
@@ -72,8 +84,8 @@ export const DEFAULT_GRID_PREVIEW: FlattenCompositeComponent = {
     padding: { top: 'none', bottom: 'none', left: 'none', right: 'none' },
     surfaceTheme: { backgroundColor: 'transparent' },
     layout: 'UNIFORM',
-    cols: { desktop: 2, tablet: 2, mobile: 1 },
-    rows: { desktop: 1, tablet: 1, mobile: 2 },
+    cols: { desktop: 1, tablet: 1, mobile: 1 },
+    rows: { desktop: 1, tablet: 1, mobile: 1 },
     gap: { desktop: 12, tablet: 10, mobile: 8 },
     borderRadius: 8,
     densePacking: false,
@@ -83,24 +95,25 @@ export const DEFAULT_GRID_PREVIEW: FlattenCompositeComponent = {
       mobile: { mode: 'auto', minHeightPx: 88 },
     },
   },
-};
+});
 
 // 2. COMMERCE: HERO_BANNER
-export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
+const buildHeroBannerPreview = (t: LibraryT): HeroBannerCommerceComponent => ({
   id: 'preview-hero-banner',
-  name: 'Hero Banner',
-  type: 'COMMERCE',
+  name: t('names.heroBanner'),
+  componentCategory: 'COMMERCE',
   componentType: 'HERO_BANNER',
   config: {
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'stretch',
-    padding: { top: 'none', bottom: 'none', left: 'none', right: 'none' },
+    // Chữ và nút cách mép banner (ảnh nền vẫn tràn sát mép); chỉnh ở mục Box Style
+    padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
     surfaceTheme: { backgroundColor: 'transparent' },
     mediaType: 'image',
     desktopMediaUrl: HERO_PLACEHOLDER_SVG,
     mobileMediaUrl: null,
-    altText: 'Artisan Breads & Pastries',
+    altText: t('samples.heroAlt'),
     aspect: { desktop: '16:9', tablet: '16:9', mobile: '4:3' },
     fit: 'cover',
     focalPoint: { x: 0.5, y: 0.5 },
@@ -112,15 +125,15 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
     },
     contentSize: 'compact',
     eyebrow: {
-      value: 'HANDCRAFTED DAILY',
+      value: t('samples.heroEyebrow'),
       textColor: '#FDE68A',
       textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
-      fontWeight: 'semi-bold',
+      fontWeight: 'semibold',
       fontStyle: 'normal',
       decoration: 'none',
     },
     title: {
-      value: 'Artisan Bakery',
+      value: t('samples.heroTitle'),
       textColor: '#FFFFFF',
       textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
       fontWeight: 'bold',
@@ -128,8 +141,7 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
       decoration: 'none',
     },
     subtitle: {
-      value:
-        'Freshly baked sourdough and pastries made with local ingredients.',
+      value: t('samples.heroSubtitle'),
       textColor: '#E4E4E7',
       textAlign: { desktop: 'center', tablet: 'center', mobile: 'center' },
       fontWeight: 400,
@@ -137,20 +149,25 @@ export const DEFAULT_HERO_BANNER_PREVIEW: HeroBannerCommerceComponent = {
       decoration: 'none',
     },
   },
-};
+});
 
 // 3. COMMERCE: PRODUCT_CARD
-export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
+const buildProductCardPreview = (
+  t: LibraryT,
+): ProductCardCommerceComponent => ({
   id: 'preview-product-card',
-  name: 'Product Card',
-  type: 'COMMERCE',
+  name: t('names.productCard'),
+  componentCategory: 'COMMERCE',
   componentType: 'PRODUCT_CARD',
   config: {
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'stretch',
     padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
-    surfaceTheme: { backgroundColor: 'colorSurface', foregroundColor: 'colorTextPrimary' },
+    surfaceTheme: {
+      backgroundColor: 'colorSurface',
+      foregroundColor: 'colorTextPrimary',
+    },
     thumbnail: {
       url: '{{ product.media.0.url }}',
       ratio: '1:1',
@@ -160,7 +177,7 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
       layout: 'simple',
       header: {
         title: {
-          value: 'Classic Butter Croissant',
+          value: t('samples.cardTitle'),
           textColor: '#18181B',
           textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
           fontWeight: 'bold',
@@ -168,7 +185,7 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
           decoration: 'none',
         },
         subtitle: {
-          value: 'Flaky layers with French butter',
+          value: t('samples.cardSubtitle'),
           textColor: '#71717A',
           textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
           fontWeight: 400,
@@ -179,9 +196,9 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
       body: [
         {
           type: 'priceTag',
-          value: '45.000',
+          value: t('samples.cardPrice'),
           currency: 'VND',
-          unit: 'cái',
+          unit: t('samples.cardUnit'),
           format: {
             showUnit: true,
             showCurrency: true,
@@ -197,32 +214,70 @@ export const DEFAULT_PRODUCT_CARD_PREVIEW: ProductCardCommerceComponent = {
       ],
     },
   },
+});
+
+// What a dropped Product Card starts with: the preview's sample text replaced by the fields of the
+// product it repeats, sized for a grid cell
+const buildProductCardBlueprint = (
+  t: LibraryT,
+): ProductCardCommerceComponent => {
+  const preview = buildProductCardPreview(t);
+  return {
+    ...preview,
+    config: {
+      ...preview.config,
+      content: {
+        layout: 'simple',
+        header: {
+          title: {
+            ...preview.config.content.header.title,
+            variant: 'body',
+            textColor: 'colorTextPrimary',
+            fontWeight: 'semibold',
+            value: '{{product.title}}',
+          },
+        },
+        body: [
+          {
+            type: 'priceTag',
+            value: '{{product.unitPrice}}',
+            currency: '{{product.currency}}',
+            unit: '{{product.unit}}',
+            format: { showUnit: true, showCurrency: true, unitSeparator: '/' },
+          },
+        ],
+      },
+    },
+  };
 };
 
 // 4. LEAF: RICH_TEXT
-export const DEFAULT_RICH_TEXT_PREVIEW: RichTextLeafComponent = {
+const buildRichTextPreview = (t: LibraryT): RichTextLeafComponent => ({
   id: 'preview-rich-text',
-  name: 'Rich Text Block',
-  type: 'LEAF',
+  name: t('names.richText'),
+  componentCategory: 'LEAF',
   componentType: 'RICH_TEXT',
   config: {
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'stretch',
     padding: { top: 'sm', bottom: 'sm', left: 'sm', right: 'sm' },
-    surfaceTheme: { backgroundColor: 'colorSurface', foregroundColor: 'colorTextPrimary' },
+    surfaceTheme: {
+      backgroundColor: 'colorSurface',
+      foregroundColor: 'colorTextPrimary',
+    },
     content: {
-      body: '<h3 style="font-size: 15px; font-weight: 700; color: #18181b; margin-bottom: 4px;">Our Baking Philosophy</h3><p style="font-size: 12px; color: #52525b; line-height: 1.45;">Every batch is naturally fermented for 24 hours to develop rich flavor, crisp crust, and an open crumb.</p>',
+      body: `<h3 style="font-size: 15px; font-weight: 700; color: #18181b; margin-bottom: 4px;">${t('samples.richTextHeading')}</h3><p style="font-size: 12px; color: #52525b; line-height: 1.45;">${t('samples.richTextBody')}</p>`,
       format: 'html',
     },
   },
-};
+});
 
 // 5. REPEATER: COLLECTION_GRID
-export const DEFAULT_COLLECTION_GRID_PREVIEW: FlattenRepeaterComponent = {
+const buildCollectionGridPreview = (t: LibraryT): FlattenRepeaterComponent => ({
   id: 'preview-collection-grid',
-  name: 'Collection Grid',
-  type: 'REPEATER',
+  name: t('names.collectionGrid'),
+  componentCategory: 'REPEATER',
   componentType: 'COLLECTION_GRID',
   itemTemplate: null,
   config: {
@@ -240,175 +295,181 @@ export const DEFAULT_COLLECTION_GRID_PREVIEW: FlattenRepeaterComponent = {
     layout: 'pagination',
     pageSize: 8,
   },
-};
+});
 
-export const DEFAULT_PRODUCT_DETAILS_PREVIEW: ProductDetailsCommerceComponent =
-  {
-    id: 'preview-product-details',
-    name: 'Product Details',
-    type: 'COMMERCE',
-    componentType: 'PRODUCT_DETAILS',
-    config: {
-      w: 'full',
-      alignSelfX: 'stretch',
-      alignSelfY: 'stretch',
-      padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
-      surfaceTheme: { backgroundColor: 'colorSurface', foregroundColor: 'colorTextPrimary' },
-      layout: { desktop: 'stacked', tablet: 'stacked', mobile: 'stacked' },
-      mediaPosition: 'left',
-      splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
-      gap: { desktop: 32, tablet: 24, mobile: 16 },
-      stickyDetails: true,
-      gallery: {
-        aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
-        fit: 'cover',
-        thumbnailPosition: {
-          desktop: 'bottom',
-          tablet: 'bottom',
-          mobile: 'bottom',
-        },
-        enableZoom: true,
-        borderRadius: 8,
+const buildProductDetailsPreview = (
+  t: LibraryT,
+): ProductDetailsCommerceComponent => ({
+  id: 'preview-product-details',
+  name: t('names.productDetails'),
+  componentCategory: 'COMMERCE',
+  componentType: 'PRODUCT_DETAILS',
+  config: {
+    w: 'full',
+    alignSelfX: 'stretch',
+    alignSelfY: 'stretch',
+    padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
+    surfaceTheme: {
+      backgroundColor: 'colorSurface',
+      foregroundColor: 'colorTextPrimary',
+    },
+    layout: { desktop: 'stacked', tablet: 'stacked', mobile: 'stacked' },
+    mediaPosition: 'left',
+    splitRatio: { desktop: '50:50', tablet: '50:50', mobile: '50:50' },
+    gap: { desktop: 32, tablet: 24, mobile: 16 },
+    stickyDetails: true,
+    gallery: {
+      aspectRatio: { desktop: '1:1', tablet: '1:1', mobile: '1:1' },
+      fit: 'cover',
+      thumbnailPosition: {
+        desktop: 'bottom',
+        tablet: 'bottom',
+        mobile: 'bottom',
       },
-      content: {
-        title: {
-          textColor: '#18181b',
+      enableZoom: true,
+      borderRadius: 8,
+    },
+    content: {
+      title: {
+        textColor: '#18181b',
+        textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
+        fontWeight: 700,
+        fontStyle: 'normal',
+        decoration: 'none',
+      },
+      brand: {
+        show: true,
+        style: {
+          textColor: '#71717a',
           textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
-          fontWeight: 700,
+          fontWeight: 500,
           fontStyle: 'normal',
           decoration: 'none',
         },
-        brand: {
-          show: true,
-          style: {
-            textColor: '#71717a',
-            textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
-            fontWeight: 500,
-            fontStyle: 'normal',
-            decoration: 'none',
-          },
-        },
-        price: {
-          format: {
-            showUnit: true,
-            showCurrency: true,
-            unitSeparator: '/',
-          },
-        },
-        ratings: {
-          show: true,
-          ratingType: 'stars',
-          color: 'colorAccent',
-        },
-        stock: {
-          show: true,
-          showExactCount: false,
-        },
-        expirationDate: {
-          show: true,
-          style: {
-            textColor: '#71717a',
-            textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
-            fontWeight: 400,
-            fontStyle: 'normal',
-            decoration: 'none',
-          },
-        },
-        description: {
-          show: true,
-          style: {
-            textColor: '#3f3f46',
-            textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
-            fontWeight: 400,
-            fontStyle: 'normal',
-            decoration: 'none',
-          },
-        },
-        notes: {
-          show: true,
-          layout: 'accordion',
-          heading: 'Notes',
-          style: {
-            textColor: '#18181b',
-            textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
-            fontWeight: 500,
-            fontStyle: 'normal',
-            decoration: 'none',
-          },
-        },
-        showTags: true,
-        showCollections: false,
       },
-      actions: {
-        showQuantitySelector: true,
-        itemNote: {
-          show: true,
-          placeholder: 'Ghi chú cho món hàng…',
+      price: {
+        format: {
+          showUnit: true,
+          showCurrency: true,
+          unitSeparator: '/',
         },
-        addToCartButton: {
-          label: 'Thêm vào giỏ hàng',
-          style: 'solid',
-          surfaceTheme: {
-            backgroundColor: 'colorPrimary',
-            foregroundColor: 'colorPrimaryForeground',
-          },
-          padding: { top: 'sm', bottom: 'sm', left: 'md', right: 'md' },
-          borderRadius: 'md',
-          size: { desktop: 'md', tablet: 'md', mobile: 'md' },
+      },
+      ratings: {
+        show: true,
+        ratingType: 'stars',
+        color: 'colorAccent',
+      },
+      stock: {
+        show: true,
+        showExactCount: false,
+      },
+      expirationDate: {
+        show: true,
+        style: {
+          textColor: '#71717a',
+          textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
+          fontWeight: 400,
+          fontStyle: 'normal',
+          decoration: 'none',
         },
+      },
+      description: {
+        show: true,
+        style: {
+          textColor: '#3f3f46',
+          textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
+          fontWeight: 400,
+          fontStyle: 'normal',
+          decoration: 'none',
+        },
+      },
+      notes: {
+        show: true,
+        layout: 'accordion',
+        heading: t('samples.notesHeading'),
+        style: {
+          textColor: '#18181b',
+          textAlign: { desktop: 'left', tablet: 'left', mobile: 'left' },
+          fontWeight: 500,
+          fontStyle: 'normal',
+          decoration: 'none',
+        },
+      },
+      showTags: true,
+      showCollections: false,
+    },
+    actions: {
+      showQuantitySelector: true,
+      itemNote: {
+        show: true,
+        placeholder: t('samples.itemNotePlaceholder'),
+      },
+      addToCartButton: {
+        label: t('samples.addToCart'),
+        style: 'solid',
+        surfaceTheme: {
+          backgroundColor: 'colorPrimary',
+          foregroundColor: 'colorPrimaryForeground',
+        },
+        padding: { top: 'sm', bottom: 'sm', left: 'md', right: 'md' },
+        borderRadius: 'md',
+        size: { desktop: 'md', tablet: 'md', mobile: 'md' },
       },
     },
-  };
+  },
+});
 
-export const COMPONENT_PREVIEWS: FlattenComponent[] = [
-  DEFAULT_GRID_PREVIEW,
-  DEFAULT_HERO_BANNER_PREVIEW,
-  DEFAULT_PRODUCT_CARD_PREVIEW,
-  DEFAULT_PRODUCT_DETAILS_PREVIEW,
-  DEFAULT_RICH_TEXT_PREVIEW,
-  DEFAULT_COLLECTION_GRID_PREVIEW,
+/** The library's preview components, with sample text in the current language. */
+export const getComponentPreviews = (t: LibraryT): FlattenComponent[] => [
+  buildGridPreview(t),
+  buildHeroBannerPreview(t),
+  buildProductCardPreview(t),
+  buildProductDetailsPreview(t),
+  buildRichTextPreview(t),
+  buildCollectionGridPreview(t),
 ];
+
+/** The component a library card adds when dropped (its preview, unless it has a blueprint). */
+export const getComponentBlueprint = (previewId: string, t: LibraryT) =>
+  previewId === 'preview-product-card'
+    ? buildProductCardBlueprint(t)
+    : getComponentPreviews(t).find((c) => c.id === previewId);
 
 const COMPONENT_META: Record<string, ComponentPreviewMeta> = {
   'preview-grid': {
-    category: 'Layout',
-    description:
-      'Multi-column container for organizing nested components into responsive rows and slots.',
+    category: 'layout',
+    description: 'grid',
     previewHeightClass: 'h-30',
   },
   'preview-hero-banner': {
-    category: 'Commerce',
-    description:
-      'Full-width focal banner with background media, tinted overlay, and aligned headline copy.',
+    category: 'commerce',
+    description: 'heroBanner',
     previewHeightClass: 'h-38',
   },
   'preview-product-card': {
-    category: 'Commerce',
-    description:
-      'Merchandising card displaying product thumbnail, title, pricing, and customer rating.',
+    category: 'commerce',
+    description: 'productCard',
     previewHeightClass: 'flex-1 min-h-0',
   },
   'preview-product-details': {
-    category: 'Commerce',
-    description:
-      'Full product details section with image gallery, pricing, stock, notes, and cart actions.',
+    category: 'commerce',
+    description: 'productDetails',
     previewHeightClass: 'flex-1 min-h-0',
   },
   'preview-rich-text': {
-    category: 'Content',
-    description:
-      'Formatted editorial text block supporting headings, paragraphs, and inline styles.',
+    category: 'content',
+    description: 'richText',
     previewHeightClass: 'h-28',
   },
   'preview-collection-grid': {
-    category: 'Repeater',
-    description:
-      'Dynamic paginated grid that automatically repeats a template across storefront items.',
+    category: 'repeater',
+    description: 'collectionGrid',
     previewHeightClass: 'h-36',
   },
 };
 
 const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
+  const t = useTranslations('storefront');
   const meta = COMPONENT_META[c.id];
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -420,7 +481,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
 
   const { ref: dragRef } = useDraggable({
     id: c.id,
-    type: c.type,
+    type: c.componentCategory,
     data: {
       componentId: c.id,
       isPreview: true,
@@ -473,7 +534,9 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
             </span>
           </div>
           <span className='shrink-0 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-medium text-ink-muted'>
-            {meta?.category ?? c.type}
+            {meta
+              ? t(`library.categories.${meta.category}`)
+              : t(`componentTypes.${c.componentCategory}`)}
           </span>
         </div>
 
@@ -505,7 +568,7 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
         {/* Bottom: Description */}
         {meta?.description && (
           <p className='shrink-0 text-[11px] leading-relaxed text-ink-muted'>
-            {meta.description}
+            {t(`library.descriptions.${meta.description}`)}
           </p>
         )}
       </div>
@@ -513,20 +576,21 @@ const ComponentLibraryCard = ({ c }: { c: FlattenComponent }) => {
   );
 };
 
-const COMPONENT_TABS: Array<{
-  value: ComponentType | 'ALL' | 'UNPLACED';
-  label: string;
-}> = [
-  { value: 'ALL', label: 'All' },
-  { value: 'LEAF', label: 'Leaf' },
-  { value: 'COMMERCE', label: 'Commerce' },
-  { value: 'COMPOSITE', label: 'Composite' },
-  { value: 'REPEATER', label: 'Repeater' },
-  { value: 'UNPLACED', label: 'Unplaced' },
+const COMPONENT_TABS: Array<ComponentCategory | 'ALL' | 'UNPLACED'> = [
+  'ALL',
+  'LEAF',
+  'COMMERCE',
+  'COMPOSITE',
+  'REPEATER',
+  'UNPLACED',
 ];
 
 const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
-  const [type, setType] = useState<ComponentType | 'ALL' | 'UNPLACED'>('ALL');
+  const t = useTranslations('storefront.library');
+  const componentPreviews = useMemo(() => getComponentPreviews(t), [t]);
+  const [type, setType] = useState<ComponentCategory | 'ALL' | 'UNPLACED'>(
+    'ALL',
+  );
 
   const { breakpoint } = useStorefrontCanvasContext();
   const { state } = useStorefrontLayoutContext();
@@ -540,25 +604,24 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
   const filteredComponents =
     type === 'UNPLACED'
       ? unplacedComponents
-      : COMPONENT_PREVIEWS.filter((c) => {
+      : componentPreviews.filter((c) => {
           if (type === 'ALL') {
             return true;
           }
-          return c.type === type;
+          return c.componentCategory === type;
         });
 
   return (
     <aside
-      aria-label='Component Library'
+      data-component-library
+      aria-label={t('aria')}
       className={`absolute top-0 bottom-0 left-0 z-50 flex flex-col min-w-0 w-90 pointer-events-auto ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       } bg-surface border-r border-line shadow-sm transition-transform duration-200 ease-out`}
     >
       <button
         type='button'
-        aria-label={
-          isOpen ? 'Collapse component library' : 'Expand component library'
-        }
+        aria-label={isOpen ? t('collapse') : t('expand')}
         className='absolute right-0 top-6 p-1 translate-x-full flex items-center justify-center rounded-r-md border-r border-y border-line bg-surface shadow-md text-ink-muted hover:text-ink'
         onClick={toggleConfig}
       >
@@ -569,10 +632,8 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
       </button>
       {/* Sidebar Header */}
       <div className='shrink-0 border-b border-line px-5 py-4'>
-        <h2 className='text-sm font-semibold text-ink'>Components</h2>
-        <p className='mt-0.5 text-xs text-ink-muted'>
-          Drag a component onto any empty slot in the canvas.
-        </p>
+        <h2 className='text-sm font-semibold text-ink'>{t('title')}</h2>
+        <p className='mt-0.5 text-xs text-ink-muted'>{t('hint')}</p>
       </div>
       {/* Component Cards */}
       <div className='flex flex-col flex-1 min-h-0 gap-4 p-5 overflow-y-auto scroll-smooth scrollbar-thin scrollbar-gutter-both'>
@@ -585,23 +646,23 @@ const ComponentLibrary = ({ isOpen, toggleConfig }: ComponentLibraryProps) => {
       {isOpen && (
         <div
           role='tablist'
-          aria-label='Filter components by category'
+          aria-label={t('tabsAria')}
           aria-orientation='vertical'
           className='absolute right-0 top-18 flex flex-col gap-2 translate-x-full'
         >
           {COMPONENT_TABS.map((tab) => {
-            const isActive = type === tab.value;
+            const isActive = type === tab;
             const label =
-              tab.value === 'UNPLACED'
-                ? `${tab.label} (${unplacedComponents.length})`
-                : tab.label;
+              tab === 'UNPLACED'
+                ? t('unplacedCount', { count: unplacedComponents.length })
+                : t(`tabs.${tab}`);
             return (
               <button
-                key={tab.value}
+                key={tab}
                 type='button'
                 role='tab'
                 aria-selected={isActive}
-                onClick={() => setType(tab.value)}
+                onClick={() => setType(tab)}
                 className={`[writing-mode:vertical-rl] rotate-180 rounded-l-lg border border-r-0 px-2 py-2 text-[11px] tracking-wide transition-all cursor-pointer ${
                   isActive
                     ? 'border-line bg-surface font-semibold text-ink shadow-sm'

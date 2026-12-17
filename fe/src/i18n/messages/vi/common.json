@@ -1,0 +1,151 @@
+{
+  "actions": {
+    "save": "Lưu",
+    "saveChanges": "Lưu thay đổi",
+    "cancel": "Huỷ",
+    "delete": "Xoá",
+    "edit": "Sửa",
+    "create": "Tạo",
+    "close": "Đóng",
+    "back": "Quay lại",
+    "confirm": "Xác nhận",
+    "retry": "Thử lại",
+    "search": "Tìm kiếm",
+    "viewAll": "Xem tất cả",
+    "viewDetails": "Xem chi tiết",
+    "add": "Thêm",
+    "remove": "Gỡ",
+    "submit": "Gửi",
+    "continue": "Tiếp tục",
+    "seeMore": "Xem thêm"
+  },
+  "states": {
+    "loading": "Đang tải…",
+    "saving": "Đang lưu…",
+    "sending": "Đang gửi…",
+    "processing": "Đang xử lý…",
+    "empty": "Chưa có dữ liệu",
+    "loadError": "Không tải được dữ liệu",
+    "genericError": "Đã có lỗi xảy ra, vui lòng thử lại.",
+    "loadingLabel": "Đang tải"
+  },
+  "language": {
+    "label": "Ngôn ngữ",
+    "vi": "Tiếng Việt",
+    "en": "Tiếng Anh",
+    "settingsHint": "Ngôn ngữ của giao diện trên trình duyệt này. Nội dung do người dùng đăng (tên món, bài viết, công thức) giữ nguyên như khi đăng.",
+    "switchTo": "Đổi sang {language}"
+  },
+  "brand": {
+    "tagline": "Nơi những người yêu bánh chia sẻ công thức và tìm mua nguyên liệu chất lượng.",
+    "homeLabel": "{name} — trang chủ"
+  },
+  "layout": {
+    "skipToContent": "Nội dung chính"
+  },
+  "accountMenu": {
+    "login": "Đăng nhập",
+    "signUpSuffix": "/ Đăng ký",
+    "checkingSession": "Đang kiểm tra trạng thái đăng nhập",
+    "open": "Mở tùy chọn tài khoản",
+    "label": "Tùy chọn tài khoản",
+    "admin": "Trang quản trị",
+    "vendor": "Quản lý cửa hàng",
+    "profile": "Trang cá nhân",
+    "orders": "Đơn hàng của tôi",
+    "spending": "Thống kê chi tiêu",
+    "preOrders": "Đặt định kỳ",
+    "becomeBaker": "Trở thành Baker",
+    "settings": "Cài đặt",
+    "logout": "Đăng xuất"
+  },
+  "avatar": {
+    "label": "Ảnh đại diện",
+    "change": "Đổi ảnh đại diện"
+  },
+  "breadcrumb": "Đường dẫn",
+  "errorState": {
+    "title": "Không thể tải dữ liệu"
+  },
+  "pagination": {
+    "label": "Phân trang",
+    "range": "{first}–{last} / {total}",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "password": {
+    "show": "Hiện mật khẩu",
+    "hide": "Ẩn mật khẩu"
+  },
+  "socialAction": "{action} với {provider}",
+  "toast": {
+    "close": "Đóng thông báo"
+  },
+  "siteHeader": {
+    "nav": {
+      "forum": "Diễn đàn",
+      "recipes": "Công thức",
+      "shop": "Cửa hàng"
+    },
+    "mainNav": "Điều hướng chính",
+    "mobileNav": "Điều hướng chính (di động)",
+    "savedPosts": "Bài viết đã lưu",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu",
+    "ingredientPrompt": "Có sẵn nguyên liệu?",
+    "ingredientLink": "Tìm công thức phù hợp ›",
+    "searchPlaceholder": "Tìm công thức"
+  },
+  "siteFooter": {
+    "about": "Giới thiệu",
+    "explore": "Khám phá",
+    "account": "Tài khoản",
+    "links": {
+      "forum": "Diễn đàn",
+      "recipes": "Công thức",
+      "searchByIngredient": "Tìm theo nguyên liệu",
+      "myPage": "Trang của tôi",
+      "savedPosts": "Bài viết đã lưu",
+      "settings": "Cài đặt"
+    },
+    "copyright": "{year} {name}. Bảo lưu mọi quyền."
+  },
+  "dashboard": {
+    "pageHelp": "Hỏi đáp cho trang này",
+    "collapseItem": "Thu gọn mục {label}",
+    "expandItem": "Mở mục {label}"
+  },
+  "errorBoundary": {
+    "title": "Lỗi ứng dụng",
+    "heading": "Đã xảy ra sự cố giao diện",
+    "description": "Một lỗi không mong muốn đã xảy ra trên trình duyệt của bạn. Hãy thử tải lại trang.",
+    "retry": "Thử lại",
+    "backToSafety": "Về an toàn"
+  },
+  "errorPage": {
+    "notFoundTitle": "Không tìm thấy trang",
+    "errorTitle": "Đã có lỗi xảy ra",
+    "errorCode": "Lỗi {code}",
+    "systemError": "Lỗi hệ thống",
+    "notFoundDescription": "Nội dung bạn đang cố truy cập không tồn tại hoặc đã bị di chuyển.",
+    "errorDescription": "Hệ thống đang gặp sự cố trong quá trình xử lý yêu cầu. Vui lòng thử lại sau.",
+    "reload": "Tải lại trang",
+    "backHome": "Về trang chủ"
+  },
+  "apiErrors": {
+    "unauthorized": "Bạn cần đăng nhập để tiếp tục.",
+    "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+    "notFound": "Không tìm thấy dữ liệu.",
+    "tooLarge": "Tệp hoặc dữ liệu gửi lên quá lớn.",
+    "tooManyRequests": "Bạn thao tác nhanh quá, vui lòng chờ một chút rồi thử lại.",
+    "server": "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
+    "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+    "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+    "loadData": "Không thể tải dữ liệu. Vui lòng thử lại."
+  },
+  "notificationsProvider": {
+    "load": "Không tải được thông báo.",
+    "loadMore": "Không tải được trang tiếp theo.",
+    "open": "Không thể mở hoặc cập nhật thông báo này."
+  }
+}

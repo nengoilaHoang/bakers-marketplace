@@ -3,6 +3,7 @@ import { useOptionalStorefrontLayoutContext } from '@/hooks/storefront/useStoref
 import { DeviceBreakpoint } from '@/types/canvas';
 import { ResponsiveProp } from '@/types/layout-component';
 import { GridLayoutMode } from '@/types/layout-component/composite-component';
+import { useTranslations } from 'next-intl';
 import { SectionId } from '../../ComponentInspector';
 import BreakpointContainer from '../BreakpointContainer';
 import ConfigInput from '../ConfigInput';
@@ -22,11 +23,6 @@ type GridLayoutSectionProps = {
   onActiveSectionChange: (isActive: boolean) => void;
   zIndex: number;
   currentBp: DeviceBreakpoint;
-};
-
-const LAYOUT_MODE_OPTIONS: Record<GridLayoutMode, string> = {
-  UNIFORM: 'Uniform',
-  BENTO: 'Bento',
 };
 
 const clampTrackCount = (
@@ -105,6 +101,11 @@ const GridLayoutSection = ({
   currentBp,
 }: GridLayoutSectionProps) => {
   const layoutCtx = useOptionalStorefrontLayoutContext();
+  const t = useTranslations('storefront.sections.gridLayout');
+  const layoutModeOptions: Record<GridLayoutMode, string> = {
+    UNIFORM: t('uniform'),
+    BENTO: t('bento'),
+  };
   const id: SectionId = 'grid-layout';
   const activeCols = cols[currentBp] ?? cols.desktop ?? 1;
   const activeRows = rows?.[currentBp] ?? rows?.desktop ?? 1;
@@ -124,8 +125,8 @@ const GridLayoutSection = ({
   return (
     <ConfigSectionWrapper
       id={id}
-      title='Grid Layout'
-      description='Configure grid behavior, columns, and rows per breakpoint.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
@@ -133,12 +134,12 @@ const GridLayoutSection = ({
       <div className='flex flex-col gap-3'>
         {/* Layout Mode */}
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Layout Mode' forId='grid-layout-mode' />
+          <ConfigLabel label={t('mode')} forId='grid-layout-mode' />
           <ConfigInput
             id='grid-layout-mode'
             name='layout'
             inputType='select'
-            selectOptions={LAYOUT_MODE_OPTIONS}
+            selectOptions={layoutModeOptions}
             currentValue={layout ?? 'UNIFORM'}
             onValueChange={(val) => handleLayoutChange(val as GridLayoutMode)}
             onOpenStateChange={onActiveSectionChange}
@@ -146,10 +147,10 @@ const GridLayoutSection = ({
         </div>
 
         {/* Responsive Columns & Rows */}
-        <BreakpointContainer label='Columns & Rows' breakpoint={currentBp}>
+        <BreakpointContainer label={t('columnsRows')} breakpoint={currentBp}>
           <div className='grid grid-cols-2 gap-2'>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Columns' forId='grid-cols' />
+              <ConfigLabel label={t('columns')} forId='grid-cols' />
               <ConfigInput
                 id='grid-cols'
                 name='cols'
@@ -170,7 +171,7 @@ const GridLayoutSection = ({
             </div>
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Rows' forId='grid-rows' />
+              <ConfigLabel label={t('rows')} forId='grid-rows' />
               <ConfigInput
                 id='grid-rows'
                 name='rows'
@@ -194,7 +195,7 @@ const GridLayoutSection = ({
 
         {/* Dense Packing */}
         <div className='flex items-center justify-between'>
-          <ConfigLabel label='Dense Auto-Packing' forId='grid-dense-packing' />
+          <ConfigLabel label={t('densePacking')} forId='grid-dense-packing' />
           <ConfigInput
             id='grid-dense-packing'
             name='densePacking'

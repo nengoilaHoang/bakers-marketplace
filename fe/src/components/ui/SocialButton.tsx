@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -14,6 +15,7 @@ type SocialButtonProps = Omit<ComponentProps<'button'>, 'children'> & {
 };
 
 // Nút đăng nhập/đăng ký qua tài khoản mạng xã hội (chỉ chữ, không dùng logo).
+// Nút phụ: viền nhạt trên nền thẻ, để nút rose của form luôn là hành động chính.
 export default function SocialButton({
   provider,
   action,
@@ -21,16 +23,17 @@ export default function SocialButton({
   type = 'button',
   ...props
 }: SocialButtonProps) {
+  const t = useTranslations('common');
   return (
     <button
       type={type}
       className={cn(
-        'inline-flex h-12 w-full items-center sm:w-auto sm:flex-1 justify-center rounded-control border border-ink-subtle bg-page px-4 text-body-sm text-ink transition-colors outline-none hover:border-accent focus-visible:ring-2 focus-visible:ring-accent',
+        'inline-flex h-12 w-full items-center justify-center rounded-full border border-border-soft bg-card px-5 text-body-sm font-medium text-ink transition-colors outline-none hover:border-primary-soft hover:bg-primary-tint focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:w-auto sm:flex-1',
         className,
       )}
       {...props}
     >
-      {action} với {PROVIDERS[provider]}
+      {t('socialAction', { action, provider: PROVIDERS[provider] })}
     </button>
   );
 }

@@ -1,12 +1,12 @@
 import {
-	BaseLayoutComponent,
-	BaseLayoutComponentConfig,
-	CreateBaseLayoutComponent,
-	CreateLayoutComponent,
-	LayoutComponent,
-	ResponsiveProp,
-	UpdateBaseLayoutComponent,
-	UpdateLayoutComponent,
+    BaseLayoutComponent,
+    BaseLayoutComponentConfig,
+    CreateBaseLayoutComponent,
+    CreateLayoutComponent,
+    LayoutComponent,
+    ResponsiveProp,
+    UpdateBaseLayoutComponent,
+    UpdateLayoutComponent,
 } from '.';
 
 export interface BreakpointSlotMap {
@@ -16,7 +16,7 @@ export interface BreakpointSlotMap {
 export interface BaseCompositeComponent<
   TConfig = unknown,
 > extends BaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'COMPOSITE';
+  componentCategory: 'COMPOSITE';
   componentType: CompositeComponentType;
   children: LayoutComponent[];
   slots?: ResponsiveProp<BreakpointSlotMap> | undefined;
@@ -33,7 +33,7 @@ export type CompositePutSlot = ResponsiveProp<
 export interface UpdateBaseCompositeComponent<
   TConfig = unknown,
 > extends UpdateBaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'COMPOSITE';
+  componentCategory: 'COMPOSITE';
   componentType: CompositeComponentType;
   children?: (UpdateLayoutComponent | CreateLayoutComponent)[] | undefined;
   slots?: CompositePutSlot | undefined;
@@ -42,7 +42,7 @@ export interface UpdateBaseCompositeComponent<
 export interface CreateBaseCompositeComponent<
   TConfig = unknown,
 > extends CreateBaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'COMPOSITE';
+  componentCategory: 'COMPOSITE';
   componentType: CompositeComponentType;
   children?: (UpdateLayoutComponent | CreateLayoutComponent)[] | undefined;
   slots?: CompositePutSlot | undefined;

@@ -2,19 +2,25 @@ import db from '#/db/index.js';
 
 export type RecipeItemKind = 'INGREDIENT' | 'TOOL';
 
+export type ItemEmbeddingInput = {
+  kind: RecipeItemKind;
+  name: string;
+  embedding: string;
+};
+
 /** One product that fits a recipe, before its details are loaded. */
 export type ProductSuggestionRow = {
-	productId: string;
-	/** Whether it is bought for an ingredient or a tool of the recipe. */
-	kind: RecipeItemKind;
-	/** Names of the recipe's ingredients / tools it fits, best match first. */
-	matchedItems: string[];
-	score: number;
+  productId: string;
+  /** Whether it is bought for an ingredient or a tool of the recipe. */
+  kind: RecipeItemKind;
+  /** Names of the recipe's ingredients / tools it fits, best match first. */
+  matchedItems: string[];
+  score: number;
 };
 
 /** Same kebab-case as the generated `slug` of recipe_ingredients / recipe_tools. */
 const slugOf = (column: string) =>
-	`btrim(regexp_replace(f_normalize(${column}), '[^a-z0-9]+', '-', 'g'), '-')`;
+  `btrim(regexp_replace(f_normalize(${column}), '[^a-z0-9]+', '-', 'g'), '-')`;
 
 /**
  * Tags a product with what it is; never matched against a recipe, only used to say whether a product
@@ -32,15 +38,16 @@ const KIND_TAGS = { 'nguyen-lieu': 'INGREDIENT', 'dung-cu': 'TOOL' } as const;
  * second best, …) so one ingredient sold by many shops does not fill the whole list.
  */
 class RecipeProductSuggestionDAO {
-	private readonly db = db;
+  private readonly db = db;
 
-	public async suggest(
-		recipeId: string,
-		limits: Record<RecipeItemKind, number>,
-	): Promise<ProductSuggestionRow[]> {
-		const kindTags = Object.keys(KIND_TAGS);
-		const result = await this.db.instance.raw<{ rows: ProductSuggestionRow[] }>(
-			`
+  public async suggest(
+    recipeId: string,
+    itemEmbeddings: ItemEmbeddingInput[],
+    limits: Record<RecipeItemKind, number>,
+  ): Promise<ProductSuggestionRow[]> {
+    const kindTags = Object.keys(KIND_TAGS);
+    const result = await this.db.instance.raw<{ rows: ProductSuggestionRow[] }>(
+      `
 			WITH items AS (
 				SELECT 'INGREDIENT' AS kind, name, slug, 3 AS weight
 				FROM recipe_ingredients WHERE recipe_id = :recipeId AND slug <> ''
@@ -69,6 +76,39 @@ class RecipeProductSuggestionDAO {
 				JOIN product_kinds k ON k.product_id = t.product_id AND (k.kind IS NULL OR k.kind = i.kind)
 				GROUP BY t.product_id, i.kind, i.name, i.weight
 			),
+			fuzzy_matches AS (
+				SELECT p.id AS product_id, i.kind, i.name,
+					(similarity(f_normalize(p.title), f_normalize(i.name)) * i.weight)::numeric AS points
+				FROM items i
+				JOIN products p ON f_normalize(p.title) % f_normalize(i.name)
+				LEFT JOIN product_kinds k ON k.product_id = p.id
+				WHERE (k.kind IS NULL OR k.kind = i.kind)
+					AND similarity(f_normalize(p.title), f_normalize(i.name)) >= 0.45
+					AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.product_id = p.id AND m.kind = i.kind AND m.name = i.name)
+			),
+			item_embeddings AS (
+				SELECT kind, name, embedding::vector,
+					CASE WHEN kind = 'INGREDIENT' THEN 3 ELSE 2 END AS weight
+				FROM jsonb_to_recordset(:itemEmbeddings::jsonb) AS x(kind text, name text, embedding text)
+			),
+			semantic_matches AS (
+				SELECT p.id AS product_id, ie.kind, ie.name,
+					((1 - (p.embedding <=> ie.embedding)) * ie.weight)::numeric AS points
+				FROM item_embeddings ie
+				JOIN products p ON p.embedding IS NOT NULL
+				LEFT JOIN product_kinds k ON k.product_id = p.id
+				WHERE (k.kind IS NULL OR k.kind = ie.kind)
+					AND (1 - (p.embedding <=> ie.embedding)) >= 0.74
+					AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.product_id = p.id AND m.kind = ie.kind AND m.name = ie.name)
+					AND NOT EXISTS (SELECT 1 FROM fuzzy_matches fm WHERE fm.product_id = p.id AND fm.kind = ie.kind AND fm.name = ie.name)
+			),
+			all_matches AS (
+				SELECT * FROM matches
+				UNION ALL
+				SELECT * FROM fuzzy_matches
+				UNION ALL
+				SELECT * FROM semantic_matches
+			),
 			recipe_tag_slugs AS (
 				SELECT ${slugOf('name')} AS tag FROM recipe_tags WHERE recipe_id = :recipeId
 			),
@@ -82,7 +122,7 @@ class RecipeProductSuggestionDAO {
 						WHERE t.product_id = m.product_id
 					) AS score,
 					coalesce(max(s.stock), 0) > 0 AS in_stock
-				FROM matches m
+				FROM all_matches m
 				LEFT JOIN product_stocks s ON s.id = m.product_id
 				GROUP BY m.product_id
 			),
@@ -98,20 +138,21 @@ class RecipeProductSuggestionDAO {
 			)
 			SELECT product_id, kind, matched_items, score::int AS score
 			FROM picked
-			WHERE (kind = 'INGREDIENT' AND position <= :ingredientLimit)
-				OR (kind = 'TOOL' AND position <= :toolLimit)
+			WHERE (kind = 'INGREDIENT' AND turn <= :ingredientLimit)
+				OR (kind = 'TOOL' AND turn <= :toolLimit)
 			ORDER BY kind, position
 			`,
-			{
-				recipeId,
-				kindTags: this.db.instance.raw('?::text[]', [kindTags]),
-				ingredientLimit: limits.INGREDIENT,
-				toolLimit: limits.TOOL,
-			},
-		);
+      {
+        recipeId,
+        kindTags: this.db.instance.raw('?::text[]', [kindTags]),
+        itemEmbeddings: JSON.stringify(itemEmbeddings),
+        ingredientLimit: limits.INGREDIENT,
+        toolLimit: limits.TOOL,
+      },
+    );
 
-		return result.rows;
-	}
+    return result.rows;
+  }
 }
 
 export default new RecipeProductSuggestionDAO();

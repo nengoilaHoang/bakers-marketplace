@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -11,6 +12,8 @@ type PanelProps = Readonly<{
   onSubmit?: ComponentProps<'form'>['onSubmit'];
   children: ReactNode;
   className?: string;
+  // Mốc cho tour hướng dẫn (data-tour), xem components/tour/vendorTours.ts.
+  tourId?: string;
 }>;
 
 // Khối nội dung có viền trong khu quản lý (vendor, admin): thông tin, form, danh sách nhỏ.
@@ -21,6 +24,7 @@ export default function Panel({
   onSubmit,
   children,
   className,
+  tourId,
 }: PanelProps) {
   const panelClassName = cn('rounded-box border border-line bg-surface p-5 sm:p-6', className);
   const content = (
@@ -41,20 +45,23 @@ export default function Panel({
   );
 
   return onSubmit ? (
-    <form onSubmit={onSubmit} className={panelClassName}>
+    <form onSubmit={onSubmit} data-tour={tourId} className={panelClassName}>
       {content}
     </form>
   ) : (
-    <section className={panelClassName}>{content}</section>
+    <section data-tour={tourId} className={panelClassName}>
+      {content}
+    </section>
   );
 }
 
 // Khung giữ chỗ khi đang tải, cùng hình khối với Panel.
 export function PanelSkeleton({ className }: { className?: string }) {
+  const t = useTranslations('common.states');
   return (
     <div
       role='status'
-      aria-label='Đang tải'
+      aria-label={t('loadingLabel')}
       className={cn('h-48 animate-pulse rounded-box bg-surface-soft', className)}
     />
   );

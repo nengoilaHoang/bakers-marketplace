@@ -39,6 +39,49 @@ export class StorefrontDao {
     });
   };
 
+  /** Locks the vendor's brand row and says whether it already has a storefront. */
+  public lockBrandForStorefront = async (
+    vendorId: string,
+    trx: Knex.Transaction,
+  ): Promise<{ brandId: string; hasStorefront: boolean } | null> => {
+    const brand = await trx('brands')
+      .where({ vendorId })
+      .forUpdate()
+      .first('id');
+    if (!brand) return null;
+    const storefront = await trx('storefronts')
+      .where({ brandId: brand.id })
+      .first('id');
+    return { brandId: brand.id, hasStorefront: Boolean(storefront) };
+  };
+
+  /** Inserts a storefront with one active release and its theme; returns the release id. */
+  public createStorefrontWithRelease = async (
+    brandId: string,
+    release: {
+      displayName: string;
+      colorPalette: Record<string, string>;
+      typography: Record<string, string | number>;
+    },
+    trx: Knex.Transaction,
+  ): Promise<string> => {
+    const [storefront] = await trx('storefronts')
+      .insert({ brandId })
+      .returning('id');
+    const [created] = await trx('storefront_releases')
+      .insert({
+        storefrontId: storefront.id,
+        version: 1,
+        displayName: release.displayName,
+        isActive: true,
+      })
+      .returning('id');
+    await trx('theme_settings').insert({ id: created.id });
+    await trx('color_palettes').insert({ id: created.id, ...release.colorPalette });
+    await trx('typography').insert({ id: created.id, ...release.typography });
+    return created.id;
+  };
+
   public domainUsedByAnotherBrand = async (
     domain: string,
     vendorId: string,

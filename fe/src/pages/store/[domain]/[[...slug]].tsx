@@ -139,6 +139,8 @@ export const getServerSideProps: GetServerSideProps<
       'Cache-Control',
       'public, s-maxage=60, stale-while-revalidate=300',
     );
+    // Cùng URL nhưng HTML khác theo ngôn ngữ (cookie NEXT_LOCALE): cache dùng chung phải tách theo cookie
+    res.setHeader('Vary', 'Cookie');
 
     const { domain: _domain, slug: _slug, ...searchQuery } = query;
 

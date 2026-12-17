@@ -1,0 +1,726 @@
+{
+  "stock": {
+    "alert": {
+      "MINIMUM": "Minimum",
+      "REORDER": "Reorder",
+      "MAXIMUM": "Maximum"
+    },
+    "status": {
+      "OUT": "Out of stock",
+      "MINIMUM": "Below minimum",
+      "REORDER": "Needs restock",
+      "MAXIMUM": "Overstocked",
+      "NORMAL": "In stock"
+    },
+    "thresholdOrder": "The \"{lower}\" threshold ({lowerValue}) must be lower than the \"{higher}\" threshold ({higherValue}).",
+    "levelBar": {
+      "ariaLabel": "Stock level"
+    },
+    "loadError": "Couldn't load stock. Please try again."
+  },
+  "nav": {
+    "overview": "Overview",
+    "orders": "Orders",
+    "preOrders": "Recurring orders",
+    "statistics": "Statistics",
+    "wallet": "Wallet",
+    "products": "Products",
+    "stocks": "Stock",
+    "collections": "Collections",
+    "storefront": "Storefront",
+    "storefrontOverview": "Overview",
+    "brand": "Brand",
+    "settings": "Settings",
+    "guide": "Guide",
+    "help": "FAQ",
+    "ariaLabel": "Shop navigation"
+  },
+  "collections": {
+    "loadError": "Couldn't load collections. Please try again.",
+    "breadcrumb": "Collections",
+    "detailBreadcrumb": "Details",
+    "loadErrorTitle": "Couldn't load collections",
+    "active": "Active",
+    "inactive": "Off",
+    "form": {
+      "title": "Collection details",
+      "name": "Collection name",
+      "namePlaceholder": "For example: New arrivals",
+      "slug": "Slug",
+      "slugHint": "Used in the URL. Lowercase letters, numbers and hyphens only.",
+      "description": "Description",
+      "active": "Active (visible to customers)",
+      "slugPlaceholder": "new-arrivals"
+    },
+    "new": {
+      "title": "Create collection",
+      "breadcrumb": "New"
+    },
+    "edit": {
+      "title": "Edit collection"
+    },
+    "list": {
+      "description": "Group products by theme so customers find them easily.",
+      "onlyActive": "Show active collections only",
+      "emptyActive": "No active collections",
+      "empty": "No collections yet",
+      "emptyDescription": "Create a collection, then add products to it from the product details page.",
+      "caption": "Collection list",
+      "name": "Name",
+      "descriptionColumn": "Description",
+      "status": "Status",
+      "actions": "Actions",
+      "edit": "Edit {name}",
+      "delete": "Delete {name}",
+      "confirmDelete": "Delete collection \"{name}\"?",
+      "deleted": "Deleted \"{name}\"."
+    },
+    "detail": {
+      "slug": "Slug",
+      "productCount": "Products",
+      "createdAt": "Created on",
+      "products": "Products ({count})",
+      "empty": {
+        "title": "No products yet",
+        "description": "Open a product's details page and add it to this collection.",
+        "action": "Go to product list"
+      }
+    }
+  },
+  "statsShared": {
+    "noData": "No data yet.",
+    "barChart": {
+      "max": "Highest: {value}",
+      "byDay": "By day",
+      "byMonth": "By month",
+      "orders": "{count, plural, one {# order} other {# orders}}",
+      "day": "Day",
+      "month": "Month",
+      "orderCount": "Orders"
+    },
+    "range": {
+      "ariaLabel": "Time range",
+      "from": "From date",
+      "to": "To date",
+      "between": "to",
+      "presets": {
+        "7d": "Last 7 days",
+        "30d": "Last 30 days",
+        "month": "This month",
+        "year": "This year",
+        "custom": "Custom range"
+      }
+    }
+  },
+  "home": {
+    "title": "Overview",
+    "greeting": "Hi, {name}.",
+    "createProduct": "Create product",
+    "loadError": "Couldn't load your shop data",
+    "stats": {
+      "products": "Products",
+      "out": "Out of stock",
+      "low": "Running low",
+      "over": "Overstocked"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "description": "Products that are out of stock, running low or overstocked.",
+      "viewStock": "View stock",
+      "allGood": "Stock is fine for every product."
+    },
+    "pending": {
+      "orderLabel": "Order {number}",
+      "preOrderLabel": "Recurring order {code}",
+      "timeLeft": {
+        "expired": "expired",
+        "underMinute": "less than 1 min left",
+        "minutes": "{minutes} min left",
+        "hours": "{hours} h left",
+        "hoursMinutes": "{hours} h {minutes} min left"
+      },
+      "loadError": "Couldn't load orders awaiting approval",
+      "genericError": "Something went wrong.",
+      "title": "Awaiting approval",
+      "description": "Orders and recurring orders waiting for your reply. If the deadline passes without approval, your items are removed from the order.",
+      "viewOrders": "View orders",
+      "empty": "No orders are waiting for your approval.",
+      "deletedAccount": "Deleted account",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "perCycle": "per delivery",
+      "approve": "Approve",
+      "more": "{count} more:",
+      "ordersAwaiting": "{count, plural, one {# order} other {# orders}} awaiting approval",
+      "preOrdersAwaiting": "{count, plural, one {# recurring order} other {# recurring orders}} awaiting approval"
+    }
+  },
+  "productTable": {
+    "caption": "Product list",
+    "product": "Product",
+    "price": "Price",
+    "cost": "Cost",
+    "stock": "Stock",
+    "tags": "Tags",
+    "collections": "Collections",
+    "actions": "Actions",
+    "edit": "Edit {title}",
+    "delete": "Delete {title}"
+  },
+  "productForm": {
+    "general": {
+      "title": "General info",
+      "brand": "Brand",
+      "brandPlaceholder": "Choose a brand",
+      "brandIdPlaceholder": "Brand ID",
+      "name": "Product name",
+      "namePlaceholder": "For example: Mixed nut mooncake",
+      "slug": "Slug",
+      "slugHint": "Used in the URL. Lowercase letters, numbers and hyphens only.",
+      "description": "Description",
+      "descriptionPlaceholder": "Ingredients, flavor, storage…",
+      "slugPlaceholder": "mixed-nut-mooncake"
+    },
+    "pricing": {
+      "title": "Price and unit",
+      "price": "Price",
+      "priceHint": "What customers pay per unit.",
+      "cost": "Cost",
+      "costHint": "Can't be higher than the price.",
+      "unit": "Unit",
+      "unitHint": "Shown after the price, e.g. 45,000 VND/box.",
+      "unitPlaceholder": "Piece, box, loaf, kg…",
+      "expiration": "Expiry date",
+      "expirationHint": "Leave blank if the product doesn't expire."
+    },
+    "stock": {
+      "title": "Stock",
+      "initial": "Initial stock",
+      "initialHint": "How many you have to sell. Blank means 0 (customers can't order yet). Set alert thresholds on the Stock page after creating."
+    },
+    "collections": {
+      "title": "Collections",
+      "description": "Optional. The product appears in the selected collections on your shop's storefront.",
+      "loading": "Loading collections…",
+      "empty": "Your shop has no collections yet. Create one under <link>Collections</link>, then add products from the product details page.",
+      "hidden": "(hidden)"
+    },
+    "images": {
+      "title": "Product images",
+      "alt": "Product image",
+      "remove": "Remove image",
+      "newAlt": "New image",
+      "add": "Add product images"
+    }
+  },
+  "products": {
+    "breadcrumb": "Products",
+    "detailBreadcrumb": "Details",
+    "list": {
+      "title": "Products",
+      "description": "{count, plural, one {# product} other {# products}} in your shop.",
+      "create": "Create product",
+      "loadError": "Couldn't load products",
+      "empty": {
+        "title": "No products yet",
+        "description": "Create your first product to start selling and tracking stock."
+      },
+      "searchPlaceholder": "Search by name, slug or tag",
+      "searchLabel": "Search products",
+      "noMatch": "No products match “{keyword}”.",
+      "confirmDelete": "Delete product \"{title}\"?",
+      "deleted": "Deleted \"{title}\".",
+      "deleteInActiveOrders": "Can't delete \"{title}\" because unfinished orders or recurring orders still include it. Finish them first (approve, decline or wait for delivery), then try again."
+    },
+    "search": {
+      "title": "Search products",
+      "breadcrumb": "Search",
+      "placeholder": "Enter a product name",
+      "ariaLabel": "Search keyword",
+      "searching": "Searching…",
+      "submit": "Search",
+      "empty": {
+        "title": "No products found",
+        "description": "Try a different keyword or check the spelling."
+      },
+      "found": "Found {count, plural, one {# product} other {# products}}."
+    },
+    "new": {
+      "title": "Create product",
+      "breadcrumb": "New",
+      "fallbackBrand": "Brand 1 ({id})"
+    },
+    "edit": {
+      "title": "Edit product"
+    },
+    "detail": {
+      "collectionsFailed": "The product was created, but {count, plural, one {# collection} other {# collections}} couldn't be added. Choose them again in the Collections panel on the right.",
+      "info": "Details",
+      "price": "Price",
+      "cost": "Cost",
+      "unit": "Unit",
+      "slug": "Slug",
+      "expiration": "Expiry date",
+      "createdAt": "Created on",
+      "id": "Product ID",
+      "notes": {
+        "title": "Notes ({count})",
+        "empty": "No notes yet.",
+        "remove": "Delete note",
+        "placeholder": "Add a note, e.g. keep refrigerated",
+        "ariaLabel": "Note text",
+        "add": "Add note"
+      },
+      "images": {
+        "title": "Images ({count})",
+        "empty": "No images yet."
+      },
+      "stock": {
+        "title": "Stock",
+        "manage": "Manage stock"
+      },
+      "tags": {
+        "title": "Tags ({count})",
+        "empty": "No tags yet.",
+        "remove": "Remove tag {name}",
+        "placeholder": "Tag name",
+        "ariaLabel": "New tag name"
+      },
+      "collections": {
+        "title": "Collections ({count})",
+        "empty": "Not in any collection yet.",
+        "remove": "Remove from collection {name}",
+        "noneInShop": "Your shop has no collections yet.",
+        "create": "Create collection",
+        "choose": "Choose a collection",
+        "add": "Add to collection"
+      }
+    }
+  },
+  "stocks": {
+    "quickAdjust": {
+      "invalid": "Enter a positive whole number to adjust \"{title}\".",
+      "added": "{title}: added {value} {unit}, {stock} {unit} left.",
+      "removed": "{title}: removed {value} {unit}, {stock} {unit} left.",
+      "placeholder": "Quantity",
+      "ariaLabel": "Adjustment quantity for {title}",
+      "add": "Restock {title}",
+      "remove": "Remove stock for {title}"
+    },
+    "list": {
+      "title": "Stock",
+      "description": "Track each product's quantity, filter by status and adjust quickly.",
+      "loadError": "Couldn't load stock",
+      "empty": {
+        "title": "No products yet",
+        "description": "Create a product first, then come back here to manage its stock.",
+        "action": "Create product"
+      },
+      "all": "All products",
+      "search": "Search by product name",
+      "statusFilter": "Filter by status",
+      "allStatuses": "All statuses",
+      "sort": {
+        "label": "Sort",
+        "status": "Needs attention first",
+        "stockAsc": "Stock: low to high",
+        "stockDesc": "Stock: high to low",
+        "title": "Name A → Z"
+      },
+      "noMatch": "No products match the filters.",
+      "caption": "Stock by product",
+      "product": "Product",
+      "stock": "Stock",
+      "status": "Status",
+      "quickAdjust": "Quick adjust",
+      "details": "Details"
+    },
+    "detail": {
+      "breadcrumb": "Stock",
+      "detailBreadcrumb": "Details",
+      "loadError": "Couldn't load the product",
+      "pageTitle": "Stock · {title}",
+      "viewProduct": "View product",
+      "notOwner": "This product isn't from your shop, so you can't adjust it.",
+      "level": "Stock level",
+      "adjust": {
+        "title": "Adjust stock",
+        "description": "Restock when goods arrive, remove when sold or spoiled, or set a new count after a stocktake.",
+        "mode": "Adjustment",
+        "modes": {
+          "add": "Restock (+)",
+          "subtract": "Remove (−)",
+          "set": "Set new count"
+        },
+        "amount": "Quantity ({unit})",
+        "submit": "Update",
+        "invalidSet": "Enter a whole number ≥ 0.",
+        "invalidDelta": "Enter a positive whole number.",
+        "saved": "Stock updated."
+      },
+      "alerts": {
+        "title": "Alert thresholds",
+        "description": "Stock status is based on these thresholds. They must increase: Minimum < Reorder < Maximum.",
+        "valueLabel": "{label} threshold value",
+        "submit": "Save thresholds",
+        "invalid": "The \"{label}\" threshold must be a whole number ≥ 0.",
+        "saved": "Alert thresholds saved."
+      }
+    }
+  },
+  "orders": {
+    "list": {
+      "title": "Orders",
+      "description": "Orders that include your products. Approve or decline your own items; declined items are removed from the order.",
+      "filter": "Filter orders",
+      "views": {
+        "all": "All orders",
+        "awaiting": "Awaiting your approval",
+        "APPROVED": "Confirmed",
+        "COMPLETED": "Completed",
+        "DECLINED": "Declined",
+        "EXPIRED": "Approval expired",
+        "CANCELLED": "Cancelled by customer"
+      },
+      "loadError": "Couldn't load orders",
+      "genericError": "Something went wrong.",
+      "emptyAwaiting": "No orders are waiting for your approval",
+      "empty": "No orders yet",
+      "caption": "Order list",
+      "columns": {
+        "order": "Order",
+        "customer": "Customer",
+        "myPart": "Your items",
+        "status": "Order status",
+        "mySubtotal": "Your subtotal",
+        "placedAt": "Placed on"
+      },
+      "details": "Details",
+      "approve": "Approve",
+      "deletedAccount": "Deleted account",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "deadline": "Approval deadline: {time}"
+    },
+    "detail": {
+      "breadcrumb": "Orders",
+      "detailBreadcrumb": "Details",
+      "title": "Order {number}",
+      "loadError": "Couldn't load the order",
+      "genericError": "Something went wrong.",
+      "placedAt": "Placed {time} · {customer}",
+      "deletedAccount": "Deleted account",
+      "viewPreOrder": "View recurring order",
+      "fromPreOrder": "Created automatically for delivery {number} of {count} of recurring order {code}. You approved it at the start, so there's no need to approve again.",
+      "items": {
+        "title": "Your items ({count})",
+        "otherVendors": "This order also has {count, plural, one {# item} other {# items}} from other shops. They approve their own items.",
+        "subtotal": "Your subtotal"
+      },
+      "shipment": {
+        "title": "Shipping",
+        "carrier": "Carrier",
+        "tracking": "Tracking number",
+        "status": "Status"
+      },
+      "history": "Order history",
+      "by": "by {name}",
+      "approve": {
+        "title": "Approve order",
+        "description": "Accept your items in this order. Once every shop has replied, the order is confirmed.",
+        "hint": "If the deadline passes, your items are removed from the order.",
+        "approving": "Approving...",
+        "submit": "Approve your items"
+      },
+      "decline": {
+        "title": "Decline",
+        "description": "Your items are removed from the order and returned to stock. Other shops' items stay.",
+        "reason": "Reason for declining",
+        "placeholder": "For example: we're out of ingredients today",
+        "submit": "Decline your items"
+      },
+      "approved": "Your items in this order are approved.",
+      "declined": "Your items in this order were declined.",
+      "expiredNotice": "You didn't approve before the deadline, so your items were removed from the order.",
+      "waitingOthers": "You've replied. The order is waiting for other shops.",
+      "shipTo": "Ship to",
+      "note": "Note: {note}",
+      "errors": {
+        "notPending": "This order is no longer awaiting approval (the customer cancelled or it was already finalized).",
+        "expired": "The approval deadline for this order has passed. Unapproved items will be removed from the order.",
+        "alreadyAnswered": "You've already replied to this order."
+      }
+    }
+  },
+  "preOrders": {
+    "list": {
+      "title": "Recurring orders",
+      "description": "Bakers order on a repeating monthly schedule. You approve once for the whole run; at each delivery an order is created automatically and confirmed under Orders.",
+      "filter": "Filter recurring orders",
+      "views": {
+        "all": "All",
+        "awaiting": "Awaiting your approval",
+        "APPROVED": "Not started",
+        "ACTIVE": "In progress",
+        "COMPLETED": "Finished",
+        "DECLINED": "Declined",
+        "EXPIRED": "Approval expired",
+        "CANCELLED": "Cancelled by customer"
+      },
+      "loadError": "Couldn't load recurring orders",
+      "genericError": "Something went wrong.",
+      "emptyAwaiting": "No recurring orders are waiting for your approval",
+      "empty": "No recurring orders yet",
+      "caption": "Recurring order list",
+      "columns": {
+        "request": "Request",
+        "customer": "Customer",
+        "myPart": "Your items",
+        "status": "Status",
+        "perCycle": "Per delivery",
+        "nextCycle": "Next delivery"
+      },
+      "details": "Details",
+      "approve": "Approve",
+      "deletedAccount": "Deleted account",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "deadline": "Approval deadline: {time}"
+    },
+    "detail": {
+      "breadcrumb": "Recurring orders",
+      "detailBreadcrumb": "Details",
+      "title": "Recurring order {code}",
+      "loadError": "Couldn't load the recurring order",
+      "genericError": "Something went wrong.",
+      "sentAt": "Sent {time} · {customer}",
+      "deletedAccount": "Deleted account",
+      "items": {
+        "title": "Your items per delivery ({count})",
+        "otherVendors": "This request also has {count, plural, one {# item} other {# items}} from other shops. They approve their own items.",
+        "subtotal": "Your subtotal per delivery"
+      },
+      "schedule": {
+        "title": "Delivery schedule",
+        "description": "{schedule} · from {start} to {end}"
+      },
+      "history": "History",
+      "by": "by {name}",
+      "approve": {
+        "title": "Approve recurring order",
+        "description": "Accept your items for all {count, plural, one {# delivery} other {# deliveries}}. An order is created and confirmed automatically for each delivery, so you won't need to approve again.",
+        "hint": "If the deadline passes, your items are removed from the recurring order.",
+        "approving": "Approving...",
+        "submit": "Approve the whole run"
+      },
+      "decline": {
+        "title": "Decline",
+        "description": "Your items are removed from every delivery. Other shops' items stay.",
+        "reason": "Reason for declining",
+        "placeholder": "For example: we can't take recurring orders of this size",
+        "submit": "Decline your items"
+      },
+      "approved": "Your items are approved for the whole run.",
+      "declined": "Your items were declined.",
+      "expiredNotice": "You didn't approve before the deadline, so your items were removed.",
+      "waitingOthers": "You've replied. The request is waiting for other shops.",
+      "shipTo": "Ship to",
+      "note": "Note: {note}",
+      "errors": {
+        "notPending": "This request is no longer awaiting approval (the customer cancelled or it was already finalized).",
+        "expired": "The approval deadline for this request has passed. Unapproved items will be removed.",
+        "alreadyAnswered": "You've already replied to this request."
+      }
+    }
+  },
+  "wallet": {
+    "title": "Wallet",
+    "description": "Money your shop earns from orders, after the 5% marketplace commission. Cash on delivery (COD) orders count too.",
+    "loadError": "Couldn't load your wallet",
+    "genericError": "Something went wrong.",
+    "balance": "Balance",
+    "pending": "Pending (orders shipping)",
+    "explainer": "When an order is approved, your share goes to Pending; once it's delivered, it moves to Balance. Declined items, expired approvals and cancelled orders don't count.",
+    "updatedAt": "Last updated: {time}.",
+    "views": {
+      "all": "All",
+      "PENDING": "Pending (orders shipping)",
+      "CREDITED": "Added to balance"
+    },
+    "entryStatus": {
+      "PENDING": "Pending",
+      "CREDITED": "Added to balance"
+    },
+    "history": {
+      "title": "Earnings history",
+      "description": "Each row is your share of one order, newest first.",
+      "filter": "Filter earnings history",
+      "loadError": "Couldn't load the history",
+      "empty": "No money in your wallet yet",
+      "emptyFiltered": "No orders in this view",
+      "emptyDescription": "Money comes into your wallet when you approve customer orders.",
+      "caption": "Wallet earnings history",
+      "columns": {
+        "order": "Order",
+        "status": "Status",
+        "gross": "Subtotal",
+        "commission": "Commission",
+        "net": "You receive",
+        "time": "Time"
+      },
+      "items": "{count, plural, one {# item} other {# items}}",
+      "recurring": "Recurring",
+      "delivered": "Delivered",
+      "approved": "Approved"
+    }
+  },
+  "statistics": {
+    "title": "Statistics",
+    "description": "Your shop's sales figures for a time range.",
+    "tabsLabel": "Statistics type",
+    "genericError": "Something went wrong.",
+    "deletedAccount": "Deleted account",
+    "tabs": {
+      "sales": "Revenue",
+      "orders": "Orders",
+      "ratings": "Ratings"
+    },
+    "hints": {
+      "sales": "Revenue counts only delivered (Completed) orders, by completion date; declined or expired items don't count.",
+      "orders": "Orders count by order date, recurring orders by request date. Upcoming deliveries and expected revenue include every future delivery.",
+      "ratings": "Counts ratings customers left for your products during this time range."
+    },
+    "duration": {
+      "hoursMinutes": "{hours} h {minutes} min",
+      "minutes": "{minutes} min"
+    },
+    "sales": {
+      "loadError": "Couldn't load revenue",
+      "gross": "Revenue",
+      "commission": "Marketplace commission (5%)",
+      "net": "Your earnings",
+      "completedOrders": "Completed orders",
+      "average": "Average per order",
+      "inDelivery": "Shipping ({count, plural, one {# order} other {# orders}}, not counted)",
+      "chartTitle": "Revenue over time",
+      "chartDescription": "Hover over a bar to see the amount and number of orders.",
+      "topProducts": "Best sellers",
+      "topProductsDescription": "By revenue, up to 20 products.",
+      "productsLoadError": "Couldn't load products",
+      "productsEmpty": "No products sold in this time range",
+      "columns": {
+        "product": "Product",
+        "sold": "Sold",
+        "orders": "Orders",
+        "gross": "Revenue",
+        "net": "Earnings"
+      }
+    },
+    "orders": {
+      "loadError": "Couldn't load order statistics",
+      "title": "Orders",
+      "description": "Orders with your products, placed in the selected time range.",
+      "received": "Orders received",
+      "averageAnswer": "Average approval time",
+      "fromPreOrders": "Created from recurring orders",
+      "myPart": "Your share ({count, plural, one {# order} other {# orders}}, excluding orders created from recurring orders)",
+      "answers": {
+        "pending": "Awaiting your approval",
+        "approved": "Approved",
+        "declined": "Declined",
+        "expired": "Approval expired",
+        "cancelled": "Cancelled before approval"
+      },
+      "byStatus": "By order status",
+      "empty": "No orders in this time range."
+    },
+    "preOrders": {
+      "title": "Recurring orders",
+      "description": "Requests that include your products.",
+      "new": "New requests",
+      "upcoming": "Upcoming deliveries",
+      "upcomingAmount": "Expected revenue from upcoming deliveries",
+      "skipped": "Deliveries skipped by customers",
+      "shortStock": "Deliveries short on stock",
+      "byStatus": "By request status",
+      "empty": "No recurring orders in this time range."
+    },
+    "ratings": {
+      "loadError": "Couldn't load ratings",
+      "empty": "No ratings in this time range",
+      "average": "Average rating",
+      "count": "Ratings",
+      "distribution": "Star distribution",
+      "distributionDescription": "Click a row to see those ratings.",
+      "stars": "{count, plural, one {# star} other {# stars}}",
+      "byProduct": "By product",
+      "byProductDescription": "Lowest rated first. Click a product to see its ratings.",
+      "reviewCount": "{count, plural, one {# rating} other {# ratings}}",
+      "all": "All ratings",
+      "allDescription": "Within the time range chosen at the top. Filter by stars or product, or change the order below.",
+      "filterStars": "Filter by stars",
+      "allStars": "All stars",
+      "filterProduct": "Filter by product",
+      "allProducts": "All products",
+      "sort": "Order",
+      "sorts": {
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "lowest": "Lowest rating first",
+        "highest": "Highest rating first"
+      },
+      "clearFilters": "Clear filters",
+      "total": "{count, plural, one {# rating} other {# ratings}}",
+      "noMatch": "No ratings match the filters.",
+      "noComment": "No review."
+    }
+  },
+  "brand": {
+    "title": "Brand",
+    "loading": "Loading brand…",
+    "logo": "Brand logo",
+    "logoAlt": "{name} logo",
+    "logoHelp": "PNG, JPG or WebP, up to 5 MB.",
+    "logoInvalid": "Choose a PNG, JPG or WebP image up to 5 MB.",
+    "choose": "Choose image",
+    "chooseAnother": "Choose another image",
+    "domain": "Storefront domain",
+    "domainHelp": "Your storefront address will be <strong>{path}</strong>.",
+    "domainChangeWarning": "Once saved, links using the old domain will stop working.",
+    "saved": "Brand changes saved."
+  },
+  "aiChat": {
+    "launcher": "Store AI",
+    "launcherAria": "Open Store AI Assistant",
+    "title": "Store Assistant",
+    "closeAria": "Close Store Assistant",
+    "newChat": "New chat",
+    "renameTitle": "Rename session",
+    "sessionTitleLabel": "Session title",
+    "renameAria": "Rename {name}",
+    "deleteAria": "Delete {name}",
+    "titleUpdated": "Session title updated",
+    "titleUpdateFailed": "Couldn't update session title",
+    "sessionDeleted": "Session deleted",
+    "sessionDeleteFailed": "Couldn't delete session",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "saveChanges": "Save changes",
+    "emptyPrompt": "Ask anything about your sales, product profits, wallet balance, orders, or how to use the vendor dashboard.",
+    "quickPrompts": {
+      "wallet": "How much money is in my wallet?",
+      "sales": "Show my sales & top products this month",
+      "orders": "How many orders are awaiting approval?"
+    },
+    "placeholder": "Ask about your store...",
+    "thinkingAria": "AI is thinking",
+    "stopAria": "Stop response",
+    "cancelled": "Response stopped",
+    "loadingSessionAria": "Loading session",
+    "loadSessionFailed": "Couldn't load conversation history.",
+    "sendFailed": "Couldn't send message. Please try again.",
+    "actions": {
+      "viewProduct": "View product",
+      "viewProductNamed": "View {name}",
+      "viewProducts": "View products",
+      "viewStock": "View stock"
+    }
+  }
+}

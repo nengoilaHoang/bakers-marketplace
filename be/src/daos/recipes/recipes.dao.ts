@@ -40,14 +40,15 @@ class RecipeDAO {
         isSnapshot: false,
       });
 
-    if (cursor) {
+    if (cursor?.createdAt && cursor.id) {
+      const { createdAt, id } = cursor;
       query.andWhere((builder) => {
         builder
-          .where(`${this.tableName}.createdAt`, '<', cursor.createdAt)
+          .where(`${this.tableName}.createdAt`, '<', createdAt)
           .orWhere((subBuilder) => {
             subBuilder
-              .where(`${this.tableName}.createdAt`, '=', cursor.createdAt)
-              .andWhere(`${this.tableName}.id`, '<', cursor.id);
+              .where(`${this.tableName}.createdAt`, '=', createdAt)
+              .andWhere(`${this.tableName}.id`, '<', id);
           });
       });
     }

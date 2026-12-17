@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { cn } from '@/lib/cn';
 
 import Icon from './Icon';
@@ -28,9 +30,11 @@ export default function Avatar({
   editable = false,
   onEditClick,
   disabled = false,
-  label = 'Ảnh đại diện',
+  label: labelProp,
   className,
 }: AvatarProps) {
+  const t = useTranslations('common.avatar');
+  const label = labelProp ?? t('label');
   return (
     <div className={cn('relative shrink-0', SIZES[size], className)}>
       <div
@@ -47,7 +51,7 @@ export default function Avatar({
       {editable && (
         <button
           type='button'
-          aria-label='Đổi ảnh đại diện'
+          aria-label={t('change')}
           disabled={disabled}
           onClick={onEditClick}
           className='absolute right-[2%] bottom-[3%] grid size-[28%] place-items-center rounded-full border border-ink bg-page text-ink outline-none hover:bg-highlight-soft focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50'

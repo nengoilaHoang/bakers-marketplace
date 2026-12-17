@@ -1,9 +1,11 @@
+import { useTranslations } from 'next-intl';
+
 import Icon, { type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import type { ShipmentStatus, TrackingEvent } from '@/types/order';
-import { formatDate, formatDayMonth, formatTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
-import { SHIPMENT_STATUS_LABELS, SHIPMENT_STEPS } from './OrderStatus';
+import { SHIPMENT_STEPS, useShipmentStatusLabel } from './OrderStatus';
 
 const STEP_ICONS: Record<ShipmentStatus, IconName> = {
   LABEL_CREATED: 'clipboard',
@@ -22,10 +24,13 @@ type ShipmentStepperProps = Readonly<{
 
 // Thanh 5 bước giao hàng: bước đã qua tô màu kèm giờ, bước hiện tại nổi bật, bước sau để xám.
 export default function ShipmentStepper({ currentStatus, events, className }: ShipmentStepperProps) {
+  const t = useTranslations('shop.shipment');
+  const shipmentLabel = useShipmentStatusLabel();
+  const { formatDate, formatDayMonth, formatTime } = useFormat();
   const currentIndex = SHIPMENT_STEPS.indexOf(currentStatus);
 
   return (
-    <ol className={cn('grid grid-cols-5', className)} aria-label='Tiến trình giao hàng'>
+    <ol className={cn('grid grid-cols-5', className)} aria-label={t('progress')}>
       {SHIPMENT_STEPS.map((step, index) => {
         const isReached = index <= currentIndex;
         const isCurrent = index === currentIndex;
@@ -61,7 +66,7 @@ export default function ShipmentStepper({ currentStatus, events, className }: Sh
                 isReached ? 'text-ink' : 'text-ink-subtle',
               )}
             >
-              {SHIPMENT_STATUS_LABELS[step]}
+              {shipmentLabel(step)}
             </span>
             {isReached && event && (
               // Giờ và ngày xuống 2 dòng; điện thoại bỏ năm cho vừa cột hẹp

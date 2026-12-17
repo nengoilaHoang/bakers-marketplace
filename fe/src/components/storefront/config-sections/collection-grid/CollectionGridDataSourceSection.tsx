@@ -1,4 +1,5 @@
 import { CollectionDataSource } from '@/types/layout-component/repeater-component';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
@@ -14,30 +15,6 @@ type CollectionGridDataSourceSectionProps = {
   zIndex: number;
 };
 
-const DATA_SOURCE_TYPE_OPTIONS: Record<CollectionDataSource['type'], string> = {
-  route: 'Route Context',
-  preset: 'Preset Feed',
-  collection: 'Collection',
-  query: 'Custom Query',
-};
-
-const ROUTE_MODE_OPTIONS = {
-  route_query: 'Route Query',
-  related_products: 'Related Products',
-} as const;
-
-const PRESET_OPTIONS = {
-  best_sellers: 'Best Sellers',
-  new_arrivals: 'New Arrivals',
-} as const;
-
-const SORT_OPTIONS = {
-  newest: 'Newest',
-  price_asc: 'Price: Low to High',
-  price_desc: 'Price: High to Low',
-  popular: 'Most Popular',
-} as const;
-
 const CollectionGridDataSourceSection = ({
   isOpen,
   toggleSection,
@@ -46,6 +23,27 @@ const CollectionGridDataSourceSection = ({
   onActiveSectionChange,
   zIndex,
 }: CollectionGridDataSourceSectionProps) => {
+  const t = useTranslations('storefront.sections.dataSource');
+  const dataSourceTypeOptions: Record<CollectionDataSource['type'], string> = {
+    route: t('route'),
+    preset: t('preset'),
+    collection: t('collection'),
+    query: t('query'),
+  };
+  const routeModeOptions = {
+    route_query: t('routeQuery'),
+    related_products: t('relatedProducts'),
+  };
+  const presetOptions = {
+    best_sellers: t('bestSellers'),
+    new_arrivals: t('newArrivals'),
+  };
+  const sortOptions = {
+    newest: t('newest'),
+    price_asc: t('priceAsc'),
+    price_desc: t('priceDesc'),
+    popular: t('popular'),
+  };
   const id: SectionId = 'collection-grid-data-source';
   const [tagInput, setTagInput] = useState('');
   const tags = dataSource.type === 'query' ? (dataSource.tags ?? []) : [];
@@ -85,20 +83,20 @@ const CollectionGridDataSourceSection = ({
   return (
     <ConfigSectionWrapper
       id={id}
-      title='Data Source'
-      description='Choose where products for this collection grid are loaded from.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
       <div className='flex flex-col gap-3'>
         <div className='flex flex-col gap-1.5'>
-          <ConfigLabel label='Source Type' forId='cg-data-source-type' />
+          <ConfigLabel label={t('sourceType')} forId='cg-data-source-type' />
           <ConfigInput
             id='cg-data-source-type'
             name='dataSource.type'
             inputType='select'
-            selectOptions={DATA_SOURCE_TYPE_OPTIONS}
+            selectOptions={dataSourceTypeOptions}
             currentValue={dataSource.type}
             onValueChange={handleTypeChange}
             onOpenStateChange={onActiveSectionChange}
@@ -107,12 +105,12 @@ const CollectionGridDataSourceSection = ({
 
         {dataSource.type === 'route' && (
           <div className='flex flex-col gap-1.5'>
-            <ConfigLabel label='Route Mode' forId='cg-route-mode' />
+            <ConfigLabel label={t('routeMode')} forId='cg-route-mode' />
             <ConfigInput
               id='cg-route-mode'
               name='dataSource.mode'
               inputType='select'
-              selectOptions={ROUTE_MODE_OPTIONS}
+              selectOptions={routeModeOptions}
               currentValue={dataSource.mode}
               onValueChange={(val) => onUpdate('dataSource.mode', val)}
               onOpenStateChange={onActiveSectionChange}
@@ -122,12 +120,12 @@ const CollectionGridDataSourceSection = ({
 
         {dataSource.type === 'preset' && (
           <div className='flex flex-col gap-1.5'>
-            <ConfigLabel label='Preset' forId='cg-preset' />
+            <ConfigLabel label={t('presetLabel')} forId='cg-preset' />
             <ConfigInput
               id='cg-preset'
               name='dataSource.preset'
               inputType='select'
-              selectOptions={PRESET_OPTIONS}
+              selectOptions={presetOptions}
               currentValue={dataSource.preset}
               onValueChange={(val) => onUpdate('dataSource.preset', val)}
               onOpenStateChange={onActiveSectionChange}
@@ -137,7 +135,10 @@ const CollectionGridDataSourceSection = ({
 
         {dataSource.type === 'collection' && (
           <div className='flex flex-col gap-1.5'>
-            <ConfigLabel label='Collection Slug' forId='cg-collection-slug' />
+            <ConfigLabel
+              label={t('collectionSlug')}
+              forId='cg-collection-slug'
+            />
             <ConfigInput
               id='cg-collection-slug'
               name='dataSource.collectionSlug'
@@ -153,7 +154,7 @@ const CollectionGridDataSourceSection = ({
         {dataSource.type === 'query' && (
           <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/50 p-3'>
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Tags' forId='cg-query-tag-input' />
+              <ConfigLabel label={t('tags')} forId='cg-query-tag-input' />
               <div className='flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface p-2'>
                 {tags.length > 0 ? (
                   tags.map((tag) => (
@@ -165,7 +166,7 @@ const CollectionGridDataSourceSection = ({
                       <button
                         type='button'
                         onClick={() => handleRemoveTag(tag)}
-                        aria-label={`Remove ${tag}`}
+                        aria-label={t('removeTag', { tag })}
                         className='rounded-full text-ink-muted hover:text-ink'
                       >
                         ×
@@ -173,7 +174,7 @@ const CollectionGridDataSourceSection = ({
                     </span>
                   ))
                 ) : (
-                  <span className='text-xs text-ink-subtle'>No tags added</span>
+                  <span className='text-xs text-ink-subtle'>{t('noTags')}</span>
                 )}
               </div>
               <div className='flex items-center gap-1.5'>
@@ -188,7 +189,7 @@ const CollectionGridDataSourceSection = ({
                       handleAddTag();
                     }
                   }}
-                  placeholder='Add tag...'
+                  placeholder={t('tagPlaceholder')}
                   className='min-w-0 flex-1 rounded-md border border-border bg-field px-2.5 py-1.5 text-xs text-ink placeholder:text-placeholder focus:border-ink focus:outline-none'
                 />
                 <button
@@ -197,18 +198,18 @@ const CollectionGridDataSourceSection = ({
                   disabled={!tagInput.trim()}
                   className='shrink-0 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-surface-soft disabled:opacity-40 disabled:pointer-events-none'
                 >
-                  Add
+                  {t('add')}
                 </button>
               </div>
             </div>
 
             <div className='flex flex-col gap-1.5'>
-              <ConfigLabel label='Sort By' forId='cg-query-sort' />
+              <ConfigLabel label={t('sortBy')} forId='cg-query-sort' />
               <ConfigInput
                 id='cg-query-sort'
                 name='dataSource.sort'
                 inputType='select'
-                selectOptions={SORT_OPTIONS}
+                selectOptions={sortOptions}
                 currentValue={dataSource.sort ?? 'newest'}
                 onValueChange={(val) => onUpdate('dataSource.sort', val)}
                 onOpenStateChange={onActiveSectionChange}
@@ -217,7 +218,7 @@ const CollectionGridDataSourceSection = ({
 
             <div className='grid grid-cols-2 gap-2'>
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label='Min Price' forId='cg-query-min-price' />
+                <ConfigLabel label={t('minPrice')} forId='cg-query-min-price' />
                 <ConfigInput
                   id='cg-query-min-price'
                   name='dataSource.minPrice'
@@ -232,7 +233,7 @@ const CollectionGridDataSourceSection = ({
               </div>
 
               <div className='flex flex-col gap-1.5'>
-                <ConfigLabel label='Max Price' forId='cg-query-max-price' />
+                <ConfigLabel label={t('maxPrice')} forId='cg-query-max-price' />
                 <ConfigInput
                   id='cg-query-max-price'
                   name='dataSource.maxPrice'
@@ -248,7 +249,7 @@ const CollectionGridDataSourceSection = ({
             </div>
 
             <div className='flex items-center justify-between'>
-              <ConfigLabel label='In Stock Only' forId='cg-query-in-stock' />
+              <ConfigLabel label={t('inStockOnly')} forId='cg-query-in-stock' />
               <ConfigInput
                 id='cg-query-in-stock'
                 name='dataSource.inStockOnly'

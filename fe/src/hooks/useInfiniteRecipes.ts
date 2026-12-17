@@ -1,12 +1,9 @@
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getRecipes } from '@/services/recipes';
 import type { Recipe, RecipeCursor } from '@/types/recipe';
 import { errorMessage } from '@/lib/api';
-
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
-}
 
 function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
@@ -50,6 +47,12 @@ export function useInfiniteRecipes() {
   const isLoadingMoreRef = useRef(false);
   const loadMoreControllerRef = useRef<AbortController | null>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  // Câu lỗi dự phòng theo ngôn ngữ đang chọn; giữ trong ref để đổi ngôn ngữ không tải lại danh sách
+  const t = useTranslations('community.errors');
+  const fallbackErrorRef = useRef(t('generic'));
+  useEffect(() => {
+    fallbackErrorRef.current = t('generic');
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,7 +75,7 @@ export function useInfiniteRecipes() {
         }
 
         setCursor(undefined);
-        setError(getErrorMessage(requestError));
+        setError(errorMessage(requestError, fallbackErrorRef.current));
       } finally {
         if (isActive) {
           setIsInitialLoading(false);
@@ -132,7 +135,7 @@ export function useInfiniteRecipes() {
       );
     } catch (requestError) {
       if (!controller.signal.aborted && !isAbortError(requestError)) {
-        setError(getErrorMessage(requestError));
+        setError(errorMessage(requestError, fallbackErrorRef.current));
       }
     } finally {
       if (!controller.signal.aborted) {

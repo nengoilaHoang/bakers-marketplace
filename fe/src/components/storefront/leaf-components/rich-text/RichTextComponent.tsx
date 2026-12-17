@@ -1,6 +1,7 @@
 import { useOptionalStorefrontLayoutContext } from '@/hooks/storefront/useStorefrontLayoutContext';
 import { RichTextLeafComponent } from '@/types/layout-component/leaf-component';
 import { getBaseLayoutClassesAndStyle } from '@/utils/layoutClasses';
+import { useTranslations } from 'next-intl';
 import { useMemo, useRef, useState } from 'react';
 import CanvasNodeWrapper from '../../canvas/CanvasNodeWrapper';
 import { NodeRendererMode } from '../../NodeRenderer';
@@ -19,6 +20,7 @@ const RichTextComponent = ({
   sourceSlot,
   mode,
 }: CompositeComponentProps) => {
+  const t = useTranslations('storefront.render');
   const [openEditor, setOpenEditor] = useState(false);
   const [previewWidth, setPreviewWidth] = useState<number | undefined>(
     undefined,
@@ -68,7 +70,7 @@ const RichTextComponent = ({
   };
 
   const editorProps = {
-    'aria-label': 'Rich Text Component. Double click to edit the content.',
+    'aria-label': t('richTextAria'),
     'aria-expanded': openEditor,
     onDoubleClick: handleDoubleClick,
   };

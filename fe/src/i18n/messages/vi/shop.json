@@ -1,0 +1,605 @@
+{
+  "preOrderDetail": {
+    "title": "Đặt định kỳ",
+    "titleWithCode": "Đặt định kỳ {code}",
+    "heading": "Đặt định kỳ <code></code>",
+    "breadcrumb": {
+      "list": "Đặt định kỳ của tôi",
+      "detail": "Chi tiết"
+    },
+    "loadError": "Không thể tải đặt định kỳ",
+    "notFound": {
+      "title": "Không tìm thấy đặt định kỳ",
+      "description": "Yêu cầu này không tồn tại hoặc không phải của bạn.",
+      "action": "Xem đặt định kỳ của tôi"
+    },
+    "sentAt": "Gửi lúc {time}",
+    "cancelPreOrder": "Huỷ đặt định kỳ",
+    "approvalHint": "Hết giờ mà tiệm nào chưa duyệt thì món của tiệm đó bị bỏ khỏi đặt định kỳ.",
+    "placed": {
+      "title": "Đã gửi đặt định kỳ!",
+      "body": "Các tiệm sẽ duyệt một lần cho cả đợt. Sau đó mỗi kỳ hệ thống tự tạo đơn, bạn không cần đặt lại."
+    },
+    "declined": "Các tiệm đã từ chối nên đặt định kỳ không bắt đầu được.",
+    "expired": "Các tiệm không duyệt trước hạn nên đặt định kỳ đã hết hạn.",
+    "schedule": {
+      "title": "Lịch giao",
+      "description": "{schedule} · từ {start} đến {end}"
+    },
+    "items": {
+      "title": "Sản phẩm mỗi kỳ ({count})",
+      "description": "Giá giữ như lúc gửi yêu cầu."
+    },
+    "history": "Lịch sử",
+    "summary": {
+      "perCycle": "Mỗi kỳ",
+      "nextCycle": "Kỳ tới",
+      "payment": "Thanh toán",
+      "paymentValue": "Trừ vào thẻ đã lưu mỗi kỳ",
+      "skips": "Bỏ qua kỳ",
+      "skipsValue": "Còn {left}/{max} lượt"
+    },
+    "shipTo": "Giao tới",
+    "note": "Ghi chú: {note}",
+    "notices": {
+      "skipped": "Đã bỏ qua kỳ {number} ({date}).",
+      "cancelled": "Đã huỷ đặt định kỳ."
+    },
+    "errors": {
+      "lastCycle": "Đây là kỳ cuối còn lại. Muốn dừng thì huỷ cả đặt định kỳ.",
+      "cycleNotScheduled": "Kỳ này đã tới ngày hoặc đã được xử lý, không bỏ qua được nữa.",
+      "closed": "Đặt định kỳ này đã kết thúc.",
+      "generic": "Không thực hiện được. Vui lòng thử lại."
+    },
+    "cancelModal": {
+      "title": "Huỷ đặt định kỳ?",
+      "kienAsk": "Chắc chưa bạn?",
+      "body": "Mọi kỳ chưa tới sẽ bị huỷ. Đơn của các kỳ đã tạo vẫn giao bình thường. Bạn không thể hoàn tác.",
+      "reasonLabel": "Lý do (tuỳ chọn)",
+      "reasonPlaceholder": "Ví dụ: tiệm tạm nghỉ tháng sau",
+      "keep": "Giữ lại",
+      "cancelling": "Đang huỷ..."
+    },
+    "skipModal": {
+      "title": "Bỏ qua kỳ?",
+      "titleWithNumber": "Bỏ qua kỳ {number}?",
+      "body": "Kỳ giao ngày {date} sẽ không tạo đơn và không trừ tiền. Các kỳ khác vẫn giữ nguyên. Sau kỳ này bạn còn {left} lượt bỏ qua.",
+      "keep": "Giữ kỳ này",
+      "confirm": "Bỏ qua kỳ này"
+    }
+  },
+  "status": {
+    "order": {
+      "PENDING": "Chờ xác nhận",
+      "APPROVED": "Đã xác nhận",
+      "COMPLETED": "Hoàn thành",
+      "DECLINED": "Bị từ chối",
+      "EXPIRED": "Quá hạn duyệt",
+      "CANCELLED": "Đã huỷ",
+      "REFUNDED": "Đã hoàn tiền"
+    },
+    "orderItem": {
+      "PENDING": "Chờ tiệm duyệt",
+      "APPROVED": "Tiệm đã duyệt",
+      "DECLINED": "Tiệm từ chối",
+      "EXPIRED": "Tiệm không phản hồi"
+    },
+    "vendorPart": {
+      "PENDING": "Cần duyệt",
+      "APPROVED": "Đã duyệt",
+      "DECLINED": "Đã từ chối",
+      "EXPIRED": "Quá hạn duyệt"
+    },
+    "shipment": {
+      "LABEL_CREATED": "Đã tạo vận đơn",
+      "PICKED_UP": "Đã lấy hàng",
+      "IN_TRANSIT": "Đang vận chuyển",
+      "OUT_FOR_DELIVERY": "Đang giao hàng",
+      "DELIVERED": "Đã giao hàng"
+    },
+    "preOrder": {
+      "PENDING": "Chờ tiệm duyệt",
+      "APPROVED": "Đã duyệt, chờ bắt đầu",
+      "ACTIVE": "Đang giao định kỳ",
+      "COMPLETED": "Đã xong",
+      "DECLINED": "Bị từ chối",
+      "EXPIRED": "Quá hạn duyệt",
+      "CANCELLED": "Đã huỷ"
+    },
+    "cycle": {
+      "SCHEDULED": "Chưa tới",
+      "ORDER_CREATED": "Đã tạo đơn",
+      "SKIPPED": "Bỏ qua",
+      "CANCELLED": "Đã huỷ"
+    },
+    "frequency": {
+      "MONTHLY": "Mỗi tháng 1 lần",
+      "BIWEEKLY": "Mỗi tháng 2 lần"
+    },
+    "schedule": "{frequency} · {months} tháng ({cycles} kỳ)"
+  },
+  "shipment": {
+    "progress": "Tiến trình giao hàng"
+  },
+  "approvalCountdown": {
+    "expired": "Đã hết thời gian duyệt",
+    "waiting": "Thời gian chờ tiệm duyệt",
+    "updating": "Đang cập nhật đơn hàng...",
+    "remainingLabel": "Còn {time} để các tiệm duyệt đơn",
+    "deadline": "Hạn duyệt {time}."
+  },
+  "cancelOrder": {
+    "title": "Huỷ đơn hàng?",
+    "kienAsk": "Chắc chưa bạn?",
+    "body": "Đơn sẽ bị huỷ và các tiệm không chuẩn bị hàng nữa. Bạn không thể hoàn tác.",
+    "reasonLabel": "Lý do (tuỳ chọn)",
+    "reasonPlaceholder": "Ví dụ: đặt nhầm số lượng",
+    "keep": "Giữ đơn",
+    "cancelling": "Đang huỷ...",
+    "confirm": "Huỷ đơn",
+    "errors": {
+      "notPending": "Đơn đã được tiệm xác nhận nên không huỷ được nữa.",
+      "generic": "Không huỷ được đơn. Vui lòng thử lại."
+    }
+  },
+  "myOrdersTabs": {
+    "label": "Loại đơn",
+    "single": "Đơn mua lẻ",
+    "recurring": "Đặt định kỳ"
+  },
+  "orderCard": {
+    "title": "Đơn {number}",
+    "placedAt": "Đặt lúc {time}",
+    "moreItems": "và {count} món khác",
+    "quantity": "{count} sản phẩm"
+  },
+  "orderItem": {
+    "imageAlt": "Ảnh {title}",
+    "discontinued": "(đã ngừng bán)",
+    "declineReason": "Lý do: {reason}",
+    "expired": "Tiệm không duyệt trước hạn nên món này bị bỏ khỏi đơn.",
+    "note": "Ghi chú: {note}",
+    "ratedOn": "Đánh giá ngày {date}",
+    "rate": "Đánh giá"
+  },
+  "orderTotals": {
+    "subtotal": "Tạm tính",
+    "deliveryFee": "Phí giao hàng",
+    "notCalculated": "Chưa tính",
+    "total": "Tổng cộng"
+  },
+  "rateItem": {
+    "title": "Đánh giá sản phẩm",
+    "starsLabel": "Số sao",
+    "starsFor": "Số sao cho {title}",
+    "commentLabel": "Nhận xét",
+    "commentPlaceholder": "Bánh có ngon không, giao có đúng hẹn không...",
+    "later": "Để sau",
+    "sending": "Đang gửi...",
+    "submit": "Gửi đánh giá",
+    "errors": {
+      "noStars": "Hãy chọn số sao.",
+      "alreadyRated": "Bạn đã đánh giá món này rồi.",
+      "generic": "Không gửi được đánh giá. Vui lòng thử lại."
+    }
+  },
+  "paymentArt": {
+    "international": "Thẻ Visa và Mastercard",
+    "domestic": "Logo VNPAY"
+  },
+  "preOrderCard": {
+    "title": "Đặt định kỳ {code}",
+    "moreItems": "và {count} món khác",
+    "nextCycle": "Kỳ tới: {date}",
+    "noUpcoming": "Không còn kỳ nào sắp tới",
+    "perCycle": "/ kỳ"
+  },
+  "preOrderCycles": {
+    "next": "Kỳ tới",
+    "order": "Đơn {number}",
+    "autoCreated": "Đơn được tạo tự động lúc 00:00 ngày này",
+    "skipping": "Đang bỏ qua...",
+    "skip": "Bỏ qua kỳ này"
+  },
+  "landing": {
+    "seeMore": "Xem thêm",
+    "pageTitle": "Cộng đồng làm bánh",
+    "pageDescription": "Tìm công thức, học hỏi từ cộng đồng và chuẩn bị nguyên liệu cho món bánh tiếp theo.",
+    "latest": {
+      "title": "Mới cập nhật",
+      "error": "Không thể tải công thức mới nhất",
+      "empty": "Chưa có công thức nào để hiển thị"
+    },
+    "forum": {
+      "title": "Từ diễn đàn",
+      "description": "Hỏi đáp, mẹo hay và thành phẩm từ những người làm bánh tại nhà.",
+      "action": "Tham gia thảo luận",
+      "loading": "Đang tải bài viết",
+      "empty": "Chưa có bài viết nào để hiển thị"
+    },
+    "cta": {
+      "title": "Chia sẻ công thức của bạn",
+      "action": "+ Tạo tài khoản"
+    },
+    "hero": {
+      "eyebrow": "Cộng đồng làm bánh và sàn nguyên liệu",
+      "title": "Khám phá thế giới làm bánh",
+      "signUp": "Đăng ký miễn phí",
+      "explore": "Khám phá công thức",
+      "kienGreeting": "Chào bạn! Hôm nay mình nướng gì nè?"
+    },
+    "topics": {
+      "title": "Hôm nay bạn muốn làm bánh gì?",
+      "bread": "Bánh mì",
+      "cake": "Bánh kem",
+      "cookie": "Cookie",
+      "chocolate": "Chocolate",
+      "healthy": "Healthy",
+      "easy": "Dễ làm",
+      "viewAll": "Xem tất cả"
+    }
+  },
+  "productCard": {
+    "imageAlt": "Ảnh {title}",
+    "soldOut": "Hết hàng"
+  },
+  "cartLink": {
+    "label": "Giỏ hàng",
+    "withCount": "Giỏ hàng ({count} món)"
+  },
+  "quantityStepper": {
+    "label": "Số lượng {label}",
+    "decrease": "Giảm số lượng",
+    "increase": "Tăng số lượng"
+  },
+  "payment": {
+    "title": "Phương thức thanh toán",
+    "change": "Thay đổi",
+    "default": "Mặc định",
+    "cardSubtitle": "{network} · Hết hạn {expiry}",
+    "domesticSelected": "Thẻ nội địa đã chọn",
+    "viaVnpay": "Thanh toán qua VNPAY",
+    "domesticHint": "Thẻ ATM ngân hàng trong nước",
+    "selected": "Đã chọn",
+    "choose": "Chọn phương thức thanh toán",
+    "methods": {
+      "international": {
+        "title": "Thẻ quốc tế (Visa, Mastercard)",
+        "description": "Lưu thẻ một lần, lần sau chọn lại nhanh."
+      },
+      "domestic": {
+        "title": "Thẻ nội địa (VNPAY)",
+        "description": "Thanh toán qua cổng VNPAY bằng thẻ ATM trong nước."
+      }
+    },
+    "modal": {
+      "addInternational": "Thêm thẻ quốc tế mới",
+      "chooseInternational": "Chọn thẻ quốc tế",
+      "noInternational": "Chưa có thẻ quốc tế nào được lưu.",
+      "addInternationalButton": "+ Thêm thẻ quốc tế mới",
+      "back": "Quay lại",
+      "confirm": "Xác nhận"
+    },
+    "form": {
+      "holder": "Tên chủ thẻ",
+      "number": "Số thẻ",
+      "expiry": "Ngày hết hạn",
+      "makeDefault": "Đặt làm phương thức mặc định",
+      "cancel": "Huỷ",
+      "saving": "Đang lưu...",
+      "save": "Lưu thẻ"
+    },
+    "errors": {
+      "holderRequired": "Vui lòng nhập tên chủ thẻ.",
+      "stripeNotReady": "Stripe chưa sẵn sàng. Vui lòng thử lại.",
+      "verifyFailed": "Không thể xác thực thẻ.",
+      "addFailed": "Không thể thêm phương thức thanh toán.",
+      "loadFailed": "Không thể tải danh sách phương thức thanh toán đã lưu."
+    }
+  },
+  "cart": {
+    "title": "Giỏ hàng",
+    "item": {
+      "select": "Chọn {title}",
+      "imageAlt": "Ảnh {title}",
+      "remove": "Bỏ {title} khỏi giỏ",
+      "soldOut": "Hết hàng",
+      "noteFor": "Ghi chú cho {title}",
+      "notePlaceholder": "Ghi chú cho tiệm"
+    },
+    "removed": "Đã bỏ khỏi giỏ vì sản phẩm không còn bán: {titles}.",
+    "empty": {
+      "title": "Giỏ hàng đang trống",
+      "description": "Ghé cửa hàng và chọn vài món bánh bạn thích nhé.",
+      "action": "Đến cửa hàng"
+    },
+    "selectAll": "Chọn tất cả ({count})",
+    "removeSelected": "Xoá {count} món đã chọn",
+    "otherShop": "Tiệm khác",
+    "selectShop": "Chọn tất cả món của {shop}",
+    "selectThisShop": "Chọn tất cả món của tiệm này",
+    "total": "Tổng cộng",
+    "refreshing": "Đang cập nhật giá...",
+    "selectToOrder": "Chọn món để đặt hàng",
+    "placeOrder": "Đặt hàng ({count})",
+    "continueShopping": "Tiếp tục mua sắm"
+  },
+  "checkout": {
+    "title": "Đặt hàng",
+    "steps": {
+      "label": "Các bước đặt hàng",
+      "address": "Địa chỉ giao hàng",
+      "payment": "Phương thức thanh toán"
+    },
+    "fields": {
+      "recipientName": {
+        "label": "Người nhận",
+        "placeholder": "Họ và tên",
+        "required": "Vui lòng nhập người nhận."
+      },
+      "phone": {
+        "label": "Số điện thoại",
+        "placeholder": "Ví dụ: 0901234567",
+        "required": "Vui lòng nhập số điện thoại.",
+        "invalid": "Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0 hoặc +84."
+      },
+      "streetAddress": {
+        "label": "Địa chỉ",
+        "placeholder": "Số nhà, tên đường",
+        "required": "Vui lòng nhập địa chỉ."
+      },
+      "province": {
+        "label": "Tỉnh / thành phố",
+        "placeholder": "Chọn tỉnh / thành phố",
+        "required": "Vui lòng chọn tỉnh / thành phố."
+      },
+      "ward": {
+        "label": "Phường / xã",
+        "placeholder": "Chọn phường / xã",
+        "required": "Vui lòng chọn phường / xã.",
+        "provinceFirst": "Chọn tỉnh / thành phố trước",
+        "loading": "Đang tải danh sách..."
+      },
+      "note": {
+        "label": "Ghi chú giao hàng",
+        "placeholder": "Ví dụ: giao giờ hành chính, gọi trước khi đến"
+      }
+    },
+    "errors": {
+      "insufficientStock": "Một số món không còn đủ hàng. Hãy quay lại giỏ hàng để cập nhật số lượng.",
+      "productNotFound": "Một số món đã ngừng bán. Hãy quay lại giỏ hàng để cập nhật.",
+      "invalidPaymentMethod": "Thẻ đã chọn không dùng được cho đặt định kỳ. Hãy chọn một thẻ đã lưu của bạn.",
+      "invalidStartDate": "Ngày bắt đầu phải từ hôm nay tới {days} ngày sau.",
+      "forbidden": "Tài khoản này không thể đặt hàng.",
+      "generic": "Không thể đặt hàng lúc này. Vui lòng thử lại.",
+      "needSavedCard": "Đặt định kỳ cần một thẻ đã lưu để trừ tiền mỗi kỳ. Hãy chọn hoặc thêm thẻ quốc tế."
+    },
+    "cannotOrder": "Tài khoản cửa hàng và quản trị viên không đặt hàng được. Hãy dùng tài khoản khách hàng.",
+    "becomeBaker": "Muốn đặt hàng giao định kỳ mỗi tháng? <link>Trở thành Baker</link>",
+    "mode": {
+      "title": "Cách đặt",
+      "once": {
+        "title": "Mua một lần",
+        "hint": "Đặt một đơn như bình thường."
+      },
+      "recurring": {
+        "title": "Đặt định kỳ",
+        "hint": "Các tiệm duyệt một lần, mỗi kỳ hệ thống tự tạo đơn."
+      }
+    },
+    "recurring": {
+      "frequency": "Tần suất",
+      "duration": "Trong",
+      "months": "{count} tháng",
+      "startDate": "Ngày giao kỳ đầu",
+      "summary": "{cycles} kỳ, giá giữ như hôm nay. Mỗi kỳ đơn được tạo lúc 00:00 ngày giao; bạn có thể <strong>bỏ qua tối đa {maxSkips} kỳ</strong> (trước ngày giao của kỳ đó) hoặc huỷ cả đặt định kỳ."
+    },
+    "recurringCardNotice": "Đặt định kỳ trừ tiền tự động mỗi kỳ, nên cần chọn một <strong>thẻ quốc tế đã lưu</strong>. Không dùng được tiền mặt hay VNPAY một lần.",
+    "summary": {
+      "perCycle": "Mỗi kỳ ({count} món)",
+      "order": "Đơn hàng ({count} món)",
+      "cycles": "Số kỳ",
+      "cyclesValue": "{count} kỳ",
+      "estimatedTotal": "Dự kiến cả đợt",
+      "recurringHint": "Chưa trừ tiền lúc này. Yêu cầu được gửi tới các tiệm để duyệt một lần; mỗi kỳ khi đơn được tạo, hệ thống trừ tiền vào thẻ đã chọn.",
+      "onceHint": "Chưa cần thanh toán lúc này. Đơn được gửi tới các tiệm để xác nhận."
+    },
+    "otherShop": "Tiệm khác",
+    "usd": {
+      "amount": "Số tiền thanh toán (USD)",
+      "estimate": "Ước tính theo VND",
+      "note": "Bạn sẽ được thanh toán bằng ${amount} USD. Số tiền VND thực tế phụ thuộc vào tỷ giá và phí giao dịch ngoại tệ của ngân hàng phát hành thẻ."
+    },
+    "backToCart": "Về giỏ hàng",
+    "continue": "Tiếp tục",
+    "submitting": "Đang gửi...",
+    "submitRecurring": "Gửi đặt định kỳ",
+    "submit": "Đặt hàng",
+    "back": "Quay lại",
+    "editCart": "Sửa giỏ hàng",
+    "empty": {
+      "title": "Chưa chọn món nào để đặt",
+      "description": "Vào giỏ hàng, tick các món muốn đặt rồi quay lại nhé."
+    }
+  },
+  "myOrders": {
+    "title": "Đơn hàng của tôi",
+    "filterLabel": "Lọc theo trạng thái",
+    "all": "Tất cả",
+    "loading": "Đang tải đơn hàng",
+    "loadError": "Không thể tải đơn hàng",
+    "genericError": "Đã có lỗi xảy ra.",
+    "empty": {
+      "filtered": "Không có đơn nào ở trạng thái này",
+      "noSingle": "Bạn chưa có đơn mua lẻ nào",
+      "none": "Bạn chưa có đơn hàng nào",
+      "description": "Các đơn bạn đặt sẽ hiện ở đây để theo dõi.",
+      "action": "Đến cửa hàng"
+    }
+  },
+  "orderDetail": {
+    "title": "Chi tiết đơn hàng",
+    "titleWithNumber": "Đơn {number}",
+    "heading": "Đơn <code></code>",
+    "breadcrumb": {
+      "list": "Đơn hàng của tôi",
+      "detail": "Chi tiết"
+    },
+    "loadError": "Không thể tải đơn hàng",
+    "notFound": {
+      "title": "Không tìm thấy đơn hàng",
+      "description": "Đơn này không tồn tại hoặc không phải của bạn.",
+      "action": "Xem đơn của tôi"
+    },
+    "placedAt": "Đặt lúc {time}",
+    "cancel": "Huỷ đơn",
+    "reordering": "Đang thêm...",
+    "reorderButton": "Đặt lại",
+    "reorder": {
+      "discontinued": "{title} (ngừng bán)",
+      "soldOut": "{title} (hết hàng)",
+      "none": "Không món nào còn mua được: {items}.",
+      "added": "Đã thêm {count} món vào giỏ theo giá hiện tại.",
+      "skipped": "Bỏ qua: {items}.",
+      "error": "Không đặt lại được. Vui lòng thử lại."
+    },
+    "approvalHint": "Hết giờ mà tiệm nào chưa duyệt thì món của tiệm đó bị bỏ khỏi đơn.",
+    "preOrder": {
+      "view": "Xem đặt định kỳ",
+      "notice": "Đơn tạo tự động cho kỳ {number}/{total} của đặt định kỳ {code}."
+    },
+    "placed": {
+      "paidTitle": "Thanh toán VNPAY thành công!",
+      "title": "Đặt hàng thành công!",
+      "paidBody": "Đơn đã được thanh toán và đang chờ các tiệm xác nhận.",
+      "body": "Đơn đang chờ các tiệm xác nhận. Bạn có thể huỷ khi đơn còn ở trạng thái chờ xác nhận."
+    },
+    "expired": "Các tiệm không duyệt đơn trước hạn nên đơn đã hết hạn. Bạn có thể bấm Đặt lại để đặt đơn mới.",
+    "viewCart": "Xem giỏ hàng",
+    "shipment": {
+      "title": "Theo dõi giao hàng",
+      "carrier": "Đơn vị vận chuyển",
+      "trackingNumber": "Mã vận đơn",
+      "status": "Trạng thái",
+      "deliveredAt": "Đã giao lúc",
+      "estimated": "Dự kiến giao"
+    },
+    "preparing": "Các tiệm đã xác nhận đơn và đang chuẩn bị hàng.",
+    "items": "Sản phẩm ({count})",
+    "history": "Lịch sử đơn hàng",
+    "note": "Ghi chú: {note}",
+    "shipTo": "Giao tới",
+    "notices": {
+      "cancelled": "Đã huỷ đơn hàng.",
+      "rated": "Cảm ơn bạn đã đánh giá!"
+    }
+  },
+  "myPreOrders": {
+    "pageTitle": "Đặt định kỳ của tôi",
+    "title": "Đơn hàng của tôi",
+    "intro": "Các tiệm duyệt một lần, sau đó mỗi kỳ hệ thống tự tạo đơn cho bạn. Đơn của từng kỳ xem trong chi tiết đặt định kỳ. Đặt định kỳ ở bước Đặt hàng trong giỏ.",
+    "filterLabel": "Lọc theo trạng thái",
+    "all": "Tất cả",
+    "loading": "Đang tải",
+    "loadError": "Không thể tải đặt định kỳ",
+    "genericError": "Đã có lỗi xảy ra.",
+    "empty": {
+      "filtered": "Không có yêu cầu nào ở trạng thái này",
+      "none": "Bạn chưa đặt định kỳ lần nào",
+      "description": "Chọn món vào giỏ, tới bước Đặt hàng rồi chọn \"Đặt định kỳ\".",
+      "action": "Đến cửa hàng"
+    }
+  },
+  "vnpayReturn": {
+    "pageTitle": "Kết quả thanh toán VNPAY",
+    "title": "Kết quả thanh toán",
+    "verifyError": "Không thể xác thực kết quả thanh toán VNPAY.",
+    "backToOrders": "Về đơn hàng",
+    "verifying": "Đang xác thực kết quả thanh toán VNPAY...",
+    "viewOrder": "Xem đơn hàng",
+    "success": "Thanh toán VNPAY thành công!",
+    "cancelled": "Bạn đã hủy thanh toán VNPAY.",
+    "failed": "Thanh toán VNPAY không thành công (mã lỗi: {code})."
+  },
+  "products": {
+    "title": "Cửa hàng",
+    "metaDescription": "Bánh ngọt và đồ nướng từ các tiệm bánh trên Bakers Marketplace.",
+    "intro": "Bánh ngọt và đồ nướng từ các tiệm bánh. Bỏ vào giỏ món của nhiều tiệm và đặt một lần.",
+    "loadError": "Không thể tải sản phẩm",
+    "loading": "Đang tải sản phẩm",
+    "empty": {
+      "title": "Chưa có sản phẩm nào",
+      "description": "Các tiệm bánh chưa đăng bán sản phẩm. Quay lại sau nhé!"
+    },
+    "loadMoreError": "Không thể tải thêm sản phẩm",
+    "loadMoreErrorMessage": "Không thể tải thêm sản phẩm. Vui lòng thử lại.",
+    "loadingMore": "Đang tải…",
+    "loadMore": "Tải thêm sản phẩm",
+    "end": "Bạn đã xem hết {count} sản phẩm."
+  },
+  "productDetail": {
+    "title": "Sản phẩm",
+    "metaDescription": "Chi tiết sản phẩm trên Bakers Marketplace.",
+    "breadcrumb": "Cửa hàng",
+    "loadError": "Không thể tải sản phẩm",
+    "notFound": {
+      "title": "Không tìm thấy sản phẩm",
+      "description": "Sản phẩm này không tồn tại hoặc đã ngừng bán.",
+      "action": "Xem sản phẩm khác"
+    },
+    "imageAlt": "Ảnh {title}",
+    "visitStorefront": "Xem cửa hàng",
+    "inStock": "Còn {stock} {unit}",
+    "soldOut": "Hết hàng",
+    "addToCart": "Thêm vào giỏ",
+    "added": "Đã thêm",
+    "addedStatus": "Đã thêm vào giỏ hàng",
+    "buyNow": "Mua ngay",
+    "allInCart": "Bạn đã bỏ vào giỏ toàn bộ {count} {unit} còn lại.",
+    "inCart": "Đã có {count} {unit} trong giỏ.",
+    "notes": "Lưu ý",
+    "tags": "Thẻ"
+  },
+  "spending": {
+    "title": "Thống kê chi tiêu",
+    "intro": "Bạn đã chi bao nhiêu, cho tiệm nào, món nào.",
+    "rangeHint": "Chỉ tính đơn đã giao xong (Hoàn thành), theo ngày nhận hàng; gồm cả phí giao hàng.",
+    "loadError": "Không thể tải thống kê",
+    "genericError": "Đã có lỗi xảy ra.",
+    "tiles": {
+      "total": "Tổng đã chi",
+      "orders": "Số đơn",
+      "average": "Trung bình mỗi đơn",
+      "inDelivery": "Đang giao (chưa tính)",
+      "inDeliveryNote": "{count} đơn đang trên đường",
+      "preOrder": "Trong đó: đặt định kỳ",
+      "preOrderNote": "Đơn hệ thống tự tạo mỗi kỳ"
+    },
+    "empty": {
+      "title": "Chưa có đơn hoàn thành trong khoảng này",
+      "description": "Thử chọn khoảng thời gian dài hơn.",
+      "action": "Xem đơn của tôi"
+    },
+    "chart": {
+      "title": "Chi tiêu theo thời gian",
+      "description": "Rê chuột lên từng cột để xem số tiền và số đơn.",
+      "label": "Tiền đã chi"
+    },
+    "byShop": {
+      "title": "Chi theo tiệm",
+      "description": "Tiền hàng của từng tiệm (không gồm phí giao).",
+      "label": "{shop} · {count} đơn"
+    },
+    "topProducts": {
+      "title": "Sản phẩm mua nhiều",
+      "description": "Theo số tiền, tối đa 20 sản phẩm.",
+      "viewCart": "Xem giỏ hàng",
+      "added": "Đã thêm {title} vào giỏ theo giá hiện tại.",
+      "loadError": "Không thể tải sản phẩm",
+      "empty": "Chưa mua sản phẩm nào trong khoảng này.",
+      "discontinued": "(đã ngừng bán)",
+      "meta": "{quantity} {unit} · mua gần nhất {date}",
+      "buyAgain": "Mua lại"
+    }
+  }
+}

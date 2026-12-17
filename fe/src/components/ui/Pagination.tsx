@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import Icon from '@/components/ui/Icon';
 import IconButton from '@/components/ui/IconButton';
 import type { Pagination as PaginationData } from '@/types/admin';
@@ -9,6 +11,7 @@ type PaginationProps = Readonly<{
 
 // Thanh chuyển trang dưới bảng: "1–20 / 57" + nút trang trước / sau.
 export default function Pagination({ pagination, onPageChange }: PaginationProps) {
+  const t = useTranslations('common.pagination');
   const { page, pageSize, total } = pagination;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
@@ -20,12 +23,12 @@ export default function Pagination({ pagination, onPageChange }: PaginationProps
   const last = Math.min(page * pageSize, total);
 
   return (
-    <nav aria-label='Phân trang' className='flex items-center justify-end gap-3'>
+    <nav aria-label={t('label')} className='flex items-center justify-end gap-3'>
       <p className='text-body-sm text-ink-muted'>
-        {first}–{last} / {total}
+        {t('range', { first, last, total })}
       </p>
       <IconButton
-        label='Trang trước'
+        label={t('previous')}
         variant='muted'
         size='sm'
         disabled={page <= 1}
@@ -34,7 +37,7 @@ export default function Pagination({ pagination, onPageChange }: PaginationProps
         <Icon name='chevron-left' className='size-4' />
       </IconButton>
       <IconButton
-        label='Trang sau'
+        label={t('next')}
         variant='muted'
         size='sm'
         disabled={page >= pageCount}

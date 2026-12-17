@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { cn } from '@/lib/cn';
 
 import Icon from './Icon';
@@ -30,6 +32,7 @@ export default function QuantityStepper({
   disabled = false,
   className,
 }: QuantityStepperProps) {
+  const t = useTranslations('shop.quantityStepper');
   const sizes = SIZES[size];
   const clamp = (next: number) => Math.max(min, Math.min(max, Number.isFinite(next) ? next : min));
   const buttonClasses = cn(
@@ -40,7 +43,7 @@ export default function QuantityStepper({
   return (
     <div
       role='group'
-      aria-label={`Số lượng ${label}`}
+      aria-label={t('label', { label })}
       className={cn(
         'inline-flex items-center overflow-hidden rounded-full border border-border bg-field focus-within:ring-2 focus-within:ring-accent/40',
         sizes.box,
@@ -49,7 +52,7 @@ export default function QuantityStepper({
     >
       <button
         type='button'
-        aria-label='Giảm số lượng'
+        aria-label={t('decrease')}
         className={buttonClasses}
         disabled={disabled || value <= min}
         onClick={() => onChange(clamp(value - 1))}
@@ -59,7 +62,7 @@ export default function QuantityStepper({
       <input
         type='number'
         inputMode='numeric'
-        aria-label={`Số lượng ${label}`}
+        aria-label={t('label', { label })}
         min={min}
         max={max}
         value={value}
@@ -72,7 +75,7 @@ export default function QuantityStepper({
       />
       <button
         type='button'
-        aria-label='Tăng số lượng'
+        aria-label={t('increase')}
         className={buttonClasses}
         disabled={disabled || value >= max}
         onClick={() => onChange(clamp(value + 1))}

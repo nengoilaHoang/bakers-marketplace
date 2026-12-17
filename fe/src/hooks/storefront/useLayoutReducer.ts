@@ -26,6 +26,8 @@ type LayoutAction =
         value: unknown;
         bp?: string;
         recordHistory?: boolean;
+        /** When the edit happened (ms), to merge rapid edits of one field into one undo step */
+        at?: number;
       };
     }
   | {
@@ -35,6 +37,7 @@ type LayoutAction =
         newComponent: NewFlattenComponent;
         breakpoint: DeviceBreakpoint;
         slot: number;
+        autoPlace?: boolean;
       };
     }
   | {
@@ -69,9 +72,13 @@ type LayoutHistoryState = {
   past: LayoutStateWithRevision[];
   present: LayoutStateWithRevision;
   future: LayoutStateWithRevision[];
+  /** The last field edit, so typing in one input becomes a single undo step */
+  lastEdit?: { key: string; at: number };
 };
 
 const MAX_HISTORY_STEPS = 50;
+// Edits of the same field closer together than this are merged into one undo step
+const MERGE_EDITS_WITHIN_MS = 1000;
 
 export type LayoutState = {
   id: string;
@@ -98,12 +105,13 @@ const layoutReducer = (
 ): LayoutStateWithRevision => {
   switch (action.type) {
     case 'NEW_COMPONENT': {
-      const { targetParentId, newComponent, breakpoint, slot } = action.payload;
+      const { targetParentId, newComponent, breakpoint, slot, autoPlace } =
+        action.payload;
       const { components } = state;
       const parent = components[targetParentId];
       if (!parent) return state;
 
-      if (parent.type === 'REPEATER') {
+      if (parent.componentCategory === 'REPEATER') {
         if (parent.itemTemplate && components[parent.itemTemplate]) {
           return state;
         }
@@ -137,14 +145,14 @@ const layoutReducer = (
         };
       }
 
-      if (parent.type !== 'COMPOSITE') return state;
-      if (parent.slots?.[breakpoint]?.[slot]) return state;
+      if (parent.componentCategory !== 'COMPOSITE') return state;
+      if (!autoPlace && parent.slots?.[breakpoint]?.[slot]) return state;
 
       const nextComponents = { ...state.components };
       const nextNewComponents = new Set(state.newComponents);
 
-      const isBentoParent =
-        parent.componentType === 'GRID' && parent.config.layout === 'BENTO';
+      const isGridParent = parent.componentType === 'GRID';
+      const isBentoParent = isGridParent && parent.config.layout === 'BENTO';
 
       const newComponentWithId = {
         ...newComponent,
@@ -175,35 +183,114 @@ const layoutReducer = (
         tablet: {},
       };
 
-      // Get the next unoccupied slot if not empty, recursively
+      const getSpan = (
+        cfg: unknown,
+        key: 'colSpan' | 'rowSpan',
+        bp: DeviceBreakpoint,
+      ): number => {
+        const raw = (cfg as Record<string, unknown> | undefined)?.[key];
+        if (typeof raw === 'number' && raw > 0) return raw;
+        if (raw && typeof raw === 'object') {
+          const bpVal = (raw as Record<string, unknown>)[bp];
+          if (typeof bpVal === 'number' && bpVal > 0) return bpVal;
+        }
+        return 1;
+      };
+
+      const getOccupiedCells = (bp: DeviceBreakpoint): Set<number> => {
+        const bpSlots = existingSlots[bp] ?? {};
+        const occupied = new Set<number>();
+        if (!isGridParent) {
+          for (const key of Object.keys(bpSlots)) {
+            const idx = Number(key);
+            if (!Number.isNaN(idx) && idx >= 1) occupied.add(idx);
+          }
+          return occupied;
+        }
+        const cols = parent.config.cols?.[bp] ?? 1;
+        for (const [slotKey, cid] of Object.entries(bpSlots)) {
+          const start = Number(slotKey);
+          if (Number.isNaN(start) || start < 1) continue;
+          const child = state.components[cid];
+          const cs = getSpan(child?.config, 'colSpan', bp);
+          const rs = getSpan(child?.config, 'rowSpan', bp);
+          const startIdx = start - 1;
+          const startRow = Math.floor(startIdx / cols);
+          const startCol = startIdx % cols;
+          for (let r = startRow; r < startRow + rs; r++) {
+            for (let c = startCol; c < Math.min(startCol + cs, cols); c++) {
+              occupied.add(r * cols + c + 1);
+            }
+          }
+        }
+        return occupied;
+      };
+
+      // Get the first visually unoccupied 1-indexed slot (accounting for colSpan/rowSpan)
       const getUnoccupiedSlot = (
         bp: DeviceBreakpoint,
         targetSlot: number,
       ): number => {
-        const occupied = Boolean(existingSlots[bp]?.[targetSlot]);
-        return occupied ? getUnoccupiedSlot(bp, targetSlot + 1) : targetSlot;
+        const occupied = getOccupiedCells(bp);
+        let candidate = Math.max(1, targetSlot);
+        while (occupied.has(candidate)) {
+          candidate++;
+        }
+        return candidate;
       };
+
+      const desktopSlot = getUnoccupiedSlot('desktop', slot);
+      const tabletSlot = getUnoccupiedSlot('tablet', slot);
+      const mobileSlot = getUnoccupiedSlot('mobile', slot);
 
       const nextSlots = {
         desktop: {
           ...existingSlots.desktop,
-          [getUnoccupiedSlot('desktop', slot)]: newComponentWithId.id,
+          [desktopSlot]: newComponentWithId.id,
         },
         tablet: {
           ...existingSlots.tablet,
-          [getUnoccupiedSlot('tablet', slot)]: newComponentWithId.id,
+          [tabletSlot]: newComponentWithId.id,
         },
         mobile: {
           ...existingSlots.mobile,
-          [getUnoccupiedSlot('mobile', slot)]: newComponentWithId.id,
+          [mobileSlot]: newComponentWithId.id,
         },
       };
 
+      let nextParentConfig = parent.config;
+      if (isGridParent && parent.config.rows) {
+        const nextRows = { ...parent.config.rows };
+        let rowsChanged = false;
+        const placedByBp: Record<DeviceBreakpoint, number> = {
+          desktop: desktopSlot,
+          tablet: tabletSlot,
+          mobile: mobileSlot,
+        };
+        for (const bp of ['desktop', 'tablet', 'mobile'] as const) {
+          const currentRows = nextRows[bp];
+          const cols = parent.config.cols?.[bp] ?? 1;
+          if (currentRows !== undefined && cols > 0) {
+            const neededRows =
+              Math.floor((placedByBp[bp] - 1) / cols) +
+              getSpan(newComponentWithId.config, 'rowSpan', bp);
+            if (neededRows > currentRows) {
+              nextRows[bp] = neededRows;
+              rowsChanged = true;
+            }
+          }
+        }
+        if (rowsChanged) {
+          nextParentConfig = { ...parent.config, rows: nextRows };
+        }
+      }
+
       nextComponents[targetParentId] = {
         ...parent,
+        config: nextParentConfig,
         children: nextChildren,
         slots: nextSlots,
-      };
+      } as FlattenCompositeComponent;
 
       // Mark the parent as dirty
       const nextDirtyComponents = new Set(state.dirtyComponents);
@@ -318,7 +405,7 @@ const layoutReducer = (
     case 'SWITCH_GRID_LAYOUT': {
       const { targetComponentId, layout, bp, childSpans } = action.payload;
       const targetComponent = state.components[targetComponentId];
-      if (!targetComponent || targetComponent.componentType !== 'GRID') {
+      if (targetComponent?.componentType !== 'GRID') {
         return state;
       }
 
@@ -407,8 +494,8 @@ const layoutReducer = (
       const targetParent = components[targetParentId];
 
       if (
-        sourceParent?.type !== 'COMPOSITE' ||
-        targetParent?.type !== 'COMPOSITE'
+        sourceParent?.componentCategory !== 'COMPOSITE' ||
+        targetParent?.componentCategory !== 'COMPOSITE'
       ) {
         return state;
       }
@@ -437,12 +524,15 @@ const layoutReducer = (
           if (seen.has(currentId)) continue;
           seen.add(currentId);
           const node = state.components[currentId];
-          if (node?.type === 'COMPOSITE') {
+          if (node?.componentCategory === 'COMPOSITE') {
             // Add all children of the composite to the stack for further exploration.
             if (node.slots?.[breakpoint]) {
               stack.push(...Object.values(node.slots[breakpoint]));
             }
-          } else if (node?.type === 'REPEATER' && node.itemTemplate) {
+          } else if (
+            node?.componentCategory === 'REPEATER' &&
+            node.itemTemplate
+          ) {
             stack.push(node.itemTemplate);
           }
         }
@@ -667,7 +757,7 @@ const layoutReducer = (
         parent: FlattenComponent,
         components: Record<string, FlattenComponent>,
       ) => {
-        if (parent.type === 'COMPOSITE') {
+        if (parent.componentCategory === 'COMPOSITE') {
           const composite = components[parent.id] as FlattenCompositeComponent;
           const childIds = composite.children;
           if (!childIds || childIds.length === 0) return;
@@ -677,7 +767,7 @@ const layoutReducer = (
             delete components[childId];
             componentsToRemove.add(childId);
           }
-        } else if (parent.type === 'REPEATER') {
+        } else if (parent.componentCategory === 'REPEATER') {
           const itemTemplateId = parent.itemTemplate;
           if (itemTemplateId) {
             const component = components[itemTemplateId];
@@ -695,7 +785,7 @@ const layoutReducer = (
         nextDirtyComponents.add(parentId);
       }
 
-      switch (parent.type) {
+      switch (parent.componentCategory) {
         case 'COMPOSITE': {
           const newComponents = { ...state.components };
           const newChildren = parent.children?.filter(
@@ -774,7 +864,7 @@ const layoutReducer = (
       const parent = components[parentId];
       if (!parent) return state;
 
-      if (parent.type !== 'COMPOSITE') return state;
+      if (parent.componentCategory !== 'COMPOSITE') return state;
 
       const breakpointSlots = { ...parent.slots?.[breakpoint] };
       delete breakpointSlots[slot];
@@ -819,6 +909,7 @@ const historyLayoutReducer = (
         past: history.past.slice(0, -1),
         present: previous,
         future: [history.present, ...history.future],
+        lastEdit: undefined,
       };
     }
     case 'REDO': {
@@ -828,6 +919,7 @@ const historyLayoutReducer = (
         past: [...history.past, history.present],
         present: next,
         future: remainingFuture,
+        lastEdit: undefined,
       };
     }
     case 'RESET': {
@@ -841,8 +933,12 @@ const historyLayoutReducer = (
       };
     }
     default: {
-      const nextPresent = layoutReducer(history.present, action);
-      if (nextPresent === history.present) return history;
+      const rawNext = layoutReducer(history.present, action);
+      if (rawNext === history.present) return history;
+      const nextPresent: LayoutStateWithRevision = {
+        ...rawNext,
+        revision: history.present.revision + 1,
+      };
       if (
         action.type === 'UPDATE_COMPONENT' &&
         action.payload.recordHistory === false
@@ -852,6 +948,33 @@ const historyLayoutReducer = (
           present: nextPresent,
         };
       }
+
+      const lastEdit =
+        action.type === 'UPDATE_COMPONENT' && action.payload.at !== undefined
+          ? {
+              key: [
+                action.payload.targetComponentId,
+                action.payload.pathname,
+                action.payload.bp ?? '',
+              ].join('|'),
+              at: action.payload.at,
+            }
+          : undefined;
+
+      // Another edit of the same field right after the last one: keep the undo step it made
+      if (
+        lastEdit &&
+        history.lastEdit?.key === lastEdit.key &&
+        lastEdit.at - history.lastEdit.at < MERGE_EDITS_WITHIN_MS &&
+        history.future.length === 0
+      ) {
+        return {
+          ...history,
+          present: nextPresent,
+          lastEdit,
+        };
+      }
+
       return {
         past: [
           ...history.past.slice(-(MAX_HISTORY_STEPS - 1)),
@@ -859,6 +982,7 @@ const historyLayoutReducer = (
         ],
         present: nextPresent,
         future: [],
+        lastEdit,
       };
     }
   }

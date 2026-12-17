@@ -1,8 +1,11 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
 import AvatarUpdater from '@/components/profile/AvatarUpdater';
+import LanguageSettings from '@/components/profile/LanguageSettings';
 import NotificationPreferences from '@/components/profile/NotificationPreferences';
+import SettingsHeading from '@/components/profile/SettingsHeading';
 import UserHeader from '@/components/profile/UserHeader';
 import Alert, { type AlertTone } from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
@@ -21,6 +24,8 @@ type AccountSettings = {
 };
 
 export default function SettingsPage() {
+  const t = useTranslations('community.settings');
+  const tCommon = useTranslations('common');
   const { account, setAccount, isAuthenticating } = useAuth();
   const [draft, setDraft] = useState<{ userId: string; value: string } | null>(
     null,
@@ -79,7 +84,7 @@ export default function SettingsPage() {
               error:
                 error instanceof ApiError
                   ? error.message
-                  : 'Không thể tải tùy chọn tài khoản. Vui lòng thử lại.',
+                  : t('errors.loadSettings'),
             });
         });
     }, 0);
@@ -89,7 +94,7 @@ export default function SettingsPage() {
       }
       window.clearTimeout(timer);
     };
-  }, [account?.id, settingsAttempt]);
+  }, [account?.id, settingsAttempt, t]);
 
   useEffect(
     () => () => {
@@ -106,7 +111,7 @@ export default function SettingsPage() {
     if (!normalizedName || normalizedName.length > 255) {
       setNotice({
         tone: 'danger',
-        message: 'Tên hiển thị phải có từ 1 đến 255 ký tự.',
+        message: t('errors.displayNameLength'),
       });
       return;
     }
@@ -123,7 +128,7 @@ export default function SettingsPage() {
       if (controller.signal.aborted) return;
       setAccount(data);
       setDraft(null);
-      setNotice({ tone: 'success', message: 'Đã cập nhật tên hiển thị.' });
+      setNotice({ tone: 'success', message: t('displayNameUpdated') });
     } catch (error) {
       if (!controller.signal.aborted) {
         setNotice({
@@ -131,7 +136,7 @@ export default function SettingsPage() {
           message:
             error instanceof ApiError
               ? error.message
-              : 'Không thể lưu hồ sơ. Vui lòng thử lại.',
+              : t('errors.saveProfile'),
         });
       }
     } finally {
@@ -150,8 +155,8 @@ export default function SettingsPage() {
         tone: 'warning',
         message:
           currentSettings?.data?.authProvider === 'GOOGLE'
-            ? 'Tài khoản đăng nhập bằng Google không được đổi email.'
-            : 'Chưa xác định được quyền đổi email. Vui lòng tải lại tùy chọn tài khoản.',
+            ? t('errors.googleEmail')
+            : t('errors.emailPermissionUnknown'),
       });
       return;
     }
@@ -163,7 +168,7 @@ export default function SettingsPage() {
     ) {
       setNotice({
         tone: 'danger',
-        message: 'Nhập địa chỉ email mới hợp lệ và khác email hiện tại.',
+        message: t('errors.invalidNewEmail'),
       });
       return;
     }
@@ -182,7 +187,7 @@ export default function SettingsPage() {
       setNewEmail('');
       setNotice({
         tone: 'success',
-        message: `Đã gửi yêu cầu xác nhận đến ${account.email}. Hãy mở liên kết trong 15 phút để xác nhận đổi sang ${normalizedEmail}. Sau đó bạn cần xác minh thêm hộp thư mới. Nếu chưa thấy thư, hãy kiểm tra Spam.`,
+        message: t('emailChangeSent', { current: account.email, next: normalizedEmail }),
       });
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -191,7 +196,7 @@ export default function SettingsPage() {
           message:
             error instanceof ApiError
               ? error.message
-              : 'Không thể gửi yêu cầu đổi email. Vui lòng thử lại.',
+              : t('errors.changeEmail'),
         });
       }
     } finally {
@@ -217,8 +222,7 @@ export default function SettingsPage() {
       setPasswordEmailSent(true);
       setNotice({
         tone: 'success',
-        message:
-          'Email đổi mật khẩu đã được gửi. Hãy dùng liên kết trong 15 phút và đăng nhập lại sau khi đổi mật khẩu. Nếu chưa thấy email, hãy kiểm tra Spam hoặc Thư rác.',
+        message: t('passwordEmailSent'),
       });
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -227,7 +231,7 @@ export default function SettingsPage() {
           message:
             error instanceof ApiError
               ? error.message
-              : 'Không thể gửi email đổi mật khẩu. Vui lòng thử lại.',
+              : t('errors.passwordEmail'),
         });
       }
     } finally {
@@ -240,10 +244,10 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageTitle title='Cài đặt' />
-      <UserHeader title='Cài đặt' active='settings' account={account} />
+      <PageTitle title={t('title')} />
+      <UserHeader title={t('title')} active='settings' account={account} />
 
-      <Container size='narrow' className='flex flex-col gap-8 py-12'>
+      <Container size='narrow' className='flex flex-col gap-6 pt-10 pb-16'>
         {notice && <Alert tone={notice.tone}>{notice.message}</Alert>}
         {!isAuthenticating && !account && (
           <Alert
@@ -253,20 +257,20 @@ export default function SettingsPage() {
                 href='/authen/login?next=%2Fsettings'
                 variant='outline'
               >
-                Đăng nhập
+                {t('login')}
               </ButtonLink>
             }
           >
-            Vui lòng đăng nhập để chỉnh sửa tài khoản.
+            {t('loginRequired')}
           </Alert>
         )}
         <section
           aria-labelledby='account-title'
-          className='flex flex-col gap-5 rounded-panel border border-line bg-page px-5 py-6 sm:px-8'
+          className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8 sm:py-8'
         >
-          <h2 id='account-title' className='text-h3 text-ink'>
-            Tài khoản
-          </h2>
+          <SettingsHeading id='account-title' icon='user'>
+            {t('account')}
+          </SettingsHeading>
           <AvatarUpdater
             account={account}
             currentAvatarUrl={account?.avatarImgUrl ?? null}
@@ -279,7 +283,7 @@ export default function SettingsPage() {
             className='flex flex-col items-start gap-4'
           >
             <Field
-              label='Tên hiển thị'
+              label={t('displayName')}
               htmlFor='profile-name'
               required
               className='w-full'
@@ -303,16 +307,16 @@ export default function SettingsPage() {
               variant='outline'
               disabled={disabled || displayName.trim() === account?.displayName}
             >
-              {busy === 'profile' ? 'Đang lưu…' : 'Lưu thay đổi'}
+              {busy === 'profile' ? tCommon('states.saving') : tCommon('actions.saveChanges')}
             </Button>
           </form>
           <div className='flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5'>
             <div className='min-w-0'>
-              <p className='text-body-sm font-medium text-ink'>
-                Email hiện tại
+              <p className='text-body-sm font-semibold text-ink'>
+                {t('currentEmail')}
               </p>
               <p className='mt-1 break-all text-body-sm text-ink-muted'>
-                {account?.email ?? 'Đang tải…'}
+                {account?.email ?? tCommon('states.loading')}
               </p>
             </div>
             <Button
@@ -323,11 +327,11 @@ export default function SettingsPage() {
               aria-controls='change-email-form'
               onClick={() => setShowEmailForm((current) => !current)}
             >
-              {showEmailForm ? 'Đóng' : 'Đổi email'}
+              {showEmailForm ? tCommon('actions.close') : t('changeEmail')}
             </Button>
           </div>
           {account && !currentSettings && (
-            <Alert>Đang tải tùy chọn tài khoản…</Alert>
+            <Alert>{t('loadingSettings')}</Alert>
           )}
           {currentSettings?.error && (
             <Alert
@@ -338,7 +342,7 @@ export default function SettingsPage() {
                   size='sm'
                   onClick={() => setSettingsAttempt((value) => value + 1)}
                 >
-                  Thử lại
+                  {tCommon('actions.retry')}
                 </Button>
               }
             >
@@ -347,8 +351,7 @@ export default function SettingsPage() {
           )}
           {currentSettings?.data?.authProvider === 'GOOGLE' && (
             <Alert>
-              Tài khoản đăng nhập bằng Google không được đổi email. Bạn vẫn có
-              thể chỉnh sửa tên hiển thị.
+              {t('googleEmailNote')}
             </Alert>
           )}
           {showEmailForm && canChangeEmail && (
@@ -358,11 +361,10 @@ export default function SettingsPage() {
               className='flex flex-col items-start gap-4 border-t border-line pt-5'
             >
               <p className='text-body-sm text-ink-muted'>
-                Xác nhận qua email hiện tại trước, sau đó xác minh email mới.
-                Email tài khoản chỉ đổi khi hoàn tất cả hai bước.
+                {t('emailChangeHint')}
               </p>
               <Field
-                label='Email mới'
+                label={t('newEmail')}
                 htmlFor='profile-new-email'
                 required
                 className='w-full'
@@ -380,7 +382,7 @@ export default function SettingsPage() {
                 />
               </Field>
               <Button type='submit' variant='outline' disabled={disabled}>
-                {busy === 'email' ? 'Đang gửi…' : 'Gửi yêu cầu đổi email'}
+                {busy === 'email' ? tCommon('states.sending') : t('sendEmailChange')}
               </Button>
             </form>
           )}
@@ -388,22 +390,21 @@ export default function SettingsPage() {
 
         <section
           aria-labelledby='password-title'
-          className='flex flex-col items-start gap-4 rounded-panel border border-line bg-page px-5 py-6 sm:px-8'
+          className='flex flex-col items-start gap-4 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8 sm:py-8'
         >
-          <h2 id='password-title' className='text-h3 text-ink'>
-            Đổi mật khẩu
-          </h2>
+          <SettingsHeading id='password-title' icon='shield'>
+            {t('password')}
+          </SettingsHeading>
           {currentSettings?.data && !canResetPassword ? (
             <Alert>
               {currentSettings.data.authProvider === 'GOOGLE'
-                ? 'Bạn đăng nhập bằng Google. Hãy quản lý mật khẩu trong tài khoản Google.'
-                : 'Tài khoản này chưa có mật khẩu đăng nhập để đặt lại.'}
+                ? t('googlePassword')
+                : t('noPassword')}
             </Alert>
           ) : (
             <>
               <p className='text-body-sm text-ink-muted'>
-                Chúng tôi sẽ gửi liên kết đổi mật khẩu tới email hiện tại của
-                bạn.
+                {t('passwordHint')}
               </p>
               <Button
                 variant='outline'
@@ -411,14 +412,15 @@ export default function SettingsPage() {
                 disabled={disabled || !canResetPassword}
               >
                 {busy === 'password'
-                  ? 'Đang gửi…'
+                  ? tCommon('states.sending')
                   : passwordEmailSent
-                    ? 'Gửi lại email'
-                    : 'Gửi email đổi mật khẩu'}
+                    ? t('resendEmail')
+                    : t('sendPasswordEmail')}
               </Button>
             </>
           )}
         </section>
+        <LanguageSettings />
         {!isAuthenticating && account && (
           <NotificationPreferences key={account.id} />
         )}

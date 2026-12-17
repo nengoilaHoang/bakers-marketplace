@@ -6,7 +6,8 @@ type ThemeRootProps = Readonly<{
   children: ReactNode;
   className?: string;
   // dashboard: tông trung tính cho khu quản lý (vendor, admin).
-  theme?: 'dashboard' | 'default';
+  // site: khu người dùng theo hướng B (components/site/SiteShell).
+  theme?: 'dashboard' | 'site' | 'default';
 }>;
 
 // Bọc mọi trang dùng design system: nền, font, cỡ và màu chữ mặc định.

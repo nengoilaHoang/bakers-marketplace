@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import VendorLayout from '@/components/layout/VendorLayout';
@@ -14,9 +15,11 @@ import DashboardPage from '@/components/dashboard/DashboardPage';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { collectionApi } from '@/services/collections';
 import type { Collection } from '@/types/collection';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 const CollectionDetailPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.collections');
+  const { formatDate } = useFormat();
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
 
@@ -45,15 +48,15 @@ const CollectionDetailPage: NextPageWithLayout = () => {
   }, [id, attempt]);
 
   const breadcrumb = [
-    { label: 'Bộ sưu tập', href: '/vendors/collections' },
-    { label: collection?.name ?? 'Chi tiết' },
+    { label: t('breadcrumb'), href: '/vendors/collections' },
+    { label: collection?.name ?? t('detailBreadcrumb') },
   ];
 
   if (loadError) {
     return (
-      <DashboardPage title='Bộ sưu tập' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb}>
         <ErrorState
-          title='Không thể tải bộ sưu tập'
+          title={t('loadErrorTitle')}
           message={loadError}
           onRetry={() => setAttempt((current) => current + 1)}
         />
@@ -63,7 +66,7 @@ const CollectionDetailPage: NextPageWithLayout = () => {
 
   if (!collection) {
     return (
-      <DashboardPage title='Bộ sưu tập' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb}>
         <PanelSkeleton className='h-32' />
         <PanelSkeleton className='h-64' />
       </DashboardPage>
@@ -79,7 +82,7 @@ const CollectionDetailPage: NextPageWithLayout = () => {
         <span className='flex flex-wrap items-center gap-3'>
           {collection.name}
           <Badge tone={collection.isActive ? 'success' : 'neutral'}>
-            {collection.isActive ? 'Hoạt động' : 'Tắt'}
+            {collection.isActive ? t('active') : t('inactive')}
           </Badge>
         </span>
       }
@@ -91,22 +94,22 @@ const CollectionDetailPage: NextPageWithLayout = () => {
           size='sm'
         >
           <Icon name='edit' className='size-4' />
-          Sửa bộ sưu tập
+          {t('edit.title')}
         </ButtonLink>
       }
     >
       <Panel>
         <dl className='grid gap-4 text-body-sm sm:grid-cols-3'>
           <div>
-            <dt className='text-ink-muted'>Slug</dt>
+            <dt className='text-ink-muted'>{t('detail.slug')}</dt>
             <dd className='text-ink'>{collection.slug}</dd>
           </div>
           <div>
-            <dt className='text-ink-muted'>Số sản phẩm</dt>
+            <dt className='text-ink-muted'>{t('detail.productCount')}</dt>
             <dd className='text-ink'>{products.length}</dd>
           </div>
           <div>
-            <dt className='text-ink-muted'>Ngày tạo</dt>
+            <dt className='text-ink-muted'>{t('detail.createdAt')}</dt>
             <dd className='text-ink'>
               {formatDate(collection.createdAt) ?? '—'}
             </dd>
@@ -116,16 +119,16 @@ const CollectionDetailPage: NextPageWithLayout = () => {
 
       <section className='flex flex-col gap-4'>
         <h2 className='text-h4 font-semibold text-ink'>
-          Sản phẩm ({products.length})
+          {t('detail.products', { count: products.length })}
         </h2>
         {products.length === 0 ? (
           <EmptyState
             icon='cart'
-            title='Chưa có sản phẩm nào'
-            description='Mở trang chi tiết của một sản phẩm và thêm sản phẩm vào bộ sưu tập này.'
+            title={t('detail.empty.title')}
+            description={t('detail.empty.description')}
             action={
               <ButtonLink href='/vendors/products' variant='outline'>
-                Đến danh sách sản phẩm
+                {t('detail.empty.action')}
               </ButtonLink>
             }
           />

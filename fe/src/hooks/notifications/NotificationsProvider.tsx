@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import useAuth from '@/hooks/user/useAuthContext';
 import request, { ApiError } from '@/lib/api';
 import {
@@ -61,7 +63,10 @@ function SessionInbox({
   const [unreadCount, setUnreadCount] = useState(0);
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const t = useTranslations('common.notificationsProvider');
+  // Lỗi lưu dạng key, dịch khi đưa ra context ('' = không lỗi).
+  const [errorKey, setError] = useState<'' | 'load' | 'loadMore' | 'open'>('');
+  const error = errorKey ? t(errorKey) : '';
   const [ready, setReady] = useState(false);
   const lifetime = useRef<AbortController | null>(null);
   const generation = useRef(0);
@@ -109,7 +114,7 @@ function SessionInbox({
       setError('');
     } catch {
       if (!signal.aborted && version === generation.current) {
-        setError('Không tải được thông báo.');
+        setError('load');
         setReady(true);
       }
     } finally {
@@ -268,7 +273,7 @@ function SessionInbox({
       setError('');
     } catch {
       if (!signal.aborted && version === generation.current)
-        setError('Không tải được trang tiếp theo.');
+        setError('loadMore');
     } finally {
       loadingMore.current = false;
       if (!signal.aborted && version === generation.current) setLoading(false);
@@ -291,7 +296,7 @@ function SessionInbox({
       } catch {
         if (!signal.aborted) {
           await refresh();
-          setError('Không thể mở hoặc cập nhật thông báo này.');
+          setError('open');
         }
         return false;
       }

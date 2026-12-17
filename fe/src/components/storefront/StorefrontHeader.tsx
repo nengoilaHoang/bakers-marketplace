@@ -1,8 +1,10 @@
+import LanguageSwitch from '@/components/ui/LanguageSwitch';
 import Icon from '@/components/ui/Icon';
 import type { StorefrontNavPage } from '@/hooks/storefront/StorefrontRenderContext';
 import { useCart } from '@/hooks/useCart';
 import { cn } from '@/lib/cn';
 import type { BrandPublicView } from '@/types/brand';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -61,6 +63,7 @@ export default function StorefrontHeader({
   basePath,
   navPages,
 }: StorefrontHeaderProps) {
+  const t = useTranslations('storefront.header');
   const router = useRouter();
   const { count } = useCart();
   const currentPath = decodeURIComponent(
@@ -68,7 +71,7 @@ export default function StorefrontHeader({
   );
   const decodedBase = decodeURIComponent(basePath);
   const links = toNavLinks(navPages, basePath);
-  const cartLabel = count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng';
+  const cartLabel = count > 0 ? t('cartWithCount', { count }) : t('cart');
 
   const navItems = links.map((link) => {
     const active = isActiveLink(
@@ -113,13 +116,14 @@ export default function StorefrontHeader({
         </Link>
 
         <nav
-          aria-label={`Trang của ${brand.name}`}
+          aria-label={t('navAria', { name: brand.name })}
           className='hidden flex-1 items-center gap-6 md:flex'
         >
           {navItems}
         </nav>
 
         <div className='ml-auto flex shrink-0 items-center gap-4'>
+          <LanguageSwitch />
           <Link
             href='/'
             className='hidden text-meta font-medium uppercase text-(--color-text-secondary) hover:text-(--color-text-primary) sm:inline'
@@ -147,7 +151,7 @@ export default function StorefrontHeader({
       {/* Phones: the page links scroll sideways under the shop name. */}
       {links.length > 0 && (
         <nav
-          aria-label={`Trang của ${brand.name}`}
+          aria-label={t('navAria', { name: brand.name })}
           className='flex gap-5 overflow-x-auto px-4 pb-2 md:hidden'
         >
           {navItems}

@@ -4,9 +4,10 @@
 FROM node:20-alpine AS base
 ENV NODE_ENV=development
 WORKDIR /app
-COPY package*.json ./
+COPY be/package*.json ./
 RUN npm ci
-COPY . .
+COPY be/ .
+COPY shared/vendor-knowledge ./shared/vendor-knowledge
 EXPOSE 4000
 CMD ["npm", "run", "dev"]
 
@@ -26,8 +27,9 @@ ENV NODE_ENV=production
 WORKDIR /app
 RUN chown -R node:node /app
 USER node
-COPY --chown=node:node package*.json ./
+COPY --chown=node:node be/package*.json ./
 RUN npm ci --omit=dev
 COPY --chown=node:node --from=builder /app/dist ./dist
+COPY --chown=node:node --from=builder /app/shared/vendor-knowledge ./shared/vendor-knowledge
 EXPOSE 4000
 CMD ["node", "dist/index.js"]

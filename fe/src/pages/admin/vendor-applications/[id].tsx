@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 
@@ -20,28 +21,36 @@ import {
   declineVendorApplication,
   getAdminVendorApplication,
 } from '@/services/vendorApplications';
-import { formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
+
+type T = ReturnType<typeof useTranslations<'admin.applicationDetail'>>;
+
+// Mã lỗi BE có câu riêng (admin.applicationDetail.errors.<mã>)
+const REVIEW_ERROR_CODES = [
+  'APPLICATION_NOT_PENDING',
+  'EMAIL_NOT_VERIFIED',
+  'EMAIL_TAKEN',
+  'TAX_CODE_TAKEN',
+  'BRAND_NAME_TAKEN',
+  'BUSINESS_EMAIL_TAKEN',
+  'CITIZEN_ID_TAKEN',
+  'BUSINESS_PHONE_TAKEN',
+] as const;
 
 // Mã lỗi BE → câu admin đọc được.
-function getReviewError(error: unknown): unknown {
+function getReviewError(error: unknown, t: T): unknown {
   if (error instanceof ApiError) {
-    const messages: Record<string, string> = {
-      APPLICATION_NOT_PENDING: 'Đơn này đã được xử lý.',
-      EMAIL_NOT_VERIFIED: 'Người đăng ký chưa xác minh email nên chưa duyệt được.',
-      EMAIL_TAKEN: 'Email đăng nhập của đơn đã thuộc về một tài khoản khác. Hãy từ chối đơn kèm lý do.',
-      TAX_CODE_TAKEN: 'Mã số thuế đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.',
-      BRAND_NAME_TAKEN: 'Tên thương hiệu đã có người dùng. Hãy từ chối đơn kèm lý do.',
-      BUSINESS_EMAIL_TAKEN: 'Email kinh doanh đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.',
-      CITIZEN_ID_TAKEN: 'Số CCCD đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.',
-      BUSINESS_PHONE_TAKEN: 'Số điện thoại kinh doanh đã thuộc về một vendor khác. Hãy từ chối đơn kèm lý do.',
-    };
-    if (error.code && messages[error.code]) return new Error(messages[error.code]);
+    const code = REVIEW_ERROR_CODES.find((item) => item === error.code);
+    if (code) return new Error(t(`errors.${code}`));
   }
   return error;
 }
 
 // Chi tiết một đơn đăng ký bán hàng: thông tin, giấy tờ, duyệt hoặc từ chối.
 const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin.applicationDetail');
+  const tShared = useTranslations('admin.shared');
+  const { formatDateTime } = useFormat();
   const router = useRouter();
   const id = readString(router.query.id);
   const { data, isLoading, error, reload, setData } = useApiData(
@@ -54,8 +63,8 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
   const [isApproving, setIsApproving] = useState(false);
 
   const breadcrumb = [
-    { label: 'Đơn mở tiệm', href: '/admin/vendor-applications' },
-    { label: data?.brandName ?? 'Chi tiết' },
+    { label: t('title'), href: '/admin/vendor-applications' },
+    { label: data?.brandName ?? tShared('details') },
   ];
 
   async function approve() {
@@ -66,9 +75,9 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
     try {
       const { data: updated } = await approveVendorApplication(data.id);
       setData(updated);
-      setNotice(`Đã duyệt. Tài khoản cửa hàng ${updated.email} của thương hiệu ${updated.brandName} đã được tạo và người đăng ký được báo qua email.`);
+      setNotice(t('approved', { email: updated.email, brand: updated.brandName }));
     } catch (requestError) {
-      setActionError(getReviewError(requestError));
+      setActionError(getReviewError(requestError, t));
       reload();
     } finally {
       setIsApproving(false);
@@ -77,7 +86,7 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
 
   if (!id || isLoading) {
     return (
-      <DashboardPage title='Đơn mở tiệm' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('title')} breadcrumb={breadcrumb}>
         <PanelSkeleton className='h-80' />
       </DashboardPage>
     );
@@ -85,8 +94,8 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
 
   if (error || !data) {
     return (
-      <DashboardPage title='Đơn mở tiệm' breadcrumb={breadcrumb}>
-        <ErrorState title='Không thể tải đơn đăng ký' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />
+      <DashboardPage title={t('title')} breadcrumb={breadcrumb}>
+        <ErrorState title={t('loadError')} message={error ?? tShared('genericError')} onRetry={reload} />
       </DashboardPage>
     );
   }
@@ -102,14 +111,14 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
           <ApplicationStatusBadge status={data.status} />
         </span>
       }
-      description={`Gửi lúc ${formatDateTime(data.createdAt)} · ${data.email}`}
+      description={t('description', { time: formatDateTime(data.createdAt) ?? '', email: data.email })}
       breadcrumb={breadcrumb}
     >
       {notice && <Alert tone='success'>{notice}</Alert>}
       {actionError !== null && <ApiErrorAlert error={actionError} />}
 
       <div className='grid items-start gap-6 lg:grid-cols-3'>
-        <Panel title='Nội dung đơn' className='lg:col-span-2'>
+        <Panel title={t('contentTitle')} className='lg:col-span-2'>
           <ApplicationDetails application={data} />
         </Panel>
 
@@ -117,60 +126,62 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
           {isPending ? (
             <>
               <Panel
-                title='Duyệt đơn'
-                description='Tạo tài khoản cửa hàng với email đăng nhập của đơn, kèm vendor, thương hiệu và ví. Người đăng ký nhận email báo đã duyệt.'
+                title={t('approve.title')}
+                description={t('approve.description')}
               >
                 <Button block disabled={isApproving} onClick={() => void approve()}>
-                  {isApproving ? 'Đang duyệt...' : 'Duyệt đơn'}
+                  {isApproving ? t('approve.submitting') : t('approve.submit')}
                 </Button>
               </Panel>
               <ReasonForm
-                title='Từ chối'
-                description='Người đăng ký nhận email kèm lý do và có thể gửi đơn mới.'
-                label='Lý do từ chối'
-                placeholder='Ví dụ: Ảnh CCCD bị mờ, không đọc được số'
-                submitLabel='Từ chối đơn'
+                title={t('decline.title')}
+                description={t('decline.description')}
+                label={t('decline.reasonLabel')}
+                placeholder={t('decline.placeholder')}
+                submitLabel={t('decline.submit')}
                 variant='danger'
                 onSubmit={async (reason) => {
                   try {
                     const { data: updated } = await declineVendorApplication(data.id, reason);
                     setData(updated);
                     setActionError(null);
-                    setNotice('Đã từ chối đơn.');
+                    setNotice(t('declined'));
                   } catch (requestError) {
                     reload();
-                    throw getReviewError(requestError);
+                    throw getReviewError(requestError, t);
                   }
                 }}
               />
             </>
           ) : data.status === 'CANCELLED' ? (
-            <Panel title='Người nộp đã huỷ đơn'>
+            <Panel title={t('cancelled.title')}>
               <p className='text-body-sm text-ink-muted'>
-                Huỷ lúc <span className='font-medium text-ink'>{formatDateTime(data.updatedAt)}</span>. Đơn không còn
-                duyệt hay từ chối được.
+                {t.rich('cancelled.body', {
+                  time: formatDateTime(data.updatedAt) ?? '',
+                  strong: (chunks) => <span className='font-medium text-ink'>{chunks}</span>,
+                })}
               </p>
             </Panel>
           ) : (
-            <Panel title='Kết quả duyệt'>
+            <Panel title={t('result.title')}>
               <dl className='flex flex-col gap-3 text-body-sm'>
                 <div>
-                  <dt className='text-ink-muted'>Trạng thái</dt>
+                  <dt className='text-ink-muted'>{t('result.status')}</dt>
                   <dd className='mt-1'>
                     <ApplicationStatusBadge status={data.status} />
                   </dd>
                 </div>
                 <div>
-                  <dt className='text-ink-muted'>Người duyệt</dt>
+                  <dt className='text-ink-muted'>{t('result.reviewer')}</dt>
                   <dd className='font-medium text-ink'>{data.reviewedBy?.displayName ?? '—'}</dd>
                 </div>
                 <div>
-                  <dt className='text-ink-muted'>Lúc</dt>
+                  <dt className='text-ink-muted'>{t('result.at')}</dt>
                   <dd className='font-medium text-ink'>{formatDateTime(data.reviewedAt) ?? '—'}</dd>
                 </div>
                 {data.declineReason && (
                   <div>
-                    <dt className='text-ink-muted'>Lý do từ chối</dt>
+                    <dt className='text-ink-muted'>{t('result.declineReason')}</dt>
                     <dd className='text-ink'>{data.declineReason}</dd>
                   </div>
                 )}
@@ -178,18 +189,18 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
             </Panel>
           )}
 
-          <Panel title='Tài khoản đăng nhập'>
+          <Panel title={t('account.title')}>
             <div className='flex flex-col gap-1 text-body-sm'>
               <p className='font-medium text-ink'>{data.email}</p>
               <p className='text-ink-muted'>
-                {data.signInMethod === 'GOOGLE' ? 'Đăng nhập bằng Google' : 'Đăng nhập bằng email và mật khẩu'}
+                {data.signInMethod === 'GOOGLE' ? t('account.google') : t('account.password')}
               </p>
               <p className='text-ink-muted'>
                 {data.applicant
-                  ? `Tài khoản cửa hàng: ${data.applicant.displayName}`
+                  ? t('account.storeAccount', { name: data.applicant.displayName })
                   : data.status === 'APPROVED'
-                    ? 'Tài khoản cửa hàng đã bị xoá'
-                    : 'Chưa có tài khoản: được tạo khi duyệt đơn'}
+                    ? t('account.storeAccountDeleted')
+                    : t('account.noAccountYet')}
               </p>
             </div>
           </Panel>

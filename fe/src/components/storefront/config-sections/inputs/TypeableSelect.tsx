@@ -1,6 +1,7 @@
 import Icon from '@/components/ui/Icon';
 import useDebouncedCallback from '@/hooks/useDebounceCallback';
 import { cn } from '@/lib/cn';
+import { useTranslations } from 'next-intl';
 import React, {
   useCallback,
   useEffect,
@@ -50,6 +51,7 @@ const TypeableSelect = ({
   footer,
   renderOptionAction,
 }: TypeableSelectProps) => {
+  const t = useTranslations('storefront.inputs');
   const inputRef = useRef<HTMLInputElement>(null);
   const inputTextRef = useRef<HTMLSpanElement>(null);
   const containerRef = useRef<HTMLButtonElement>(null);
@@ -363,7 +365,7 @@ const TypeableSelect = ({
 
           <Icon
             name='chevron-left'
-            label={`Arrow icon indicating the dropdown is ${isOpen ? 'open' : 'closed'}`}
+            label={isOpen ? t('dropdownOpen') : t('dropdownClosed')}
             className={`pointer-events-none mr-1 inset-y-0 right-0 flex items-center transition-transform duration-200 ease-in-out ${arrowRotation}`}
           />
         </div>

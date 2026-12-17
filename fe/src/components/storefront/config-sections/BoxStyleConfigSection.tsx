@@ -4,6 +4,7 @@ import {
   BoxStyleConfig,
   TEXT_COLOR_TOKENS,
 } from '@/types/layout-component';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { SectionId } from '../ComponentInspector';
 import ConfigInput from './ConfigInput';
@@ -19,28 +20,7 @@ type BoxStyleConfigSectionProps = Partial<BoxStyleConfig> & {
   onActiveSectionChange: (isActive: boolean) => void;
 };
 
-const PADDING_OPTIONS = {
-  none: 'None',
-  sm: 'Small',
-  md: 'Medium',
-  lg: 'Large',
-} as const;
-
-const BORDER_OPTIONS: Record<BoxBorderType, string> = {
-  none: 'None',
-  default: 'Default (1px)',
-};
-
-const BORDER_RADIUS_PRESET_OPTIONS = {
-  none: 'None',
-  sm: 'Small',
-  md: 'Medium',
-  lg: 'Large',
-  full: 'Full',
-  custom: 'Custom (px)',
-} as const;
-
-type BorderRadiusPresetKey = keyof typeof BORDER_RADIUS_PRESET_OPTIONS;
+type BorderRadiusPresetKey = 'none' | 'sm' | 'md' | 'lg' | 'full' | 'custom';
 
 const NAMED_RADIUS_PRESETS = new Set<string>([
   'none',
@@ -62,28 +42,57 @@ const BoxStyleConfigSection = ({
   onUpdate,
   onActiveSectionChange,
 }: BoxStyleConfigSectionProps) => {
+  const t = useTranslations('storefront');
   const id: SectionId = 'box-style';
+  const paddingOptions = {
+    none: t('options.none'),
+    sm: t('options.small'),
+    md: t('options.medium'),
+    lg: t('options.large'),
+  };
+  const borderOptions: Record<BoxBorderType, string> = {
+    none: t('options.none'),
+    default: t('options.defaultBorder'),
+  };
+  const borderRadiusPresetOptions: Record<BorderRadiusPresetKey, string> = {
+    none: t('options.none'),
+    sm: t('options.small'),
+    md: t('options.medium'),
+    lg: t('options.large'),
+    full: t('options.full'),
+    custom: t('options.customPx'),
+  };
   const idPrefix = fieldPrefix ? `${fieldPrefix}-` : '';
   const namePrefix = fieldPrefix ? `${fieldPrefix}.` : '';
 
   const paddingSides = useMemo(
     () => [
-      { id: 'padding-top', key: 'top', name: 'padding.top', label: 'Top' },
+      {
+        id: 'padding-top',
+        key: 'top',
+        name: 'padding.top',
+        label: t('sections.boxStyle.paddingTop'),
+      },
       {
         id: 'padding-bottom',
         key: 'bottom',
         name: 'padding.bottom',
-        label: 'Bottom',
+        label: t('sections.boxStyle.paddingBottom'),
       },
-      { id: 'padding-left', key: 'left', name: 'padding.left', label: 'Left' },
+      {
+        id: 'padding-left',
+        key: 'left',
+        name: 'padding.left',
+        label: t('sections.boxStyle.paddingLeft'),
+      },
       {
         id: 'padding-right',
         key: 'right',
         name: 'padding.right',
-        label: 'Right',
+        label: t('sections.boxStyle.paddingRight'),
       },
     ],
-    [],
+    [t],
   );
 
   const isPreset =
@@ -103,8 +112,8 @@ const BoxStyleConfigSection = ({
   return (
     <ConfigSectionWrapper
       id={id}
-      title='Box Style'
-      description='Configure padding, surface colors, border, and corner radius.'
+      title={t('sections.boxStyle.title')}
+      description={t('sections.boxStyle.description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
@@ -122,7 +131,7 @@ const BoxStyleConfigSection = ({
                   id={`${idPrefix}${sideId}`}
                   name={`${namePrefix}${name}`}
                   inputType='select'
-                  selectOptions={PADDING_OPTIONS}
+                  selectOptions={paddingOptions}
                   currentValue={padding[key as keyof typeof padding]}
                   onValueChange={(val) => onUpdate(`${namePrefix}${name}`, val)}
                   onOpenStateChange={onActiveSectionChange}
@@ -136,12 +145,12 @@ const BoxStyleConfigSection = ({
           <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
             <div className='flex items-center justify-between'>
               <span className='text-xs font-semibold text-ink uppercase tracking-wide'>
-                Surface Theme
+                {t('sections.boxStyle.surfaceTheme')}
               </span>
             </div>
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel
-                label='Background Color'
+                label={t('sections.boxStyle.backgroundColor')}
                 forId={`${idPrefix}background-color`}
               />
               <ConfigInput
@@ -158,7 +167,7 @@ const BoxStyleConfigSection = ({
             </div>
             <div className='flex flex-col gap-1.5'>
               <ConfigLabel
-                label='Foreground Color'
+                label={t('sections.boxStyle.foregroundColor')}
                 forId={`${idPrefix}foreground-color`}
               />
               <ConfigInput
@@ -179,18 +188,21 @@ const BoxStyleConfigSection = ({
         <div className='flex flex-col gap-3 rounded-lg border border-line bg-highlight-soft/60 p-3'>
           <div className='flex items-center justify-between'>
             <span className='text-xs font-semibold text-ink uppercase tracking-wide'>
-              Border
+              {t('sections.boxStyle.border')}
             </span>
           </div>
 
           <div className='flex flex-col gap-2'>
             <div className='flex flex-row justify-between items-center gap-1.5'>
-              <ConfigLabel label='Border' forId={`${idPrefix}border`} />
+              <ConfigLabel
+                label={t('sections.boxStyle.border')}
+                forId={`${idPrefix}border`}
+              />
               <ConfigInput
                 id={`${idPrefix}border`}
                 name={`${namePrefix}border`}
                 inputType='select'
-                selectOptions={BORDER_OPTIONS}
+                selectOptions={borderOptions}
                 currentValue={border ?? 'none'}
                 onValueChange={(val) => onUpdate(`${namePrefix}border`, val)}
                 onOpenStateChange={onActiveSectionChange}
@@ -199,14 +211,14 @@ const BoxStyleConfigSection = ({
 
             <div className='flex flex-row justify-between items-center gap-1.5'>
               <ConfigLabel
-                label='Radius'
+                label={t('sections.boxStyle.radius')}
                 forId={`${idPrefix}border-radius-preset`}
               />
               <ConfigInput
                 id={`${idPrefix}border-radius-preset`}
                 name={`${namePrefix}borderRadiusPreset`}
                 inputType='select'
-                selectOptions={BORDER_RADIUS_PRESET_OPTIONS}
+                selectOptions={borderRadiusPresetOptions}
                 currentValue={selectedPreset}
                 onValueChange={(val) => {
                   if (val === 'custom') {
@@ -225,7 +237,7 @@ const BoxStyleConfigSection = ({
             {selectedPreset === 'custom' && (
               <div className='flex flex-row justify-between items-center gap-1.5'>
                 <ConfigLabel
-                  label='Custom Radius'
+                  label={t('sections.boxStyle.customRadius')}
                   forId={`${idPrefix}border-radius`}
                 />
                 <ConfigInput

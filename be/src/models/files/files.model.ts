@@ -23,17 +23,33 @@ export type FileData = z.infer<typeof FileSchema>;
 
 export class File implements FileData {
   id!: string;
-  displayName!: string | null;
-  originalName!: string | null;
+  displayName!: string;
+  originalName!: string;
   url!: string;
   contentType!: string | null;
   extName!: string | null;
-  size!: string | null;
+  size!: number | null;
   checksum!: string | null;
   uploadedAt!: Date | null;
-  createdAt?: Date;
+  createdAt!: Date;
 
   constructor(data: FileData) {
     Object.assign(this, data);
   }
 }
+
+export const VideoTableSchema = z.object({
+  id: z.uuidv4().readonly(),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  durationSeconds: z.number().int().positive().nullable(),
+});
+
+export const VideoSchema = FileSchema.extend({
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  durationSeconds: z.number().int().positive().nullable(),
+});
+
+export type VideoRow = z.infer<typeof VideoTableSchema>;
+export type Video = z.infer<typeof VideoSchema>;

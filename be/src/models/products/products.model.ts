@@ -16,6 +16,7 @@ export const ProductTableSchema = z.object({
   currency: z.string().length(3).default('VND'),
   unit: z.string().max(255),
   expirationDate: z.coerce.date().nullable(),
+  embedding: z.array(z.number()).length(768).nullable(),
   createdAt: z.date().default(() => new Date()),
 });
 
@@ -72,7 +73,11 @@ export const ProductBrandSummarySchema = z.object({
   storefrontDomain: z.string().max(253).nullable().default(null),
 });
 
-export const ProductSchema = ProductTableSchema.extend({
+export const PublicProductRowSchema = ProductTableSchema.omit({
+  embedding: true,
+});
+
+export const ProductSchema = PublicProductRowSchema.extend({
   brand: ProductBrandSummarySchema.nullable().default(null),
   media: z.array(ImageSchema).default([]),
   notes: z.array(ProductNoteTableSchema).default([]),
@@ -87,17 +92,24 @@ export const ProductCreateSchema = ProductTableSchema.omit({
   createdAt: true,
 }).extend({
   imageFiles: z.array(z.file()).optional(),
+  /** Tồn kho lúc tạo (không gửi là 0); sau đó đổi ở trang tồn kho. */
+  initialStock: z.coerce.number().int().nonnegative().optional(),
 });
 
-/** Khi cập nhật, mọi trường đều không bắt buộc. */
-export const ProductUpdateSchema = ProductCreateSchema.partial().extend({
-  retainImageIds: z.array(z.uuidv4()).optional(),
-});
+/** Khi cập nhật, mọi trường đều không bắt buộc (tồn kho đổi qua API tồn kho, không qua đây). */
+export const ProductUpdateSchema = ProductCreateSchema.omit({
+  initialStock: true,
+})
+  .partial()
+  .extend({
+    retainImageIds: z.array(z.uuidv4()).optional(),
+  });
 
 export type ProductCreateInput = z.infer<typeof ProductCreateSchema>;
 export type ProductUpdateInput = z.infer<typeof ProductUpdateSchema>;
 
 export type ProductRow = z.infer<typeof ProductTableSchema>;
+export type PublicProductRow = z.infer<typeof PublicProductRowSchema>;
 export type ProductImageRow = z.infer<typeof ProductImageTableSchema>;
 export type ProductNoteRow = z.infer<typeof ProductNoteTableSchema>;
 export type ProductTagRow = z.infer<typeof ProductTagTableSchema>;

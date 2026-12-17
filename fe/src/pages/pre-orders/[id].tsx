@@ -1,31 +1,47 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import { celebrate } from '@/components/mascot/celebrate';
+import Mascot from '@/components/mascot/Mascot';
 import ApprovalCountdown from '@/components/orders/ApprovalCountdown';
+import {
+  KIEN_CALENDAR,
+  KIEN_CLOCK,
+  KienPop,
+  ShopEmpty,
+} from '@/components/orders/kienShop';
+import OrderCode from '@/components/orders/OrderCode';
 import OrderItemRow from '@/components/orders/OrderItemRow';
+import { useStatusLabel } from '@/components/orders/OrderStatus';
+import {
+  PRE_ORDER_STATUS_ICONS,
+  StatusBand,
+} from '@/components/orders/SiteOrderStatus';
 import Timeline from '@/components/orders/Timeline';
 import PreOrderCycleList from '@/components/pre-orders/PreOrderCycleList';
+import { maxSkippedCycles, skipsLeft } from '@/components/pre-orders/skipLimit';
 import {
-  describeSchedule,
   formatPlainDate,
   PRE_ORDER_STATUS,
   preOrderCode,
-  PreOrderStatusBadge,
+  useDescribeSchedule,
 } from '@/components/pre-orders/PreOrderStatus';
 import Alert from '@/components/ui/Alert';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
-import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import Field from '@/components/ui/Field';
+import Icon from '@/components/ui/Icon';
 import { Textarea } from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import PageTitle from '@/components/ui/PageTitle';
 import { useApiData } from '@/hooks/useApiData';
 import { readString } from '@/hooks/useUrlFilters';
 import { ApiError } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import {
   cancelPreOrder,
   getPreOrder,
@@ -33,12 +49,16 @@ import {
   type PreOrderCycle,
   type PreOrderDetail,
 } from '@/services/preOrders';
-import { formatDate, formatDateTime, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 type Notice = { tone: 'success' | 'danger'; text: string };
 
+type T = ReturnType<typeof useTranslations<'shop.preOrderDetail'>>;
+
 // Yêu cầu còn mở: bỏ qua kỳ và huỷ được.
 const OPEN_STATUSES = ['PENDING', 'APPROVED', 'ACTIVE'];
+// Bị từ chối / đã huỷ / hết hạn: Kiến im lặng (không ăn mừng, không lật lịch, Kiến góc thu về).
+const QUIET_STATUSES = ['DECLINED', 'CANCELLED', 'EXPIRED'];
 
 function Section({
   title,
@@ -52,22 +72,58 @@ function Section({
   return (
     <section className='flex flex-col gap-4'>
       <div>
-        <h2 className='text-h4 font-semibold text-ink'>{title}</h2>
-        {description && <p className='mt-1 text-body-sm font-light text-ink-muted'>{description}</p>}
+        <h2 className='font-heading text-h4 font-semibold text-primary-deep'>
+          {title}
+        </h2>
+        {description && (
+          <p className='mt-1 text-body-sm text-ink-muted'>{description}</p>
+        )}
       </div>
       {children}
     </section>
   );
 }
 
-function getActionError(error: unknown): string {
+function getActionError(error: unknown, t: T): string {
   if (error instanceof ApiError) {
-    if (error.code === 'LAST_CYCLE') return 'Đây là kỳ cuối còn lại. Muốn dừng thì huỷ cả đặt định kỳ.';
+    // Câu từ BE giữ nguyên tiếng Việt (không dịch câu chữ do BE tạo)
+    if (error.code === 'SKIP_LIMIT') return error.message;
+    if (error.code === 'LAST_CYCLE') return t('errors.lastCycle');
     if (error.code === 'CYCLE_NOT_SCHEDULED')
-      return 'Kỳ này đã tới ngày hoặc đã được xử lý, không bỏ qua được nữa.';
-    if (error.code === 'PRE_ORDER_CLOSED') return 'Đặt định kỳ này đã kết thúc.';
+      return t('errors.cycleNotScheduled');
+    if (error.code === 'PRE_ORDER_CLOSED') return t('errors.closed');
   }
-  return 'Không thực hiện được. Vui lòng thử lại.';
+  return t('errors.generic');
+}
+
+// Vòng số thứ tự kỳ (khu người dùng); kỳ bị bỏ qua vẫn hiện số, kèm Kiến ngủ nhỏ ở góc (trang trí).
+function CycleMarker({
+  cycle,
+  isNext,
+}: Readonly<{ cycle: PreOrderCycle; isNext: boolean }>) {
+  if (cycle.currentStatus === 'SKIPPED') {
+    return (
+      <span className='relative grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-line bg-surface-soft text-body-sm font-semibold text-ink-subtle tabular-nums'>
+        {cycle.cycleNumber}
+        <span aria-hidden className='absolute -right-2.5 -bottom-1.5 w-6'>
+          <Mascot pose='sleep' size={24} className='h-auto w-6' />
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span
+      className={cn(
+        'grid size-10 shrink-0 place-items-center rounded-full border text-body-sm font-semibold tabular-nums',
+        isNext
+          ? 'border-accent bg-accent text-on-accent'
+          : 'border-line bg-card text-ink',
+        cycle.currentStatus === 'CANCELLED' && 'text-ink-subtle',
+      )}
+    >
+      {cycle.cycleNumber}
+    </span>
+  );
 }
 
 type CancelModalProps = Readonly<{
@@ -78,7 +134,13 @@ type CancelModalProps = Readonly<{
 }>;
 
 // Huỷ cả yêu cầu: các kỳ chưa tới bị huỷ theo, đơn của các kỳ đã tạo vẫn giữ.
-function CancelPreOrderModal({ preOrderId, open, onClose, onCancelled }: CancelModalProps) {
+function CancelPreOrderModal({
+  preOrderId,
+  open,
+  onClose,
+  onCancelled,
+}: CancelModalProps) {
+  const t = useTranslations('shop.preOrderDetail');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -89,38 +151,58 @@ function CancelPreOrderModal({ preOrderId, open, onClose, onCancelled }: CancelM
     setError(null);
 
     try {
-      const { data } = await cancelPreOrder(preOrderId, reason.trim() || undefined);
+      const { data } = await cancelPreOrder(
+        preOrderId,
+        reason.trim() || undefined,
+      );
       onCancelled(data);
     } catch (requestError) {
-      setError(getActionError(requestError));
+      setError(getActionError(requestError, t));
     } finally {
       setIsSending(false);
     }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title='Huỷ đặt định kỳ?'>
-      <form onSubmit={(event) => void handleSubmit(event)} className='flex flex-col gap-5'>
-        <p className='text-body-sm text-ink-muted'>
-          Mọi kỳ chưa tới sẽ bị huỷ. Đơn của các kỳ đã tạo vẫn giao bình thường. Bạn không thể hoàn tác.
-        </p>
-        <Field label='Lý do (tuỳ chọn)' htmlFor='cancel-preorder-reason' size='sm'>
+    <Modal open={open} onClose={onClose} title={t('cancelModal.title')}>
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        className='flex flex-col gap-5'
+      >
+        {/* Trang trí: Kiến buồn hỏi lại (chữ thật của hộp vẫn là câu bên dưới) */}
+        <div aria-hidden className='flex items-end gap-1'>
+          <Mascot
+            size={88}
+            expression='sad'
+            reaction='tilt'
+            className='h-auto w-18'
+          />
+          <p className='mb-10 rounded-t-card rounded-br-card rounded-bl-tick bg-highlight-soft px-3.5 py-2 text-caption font-medium text-primary-deep'>
+            {t('cancelModal.kienAsk')}
+          </p>
+        </div>
+        <p className='text-body-sm text-ink-muted'>{t('cancelModal.body')}</p>
+        <Field
+          label={t('cancelModal.reasonLabel')}
+          htmlFor='cancel-preorder-reason'
+          size='sm'
+        >
           <Textarea
             id='cancel-preorder-reason'
             rows={3}
             maxLength={500}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            placeholder='Ví dụ: tiệm tạm nghỉ tháng sau'
+            placeholder={t('cancelModal.reasonPlaceholder')}
           />
         </Field>
         {error && <Alert tone='danger'>{error}</Alert>}
         <div className='flex justify-end gap-3'>
           <Button variant='ghost' onClick={onClose} disabled={isSending}>
-            Giữ lại
+            {t('cancelModal.keep')}
           </Button>
           <Button type='submit' variant='danger' disabled={isSending}>
-            {isSending ? 'Đang huỷ...' : 'Huỷ đặt định kỳ'}
+            {isSending ? t('cancelModal.cancelling') : t('cancelPreOrder')}
           </Button>
         </div>
       </form>
@@ -129,6 +211,10 @@ function CancelPreOrderModal({ preOrderId, open, onClose, onCancelled }: CancelM
 }
 
 export default function PreOrderDetailPage() {
+  const t = useTranslations('shop.preOrderDetail');
+  const { formatDate, formatDateTime, formatMoney } = useFormat();
+  const statusLabel = useStatusLabel();
+  const describeSchedule = useDescribeSchedule();
   const router = useRouter();
   const id = readString(router.query.id);
   const justPlaced = router.query.placed === '1';
@@ -137,7 +223,8 @@ export default function PreOrderDetailPage() {
       getPreOrder(id!, { signal })
         .then((response) => response.data)
         .catch((requestError) => {
-          if (requestError instanceof ApiError && requestError.status === 404) return null;
+          if (requestError instanceof ApiError && requestError.status === 404)
+            return null;
           throw requestError;
         }),
     id ?? '',
@@ -159,10 +246,13 @@ export default function PreOrderDetailPage() {
       setData(updated);
       setNotice({
         tone: 'success',
-        text: `Đã bỏ qua kỳ ${cycle.cycleNumber} (${formatDate(cycle.scheduledAt)}).`,
+        text: t('notices.skipped', {
+          number: cycle.cycleNumber,
+          date: formatDate(cycle.scheduledAt) ?? '',
+        }),
       });
     } catch (requestError) {
-      setNotice({ tone: 'danger', text: getActionError(requestError) });
+      setNotice({ tone: 'danger', text: getActionError(requestError, t) });
       reload();
     } finally {
       setSkippingId(null);
@@ -170,102 +260,184 @@ export default function PreOrderDetailPage() {
   }
 
   const preOrder = data;
-  const isOpen = preOrder ? OPEN_STATUSES.includes(preOrder.currentStatus) : false;
-  const title = preOrder ? `Đặt định kỳ ${preOrderCode(preOrder.id)}` : 'Đặt định kỳ';
+  const isOpen = preOrder
+    ? OPEN_STATUSES.includes(preOrder.currentStatus)
+    : false;
+  const isQuiet = preOrder
+    ? QUIET_STATUSES.includes(preOrder.currentStatus)
+    : false;
+  // Vừa gửi xong (?placed=1 từ checkout): pháo giấy một lần mỗi phiên.
+  const celebrateId = justPlaced && preOrder && isOpen ? preOrder.id : null;
+  useEffect(() => {
+    if (celebrateId) void celebrate('order');
+  }, [celebrateId]);
+  const title = preOrder
+    ? t('titleWithCode', { code: preOrderCode(preOrder.id) })
+    : t('title');
 
   return (
     <>
       <PageTitle title={title} />
 
+      {/* Bị từ chối / đã huỷ / hết hạn: Kiến góc màn hình giữ im lặng. */}
+      {isQuiet && <span hidden data-mascot-quiet='' />}
       <Container size='content' className='pt-6 pb-20'>
         <Breadcrumb
           className='-ml-2'
           items={[
-            { label: 'Đặt định kỳ của tôi', href: '/pre-orders' },
-            { label: preOrder ? preOrderCode(preOrder.id) : 'Chi tiết' },
+            { label: t('breadcrumb.list'), href: '/pre-orders' },
+            {
+              label: preOrder
+                ? preOrderCode(preOrder.id)
+                : t('breadcrumb.detail'),
+            },
           ]}
         />
 
         {!id || isLoading ? (
           <div aria-hidden className='mt-6 flex flex-col gap-6'>
-            <div className='h-10 w-1/2 animate-pulse rounded-media bg-surface-soft' />
-            <div className='h-64 animate-pulse rounded-panel bg-surface' />
+            <div className='h-36 animate-pulse rounded-card bg-card shadow-rest' />
+            <div className='h-64 animate-pulse rounded-card bg-card shadow-rest' />
           </div>
         ) : error ? (
           <div className='mt-8'>
-            <ErrorState title='Không thể tải đặt định kỳ' message={error} onRetry={reload} />
+            <ErrorState
+              title={t('loadError')}
+              message={error}
+              onRetry={reload}
+            />
           </div>
         ) : !preOrder ? (
-          <EmptyState
-            icon='search'
+          <ShopEmpty
             className='mt-8'
-            title='Không tìm thấy đặt định kỳ'
-            description='Yêu cầu này không tồn tại hoặc không phải của bạn.'
-            action={<ButtonLink href='/pre-orders'>Xem đặt định kỳ của tôi</ButtonLink>}
+            kien={{
+              pose: 'scratch',
+              prop: 'magnifier',
+              expression: 'surprised',
+            }}
+            title={t('notFound.title')}
+            description={t('notFound.description')}
+            action={
+              <ButtonLink href='/pre-orders'>{t('notFound.action')}</ButtonLink>
+            }
           />
         ) : (
           <>
-            <div className='mt-6 flex flex-wrap items-start justify-between gap-4'>
-              <div className='flex flex-col gap-2'>
-                <div className='flex flex-wrap items-center gap-3'>
-                  <h1 className='font-heading text-h2 font-semibold text-ink'>{title}</h1>
-                  <PreOrderStatusBadge status={preOrder.currentStatus} />
+            <section className='mt-6 overflow-hidden rounded-card bg-card shadow-rest'>
+              <StatusBand
+                label={statusLabel(PRE_ORDER_STATUS[preOrder.currentStatus])}
+                tone={PRE_ORDER_STATUS[preOrder.currentStatus].tone}
+                icon={PRE_ORDER_STATUS_ICONS[preOrder.currentStatus]}
+              />
+              <div className='flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-7'>
+                <div className='flex flex-col gap-1'>
+                  <h1 className='font-heading text-h2 font-semibold text-primary-deep'>
+                    {t.rich('heading', {
+                      code: () => (
+                        <OrderCode>{preOrderCode(preOrder.id)}</OrderCode>
+                      ),
+                    })}
+                  </h1>
+                  <p className='text-body-sm text-ink-muted'>
+                    {t('sentAt', {
+                      time: formatDateTime(preOrder.requestedAt) ?? '',
+                    })}
+                  </p>
                 </div>
-                <p className='text-body-sm font-light text-ink-muted'>
-                  Gửi lúc {formatDateTime(preOrder.requestedAt)}
-                </p>
+                {isOpen && (
+                  <Button
+                    variant='danger'
+                    onClick={() => setIsCancelOpen(true)}
+                  >
+                    {t('cancelPreOrder')}
+                  </Button>
+                )}
               </div>
-              {isOpen && (
-                <Button variant='danger' onClick={() => setIsCancelOpen(true)}>
-                  Huỷ đặt định kỳ
-                </Button>
-              )}
-            </div>
+            </section>
 
-            <div className='mt-6 flex flex-col gap-3'>
-              {preOrder.currentStatus === 'PENDING' && preOrder.approvalDeadline && (
-                <ApprovalCountdown
-                  deadline={preOrder.approvalDeadline}
-                  onExpire={reload}
-                  hint='Hết giờ mà tiệm nào chưa duyệt thì món của tiệm đó bị bỏ khỏi đặt định kỳ.'
-                />
-              )}
+            <div className='mt-5 flex flex-col gap-3'>
+              {preOrder.currentStatus === 'PENDING' &&
+                preOrder.approvalDeadline && (
+                  <ApprovalCountdown
+                    appearance='site'
+                    leading={
+                      <KienPop
+                        size={96}
+                        holding={KIEN_CLOCK}
+                        lookAt={{ x: 0.9, y: 0.1 }}
+                        className='-my-2 hidden w-20 sm:block'
+                      />
+                    }
+                    deadline={preOrder.approvalDeadline}
+                    onExpire={reload}
+                    hint={t('approvalHint')}
+                  />
+                )}
               {justPlaced && !notice && (
-                <Alert tone='success' title='Đã gửi đặt định kỳ!'>
-                  Các tiệm sẽ duyệt một lần cho cả đợt. Sau đó mỗi kỳ hệ thống tự tạo đơn, bạn không cần đặt
-                  lại.
-                </Alert>
+                <div className='flex items-end gap-2 sm:gap-4'>
+                  {!isQuiet && (
+                    <KienPop
+                      pose='cheer'
+                      expression='star'
+                      reaction='jump'
+                      size={96}
+                      className='-mb-1 w-16 sm:w-24'
+                    />
+                  )}
+                  <Alert
+                    tone='success'
+                    title={t('placed.title')}
+                    className='flex-1'
+                  >
+                    {t('placed.body')}
+                  </Alert>
+                </div>
               )}
               {preOrder.currentStatus === 'DECLINED' && (
-                <Alert tone='warning'>Các tiệm đã từ chối nên đặt định kỳ không bắt đầu được.</Alert>
+                <Alert tone='warning'>{t('declined')}</Alert>
               )}
               {preOrder.currentStatus === 'EXPIRED' && (
-                <Alert tone='warning'>Các tiệm không duyệt trước hạn nên đặt định kỳ đã hết hạn.</Alert>
+                <Alert tone='warning'>{t('expired')}</Alert>
               )}
               {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
             </div>
 
-            <div className='mt-8 grid items-start gap-10 lg:grid-cols-3'>
-              <div className='flex flex-col gap-10 lg:col-span-2'>
+            <div className='mt-8 grid items-start gap-8 lg:grid-cols-3 lg:gap-10'>
+              <div className='flex flex-col gap-8 lg:col-span-2'>
                 <Section
-                  title='Lịch giao'
-                  description={`${describeSchedule(preOrder)} · từ ${formatPlainDate(preOrder.startDate)} đến ${formatPlainDate(preOrder.endDate)}`}
+                  title={t('schedule.title')}
+                  description={t('schedule.description', {
+                    schedule: describeSchedule(preOrder),
+                    start: formatPlainDate(preOrder.startDate),
+                    end: formatPlainDate(preOrder.endDate),
+                  })}
                 >
-                  <div className='rounded-panel bg-surface px-5 sm:px-6'>
+                  <div className='relative rounded-card bg-card px-5 shadow-rest sm:px-6'>
+                    {!isQuiet && (
+                      <KienPop
+                        size={96}
+                        holding={KIEN_CALENDAR}
+                        lookAt={{ x: 0.7, y: 0.2 }}
+                        className='pointer-events-none absolute -top-20 right-4 hidden w-20 sm:block'
+                      />
+                    )}
                     <PreOrderCycleList
                       cycles={preOrder.cycles}
                       orderHref={(orderId) => `/orders/${orderId}`}
                       onSkip={isOpen ? setSkipTarget : undefined}
                       skippingId={skippingId}
+                      renderMarker={(cycle, isNext) => (
+                        <CycleMarker cycle={cycle} isNext={isNext} />
+                      )}
                     />
                   </div>
                 </Section>
 
                 <Section
-                  title={`Sản phẩm mỗi kỳ (${preOrder.items.length})`}
-                  description='Giá giữ như lúc gửi yêu cầu.'
+                  title={t('items.title', { count: preOrder.items.length })}
+                  description={t('items.description')}
                 >
-                  <ul className='flex flex-col divide-y divide-line rounded-panel bg-surface px-5 sm:px-6'>
+                  <ul className='flex flex-col divide-y divide-line rounded-card bg-card px-5 shadow-rest sm:px-6'>
                     {preOrder.items.map((item) => (
                       <OrderItemRow
                         key={item.id}
@@ -278,48 +450,73 @@ export default function PreOrderDetailPage() {
                   </ul>
                 </Section>
 
-                <Section title='Lịch sử'>
-                  <Timeline
-                    highlightFirst
-                    entries={[...preOrder.statusHistory].reverse().map((entry) => ({
-                      id: entry.id,
-                      title: PRE_ORDER_STATUS[entry.status].label,
-                      description: entry.note ?? undefined,
-                      timestamp: entry.timestamp,
-                    }))}
-                  />
+                <Section title={t('history')}>
+                  <div className='rounded-card bg-card px-5 py-5 shadow-rest sm:px-6'>
+                    <Timeline
+                      highlightFirst
+                      entries={[...preOrder.statusHistory]
+                        .reverse()
+                        .map((entry) => ({
+                          id: entry.id,
+                          title: statusLabel(PRE_ORDER_STATUS[entry.status]),
+                          description: entry.note ?? undefined,
+                          timestamp: entry.timestamp,
+                        }))}
+                    />
+                  </div>
                 </Section>
               </div>
 
-              <aside className='flex flex-col gap-6'>
-                <dl className='flex flex-col gap-2 rounded-panel bg-highlight px-6 py-5 text-body-sm'>
+              <aside className='flex flex-col gap-5 lg:sticky lg:top-28'>
+                <dl className='flex flex-col gap-2.5 rounded-card bg-card px-6 py-5 text-body-sm shadow-rest'>
                   <div className='flex justify-between gap-4'>
-                    <dt className='text-ink-muted'>Mỗi kỳ</dt>
-                    <dd className='font-semibold text-ink'>
+                    <dt className='text-ink-muted'>{t('summary.perCycle')}</dt>
+                    <dd className='text-lead font-bold text-primary-strong tabular-nums'>
                       {formatMoney(preOrder.cycleSubtotal, preOrder.currency)}
                     </dd>
                   </div>
                   <div className='flex justify-between gap-4'>
-                    <dt className='text-ink-muted'>Kỳ tới</dt>
+                    <dt className='text-ink-muted'>{t('summary.nextCycle')}</dt>
                     <dd className='text-ink'>
-                      {preOrder.nextCycleAt ? formatDate(preOrder.nextCycleAt) : '—'}
+                      {preOrder.nextCycleAt
+                        ? formatDate(preOrder.nextCycleAt)
+                        : '—'}
                     </dd>
                   </div>
                   <div className='flex justify-between gap-4'>
-                    <dt className='text-ink-muted'>Thanh toán</dt>
-                    <dd className='text-ink'>Trừ vào thẻ đã lưu mỗi kỳ</dd>
+                    <dt className='text-ink-muted'>{t('summary.payment')}</dt>
+                    <dd className='text-ink'>{t('summary.paymentValue')}</dd>
                   </div>
+                  {isOpen && (
+                    <div className='flex justify-between gap-4'>
+                      <dt className='text-ink-muted'>{t('summary.skips')}</dt>
+                      <dd className='text-ink tabular-nums'>
+                        {t('summary.skipsValue', {
+                          left: skipsLeft(preOrder.cycles),
+                          max: maxSkippedCycles(preOrder.cycles.length),
+                        })}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
-                <div className='flex flex-col gap-1 rounded-panel bg-surface px-6 py-5 text-body-sm'>
-                  <h2 className='text-meta font-semibold text-ink uppercase'>Giao tới</h2>
-                  <p className='mt-1 font-medium text-ink'>{preOrder.shippingAddress.recipientName}</p>
+                <div className='flex flex-col gap-1 rounded-card bg-card px-6 py-5 text-body-sm shadow-rest'>
+                  <h2 className='flex items-center gap-2 text-body-sm font-semibold text-primary-deep'>
+                    <Icon name='location' className='size-4' />
+                    {t('shipTo')}
+                  </h2>
+                  <p className='mt-1 font-medium text-ink'>
+                    {preOrder.shippingAddress.recipientName}
+                  </p>
                   <p className='text-ink'>{preOrder.shippingAddress.phone}</p>
                   <p className='text-ink-muted'>
-                    {preOrder.shippingAddress.streetAddress}, {preOrder.shippingAddress.ward},{' '}
+                    {preOrder.shippingAddress.streetAddress},{' '}
+                    {preOrder.shippingAddress.ward},{' '}
                     {preOrder.shippingAddress.province}
                   </p>
                   {preOrder.shippingAddress.note && (
-                    <p className='mt-1 font-light text-ink-muted'>Ghi chú: {preOrder.shippingAddress.note}</p>
+                    <p className='mt-1 text-ink-muted'>
+                      {t('note', { note: preOrder.shippingAddress.note })}
+                    </p>
                   )}
                 </div>
               </aside>
@@ -332,24 +529,34 @@ export default function PreOrderDetailPage() {
               onCancelled={(updated) => {
                 setIsCancelOpen(false);
                 setData(updated);
-                setNotice({ tone: 'success', text: 'Đã huỷ đặt định kỳ.' });
+                setNotice({ tone: 'success', text: t('notices.cancelled') });
               }}
             />
             <Modal
               open={skipTarget !== null}
               onClose={() => setSkipTarget(null)}
-              title={skipTarget ? `Bỏ qua kỳ ${skipTarget.cycleNumber}?` : 'Bỏ qua kỳ?'}
+              title={
+                skipTarget
+                  ? t('skipModal.titleWithNumber', {
+                      number: skipTarget.cycleNumber,
+                    })
+                  : t('skipModal.title')
+              }
             >
               <div className='flex flex-col gap-5'>
                 <p className='text-body-sm text-ink-muted'>
-                  Kỳ giao ngày {formatDate(skipTarget?.scheduledAt)} sẽ không tạo đơn. Các kỳ khác vẫn giữ
-                  nguyên.
+                  {t('skipModal.body', {
+                    date: formatDate(skipTarget?.scheduledAt) ?? '',
+                    left: Math.max(0, skipsLeft(preOrder.cycles) - 1),
+                  })}
                 </p>
                 <div className='flex justify-end gap-3'>
                   <Button variant='ghost' onClick={() => setSkipTarget(null)}>
-                    Giữ kỳ này
+                    {t('skipModal.keep')}
                   </Button>
-                  <Button onClick={() => skipTarget && void skip(skipTarget)}>Bỏ qua kỳ này</Button>
+                  <Button onClick={() => skipTarget && void skip(skipTarget)}>
+                    {t('skipModal.confirm')}
+                  </Button>
                 </div>
               </div>
             </Modal>

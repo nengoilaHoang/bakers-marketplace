@@ -1,10 +1,11 @@
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import Button from '@/components/ui/Button';
 import Table, { Td, Th } from '@/components/ui/Table';
 import { dismissReport } from '@/services/admin';
 import type { AdminReport } from '@/types/admin';
-import { formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 import { ReportStatusBadge } from './StatusBadges';
 
@@ -16,6 +17,8 @@ type ReportTableProps = Readonly<{
 
 // Danh sách báo cáo về một bài hoặc một người, bỏ qua được từng báo cáo đang chờ.
 export default function ReportTable({ reports, onChanged, onError }: ReportTableProps) {
+  const t = useTranslations('admin');
+  const { formatDateTime } = useFormat();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function dismiss(id: string) {
@@ -32,20 +35,20 @@ export default function ReportTable({ reports, onChanged, onError }: ReportTable
   }
 
   if (reports.length === 0) {
-    return <p className='text-body-sm text-ink-muted'>Chưa có báo cáo nào.</p>;
+    return <p className='text-body-sm text-ink-muted'>{t('reportTable.empty')}</p>;
   }
 
   return (
-    <Table caption='Danh sách báo cáo'>
+    <Table caption={t('reportTable.caption')}>
       <thead>
         <tr>
-          <Th>Người báo cáo</Th>
-          <Th>Lý do</Th>
-          <Th>Thời gian</Th>
-          <Th>Trạng thái</Th>
-          <Th>Xử lý</Th>
+          <Th>{t('reportTable.columns.reporter')}</Th>
+          <Th>{t('reportTable.columns.reason')}</Th>
+          <Th>{t('reportTable.columns.time')}</Th>
+          <Th>{t('reportTable.columns.status')}</Th>
+          <Th>{t('reportTable.columns.handling')}</Th>
           <Th>
-            <span className='sr-only'>Thao tác</span>
+            <span className='sr-only'>{t('reportTable.columns.actions')}</span>
           </Th>
         </tr>
       </thead>
@@ -54,7 +57,7 @@ export default function ReportTable({ reports, onChanged, onError }: ReportTable
           <tr key={report.id}>
             <Td className='whitespace-nowrap'>
               {report.reporter?.displayName ?? (
-                <span className='text-ink-subtle'>Tài khoản đã xoá</span>
+                <span className='text-ink-subtle'>{t('shared.deletedAccount')}</span>
               )}
             </Td>
             <Td className='min-w-48'>{report.reason}</Td>
@@ -82,7 +85,7 @@ export default function ReportTable({ reports, onChanged, onError }: ReportTable
                   disabled={busyId !== null}
                   onClick={() => void dismiss(report.id)}
                 >
-                  Bỏ qua
+                  {t('reportTable.dismiss')}
                 </Button>
               )}
             </Td>

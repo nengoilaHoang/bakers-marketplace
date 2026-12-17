@@ -18,7 +18,7 @@ class PostReportDAO {
 
 			await trx(this.tableName).insert({ id: report.id, targetPostId: postId });
 
-			return new PostReport({ ...reportDataFromRow(report), target: { id: postId } });
+			return new PostReport({ ...reportDataFromRow(report), targetPostId: postId });
 		});
 	}
 

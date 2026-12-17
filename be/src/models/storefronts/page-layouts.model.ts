@@ -1,4 +1,6 @@
 import { z } from 'zod';
+// The layout component schemas import each other; loading them from this root first keeps them initialised in order
+import '../layout-components/layout-components.model.js';
 import {
 	CompositeComponentSchema,
 	CreateCompositeComponentSchema,
@@ -51,7 +53,7 @@ export const DEFAULT_ROOT_COMPOSITE_COMPONENT: z.output<
 > = {
   name: 'Root Grid',
   description: null,
-  type: 'COMPOSITE',
+  componentCategory: 'COMPOSITE',
   componentType: 'GRID',
   children: [],
   config: {

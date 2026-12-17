@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import KeywordSearch from '@/components/admin/KeywordSearch';
@@ -17,16 +18,10 @@ import { readEnum, readPage, readString, useUrlFilters } from '@/hooks/useUrlFil
 import type { NextPageWithLayout } from '@/pages/_app';
 import { getAdminPosts } from '@/services/admin';
 import type { AdminPostQuery } from '@/types/admin';
-import { formatDate } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
 const VIEWS = ['reported', 'all', 'removed'] as const;
 type View = (typeof VIEWS)[number];
-
-const VIEW_LABELS: Record<View, string> = {
-  all: 'Tất cả bài viết',
-  reported: 'Đang bị báo cáo',
-  removed: 'Đã gỡ',
-};
 
 const VIEW_QUERIES: Record<View, AdminPostQuery> = {
   reported: { reported: true, status: 'VISIBLE' },
@@ -34,13 +29,9 @@ const VIEW_QUERIES: Record<View, AdminPostQuery> = {
   removed: { status: 'REMOVED' },
 };
 
-const EMPTY_MESSAGES: Record<View, string> = {
-  reported: 'Không có bài nào đang chờ xử lý.',
-  all: 'Không có bài viết nào khớp bộ lọc.',
-  removed: 'Chưa có bài nào bị gỡ.',
-};
-
 const AdminPostsPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
+  const { formatDate } = useFormat();
   const { query, isReady, update } = useUrlFilters();
   const view = readEnum(query.view, VIEWS) ?? 'all';
   const keyword = readString(query.keyword);
@@ -54,25 +45,25 @@ const AdminPostsPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Bài viết'
-      description='Xem bài bị báo cáo, gỡ bài vi phạm hoặc bỏ qua báo cáo không đúng.'
+      title={t('posts.title')}
+      description={t('posts.description')}
     >
       <div className='flex flex-wrap items-center gap-3'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
-            placeholder='Tìm theo tiêu đề, nội dung'
+            placeholder={t('posts.searchPlaceholder')}
             onSearch={(value) => update({ keyword: value })}
           />
         )}
         <Select
-          aria-label='Lọc bài viết'
+          aria-label={t('posts.filterLabel')}
           value={view}
           onChange={(event) => update({ view: event.target.value })}
         >
           {VIEWS.map((item) => (
             <option key={item} value={item}>
-              {VIEW_LABELS[item]}
+              {t(`posts.views.${item}`)}
             </option>
           ))}
         </Select>
@@ -82,24 +73,24 @@ const AdminPostsPage: NextPageWithLayout = () => {
         <PanelSkeleton className='h-80' />
       ) : error || !data ? (
         <ErrorState
-          title='Không thể tải bài viết'
-          message={error ?? 'Đã có lỗi xảy ra.'}
+          title={t('posts.loadError')}
+          message={error ?? t('shared.genericError')}
           onRetry={reload}
         />
       ) : data.data.length === 0 ? (
-        <EmptyState icon='message' title={EMPTY_MESSAGES[view]} />
+        <EmptyState icon='message' title={t(`posts.empty.${view}`)} />
       ) : (
         <>
-          <Table caption='Danh sách bài viết'>
+          <Table caption={t('posts.caption')}>
             <thead>
               <tr>
-                <Th>Bài viết</Th>
-                <Th>Tác giả</Th>
-                <Th>Trạng thái</Th>
-                <Th>Báo cáo</Th>
-                <Th>Ngày đăng</Th>
+                <Th>{t('posts.columns.post')}</Th>
+                <Th>{t('posts.columns.author')}</Th>
+                <Th>{t('posts.columns.status')}</Th>
+                <Th>{t('posts.columns.reports')}</Th>
+                <Th>{t('posts.columns.createdAt')}</Th>
                 <Th>
-                  <span className='sr-only'>Chi tiết</span>
+                  <span className='sr-only'>{t('shared.details')}</span>
                 </Th>
               </tr>
             </thead>
@@ -120,7 +111,7 @@ const AdminPostsPage: NextPageWithLayout = () => {
                         {post.author.displayName}
                       </Link>
                     ) : (
-                      <span className='text-ink-subtle'>Tài khoản đã xoá</span>
+                      <span className='text-ink-subtle'>{t('shared.deletedAccount')}</span>
                     )}
                   </Td>
                   <Td>
@@ -130,7 +121,7 @@ const AdminPostsPage: NextPageWithLayout = () => {
                     <PendingCount count={post.pendingReportCount} />
                     {post.reportCount > post.pendingReportCount && (
                       <span className='ml-2 text-ink-muted'>
-                        {post.reportCount} tổng
+                        {t('posts.reportTotal', { count: post.reportCount })}
                       </span>
                     )}
                   </Td>
@@ -139,7 +130,7 @@ const AdminPostsPage: NextPageWithLayout = () => {
                   </Td>
                   <Td align='right'>
                     <ButtonLink href={`/admin/posts/${post.id}`} variant='ghost' size='sm'>
-                      Xử lý
+                      {t('posts.review')}
                       <Icon name='chevron-right' className='size-4' />
                     </ButtonLink>
                   </Td>

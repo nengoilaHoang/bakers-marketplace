@@ -1,6 +1,7 @@
 import { BRAND } from '@/lib/brand';
 import { cn } from '@/lib/cn';
 import Head from 'next/head';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import SiteFooter from './SiteFooter';
 import SiteHeader from './SiteHeader';
@@ -27,6 +28,7 @@ export default function SiteLayout({
   className,
   theme,
 }: SiteLayoutProps) {
+  const t = useTranslations('common.layout');
   return (
     <ThemeRoot
       theme={theme}
@@ -41,7 +43,7 @@ export default function SiteLayout({
         href='#main-content'
         className='sr-only z-50 rounded-control bg-ink px-4 py-2 text-body-sm text-page focus:not-sr-only focus:fixed focus:top-4 focus:left-4'
       >
-        Nội dung chính
+        {t('skipToContent')}
       </a>
 
       {/* Render custom header if provided (e.g. VendorSiteHeader), else fallback to SiteHeader */}

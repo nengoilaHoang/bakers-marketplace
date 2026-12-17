@@ -1,4 +1,6 @@
 import type { Product } from '@/types/product';
+import { useTranslations } from 'next-intl';
+import { useMemo } from 'react';
 
 export const SAMPLE_PRODUCT_SOURCE: { product: Product } = {
   product: {
@@ -58,4 +60,30 @@ export const SAMPLE_PRODUCT_SOURCE: { product: Product } = {
       },
     ],
   },
+};
+
+/** The sample product with its names and text in the current language (editor previews only). */
+export const useSampleProductSource = (): { product: Product } => {
+  const t = useTranslations('storefront.sampleProduct');
+  return useMemo(() => {
+    const sample = SAMPLE_PRODUCT_SOURCE.product;
+    return {
+      product: {
+        ...sample,
+        brand: sample.brand && { ...sample.brand, name: t('brand') },
+        title: t('title'),
+        description: t('description'),
+        unit: t('unit'),
+        media: sample.media.map((item) => ({
+          ...item,
+          displayName: t('title'),
+        })),
+        tags: sample.tags.map((tag) => ({ ...tag, name: t('tag') })),
+        collections: sample.collections.map((collection) => ({
+          ...collection,
+          name: t('collection'),
+        })),
+      },
+    };
+  }, [t]);
 };

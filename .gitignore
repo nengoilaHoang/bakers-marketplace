@@ -7,3 +7,4 @@ workspace
 .codex-orchestrator
 private_key.pem
 public_key.pem
+hosting_key.pem

@@ -1,14 +1,13 @@
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 
 import { getMyRecipes, getUserPublicRecipes } from '@/services/recipes';
 import type { Recipe } from '@/types/recipe';
 import { errorMessage } from '@/lib/api';
 
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Không thể tải công thức. Vui lòng thử lại.');
-}
 
 export function useUserPublicRecipes(userId?: string) {
+  const t = useTranslations('community.errors');
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +28,7 @@ export function useUserPublicRecipes(userId?: string) {
         }
       } catch (requestError) {
         if (!controller.signal.aborted) {
-          setError(getErrorMessage(requestError));
+          setError(errorMessage(requestError, t('loadRecipes')));
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -44,7 +43,7 @@ export function useUserPublicRecipes(userId?: string) {
       window.clearTimeout(requestTimer);
       controller.abort('cleanup');
     };
-  }, [attempt, userId]);
+  }, [attempt, userId, t]);
 
   const retry = useCallback(() => {
     setError(null);

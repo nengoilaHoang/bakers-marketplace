@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import './site/auth.css';
+@import './site/home.css';
+@import './site/recipes.css';
+@import './site/shop.css';
 
 @theme {
   /* ==========================================================================
@@ -143,6 +147,8 @@
   --color-accent-strong: var(--color-rose-600);
   --color-accent-soft: var(--color-rose-100);
   --color-on-accent: var(--color-neutral-900);
+  /* Viền nút accent: mặc định mực mảnh; khu người dùng (theme site) bỏ viền. */
+  --color-accent-border: var(--color-ink);
 
   /* secondary: badge, tag, trạng thái được chọn. Chữ tối. */
   --color-secondary: var(--color-sage-500);
@@ -188,6 +194,8 @@
   --color-line: var(--color-neutral-200);
   --color-border: var(--color-neutral-400);
   --color-border-soft: var(--color-neutral-300);
+  /* card: nền thẻ nổi trên nền trang (khu người dùng, hướng B). */
+  --color-card: var(--color-white);
 
   /* --- Font (biến CSS do next/font tạo trong src/styles/fonts.ts) --------- */
   --font-body: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
@@ -228,6 +236,8 @@
   --radius-box: 0.75rem;
   --radius-panel: 1rem;
   --radius-modal: 1.25rem;
+  /* card: thẻ công thức / bài viết / panel của khu người dùng (hướng B). */
+  --radius-card: 1.125rem;
 
   /* --- Đổ bóng ------------------------------------------------------------ */
   --shadow-card:
@@ -236,11 +246,25 @@
   --shadow-raised:
     0 -3px 7px 0 rgb(0 0 0 / 0.25), 0 8px 4px 0 rgb(0 0 0 / 0.25);
   --shadow-soft: 0 2px 4px 0 rgb(0 0 0 / 0.25);
+  /* spotlight: phủ tối cả màn hình quanh vùng đang được hướng dẫn (tour hướng dẫn) */
+  --shadow-spotlight: 0 0 0 200vmax
+    color-mix(in oklab, var(--color-neutral-950) 62%, transparent);
+  /* rest / lift: bóng mềm pha plum của khu người dùng (hướng B); lift khi hover hoặc nổi. */
+  --shadow-rest:
+    0 1px 2px color-mix(in oklab, var(--color-plum-500) 6%, transparent),
+    0 4px 12px color-mix(in oklab, var(--color-plum-500) 6%, transparent);
+  --shadow-lift:
+    0 2px 4px color-mix(in oklab, var(--color-plum-500) 8%, transparent),
+    0 14px 28px color-mix(in oklab, var(--color-plum-500) 14%, transparent);
 
   /* --- Độ rộng nội dung --------------------------------------------------- */
   --container-page: 76rem;
   --container-content: 66.5rem;
   --container-narrow: 62rem;
+
+  /* --- Điểm ngắt thêm ------------------------------------------------------ */
+  /* 3xl: màn hình rất rộng, hai lề ngoài max-w-page đủ chỗ trang trí (site/SideDecor) */
+  --breakpoint-3xl: 115rem;
 }
 
 /* Mặc định cho mọi trang, kể cả trang chưa bọc SiteLayout/ThemeRoot.
@@ -293,13 +317,31 @@
     --color-highlight-soft: var(--color-neutral-50);
   }
 
+  /* Khu người dùng (hướng B "Gian bếp của hội làm bánh"), gán ở components/site/SiteShell.
+     Chỉ gán lại vai trò; vendor/admin (dashboard) và storefront không bị ảnh hưởng. */
+  /* Trang có thanh dính ở đáy (giỏ hàng, form công thức): chừa chỗ để ô đang focus
+     không bị thanh đè khi Tab tới (WCAG 2.4.11). */
+  html:has([data-sticky-bar]) {
+    scroll-padding-bottom: 13rem;
+  }
+
+  [data-theme='site'] {
+    /* Khu người dùng rộng hơn dashboard để lấp màn hình lớn; vendor/admin giữ 76/66.5/62rem. */
+    --container-page: 90rem;
+    --container-content: 80rem;
+    --container-narrow: 68rem;
+    --color-accent-border: var(--color-accent);
+    --color-page: var(--color-peach-50);
+    --color-highlight-soft: var(--color-peach-200);
+  }
+
   body {
     background-color: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-body);
   }
 
-	/* Hide root scrollbar on public storefront pages */
+  /* Hide root scrollbar on public storefront pages */
   html:has([data-storefront-view]) {
     overflow-x: hidden;
     scrollbar-width: none; /* Firefox */
@@ -335,7 +377,7 @@
     --text-h5--line-height: var(--font-heading-line-height);
   }
 
-	[data-storefront-theme] :is(h1, h2, h3, h4, h5, h6) {
+  [data-storefront-theme] :is(h1, h2, h3, h4, h5, h6) {
     font-family: var(--font-heading);
     font-weight: var(--font-heading-weight);
     line-height: var(--font-heading-line-height);
@@ -368,19 +410,81 @@
 }
 
 @utility animate-scrolling-text {
-  animation: scrolling-text var(--tw-duration, 2.5s) ease-in-out infinite alternate;
+  animation: scrolling-text var(--tw-duration, 2.5s) ease-in-out infinite
+    alternate;
 }
 
 @keyframes scrolling-text {
-  0%, 15% {
+  0%,
+  15% {
     transform: translateX(0);
   }
-  85%, 100% {
+  85%,
+  100% {
     transform: translateX(var(--scroll-offset, 0px));
   }
+}
+
+@keyframes ai-dot-color {
+  0%,
+  60%,
+  100% {
+    background-color: var(--color-ink-muted, #9ca3af);
+    opacity: 0.35;
+  }
+  20%,
+  40% {
+    background-color: var(--color-ink, #111827);
+    opacity: 1;
+  }
+}
+
+/* Lưới ba cột cho hình trang trí hai lề (site/SideDecor): hai cột ngoài rộng đúng bằng phần lề
+   hai bên nội dung max-w-page, cột giữa trùng với khung nội dung. */
+@utility side-decor-grid {
+  grid-template-columns: 1fr min(100%, var(--container-page)) 1fr;
 }
 
 @utility clip-triangle-up {
   --clip-triangle-up: polygon(0 100%, 50% 0, 100% 100%);
   clip-path: var(--clip-triangle-up);
+}
+
+/* Mép răng cưa kiểu giấy ren lót bánh cho dải nền (khu người dùng).
+   Màu răng cưa = --scallop-color (mặc định màu thẻ); đặt trên phần tử position relative. */
+@utility scallop-edge {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -0.8125rem;
+    height: 0.875rem;
+    pointer-events: none;
+    background: radial-gradient(
+        circle at 0.625rem 0,
+        transparent 0.59rem,
+        var(--scallop-color, var(--color-card)) 0.625rem
+      )
+      0 0 / 1.25rem 0.875rem repeat-x;
+  }
+}
+
+@utility scallop-edge-top {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: -0.8125rem;
+    height: 0.875rem;
+    pointer-events: none;
+    transform: scaleY(-1);
+    background: radial-gradient(
+        circle at 0.625rem 0,
+        transparent 0.59rem,
+        var(--scallop-color, var(--color-card)) 0.625rem
+      )
+      0 0 / 1.25rem 0.875rem repeat-x;
+  }
 }

@@ -20,6 +20,11 @@ export const PRE_ORDER_APPROVAL_WINDOW_MINUTES = 12 * 60;
 // How far ahead the first cycle may start
 export const PRE_ORDER_MAX_START_DAYS = 60;
 
+/** How many cycles a baker may skip: a third of all cycles, rounded up, at least 1 (fe: skipLimit.ts). */
+export function preOrderSkipLimit(cycleCount: number): number {
+  return Math.max(1, Math.ceil(cycleCount / 3));
+}
+
 /** Cycle dates are calendar days in this time zone; a cycle's order is created at 00:00 of its day. */
 export const PRE_ORDER_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 
@@ -74,6 +79,18 @@ export const VendorPreOrderQuerySchema = PageQuerySchema.extend({
   awaiting: z
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
+    .optional(),
+  sortBy: z
+    .enum([
+      'recent',
+      'oldest',
+      'total_desc',
+      'total_asc',
+      'items_desc',
+      'items_asc',
+      'cycles_desc',
+      'cycles_asc',
+    ])
     .optional(),
 });
 

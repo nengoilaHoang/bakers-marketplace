@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
   useCallback,
@@ -23,7 +25,7 @@ import DashboardPage from '@/components/dashboard/DashboardPage';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { collectionApi, type Collection } from '@/services/collections';
 import { productApi, type Product } from '@/services/products';
-import { formatDate, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { getStockStatus } from '@/utils/stockStatus';
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
@@ -36,8 +38,13 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const ProductDetailPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.products');
+  const tc = useTranslations('common');
+  const { formatDate, formatMoney } = useFormat();
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
+  // Từ trang tạo sản phẩm: số bộ sưu tập chưa gắn được.
+  const collectionsFailed = Number(router.query.collectionsFailed) || 0;
 
   const [product, setProduct] = useState<Product | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -86,15 +93,15 @@ const ProductDetailPage: NextPageWithLayout = () => {
   }
 
   const breadcrumb = [
-    { label: 'Sản phẩm', href: '/vendors/products' },
-    { label: product?.title ?? 'Chi tiết' },
+    { label: t('breadcrumb'), href: '/vendors/products' },
+    { label: product?.title ?? t('detailBreadcrumb') },
   ];
 
   if (loadError) {
     return (
-      <DashboardPage title='Sản phẩm' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb}>
         <ErrorState
-          title='Không thể tải sản phẩm'
+          title={t('list.loadError')}
           message={loadError}
           onRetry={() => void load()}
         />
@@ -104,7 +111,7 @@ const ProductDetailPage: NextPageWithLayout = () => {
 
   if (!product) {
     return (
-      <DashboardPage title='Sản phẩm' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb}>
         <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]'>
           <PanelSkeleton className='h-96' />
           <PanelSkeleton className='h-64' />
@@ -157,32 +164,37 @@ const ProductDetailPage: NextPageWithLayout = () => {
       actions={
         <ButtonLink href={`/vendors/products/${product.id}/edit`} size='sm'>
           <Icon name='edit' className='size-4' />
-          Sửa sản phẩm
+          {t('edit.title')}
         </ButtonLink>
       }
     >
       {actionError && <Alert tone='danger'>{actionError}</Alert>}
+      {collectionsFailed > 0 && (
+        <Alert tone='warning'>
+          {t('detail.collectionsFailed', { count: collectionsFailed })}
+        </Alert>
+      )}
 
       <div className='grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]'>
         {/* Cột chính */}
         <div className='flex flex-col gap-6'>
-          <Panel title='Thông tin'>
+          <Panel title={t('detail.info')}>
             <dl>
-              <InfoRow label='Giá bán'>
+              <InfoRow label={t('detail.price')}>
                 {formatMoney(product.unitPrice, product.currency)}
               </InfoRow>
-              <InfoRow label='Giá vốn'>
+              <InfoRow label={t('detail.cost')}>
                 {formatMoney(product.unitCost, product.currency)}
               </InfoRow>
-              <InfoRow label='Đơn vị'>{product.unit}</InfoRow>
-              <InfoRow label='Slug'>{product.slug}</InfoRow>
-              <InfoRow label='Hạn sử dụng'>
+              <InfoRow label={t('detail.unit')}>{product.unit}</InfoRow>
+              <InfoRow label={t('detail.slug')}>{product.slug}</InfoRow>
+              <InfoRow label={t('detail.expiration')}>
                 {formatDate(product.expirationDate) ?? '—'}
               </InfoRow>
-              <InfoRow label='Ngày tạo'>
+              <InfoRow label={t('detail.createdAt')}>
                 {formatDate(product.createdAt) ?? '—'}
               </InfoRow>
-              <InfoRow label='Mã sản phẩm'>
+              <InfoRow label={t('detail.id')}>
                 <code className='text-caption text-ink-muted'>
                   {product.id}
                 </code>
@@ -190,10 +202,10 @@ const ProductDetailPage: NextPageWithLayout = () => {
             </dl>
           </Panel>
 
-          <Panel title={`Ghi chú (${product.notes.length})`}>
+          <Panel title={t('detail.notes.title', { count: product.notes.length })}>
             {product.notes.length === 0 ? (
               <p className='text-body-sm text-ink-muted'>
-                Chưa có ghi chú nào.
+                {t('detail.notes.empty')}
               </p>
             ) : (
               <ul className='flex flex-col'>
@@ -206,7 +218,7 @@ const ProductDetailPage: NextPageWithLayout = () => {
                       {note.content}
                     </p>
                     <IconButton
-                      label='Xoá ghi chú'
+                      label={t('detail.notes.remove')}
                       variant='ghost'
                       size='sm'
                       disabled={isBusy}
@@ -231,8 +243,8 @@ const ProductDetailPage: NextPageWithLayout = () => {
                   size='sm'
                   value={noteContent}
                   onChange={(event) => setNoteContent(event.target.value)}
-                  placeholder='Thêm ghi chú, ví dụ: bảo quản ngăn mát'
-                  aria-label='Nội dung ghi chú'
+                  placeholder={t('detail.notes.placeholder')}
+                  aria-label={t('detail.notes.ariaLabel')}
                 />
               </div>
               <Button
@@ -240,14 +252,14 @@ const ProductDetailPage: NextPageWithLayout = () => {
                 variant='outline'
                 disabled={isBusy || !noteContent.trim()}
               >
-                Thêm ghi chú
+                {t('detail.notes.add')}
               </Button>
             </form>
           </Panel>
 
-          <Panel title={`Ảnh (${product.media.length})`}>
+          <Panel title={t('detail.images.title', { count: product.media.length })}>
             {product.media.length === 0 ? (
-              <p className='text-body-sm text-ink-muted'>Chưa có ảnh.</p>
+              <p className='text-body-sm text-ink-muted'>{t('detail.images.empty')}</p>
             ) : (
               <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
                 {product.media.map((media) => (
@@ -269,7 +281,7 @@ const ProductDetailPage: NextPageWithLayout = () => {
 
         {/* Cột phụ */}
         <div className='flex flex-col gap-6'>
-          <Panel title='Tồn kho'>
+          <Panel title={t('detail.stock.title')}>
             <div className='flex flex-wrap items-center gap-3'>
               <p>
                 <span className='text-h3 font-semibold text-ink'>{stock}</span>{' '}
@@ -285,20 +297,20 @@ const ProductDetailPage: NextPageWithLayout = () => {
               size='sm'
               className='mt-4'
             >
-              Quản lý tồn kho
+              {t('detail.stock.manage')}
               <Icon name='chevron-right' className='size-4' />
             </ButtonLink>
           </Panel>
 
-          <Panel title={`Tag (${product.tags.length})`}>
+          <Panel title={t('detail.tags.title', { count: product.tags.length })}>
             {product.tags.length === 0 ? (
-              <p className='text-body-sm text-ink-muted'>Chưa có tag nào.</p>
+              <p className='text-body-sm text-ink-muted'>{t('detail.tags.empty')}</p>
             ) : (
               <div className='flex flex-wrap gap-2'>
                 {product.tags.map((tag) => (
                   <RemovableTag
                     key={tag.id}
-                    removeLabel={`Xoá tag ${tag.name}`}
+                    removeLabel={t('detail.tags.remove', { name: tag.name })}
                     disabled={isBusy}
                     onRemove={() =>
                       void run(() => productApi.removeTag(product.id, tag.name))
@@ -315,8 +327,8 @@ const ProductDetailPage: NextPageWithLayout = () => {
                   size='sm'
                   value={tagName}
                   onChange={(event) => setTagName(event.target.value)}
-                  placeholder='Tên tag'
-                  aria-label='Tên tag mới'
+                  placeholder={t('detail.tags.placeholder')}
+                  aria-label={t('detail.tags.ariaLabel')}
                 />
               </div>
               <Button
@@ -324,22 +336,22 @@ const ProductDetailPage: NextPageWithLayout = () => {
                 variant='outline'
                 disabled={isBusy || !tagName.trim()}
               >
-                Thêm
+                {tc('actions.add')}
               </Button>
             </form>
           </Panel>
 
-          <Panel title={`Bộ sưu tập (${product.collections.length})`}>
+          <Panel title={t('detail.collections.title', { count: product.collections.length })}>
             {product.collections.length === 0 ? (
               <p className='text-body-sm text-ink-muted'>
-                Chưa thuộc bộ sưu tập nào.
+                {t('detail.collections.empty')}
               </p>
             ) : (
               <div className='flex flex-wrap gap-2'>
                 {product.collections.map((collection) => (
                   <RemovableTag
                     key={collection.id}
-                    removeLabel={`Bỏ khỏi bộ sưu tập ${collection.name}`}
+                    removeLabel={t('detail.collections.remove', { name: collection.name })}
                     disabled={isBusy}
                     onRemove={() =>
                       void run(() =>
@@ -355,18 +367,26 @@ const ProductDetailPage: NextPageWithLayout = () => {
                 ))}
               </div>
             )}
+            {collections.length === 0 && (
+              <p className='mt-3 text-body-sm text-ink-muted'>
+                {t('detail.collections.noneInShop')}{' '}
+                <Link href='/vendors/collections/new' className='font-medium text-ink hover:underline'>
+                  {t('detail.collections.create')}
+                </Link>
+              </p>
+            )}
             {availableCollections.length > 0 && (
               <form
                 onSubmit={handleAssignCollection}
                 className='mt-4 flex flex-col gap-2'
               >
                 <Select
-                  aria-label='Chọn bộ sưu tập'
+                  aria-label={t('detail.collections.choose')}
                   value={collectionId}
                   onChange={(event) => setCollectionId(event.target.value)}
                   wrapperClassName='w-full'
                 >
-                  <option value=''>Chọn bộ sưu tập</option>
+                  <option value=''>{t('detail.collections.choose')}</option>
                   {availableCollections.map((collection) => (
                     <option key={collection.id} value={collection.id}>
                       {collection.name}
@@ -378,7 +398,7 @@ const ProductDetailPage: NextPageWithLayout = () => {
                   variant='outline'
                   disabled={isBusy || !collectionId}
                 >
-                  Thêm vào bộ sưu tập
+                  {t('detail.collections.add')}
                 </Button>
               </form>
             )}

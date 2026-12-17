@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { getRecipeById } from '@/services/recipes';
@@ -14,6 +15,7 @@ type DetailResult = {
 };
 
 export function useRecipeDetail(id: string | undefined, enabled: boolean, viewerId?: string) {
+	const t = useTranslations('community.errors');
 	const [attempt, setAttempt] = useState(0);
 	const [result, setResult] = useState<DetailResult | null>(null);
 
@@ -47,7 +49,7 @@ export function useRecipeDetail(id: string | undefined, enabled: boolean, viewer
 					attempt,
 					recipe: null,
 					error:
-						errorMessage(error, 'Không thể tải công thức. Vui lòng thử lại.'),
+						errorMessage(error, t('loadRecipes')),
 					isNotFound: error instanceof ApiError && error.status === 404,
 				});
 			}
@@ -59,7 +61,7 @@ export function useRecipeDetail(id: string | undefined, enabled: boolean, viewer
 			window.clearTimeout(requestTimer);
 			controller.abort('cleanup');
 		};
-	}, [id, enabled, attempt, viewerId]);
+	}, [id, enabled, attempt, viewerId, t]);
 
 	// Hide a previous recipe immediately when navigating to another ID or retrying.
 	const current =

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import AccountMenu from '@/components/ui/AccountMenu';
 import Badge from '@/components/ui/Badge';
+import LanguageSwitch from '@/components/ui/LanguageSwitch';
 import Logo from '@/components/ui/Logo';
 import NotificationBell from '@/components/ui/NotificationBell';
 
@@ -23,8 +24,13 @@ export default function DashboardHeader({ label, actions }: DashboardHeaderProps
         </div>
 
         <div className='flex h-full items-center gap-3.5'>
-          {actions}
+          {actions && (
+            <div data-tour='header-actions' className='flex h-full items-center'>
+              {actions}
+            </div>
+          )}
           <div className='flex h-full items-center gap-1.5 border-l border-line pl-3'>
+            <LanguageSwitch className='mr-1.5' />
             <NotificationBell />
             <AccountMenu />
           </div>

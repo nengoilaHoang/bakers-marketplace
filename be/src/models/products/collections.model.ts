@@ -4,6 +4,8 @@ import { ProductSchema } from "#/models/products/products.model.js";
 
 export const CollectionTableSchema = z.object({
   id: z.uuidv4(),
+  // Each collection belongs to one vendor; its slug is unique within that vendor
+  vendorId: z.uuidv4(),
   name: z.string().max(255),
   slug: z.string().max(255),
   description: z.string().nullable(),
@@ -21,9 +23,10 @@ export const CollectionSchema = CollectionTableSchema.extend({
   products: z.array(ProductSchema).default([]),
 });
 
-/** Dữ liệu client gửi lên khi tạo bộ sưu tập. */
+/** Dữ liệu client gửi lên khi tạo bộ sưu tập (chủ sở hữu lấy từ tài khoản đăng nhập). */
 export const CollectionCreateSchema = CollectionTableSchema.omit({
   id: true,
+  vendorId: true,
   createdAt: true,
 });
 

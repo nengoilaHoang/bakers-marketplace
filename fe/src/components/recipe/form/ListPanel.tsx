@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 
-// Khung nền surface chứa danh sách thêm/xoá dòng (nhãn, nguyên liệu, bước làm…).
+import PlusCircle from '@/components/ui/PlusCircle';
+
+// Khung nền nhạt chứa danh sách thêm/xoá dòng (nhãn, nguyên liệu, bước làm…).
 export default function ListPanel({ children }: { children: ReactNode }) {
   return (
-    <div className='flex flex-col gap-4 rounded-media bg-surface px-4 py-6 sm:px-8'>
+    <div className='flex flex-col gap-4 rounded-box bg-surface-soft/40 px-3 py-4 sm:px-5 sm:py-5'>
       {children}
     </div>
   );
@@ -12,7 +14,7 @@ export default function ListPanel({ children }: { children: ReactNode }) {
 // Dòng thông báo khi danh sách chưa có mục nào.
 export function EmptyRows({ children }: { children: ReactNode }) {
   return (
-    <p role='status' className='text-body-sm font-light text-ink-muted'>
+    <p role='status' className='text-body-sm text-ink-muted'>
       {children}
     </p>
   );
@@ -24,16 +26,17 @@ type AddRowButtonProps = Readonly<{
   disabled?: boolean;
 }>;
 
-// Nút chữ "+ Thêm …" cuối danh sách.
+// Nút "Thêm …" cuối danh sách: viên thuốc viền nét đứt (vùng "thêm mới").
 export function AddRowButton({ label, onClick, disabled }: AddRowButtonProps) {
   return (
     <button
       type='button'
       onClick={onClick}
       disabled={disabled}
-      className='self-start rounded-control px-3 py-1 text-lead font-semibold text-ink/80 outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50'
+      className='inline-flex min-h-10 items-center gap-2 self-start rounded-full border border-dashed border-accent bg-card px-4 text-body-sm font-semibold text-ink outline-none transition-colors hover:bg-accent-soft/60 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50'
     >
-      + {label}
+      <PlusCircle className='size-5' />
+      {label}
     </button>
   );
 }

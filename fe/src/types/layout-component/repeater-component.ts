@@ -1,8 +1,8 @@
 import {
-	BaseLayoutComponent,
-	BaseLayoutComponentConfig,
-	LayoutComponent,
-	ResponsiveProp,
+    BaseLayoutComponent,
+    BaseLayoutComponentConfig,
+    LayoutComponent,
+    ResponsiveProp,
 } from '.';
 
 export type RepeaterComponentType = 'COLLECTION_GRID' | 'COLLECTION_CAROUSEL';
@@ -10,7 +10,7 @@ export type RepeaterComponentType = 'COLLECTION_GRID' | 'COLLECTION_CAROUSEL';
 export interface BaseRepeaterComponent<
   TConfig = unknown,
 > extends BaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'REPEATER';
+  componentCategory: 'REPEATER';
   componentType: RepeaterComponentType;
   itemTemplate: LayoutComponent | null;
 }
@@ -18,7 +18,6 @@ export interface BaseRepeaterComponent<
 export interface UpdateBaseRepeaterComponent<
   TConfig = BaseLayoutComponentConfig<unknown>,
 > extends Omit<BaseRepeaterComponent<TConfig>, 'itemTemplate'> {
-  type: 'REPEATER';
   componentType: RepeaterComponentType;
   itemTemplate?: LayoutComponent | null;
 }
@@ -26,7 +25,7 @@ export interface UpdateBaseRepeaterComponent<
 export interface CreateBaseRepeaterComponent<
   TConfig = BaseLayoutComponentConfig<unknown>,
 > extends BaseRepeaterComponent<TConfig> {
-  type: 'REPEATER';
+  componentCategory: 'REPEATER';
   componentType: RepeaterComponentType;
   itemTemplate: LayoutComponent | null;
 }

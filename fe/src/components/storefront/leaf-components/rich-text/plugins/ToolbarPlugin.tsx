@@ -23,6 +23,7 @@ import {
   SELECTION_CHANGE_COMMAND,
   UNDO_COMMAND,
 } from 'lexical';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   MAX_ALLOWED_FONT_SIZE,
@@ -38,6 +39,7 @@ const Divider = () => {
 };
 
 const ToolbarPlugin = () => {
+  const t = useTranslations('storefront.richTextToolbar');
   const [editor] = useLexicalComposerContext();
   const toolbarRef = useRef(null);
   const canUndo = useExtensionSignalValue(HistoryExtension, 'canUndo');
@@ -169,7 +171,7 @@ const ToolbarPlugin = () => {
         }}
         disabled={!canUndo}
         aria-disabled={!canUndo}
-        aria-label='Undo'
+        aria-label={t('undo')}
         className={buttonBaseClasses}
       >
         <svg
@@ -194,7 +196,7 @@ const ToolbarPlugin = () => {
         }}
         disabled={!canRedo}
         aria-disabled={!canRedo}
-        aria-label='Redo'
+        aria-label={t('redo')}
         className={buttonBaseClasses}
       >
         <svg
@@ -217,7 +219,7 @@ const ToolbarPlugin = () => {
         onClick={() => {
           editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold');
         }}
-        aria-label='Format Bold'
+        aria-label={t('bold')}
         aria-pressed={isBold}
         className={buttonBaseClasses}
       >
@@ -228,7 +230,7 @@ const ToolbarPlugin = () => {
         onClick={() => {
           editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'italic');
         }}
-        aria-label='Format Italic'
+        aria-label={t('italic')}
         aria-pressed={isItalic}
         className={buttonBaseClasses}
       >
@@ -239,7 +241,7 @@ const ToolbarPlugin = () => {
         onClick={() => {
           editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'underline');
         }}
-        aria-label='Format Underline'
+        aria-label={t('underline')}
         aria-pressed={isUnderline}
         className={buttonBaseClasses}
       >
@@ -250,7 +252,7 @@ const ToolbarPlugin = () => {
         onClick={() => {
           editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough');
         }}
-        aria-label='Format Strikethrough'
+        aria-label={t('strikethrough')}
         aria-pressed={isStrikethrough}
         className={buttonBaseClasses}
       >
@@ -262,8 +264,8 @@ const ToolbarPlugin = () => {
         onMouseDown={preventFocus}
         onClick={() => applyFontSize(fontSize - FONT_SIZE_STEP)}
         disabled={fontSize <= MIN_ALLOWED_FONT_SIZE}
-        aria-label='Decrease font size'
-        title='Decrease font size'
+        aria-label={t('decreaseFontSize')}
+        title={t('decreaseFontSize')}
         className={buttonBaseClasses}
       >
         <span className='text-xs font-semibold'>A-</span>
@@ -276,8 +278,8 @@ const ToolbarPlugin = () => {
         onMouseDown={preventFocus}
         onClick={() => applyFontSize(fontSize + FONT_SIZE_STEP)}
         disabled={fontSize >= MAX_ALLOWED_FONT_SIZE}
-        aria-label='Increase font size'
-        title='Increase font size'
+        aria-label={t('increaseFontSize')}
+        title={t('increaseFontSize')}
         className={buttonBaseClasses}
       >
         <span className='text-xs font-semibold'>A+</span>
@@ -289,8 +291,8 @@ const ToolbarPlugin = () => {
           type='button'
           onMouseDown={preventFocus}
           onClick={() => toggleHeading(tag)}
-          aria-label={`Heading ${tag.slice(1)}`}
-          title={`Heading ${tag.slice(1)}`}
+          aria-label={t('heading', { level: tag.slice(1) })}
+          title={t('heading', { level: tag.slice(1) })}
           aria-pressed={blockType === tag}
           className={buttonBaseClasses}
         >
@@ -303,7 +305,7 @@ const ToolbarPlugin = () => {
         onClick={() => {
           editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'left');
         }}
-        aria-label='Align Left'
+        aria-label={t('alignLeft')}
         className={buttonBaseClasses}
       >
         <span className='text-black'>
@@ -326,7 +328,7 @@ const ToolbarPlugin = () => {
         onClick={() => {
           editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'center');
         }}
-        aria-label='Align Center'
+        aria-label={t('alignCenter')}
         className={buttonBaseClasses}
       >
         <span className='text-black'>
@@ -349,7 +351,7 @@ const ToolbarPlugin = () => {
         onClick={() => {
           editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'justify');
         }}
-        aria-label='Align Justify'
+        aria-label={t('alignJustify')}
         aria-pressed={false}
         className={buttonBaseClasses}
       >
@@ -373,7 +375,7 @@ const ToolbarPlugin = () => {
         onClick={() => {
           editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'right');
         }}
-        aria-label='Align Right'
+        aria-label={t('alignRight')}
         aria-pressed={false}
         className={buttonBaseClasses}
       >

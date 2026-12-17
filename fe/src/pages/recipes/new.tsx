@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 
 import AppLayout from '@/components/layout/AppLayout';
@@ -7,23 +8,24 @@ import PageTitle from '@/components/ui/PageTitle';
 import { createRecipe } from '@/services/recipes';
 
 export default function CreateRecipePage() {
+  const t = useTranslations('community.recipePage');
   const router = useRouter();
 
   return (
     <>
-      <PageTitle title='Thêm công thức' />
+      <PageTitle title={t('newPageTitle')} />
 
-      <Container size='narrow' className='pt-14 pb-20'>
-        <h1 className='font-heading text-h2 font-bold text-ink [font-variant-caps:small-caps]'>
-          Thêm công thức của bạn
+      <Container size='narrow' className='pt-10 pb-20 lg:pt-14'>
+        <h1 className='font-heading text-h1 font-semibold text-primary-deep'>
+          {t('newTitle')}
         </h1>
-        <p className='mt-2 text-body-sm font-light text-ink-muted'>
-          Điền nguyên liệu, dụng cụ, các bước và ghi chú cho công thức của bạn.
+        <p className='mt-2 text-body text-ink-muted'>
+          {t('newSubtitle')}
         </p>
 
-        <div className='mt-5'>
+        <div className='mt-8'>
           <RecipeForm
-            submitLabel='Tạo công thức'
+            submitLabel={t('create')}
             cancelHref='/me?tab=recipes'
             onSubmit={async (values) => {
               const recipe = await createRecipe(values);

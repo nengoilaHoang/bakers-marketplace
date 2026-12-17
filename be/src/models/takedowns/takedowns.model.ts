@@ -41,8 +41,16 @@ export class Takedown implements TakedownData {
 
 export class PostRemoval extends Takedown {
   declare postId: string;
+
+  constructor(data?: Partial<TakedownData> & { postId?: string }) {
+    super(data);
+  }
 }
 
 export class UserBan extends Takedown {
   declare userId: string;
+
+  constructor(data?: Partial<TakedownData> & { userId?: string }) {
+    super(data);
+  }
 }

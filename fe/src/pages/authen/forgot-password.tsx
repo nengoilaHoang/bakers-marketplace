@@ -1,18 +1,31 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import { FlyingEnvelope } from '@/components/authen/Envelope';
+import { AUTH_LINK } from '@/components/authen/styles';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
 import Input from '@/components/ui/Input';
+import { useErrorMessage } from '@/hooks/useErrorMessage';
 import request, { ApiError } from '@/lib/api';
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations('auth');
+  const getErrorMessage = useErrorMessage();
   const [email, setEmail] = useState('');
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Hoạt hình: phong thư bay đi (flightKey) rồi Kiến vẫy tay (landed).
+  const [flightKey, setFlightKey] = useState(0);
+  const [landed, setLanded] = useState(false);
+  // Hẹn giờ "phong thư bay xong": huỷ khi rời trang.
+  const landTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(landTimer.current), []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -26,11 +39,15 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email: normalizedEmail }),
       });
       setSubmittedEmail(normalizedEmail);
+      setLanded(false);
+      setFlightKey((key) => key + 1);
+      window.clearTimeout(landTimer.current);
+      landTimer.current = window.setTimeout(() => setLanded(true), 900);
     } catch (requestError) {
       setError(
         requestError instanceof ApiError
-          ? requestError.message
-          : 'Không thể gửi email đặt lại mật khẩu. Vui lòng thử lại.',
+          ? getErrorMessage(requestError)
+          : t('forgotPassword.error'),
       );
     } finally {
       setSubmitting(false);
@@ -40,34 +57,42 @@ export default function ForgotPasswordPage() {
   if (submittedEmail) {
     return (
       <AuthShell
-        title='Kiểm tra email của bạn'
+        title={t('forgotPassword.sent.title')}
         status='success'
+        mascot={
+          <Mascot
+            pose='wave'
+            expression='happy'
+            holding={landed ? undefined : <FlyingEnvelope key={flightKey} />}
+            reaction={landed ? 'wave-once' : 'none'}
+            reactionKey={flightKey}
+            size={256}
+          />
+        }
         description={
-          <>
-            Liên kết đặt lại mật khẩu đã được gửi tới{' '}
-            <strong className='font-semibold text-ink'>{submittedEmail}</strong>.
-          </>
+          t.rich('forgotPassword.sent.description', {
+            email: submittedEmail,
+            strong: (chunks) => <strong className='font-semibold text-ink'>{chunks}</strong>,
+          })
         }
       >
         <div className='flex flex-col gap-4'>
           <Alert tone='info'>
-            Liên kết có hiệu lực trong 15 phút. Nếu chưa thấy email, hãy kiểm tra thư mục Spam
-            hoặc Thư rác.
+            {t('forgotPassword.sent.hint')}
           </Alert>
-          <ButtonLink href='/authen/login' size='lg' shape='rounded' block>
-            Về trang đăng nhập
+          <ButtonLink href='/authen/login' size='lg' block>
+            {t('links.backToLogin')}
           </ButtonLink>
           <Button
             variant='outline'
             size='lg'
-            shape='rounded'
             block
             onClick={() => {
               setSubmittedEmail(null);
               setError(null);
             }}
           >
-            Dùng email khác
+            {t('register.checkEmail.useAnother')}
           </Button>
         </div>
       </AuthShell>
@@ -76,11 +101,12 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      title='Quên mật khẩu?'
-      description='Nhập email dùng để đăng nhập. Chúng tôi sẽ gửi cho bạn một liên kết để tạo mật khẩu mới.'
+      title={t('forgotPassword.title')}
+      mascot={<Mascot pose='scratch' expression={error ? 'worried' : 'smile'} size={256} />}
+      description={t('forgotPassword.description')}
     >
       <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
-        <Field label='Địa chỉ email' htmlFor='forgot-email' size='sm'>
+        <Field label={t('fields.email')} htmlFor='forgot-email' size='sm'>
           <Input
             id='forgot-email'
             name='email'
@@ -92,22 +118,22 @@ export default function ForgotPasswordPage() {
             maxLength={255}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder='Nhập email của bạn'
+            placeholder={t('fields.emailPlaceholder')}
           />
         </Field>
 
         {error && <Alert tone='danger'>{error}</Alert>}
 
-        <Button type='submit' size='lg' shape='rounded' block disabled={submitting} className='mt-2'>
-          {submitting ? 'Đang gửi email...' : 'Gửi liên kết đặt lại mật khẩu'}
+        <Button type='submit' size='lg' block disabled={submitting} className='mt-2'>
+          {submitting ? t('register.submitting') : t('forgotPassword.submit')}
         </Button>
-        <p className='text-center text-body-sm text-ink-muted'>
-          Nhớ ra mật khẩu?{' '}
+        <p className='mt-2 text-center text-body-sm text-ink-muted'>
+          {t('forgotPassword.remembered')}{' '}
           <Link
             href='/authen/login'
-            className='rounded-control px-1 text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent'
+            className={AUTH_LINK}
           >
-            Đăng nhập
+            {t('links.logIn')}
           </Link>
         </p>
       </form>

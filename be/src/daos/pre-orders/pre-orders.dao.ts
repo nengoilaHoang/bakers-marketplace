@@ -285,6 +285,21 @@ class PreOrderDAO {
     return Number(row?.total ?? 0);
   }
 
+  /** All cycles of the request and how many of them were skipped, for the skip limit. */
+  public async countSkippedCycles(
+    requestId: string,
+    trx: Knex.Transaction,
+  ): Promise<{ total: number; skipped: number }> {
+    const row = await trx('pre_order_cycles')
+      .where('preOrderRequestId', requestId)
+      .first(
+        trx.raw('count(*)::int AS total'),
+        trx.raw("count(*) FILTER (WHERE current_status = 'SKIPPED')::int AS skipped"),
+      );
+
+    return { total: Number(row?.total ?? 0), skipped: Number(row?.skipped ?? 0) };
+  }
+
   public async skipCycle(
     cycleId: string,
     trx: Knex.Transaction,
@@ -601,10 +616,34 @@ class PreOrderDAO {
 
     return paginate<VendorRequestRow, VendorPreOrderListItem>(
       filtered,
-      (rows) =>
-        this.withVendorColumns(rows, vendorId)
+      (rows) => {
+        const ordered = this.withVendorColumns(rows, vendorId);
+        switch (query.sortBy) {
+          case 'total_desc':
+            ordered.orderBy('my_subtotal', 'desc');
+            break;
+          case 'total_asc':
+            ordered.orderBy('my_subtotal', 'asc');
+            break;
+          case 'items_desc':
+            ordered.orderBy('my_item_count', 'desc');
+            break;
+          case 'items_asc':
+            ordered.orderBy('my_item_count', 'asc');
+            break;
+          case 'cycles_desc':
+            ordered.orderBy('r.cycleCount', 'desc');
+            break;
+          case 'cycles_asc':
+            ordered.orderBy('r.cycleCount', 'asc');
+            break;
+          case 'oldest':
+            return ordered.orderBy('r.requestedAt', 'asc').orderBy('r.id', 'asc');
+        }
+        return ordered
           .orderBy('r.requestedAt', 'desc')
-          .orderBy('r.id', 'desc'),
+          .orderBy('r.id', 'desc');
+      },
       query,
       (row) => this.toVendorListItem(row),
     );

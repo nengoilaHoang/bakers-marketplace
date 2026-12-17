@@ -1,3 +1,5 @@
+import viCommon from '@/i18n/messages/vi/common.json';
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 let refreshAccessTokenPromise: Promise<void> | null = null;
 
@@ -18,27 +20,59 @@ export class ApiError extends Error {
   public readonly details: unknown;
   // Mã lỗi nghiệp vụ BE trả kèm (ví dụ 'INSUFFICIENT_STOCK'), để FE hiện câu tiếng Việt phù hợp.
   public readonly code?: string;
+  // Có khi câu báo lỗi do FE tự đặt (BE không gửi message, mất mạng): key trong common.apiErrors
+  // để dịch lúc hiển thị (errorMessage/useErrorMessage). `message` khi đó là bản tiếng Việt.
+  public readonly messageKey?: ApiErrorKey;
 
-  constructor(status: number, message: string, details?: unknown, code?: string) {
+  constructor(
+    status: number,
+    message: string,
+    details?: unknown,
+    code?: string,
+    messageKey?: ApiErrorKey,
+  ) {
     super(message);
     this.status = status;
     this.details = details;
     this.code = code;
+    this.messageKey = messageKey;
   }
 }
 
-// Câu báo lỗi khi BE không gửi kèm message (proxy, gateway, máy chủ sập…).
-function fallbackMessage(status: number): string {
-  if (status === 401) return 'Bạn cần đăng nhập để tiếp tục.';
-  if (status === 403) return 'Bạn không có quyền thực hiện thao tác này.';
-  if (status === 404) return 'Không tìm thấy dữ liệu.';
-  if (status === 413) return 'Tệp hoặc dữ liệu gửi lên quá lớn.';
-  if (status === 429) return 'Bạn thao tác nhanh quá, vui lòng chờ một chút rồi thử lại.';
-  if (status >= 500) return 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.';
-  return 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+// Câu báo lỗi FE tự đặt; bản tiếng Việt nằm ở common.apiErrors (file dịch), đây chỉ là key.
+export type ApiErrorKey = keyof typeof viCommon.apiErrors;
+export type ApiErrorTranslator = (key: ApiErrorKey) => string;
+
+// Lỗi khi BE không gửi kèm message (proxy, gateway, máy chủ sập…).
+function fallbackKey(status: number): ApiErrorKey {
+  if (status === 401) return 'unauthorized';
+  if (status === 403) return 'forbidden';
+  if (status === 404) return 'notFound';
+  if (status === 413) return 'tooLarge';
+  if (status === 429) return 'tooManyRequests';
+  if (status >= 500) return 'server';
+  return 'generic';
 }
 
-export const NETWORK_ERROR_MESSAGE = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+function responseError(
+  status: number,
+  body: { message?: string; errors?: unknown; code?: string } | null,
+  withCode = true,
+): ApiError {
+  if (body?.message) {
+    return new ApiError(status, body.message, body.errors, withCode ? body.code : undefined);
+  }
+  const key = fallbackKey(status);
+  return new ApiError(
+    status,
+    viCommon.apiErrors[key],
+    body?.errors,
+    withCode ? body?.code : undefined,
+    key,
+  );
+}
+
+export const NETWORK_ERROR_MESSAGE = viCommon.apiErrors.network;
 
 // fetch chỉ ném TypeError khi mất mạng/không tới được máy chủ; huỷ request (AbortError) thì giữ nguyên.
 async function send(url: string, init: RequestInit): Promise<Response> {
@@ -46,25 +80,33 @@ async function send(url: string, init: RequestInit): Promise<Response> {
     return await fetch(url, init);
   } catch (error) {
     if (error instanceof TypeError && !init.signal?.aborted) {
-      throw new ApiError(0, NETWORK_ERROR_MESSAGE, undefined, 'NETWORK_ERROR');
+      throw new ApiError(0, NETWORK_ERROR_MESSAGE, undefined, 'NETWORK_ERROR', 'network');
     }
     throw error;
   }
 }
 
-const VIETNAMESE = /[À-ỹđĐ]/;
+const VIETNAMESE = /[À-ỹđĐ]/; // i18n-ignore
 
 /**
- * Câu báo lỗi để hiện cho người dùng. Lỗi API mang câu tiếng Việt từ BE; lỗi do FE tự ném
- * (câu tiếng Việt) giữ nguyên; lỗi kỹ thuật của trình duyệt/JS (tiếng Anh) đổi thành `fallback`.
+ * Câu báo lỗi để hiện cho người dùng. Lỗi API mang câu tiếng Việt từ BE (giữ nguyên); câu FE tự đặt
+ * (ApiError.messageKey) được dịch qua `translate` nếu có; lỗi do FE tự ném (câu tiếng Việt) giữ
+ * nguyên; lỗi kỹ thuật của trình duyệt/JS (tiếng Anh) đổi thành `fallback`.
+ * Trong component nên dùng `useErrorMessage()` (tự truyền `translate` theo ngôn ngữ đang chọn).
  */
 export function errorMessage(
   error: unknown,
-  fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+  fallback?: string,
+  translate?: ApiErrorTranslator,
 ): string {
-  if (error instanceof ApiError) return error.message || fallback;
+  const defaultFallback = () =>
+    fallback ?? (translate ? translate('generic') : viCommon.apiErrors.generic);
+  if (error instanceof ApiError) {
+    if (error.messageKey && translate) return translate(error.messageKey);
+    return error.message || defaultFallback();
+  }
   if (error instanceof Error && VIETNAMESE.test(error.message)) return error.message;
-  return fallback;
+  return defaultFallback();
 }
 
 export default async function request<T>(
@@ -114,12 +156,7 @@ export default async function request<T>(
   }
 
   if (!res.ok) {
-    throw new ApiError(
-      res.status,
-      body?.message ?? fallbackMessage(res.status),
-      body?.errors,
-      body?.code,
-    );
+    throw responseError(res.status, body);
   }
 
   return {
@@ -147,11 +184,7 @@ async function refreshAccessToken(): Promise<void> {
         }
 
         const body = await res.json().catch(() => null);
-        throw new ApiError(
-          res.status,
-          body?.message ?? fallbackMessage(res.status),
-          body?.errors,
-        );
+        throw responseError(res.status, body, false);
       })
       .finally(() => {
         refreshAccessTokenPromise = null;

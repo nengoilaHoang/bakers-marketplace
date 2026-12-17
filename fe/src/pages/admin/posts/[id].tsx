@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
@@ -30,7 +31,7 @@ import {
   restorePost,
   warnUser,
 } from '@/services/admin';
-import { formatDateTime } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { stripRecipeToken } from '@/utils/postContent';
 
 function RecipeSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -43,6 +44,8 @@ function RecipeSection({ title, children }: { title: string; children: React.Rea
 }
 
 const AdminPostDetailPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
+  const { formatDateTime } = useFormat();
   const router = useRouter();
   const id = readString(router.query.id);
   const { data, isLoading, error, reload } = useApiData(
@@ -60,11 +63,14 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
     reload();
   }
 
-  const breadcrumb = [{ label: 'Bài viết', href: '/admin/posts' }, { label: data?.title ?? 'Chi tiết' }];
+  const breadcrumb = [
+    { label: t('postDetail.title'), href: '/admin/posts' },
+    { label: data?.title ?? t('shared.details') },
+  ];
 
   if (isLoading || !id) {
     return (
-      <DashboardPage title='Bài viết' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('postDetail.title')} breadcrumb={breadcrumb}>
         <PanelSkeleton className='h-96' />
       </DashboardPage>
     );
@@ -72,10 +78,10 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
 
   if (error || !data) {
     return (
-      <DashboardPage title='Bài viết' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('postDetail.title')} breadcrumb={breadcrumb}>
         <ErrorState
-          title='Không thể tải bài viết'
-          message={error ?? 'Đã có lỗi xảy ra.'}
+          title={t('postDetail.loadError')}
+          message={error ?? t('shared.genericError')}
           onRetry={reload}
         />
       </DashboardPage>
@@ -90,7 +96,7 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
 
     try {
       await restorePost(data!.id);
-      done('Đã khôi phục bài viết.');
+      done(t('postDetail.restored'));
     } catch (restoreError) {
       setActionError(restoreError);
     } finally {
@@ -114,7 +120,7 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
               {data.author.displayName}
             </Link>
           ) : (
-            'Tài khoản đã xoá'
+            t('shared.deletedAccount')
           )}
           {' · '}
           {formatDateTime(data.createdAt)}
@@ -128,22 +134,26 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
       {data.status === 'REMOVED' && (
         <Alert
           tone='warning'
-          title='Bài viết đã bị gỡ'
+          title={t('postDetail.removedAlert.title')}
           action={
             <Button variant='outline' size='sm' disabled={isRestoring} onClick={() => void restore()}>
-              Khôi phục bài
+              {t('postDetail.removedAlert.restore')}
             </Button>
           }
         >
           {activeRemoval
-            ? `${activeRemoval.issuedBy?.displayName ?? 'Quản trị viên'} gỡ lúc ${formatDateTime(activeRemoval.issuedAt)}. Lý do: ${activeRemoval.reason}`
-            : 'Không tìm thấy lần gỡ đang có hiệu lực.'}
+            ? t('postDetail.removedAlert.detail', {
+                name: activeRemoval.issuedBy?.displayName ?? t('shared.adminFallback'),
+                time: formatDateTime(activeRemoval.issuedAt) ?? '',
+                reason: activeRemoval.reason,
+              })
+            : t('postDetail.removedAlert.noActiveRemoval')}
         </Alert>
       )}
 
       <div className='grid items-start gap-6 lg:grid-cols-3'>
         <div className='flex flex-col gap-6 lg:col-span-2'>
-          <Panel title='Nội dung'>
+          <Panel title={t('postDetail.content')}>
             <p className='text-body whitespace-pre-line text-ink'>
               {stripRecipeToken(data.content)}
             </p>
@@ -152,8 +162,8 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
           {/* Bản snapshot gắn vào bài, không có trong mục Công thức nên không link sang đó */}
           {data.recipe && (
             <Panel
-              title={`Công thức đính kèm: ${data.recipe.title}`}
-              description='Bản lưu cùng bài lúc đăng (snapshot), không đổi khi tác giả sửa công thức trong kho.'
+              title={t('postDetail.attachedRecipe', { title: data.recipe.title })}
+              description={t('postDetail.attachedRecipeDescription')}
             >
               <div className='flex flex-col gap-6'>
                 {(data.recipe.description || data.recipe.portion) && (
@@ -165,7 +175,7 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
                     )}
                     {data.recipe.portion && (
                       <p className='text-body-sm text-ink-muted'>
-                        Khẩu phần: {data.recipe.portion}
+                        {t('recipe.portion', { portion: data.recipe.portion })}
                       </p>
                     )}
                   </div>
@@ -174,20 +184,20 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
                 {data.recipe.recipeTags.length > 0 && <TagList items={data.recipe.recipeTags} />}
 
                 <div className='grid gap-6 sm:grid-cols-2'>
-                  <RecipeSection title={`Nguyên liệu (${data.recipe.recipeIngredients.length})`}>
+                  <RecipeSection title={t('recipe.ingredients', { count: data.recipe.recipeIngredients.length })}>
                     <IngredientList items={data.recipe.recipeIngredients} />
                   </RecipeSection>
-                  <RecipeSection title={`Dụng cụ (${data.recipe.recipeTools.length})`}>
+                  <RecipeSection title={t('recipe.tools', { count: data.recipe.recipeTools.length })}>
                     <ToolList items={data.recipe.recipeTools} />
                   </RecipeSection>
                 </div>
 
-                <RecipeSection title={`Các bước (${data.recipe.steps.length})`}>
+                <RecipeSection title={t('recipe.steps', { count: data.recipe.steps.length })}>
                   <StepList items={data.recipe.steps} />
                 </RecipeSection>
 
                 {data.recipe.recipeNotes.length > 0 && (
-                  <RecipeSection title='Ghi chú'>
+                  <RecipeSection title={t('recipe.notes')}>
                     <NoteList items={data.recipe.recipeNotes} />
                   </RecipeSection>
                 )}
@@ -196,25 +206,25 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
           )}
 
           <Panel
-            title={`Báo cáo (${data.reports.length})`}
+            title={t('postDetail.reportsTitle', { count: data.reports.length })}
             description={
-              pendingCount > 0 ? `${pendingCount} báo cáo đang chờ xử lý.` : undefined
+              pendingCount > 0 ? t('shared.pendingReports', { count: pendingCount }) : undefined
             }
           >
             <ReportTable
               reports={data.reports}
-              onChanged={() => done('Đã bỏ qua báo cáo.')}
+              onChanged={() => done(t('shared.reportDismissed'))}
               onError={setActionError}
             />
           </Panel>
 
           {data.removals.length > 0 && (
-            <Panel title={`Lịch sử gỡ (${data.removals.length})`}>
+            <Panel title={t('postDetail.removalsTitle', { count: data.removals.length })}>
               <TakedownHistory
                 items={data.removals}
-                issuedLabel='Gỡ'
-                revokedLabel='Khôi phục'
-                emptyText='Chưa bị gỡ lần nào.'
+                issuedLabel={t('postDetail.removalHistory.issued')}
+                revokedLabel={t('postDetail.removalHistory.revoked')}
+                emptyText={t('postDetail.removalHistory.empty')}
               />
             </Panel>
           )}
@@ -223,44 +233,44 @@ const AdminPostDetailPage: NextPageWithLayout = () => {
         <div className='flex flex-col gap-6'>
           {data.status === 'VISIBLE' && (
             <ReasonForm
-              title='Gỡ bài'
-              description='Bài bị ẩn khỏi mọi trang, các báo cáo đang chờ được đánh dấu đã xử lý.'
-              label='Lý do gỡ'
-              placeholder='Ví dụ: Spam quảng cáo'
-              submitLabel='Gỡ bài viết'
+              title={t('postDetail.removeForm.title')}
+              description={t('postDetail.removeForm.description')}
+              label={t('postDetail.removeForm.reasonLabel')}
+              placeholder={t('postDetail.removeForm.placeholder')}
+              submitLabel={t('postDetail.removeForm.submit')}
               variant='danger'
               onSubmit={async (reason) => {
                 await removePost(data.id, reason);
-                done('Đã gỡ bài viết.');
+                done(t('postDetail.removed'));
               }}
             />
           )}
 
           {data.author && (
             <ReasonForm
-              title='Cảnh cáo tác giả'
-              description={`Ghi một lần cảnh cáo cho ${data.author.displayName}. Các báo cáo đang chờ của bài được đánh dấu đã xử lý.`}
-              label='Lý do cảnh cáo'
-              submitLabel='Gửi cảnh cáo'
+              title={t('postDetail.warnForm.title')}
+              description={t('postDetail.warnForm.description', { name: data.author.displayName })}
+              label={t('shared.warnForm.reasonLabel')}
+              submitLabel={t('shared.warnForm.submit')}
               variant='outline'
               onSubmit={async (reason) => {
                 await warnUser(data.author!.id, reason, data.id);
-                done(`Đã cảnh cáo ${data.author!.displayName}.`);
+                done(t('shared.warned', { name: data.author!.displayName }));
               }}
             />
           )}
 
           {pendingCount > 0 && (
             <ReasonForm
-              title='Bỏ qua báo cáo'
-              description='Bài không vi phạm: đánh dấu bỏ qua mọi báo cáo đang chờ.'
-              label='Ghi chú'
+              title={t('shared.dismissReports.title')}
+              description={t('postDetail.dismissDescription')}
+              label={t('shared.dismissReports.noteLabel')}
               required={false}
-              submitLabel={`Bỏ qua ${pendingCount} báo cáo`}
+              submitLabel={t('shared.dismissReports.submit', { count: pendingCount })}
               variant='ghost'
               onSubmit={async (note) => {
                 await dismissPostReports(data.id, note || undefined);
-                done('Đã bỏ qua các báo cáo đang chờ.');
+                done(t('shared.pendingDismissed'));
               }}
             />
           )}

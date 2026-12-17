@@ -2,6 +2,7 @@
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
 import { DeviceBreakpoint } from '@/types/canvas';
 import { FlattenComponent } from '@/utils/flattenLayout';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Icon from '../ui/Icon';
 import BaseLayoutSections from './config-sections/BaseLayoutSections';
@@ -37,6 +38,7 @@ const ComponentInspector = ({
   component,
   onUpdate,
 }: ComponentInspectorProps) => {
+  const t = useTranslations('storefront.inspector');
   const { breakpoint } = useStorefrontCanvasContext();
 
   const isBentoItem =
@@ -148,17 +150,13 @@ const ComponentInspector = ({
 
   return (
     <aside
-      aria-label='Configuration Panel'
-      className={`absolute top-0 bottom-0 right-0 z-50 min-w-0 w-90 ${
+      aria-label={t('aria')}
+      className={`absolute top-0 bottom-0 right-0 z-40 min-w-0 w-90 ${
         isOpen ? 'translate-x-0' : 'translate-x-full'
       } bg-surface border-l border-line transition-transform duration-200 ease-out`}
     >
       <button
-        aria-label={
-          isOpen
-            ? 'Collapse configuration sidebar'
-            : 'Expand configuration sidebar'
-        }
+        aria-label={isOpen ? t('collapse') : t('expand')}
         className='absolute left-0 top-6 p-1 -translate-x-full flex items-center justify-center rounded-l-md border-l border-y border-line bg-surface shadow-md text-ink-muted hover:text-ink'
         onClick={toggleConfig}
       >
@@ -179,7 +177,7 @@ const ComponentInspector = ({
         <div className='pb-2 space-y-2.5'>
           <div>
             <p className='text-[11px] font-bold tracking-wider uppercase text-ink-subtle'>
-              {component.type} &bull; {component.componentType}
+              {component.componentCategory} &bull; {component.componentType}
             </p>
             {isChangingName ? (
               <div className='mt-1 flex items-center gap-1'>
@@ -194,15 +192,15 @@ const ComponentInspector = ({
                       cancelRename();
                     }
                   }}
-                  placeholder='Component name'
-                  aria-label='Component name'
+                  placeholder={t('namePlaceholder')}
+                  aria-label={t('namePlaceholder')}
                   autoFocus
                   className='w-full rounded-lg border border-border bg-highlight-soft/70 px-2.5 py-1 text-sm font-semibold text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
                 />
                 <button
                   type='button'
                   onClick={commitName}
-                  aria-label='Save component name'
+                  aria-label={t('saveName')}
                   className='shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-highlight hover:text-ink'
                 >
                   <Icon name='check' className='size-3.5' />
@@ -210,7 +208,7 @@ const ComponentInspector = ({
                 <button
                   type='button'
                   onClick={cancelRename}
-                  aria-label='Cancel renaming component'
+                  aria-label={t('cancelRename')}
                   className='shrink-0 rounded-md p-1.5 text-ink-subtle transition hover:bg-highlight hover:text-ink-muted'
                 >
                   <Icon name='close' className='size-3.5' />
@@ -227,7 +225,7 @@ const ComponentInspector = ({
                     setDraftName(component.name);
                     setIsChangingName(true);
                   }}
-                  aria-label='Rename component'
+                  aria-label={t('rename')}
                   className='shrink-0 rounded-md p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
                 >
                   <Icon name='edit' className='size-3.5' />
@@ -245,15 +243,15 @@ const ComponentInspector = ({
               type='text'
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder='Search sections or fields...'
-              aria-label='Search inspector settings'
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchAria')}
               className='w-full rounded-lg border border-line bg-highlight-soft/70 py-1.5 pr-7 pl-8 text-xs text-ink placeholder:text-ink-subtle focus:border-border focus:bg-surface focus:outline-none'
             />
             {query && (
               <button
                 type='button'
                 onClick={() => setQuery('')}
-                aria-label='Clear search'
+                aria-label={t('clearSearch')}
                 className='absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-ink-subtle hover:text-ink-muted'
               >
                 <Icon name='close' className='size-3' />

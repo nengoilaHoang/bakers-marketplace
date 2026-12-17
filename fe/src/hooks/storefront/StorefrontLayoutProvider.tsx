@@ -3,6 +3,7 @@ import { saveLayoutComponentsBatch } from '@/services/storefront';
 import { DeviceBreakpoint } from '@/types/canvas';
 import { FlattenComponent, NewFlattenComponent } from '@/utils/flattenLayout';
 import { buildPageLayoutMutationWithUrls } from '@/utils/pageLayoutMutation';
+import { useTranslations } from 'next-intl';
 import React, {
   useCallback,
   useEffect,
@@ -29,6 +30,7 @@ const StorefrontLayoutProvider = ({
   initialState: LayoutState;
   onSaved?: () => Promise<void> | void;
 }) => {
+  const t = useTranslations('storefront.layout');
   const baselineStateRef = useRef<LayoutState>(initialState);
   const { state, canUndo, canRedo, dispatch } = useLayoutReducer(initialState);
   const canvasCtx = useOptionalStorefrontCanvasContext();
@@ -59,12 +61,6 @@ const StorefrontLayoutProvider = ({
     dispatch({ type: 'REDO' });
   }, [dispatch]);
 
-  const registerLayoutHistory = canvasCtx?.registerLayoutHistory;
-  useEffect(() => {
-    registerLayoutHistory?.({ canUndo, canRedo, undo, redo });
-    return () => registerLayoutHistory?.(null);
-  }, [registerLayoutHistory, canUndo, canRedo, undo, redo]);
-
   const hasUnsavedChanges = useMemo(
     () =>
       state.newComponents.size > 0 ||
@@ -88,35 +84,64 @@ const StorefrontLayoutProvider = ({
     }
   }, [hasUnsavedChanges, isSaving, onSaved, state]);
 
+  // saveLayout changes on every edit: hand the canvas a stable function that calls the latest
+  const saveLayoutRef = useRef(saveLayout);
+  useEffect(() => {
+    saveLayoutRef.current = saveLayout;
+  }, [saveLayout]);
+  const saveLatestLayout = useCallback(() => saveLayoutRef.current(), []);
+
+  const registerLayoutHistory = canvasCtx?.registerLayoutHistory;
+  useEffect(() => {
+    registerLayoutHistory?.({
+      canUndo,
+      canRedo,
+      undo,
+      redo,
+      hasUnsavedChanges,
+      saveLayout: saveLatestLayout,
+    });
+    return () => registerLayoutHistory?.(null);
+  }, [
+    registerLayoutHistory,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
+    hasUnsavedChanges,
+    saveLatestLayout,
+  ]);
+
   const addNewComponent = useCallback(
     (
       targetParentId: string,
       newComponent: NewFlattenComponent,
       breakpoint: DeviceBreakpoint,
       slot: number,
+      autoPlace?: boolean,
     ) => {
       const parent = state.components[targetParentId];
       const isOccupiedComposite =
-        parent?.type === 'COMPOSITE' &&
+        !autoPlace &&
+        parent?.componentCategory === 'COMPOSITE' &&
         Boolean(parent.slots?.[breakpoint]?.[slot]);
       const isOccupiedRepeater =
-        parent?.type === 'REPEATER' &&
+        parent?.componentCategory === 'REPEATER' &&
         Boolean(parent.itemTemplate && state.components[parent.itemTemplate]);
       if (isOccupiedComposite || isOccupiedRepeater) {
         toastStore.addToast({
           type: 'warning',
-          message:
-            'You cannot place new items in occupied slots. Delete the item in the slot first and then retry.',
+          message: t('slotOccupied'),
         });
         return;
       }
 
       dispatch({
         type: 'NEW_COMPONENT',
-        payload: { targetParentId, newComponent, breakpoint, slot },
+        payload: { targetParentId, newComponent, breakpoint, slot, autoPlace },
       });
     },
-    [dispatch, state.components],
+    [dispatch, state.components, t],
   );
 
   const updateComponent = useCallback(
@@ -129,7 +154,14 @@ const StorefrontLayoutProvider = ({
     ) => {
       dispatch({
         type: 'UPDATE_COMPONENT',
-        payload: { targetComponentId, pathname, value, bp, recordHistory },
+        payload: {
+          targetComponentId,
+          pathname,
+          value,
+          bp,
+          recordHistory,
+          at: Date.now(),
+        },
       });
     },
     [dispatch],

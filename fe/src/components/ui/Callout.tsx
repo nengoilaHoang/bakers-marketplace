@@ -10,18 +10,22 @@ type CalloutProps = Readonly<{
   className?: string;
 }>;
 
-// Khối mẹo nổi bật trên nền primary (ví dụ "Mẹo nhỏ").
+// Khối mẹo / ghi chú: nền khaki nhạt như tờ giấy ghi chú, icon bóng đèn bên trái.
 export default function Callout({ title, children, className }: CalloutProps) {
   return (
     <aside
       className={cn(
-        'flex flex-col items-center gap-3 rounded-box bg-primary px-6 pt-6 pb-8 text-on-primary sm:px-8',
+        'flex flex-col gap-4 rounded-card border border-surface bg-surface-soft/70 p-5 text-ink sm:flex-row sm:gap-5 sm:p-7',
         className,
       )}
     >
-      <Icon name='lightbulb' strokeWidth={1.5} className='size-14' />
-      <p className='text-h3 font-medium'>{title}</p>
-      <div className='text-h4 leading-[1.4] font-light'>{children}</div>
+      <span className='grid size-11 shrink-0 place-items-center rounded-full bg-card text-primary shadow-rest'>
+        <Icon name='lightbulb' strokeWidth={1.75} className='size-6' />
+      </span>
+      <div className='min-w-0 flex-1'>
+        <p className='font-heading text-h4 font-semibold'>{title}</p>
+        <div className='mt-2 text-body text-ink-muted'>{children}</div>
+      </div>
     </aside>
   );
 }

@@ -5,7 +5,15 @@ import productDAO, {
 	PaginatedProducts,
 	type LockedStock,
 } from '#/daos/products/products.dao.js';
+import storefrontsDao from '#/daos/storefronts/storefronts.dao.js';
 import db from '#/db/index.js';
+import type {
+	InternalBulkProductDeleteBody,
+	InternalBulkProductUpdateBody,
+	InternalProductCreateBody,
+	InternalProductUpdateBody,
+	InternalStockUpdateBody,
+} from '#/models/ai/vendor-internal.model.js';
 import fileService from '#/services/files.service.js';
 
 import {
@@ -30,11 +38,14 @@ import {
 	type ProductStock,
 	type ProductTagRow,
 	type ProductUpdateInput,
+	type PublicProductRow,
 	type StockAlertRow,
 } from '#/models/products/products.model.js';
+import aiService from '../ai/ai.service.js';
 
 class ProductService {
   private readonly fileService = fileService;
+  private readonly aiService = aiService;
   private readonly productDAO = productDAO;
   private readonly collectionDAO = collectionDAO;
 
@@ -53,12 +64,16 @@ class ProductService {
       const decoded = Buffer.from(rawCursor, 'base64url').toString('utf8');
       const parsed = ProductCursorSchema.safeParse(JSON.parse(decoded));
       if (!parsed.success) {
-        throw new BadRequestError('Không tải được trang sản phẩm tiếp theo. Vui lòng tải lại trang.');
+        throw new BadRequestError(
+          'Không tải được trang sản phẩm tiếp theo. Vui lòng tải lại trang.',
+        );
       }
       return parsed.data;
     } catch (error) {
       if (error instanceof BadRequestError) throw error;
-      throw new BadRequestError('Không tải được trang sản phẩm tiếp theo. Vui lòng tải lại trang.');
+      throw new BadRequestError(
+        'Không tải được trang sản phẩm tiếp theo. Vui lòng tải lại trang.',
+      );
     }
   }
 
@@ -71,16 +86,12 @@ class ProductService {
   > {
     const parsedFilters = ProductFiltersSchema.safeParse(filters ?? {});
     if (!parsedFilters.success) {
-      throw new BadRequestError(
-        `Bộ lọc sản phẩm không hợp lệ.`,
-      );
+      throw new BadRequestError(`Bộ lọc sản phẩm không hợp lệ.`);
     }
 
     const parsedSort = ProductSortSchema.optional().safeParse(sort);
     if (!parsedSort.success) {
-      throw new BadRequestError(
-        `Cách sắp xếp sản phẩm không hợp lệ.`,
-      );
+      throw new BadRequestError(`Cách sắp xếp sản phẩm không hợp lệ.`);
     }
 
     const decodedCursor = pagination?.cursor
@@ -116,13 +127,13 @@ class ProductService {
     return await this.productDAO.search(trimmed);
   }
 
-  public async getById(id: string): Promise<ProductRow | Product | null> {
+  public async getById(id: string): Promise<PublicProductRow | Product | null> {
     return this.productDAO.getById(id);
   }
 
   public async getByIds(
     ids: string[],
-  ): Promise<ProductRow[] | Product[] | null> {
+  ): Promise<PublicProductRow[] | Product[] | null> {
     return await this.productDAO.getByIds(ids);
   }
 
@@ -174,13 +185,19 @@ class ProductService {
       throw new ConflictError(`Đường dẫn “${input.slug}” đã được dùng.`);
     }
 
-    const { imageFiles, ...productData } = input;
+    const [embedding] = await this.embedProducts([input]);
+    const { imageFiles, initialStock, ...productData } = input;
+    const payload = {
+      ...productData,
+      ...(embedding !== undefined ? { embedding } : {}),
+    };
+
     if (!imageFiles?.length) {
-      return this.productDAO.create(productData);
+      return this.productDAO.create(payload, undefined, initialStock);
     }
 
     const createdId = await db.instance.transaction(async (trx) => {
-      const created = await this.productDAO.create(productData, trx);
+      const created = await this.productDAO.create(payload, trx, initialStock);
       await this.syncProductImages(created.id, { imageFiles }, trx);
       return created.id;
     });
@@ -191,7 +208,7 @@ class ProductService {
   public async update(
     id: string,
     input: ProductUpdateInput,
-  ): Promise<ProductRow | Product | null> {
+  ): Promise<PublicProductRow | Product | null> {
     const existing = await this.productDAO.getById(id);
 
     if (!existing) {
@@ -208,6 +225,22 @@ class ProductService {
     }
 
     const { imageFiles, retainImageIds, ...productData } = input;
+
+    if (input.title !== undefined || input.description !== undefined) {
+      const [embedding] = await this.embedProducts([
+        {
+          title: input.title ?? existing.title,
+          description:
+            input.description !== undefined
+              ? input.description
+              : existing.description,
+        },
+      ]);
+      if (embedding !== undefined) {
+        productData.embedding = embedding;
+      }
+    }
+
     if (!imageFiles?.length && retainImageIds === undefined) {
       return this.productDAO.update(id, productData);
     }
@@ -220,7 +253,7 @@ class ProductService {
     return this.productDAO.getById(id);
   }
 
-  public async delete(id: string): Promise<ProductRow | Product | null> {
+  public async delete(id: string): Promise<PublicProductRow | Product | null> {
     const activeOrders = await this.productDAO.countActiveOrders(id);
 
     if (activeOrders > 0) {
@@ -239,7 +272,7 @@ class ProductService {
     productId: string,
     imageId: string,
     sortOrder?: number,
-  ): Promise<ProductRow | Product> {
+  ): Promise<PublicProductRow | Product> {
     await this.assertProductExists(productId);
     await this.productDAO.addImage(productId, imageId, sortOrder);
 
@@ -249,7 +282,7 @@ class ProductService {
   public async removeImage(
     productId: string,
     imageId: string,
-  ): Promise<ProductRow | Product> {
+  ): Promise<PublicProductRow | Product> {
     const removed = await this.productDAO.removeImage(productId, imageId);
 
     if (!removed) {
@@ -262,7 +295,7 @@ class ProductService {
   public async reorderImages(
     productId: string,
     imageIds: string[],
-  ): Promise<ProductRow | Product> {
+  ): Promise<PublicProductRow | Product> {
     await this.assertProductExists(productId);
 
     const unique = new Set(imageIds);
@@ -324,9 +357,7 @@ class ProductService {
     try {
       return await this.productDAO.addTag(productId, trimmed);
     } catch {
-      throw new ConflictError(
-        `Sản phẩm đã có thẻ “${trimmed}”.`,
-      );
+      throw new ConflictError(`Sản phẩm đã có thẻ “${trimmed}”.`);
     }
   }
 
@@ -343,9 +374,7 @@ class ProductService {
     try {
       return await this.productDAO.updateTag(tagId, trimmed);
     } catch {
-      throw new ConflictError(
-        `Sản phẩm đã có thẻ “${trimmed}”.`,
-      );
+      throw new ConflictError(`Sản phẩm đã có thẻ “${trimmed}”.`);
     }
   }
 
@@ -449,9 +478,7 @@ class ProductService {
     }
 
     if (current.vendorId !== vendorId) {
-      throw new ForbiddenError(
-        'Bạn không có quyền quản lý sản phẩm này.',
-      );
+      throw new ForbiddenError('Bạn không có quyền quản lý sản phẩm này.');
     }
 
     return current;
@@ -468,21 +495,22 @@ class ProductService {
     }
 
     if (ownerId !== vendorId) {
-      throw new ForbiddenError(
-        'Bạn không có quyền quản lý sản phẩm này.',
-      );
+      throw new ForbiddenError('Bạn không có quyền quản lý sản phẩm này.');
     }
   }
 
   // ---------- collections ----------
 
+  /** The vendor's own product into one of its own collections. */
   public async assignToCollection(
+    vendorId: string,
     productId: string,
     collectionId: string,
-  ): Promise<ProductRow | Product> {
-    await this.assertProductExists(productId);
+  ): Promise<PublicProductRow | Product> {
+    await this.assertProductOwner(vendorId, productId);
 
-    if (!(await this.collectionDAO.existsById(collectionId))) {
+    const collection = await this.collectionDAO.getRowById(collectionId);
+    if (collection?.vendorId !== vendorId) {
       throw new NotFoundError('Không tìm thấy bộ sưu tập.');
     }
 
@@ -492,9 +520,12 @@ class ProductService {
   }
 
   public async removeFromCollection(
+    vendorId: string,
     productId: string,
     collectionId: string,
-  ): Promise<ProductRow | Product> {
+  ): Promise<PublicProductRow | Product> {
+    await this.assertProductOwner(vendorId, productId);
+
     const removed = await this.productDAO.removeFromCollection(
       productId,
       collectionId,
@@ -507,7 +538,491 @@ class ProductService {
     return this.getExistingProduct(productId);
   }
 
+  // ---------- vendor bulk & AI helpers ----------
+
+  public async createForVendor(
+    vendorId: string,
+    body: InternalProductCreateBody,
+  ): Promise<Product> {
+    const brand = await storefrontsDao.getVendorBrand(vendorId);
+    if (!brand) {
+      throw new NotFoundError('Không tìm thấy thương hiệu của cửa hàng.');
+    }
+
+    const slug = await this.resolveUniqueSlug(body.title, body.slug);
+
+    return this.create({
+      brandId: brand.id,
+      vendorId,
+      title: body.title,
+      description: body.description ?? null,
+      slug,
+      unitPrice: body.unitPrice,
+      unitCost: body.unitCost,
+      currency: 'VND',
+      unit: body.unit,
+      expirationDate: body.expirationDate ?? null,
+      initialStock: body.initialStock ?? 0,
+    });
+  }
+
+  public async bulkCreateForVendor(
+    vendorId: string,
+    items: InternalProductCreateBody[],
+  ) {
+    const brand = await storefrontsDao.getVendorBrand(vendorId);
+    if (!brand) {
+      throw new NotFoundError('Không tìm thấy thương hiệu của cửa hàng.');
+    }
+
+    const usedSlugs = new Set<string>();
+    const entries: Array<{
+      product: Partial<ProductRow>;
+      initialStock: number;
+    }> = [];
+
+    await Promise.all(
+      items.map(async (item) => {
+        if (item.unitPrice < item.unitCost) {
+          throw new BadRequestError(
+            `Giá bán của "${item.title}" (${item.unitPrice}) không được thấp hơn giá vốn (${item.unitCost}).`,
+          );
+        }
+
+        const slug = await this.resolveUniqueSlug(
+          item.title,
+          item.slug,
+          usedSlugs,
+        );
+        usedSlugs.add(slug);
+
+        entries.push({
+          product: {
+            brandId: brand.id,
+            vendorId,
+            title: item.title,
+            description: item.description ?? null,
+            slug,
+            unitPrice: item.unitPrice,
+            unitCost: item.unitCost,
+            currency: 'VND',
+            unit: item.unit,
+            expirationDate: item.expirationDate ?? null,
+          },
+          initialStock: item.initialStock ?? 0,
+        });
+      }),
+    );
+
+    const embeddings = await this.embedProducts(
+      items.map((item) => ({
+        title: item.title,
+        description: item.description ?? null,
+      })),
+    );
+
+    entries.forEach((entry, index) => {
+      if (embeddings[index] !== undefined) {
+        entry.product.embedding = embeddings[index];
+      }
+    });
+
+    const createdSummary = await this.productDAO.bulkCreate(entries);
+    return {
+      createdCount: createdSummary.length,
+      items: createdSummary.slice(0, 30),
+    };
+  }
+
+  public async updateForVendor(
+    vendorId: string,
+    productId: string,
+    body: InternalProductUpdateBody,
+  ) {
+    await this.assertOwnedByVendor(vendorId, productId);
+    return this.update(productId, body);
+  }
+
+  public async updateStockForVendor(
+    vendorId: string,
+    productId: string,
+    body: InternalStockUpdateBody,
+  ) {
+    if (body.stock !== undefined) {
+      return this.updateStock(vendorId, productId, body.stock);
+    }
+    if (body.delta !== undefined) {
+      return this.adjustStock(vendorId, productId, body.delta);
+    }
+    throw new BadRequestError('Thiếu số lượng tồn kho.');
+  }
+
+  public async bulkUpdateForVendor(
+    vendorId: string,
+    body: InternalBulkProductUpdateBody,
+  ) {
+    const allProducts = await this.productDAO.getByVendorId(vendorId);
+    const productsById = new Map(allProducts.map((p) => [p.id, p]));
+
+    const applyAdj = (
+      current: number,
+      adj: { mode: 'percent' | 'fixed'; value: number },
+    ) =>
+      adj.mode === 'percent'
+        ? Math.round(current * (1 + adj.value / 100))
+        : Math.round(current + adj.value);
+
+    // Precompute embeddings outside the DB transaction for any items changing title/description
+    const embeddingsByProductId = new Map<string, number[]>();
+    if (body.items) {
+      const itemsToEmbed: Array<{
+        productId: string;
+        title: string;
+        description: string | null;
+      }> = [];
+
+      for (const item of body.items) {
+        const product = productsById.get(item.productId);
+        if (!product) {
+          throw new NotFoundError(
+            `Không tìm thấy sản phẩm '${item.productId}' của cửa hàng này.`,
+          );
+        }
+
+        if (item.title !== undefined || item.description !== undefined) {
+          itemsToEmbed.push({
+            productId: product.id,
+            title: item.title ?? product.title,
+            description:
+              item.description !== undefined
+                ? item.description
+                : product.description,
+          });
+        }
+      }
+
+      if (itemsToEmbed.length > 0) {
+        const embeddings = await this.embedProducts(itemsToEmbed);
+        itemsToEmbed.forEach((entry, index) => {
+          if (embeddings[index] !== undefined) {
+            embeddingsByProductId.set(entry.productId, embeddings[index]);
+          }
+        });
+      }
+    }
+
+    const updatedSummary: Array<{
+      id: string;
+      title: string;
+      unitPrice: number;
+      unitCost: number;
+      stockQuantity: number;
+    }> = [];
+
+    await db.instance.transaction(async (trx) => {
+      const daoUpdates: Array<{
+        id: string;
+        productPatch?: Partial<ProductRow>;
+        nextStock?: number;
+      }> = [];
+
+      if (body.items) {
+        const updates = await Promise.all(
+          body.items.map(async (item) => {
+            const product = productsById.get(item.productId)!;
+
+            const nextPrice = item.unitPrice ?? product.unitPrice;
+            const nextCost = item.unitCost ?? product.unitCost;
+            this.assertBulkPrice(product.title, nextPrice, nextCost);
+
+            const productPatch: Partial<ProductRow> = {};
+            if (item.title !== undefined) productPatch.title = item.title;
+            if (item.description !== undefined)
+              productPatch.description = item.description;
+            if (item.slug !== undefined) productPatch.slug = item.slug;
+            if (item.unitPrice !== undefined)
+              productPatch.unitPrice = item.unitPrice;
+            if (item.unitCost !== undefined)
+              productPatch.unitCost = item.unitCost;
+            if (item.unit !== undefined) productPatch.unit = item.unit;
+            if (item.expirationDate !== undefined)
+              productPatch.expirationDate = item.expirationDate;
+
+            const embedding = embeddingsByProductId.get(product.id);
+            if (embedding !== undefined) {
+              productPatch.embedding = embedding;
+            }
+
+            const nextStock = await this.computeNextBulkStock(
+              product,
+              item.setStock,
+              item.stockDelta,
+              trx,
+            );
+
+            return {
+              daoUpdate: {
+                id: product.id,
+                productPatch:
+                  Object.keys(productPatch).length > 0
+                    ? productPatch
+                    : undefined,
+                nextStock:
+                  item.setStock !== undefined || item.stockDelta !== undefined
+                    ? nextStock
+                    : undefined,
+              },
+              summary: {
+                id: product.id,
+                title: item.title ?? product.title,
+                unitPrice: nextPrice,
+                unitCost: nextCost,
+                stockQuantity: nextStock,
+              },
+            };
+          }),
+        );
+        daoUpdates.push(...updates.map(({ daoUpdate }) => daoUpdate));
+        updatedSummary.push(...updates.map(({ summary }) => summary));
+      } else {
+        const targets = this.filterVendorProducts(
+          allProducts,
+          body.productIds,
+          body.query,
+        );
+
+        const updates = await Promise.all(
+          targets.map(async (product) => {
+            const nextPrice =
+              body.setUnitPrice ??
+              (body.priceAdjustment
+                ? applyAdj(product.unitPrice, body.priceAdjustment)
+                : product.unitPrice);
+            const nextCost =
+              body.setUnitCost ??
+              (body.costAdjustment
+                ? applyAdj(product.unitCost, body.costAdjustment)
+                : product.unitCost);
+
+            this.assertBulkPrice(product.title, nextPrice, nextCost);
+
+            const productPatch: Partial<ProductRow> | undefined =
+              nextPrice !== product.unitPrice || nextCost !== product.unitCost
+                ? { unitPrice: nextPrice, unitCost: nextCost }
+                : undefined;
+
+            const nextStock = await this.computeNextBulkStock(
+              product,
+              body.setStock,
+              body.stockDelta,
+              trx,
+            );
+
+            return {
+              daoUpdate: {
+                id: product.id,
+                productPatch,
+                nextStock:
+                  body.setStock !== undefined || body.stockDelta !== undefined
+                    ? nextStock
+                    : undefined,
+              },
+              summary: {
+                id: product.id,
+                title: product.title,
+                unitPrice: nextPrice,
+                unitCost: nextCost,
+                stockQuantity: nextStock,
+              },
+            };
+          }),
+        );
+        daoUpdates.push(...updates.map(({ daoUpdate }) => daoUpdate));
+        updatedSummary.push(...updates.map(({ summary }) => summary));
+      }
+
+      await this.productDAO.bulkUpdate(daoUpdates, trx);
+    });
+
+    return {
+      updatedCount: updatedSummary.length,
+      items: updatedSummary.slice(0, 30),
+    };
+  }
+
+  public async deleteForVendor(vendorId: string, productId: string) {
+    await this.assertOwnedByVendor(vendorId, productId);
+    await this.delete(productId);
+    return { deleted: true as const, id: productId };
+  }
+
+  public async bulkDeleteForVendor(
+    vendorId: string,
+    body: InternalBulkProductDeleteBody,
+  ) {
+    const allProducts = await this.productDAO.getByVendorId(vendorId);
+    const productsById = new Map(allProducts.map((p) => [p.id, p]));
+
+    if (body.productIds) {
+      for (const id of body.productIds) {
+        if (!productsById.has(id)) {
+          throw new NotFoundError(
+            `Không tìm thấy sản phẩm '${id}' của cửa hàng này.`,
+          );
+        }
+      }
+    }
+
+    const targets = this.filterVendorProducts(
+      allProducts,
+      body.productIds,
+      body.query,
+    );
+
+    const targetIds = targets.map((p) => p.id);
+    const activeOrdersMap =
+      await this.productDAO.countActiveOrdersByProductIds(targetIds);
+
+    for (const product of targets) {
+      const activeOrders = activeOrdersMap.get(product.id) ?? 0;
+      if (activeOrders > 0) {
+        throw new ConflictError(
+          `Sản phẩm "${product.title}" đang nằm trong ${activeOrders} đơn chưa hoàn tất.`,
+          'PRODUCT_IN_ACTIVE_ORDERS',
+        );
+      }
+    }
+
+    await db.instance.transaction(async (trx) => {
+      await this.productDAO.bulkDelete(targetIds, vendorId, trx);
+    });
+
+    return {
+      deletedCount: targets.length,
+      deletedIds: targetIds,
+      items: targets.slice(0, 30).map((p) => ({
+        id: p.id,
+        title: p.title,
+      })),
+    };
+  }
+
   // ---------- helpers ----------
+
+  private async embedProducts(
+    products: Array<{ title: string; description?: string | null }>,
+  ): Promise<number[][]> {
+    if (products.length === 0) {
+      return [];
+    }
+
+    const textsToEmbed = products.map((p) =>
+      `${p.title} ${p.description ?? ''}`.trim(),
+    );
+
+    try {
+      const { embeddings } = await this.aiService.embed({
+        texts: textsToEmbed,
+      });
+      return embeddings;
+    } catch {
+      return [];
+    }
+  }
+
+  private slugifyTitle(title: string): string {
+    const ascii = title
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[đĐ]/g, 'd')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return ascii || `product-${Date.now()}`;
+  }
+
+  private async resolveUniqueSlug(
+    title: string,
+    requestedSlug?: string,
+    usedSlugs?: Set<string>,
+  ): Promise<string> {
+    let slug = requestedSlug ?? this.slugifyTitle(title);
+    const taken =
+      usedSlugs?.has(slug) || (await this.productDAO.isSlugTaken(slug));
+    if (taken) {
+      if (requestedSlug) {
+        throw new BadRequestError(`Đường dẫn "${requestedSlug}" đã được dùng.`);
+      }
+      slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+    return slug;
+  }
+
+  private async assertOwnedByVendor(
+    vendorId: string,
+    productId: string,
+  ): Promise<void> {
+    const ownerId = await this.productDAO.getVendorId(productId);
+    if (ownerId === undefined) {
+      throw new NotFoundError('Không tìm thấy sản phẩm.');
+    }
+    if (ownerId !== vendorId) {
+      throw new ForbiddenError('Bạn không có quyền chỉnh sửa sản phẩm này.');
+    }
+  }
+
+  private assertBulkPrice(title: string, nextPrice: number, nextCost: number) {
+    if (nextPrice < 0 || nextCost < 0) {
+      throw new BadRequestError(
+        `Giá hoặc giá vốn của "${title}" không được âm.`,
+      );
+    }
+    if (nextPrice < nextCost) {
+      throw new BadRequestError(
+        `Giá bán của "${title}" (${nextPrice}) không được thấp hơn giá vốn (${nextCost}).`,
+      );
+    }
+  }
+
+  private async computeNextBulkStock(
+    product: Product,
+    setStock: number | undefined,
+    stockDelta: number | undefined,
+    trx: Knex.Transaction,
+  ): Promise<number> {
+    if (setStock === undefined && stockDelta === undefined) {
+      return product.stock?.stock ?? 0;
+    }
+    const locked = await this.productDAO.lockStock(product.id, trx);
+    if (!locked) {
+      throw new NotFoundError(`Không tìm thấy tồn kho của "${product.title}".`);
+    }
+    const nextStock = setStock ?? locked.stock + (stockDelta ?? 0);
+    if (!Number.isInteger(nextStock) || nextStock < 0) {
+      throw new BadRequestError(
+        `Tồn kho của "${product.title}" phải là số nguyên không âm (kết quả: ${nextStock}).`,
+      );
+    }
+    return nextStock;
+  }
+
+  private filterVendorProducts(
+    allProducts: Product[],
+    productIds?: string[],
+    query?: string,
+  ): Product[] {
+    const idSet = productIds ? new Set(productIds) : null;
+    const q = query?.trim().toLowerCase() ?? '';
+    const targets = allProducts.filter((p) => {
+      if (idSet && !idSet.has(p.id)) return false;
+      if (q && !p.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (targets.length === 0) {
+      throw new NotFoundError('Không tìm thấy sản phẩm nào phù hợp.');
+    }
+    return targets;
+  }
 
   private assertPriceIsSane(unitPrice: number, unitCost: number): void {
     if (unitPrice < unitCost) {
@@ -521,7 +1036,9 @@ class ProductService {
     }
   }
 
-  private async getExistingProduct(id: string): Promise<ProductRow | Product> {
+  private async getExistingProduct(
+    id: string,
+  ): Promise<PublicProductRow | Product> {
     const product = await this.productDAO.getById(id);
 
     if (!product) {

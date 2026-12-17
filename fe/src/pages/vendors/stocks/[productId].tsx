@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
@@ -20,7 +21,6 @@ import { productApi } from '@/services/products';
 import type { Product } from '@/types/product';
 import type { StockAlertType } from '@/types/stock';
 import {
-  STOCK_ALERT_LABELS,
   STOCK_ALERT_TYPES,
   getStockStatus,
   getThresholdOrderError,
@@ -34,11 +34,8 @@ type Message = { ok: boolean; text: string };
 type ThresholdField = { enabled: boolean; value: string };
 type ThresholdForm = Record<StockAlertType, ThresholdField>;
 
-const ADJUST_LABELS: Record<AdjustMode, string> = {
-  add: 'Nhập thêm (+)',
-  subtract: 'Xuất bớt (−)',
-  set: 'Đặt số mới',
-};
+// Nhãn từng cách điều chỉnh: vendor.stocks.detail.adjust.modes.<cách>
+const ADJUST_MODES: AdjustMode[] = ['add', 'subtract', 'set'];
 
 function toThresholdForm(product: Product): ThresholdForm {
   const alerts = product.stock?.alerts ?? [];
@@ -58,6 +55,8 @@ function toThresholdForm(product: Product): ThresholdForm {
 }
 
 const StockDetailPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.stocks.detail');
+  const ts = useTranslations('vendor.stock');
   const router = useRouter();
   const productId =
     typeof router.query.productId === 'string'
@@ -105,7 +104,7 @@ const StockDetailPage: NextPageWithLayout = () => {
     if (!isValid) {
       setAdjustMessage({
         ok: false,
-        text: mode === 'set' ? 'Nhập số nguyên ≥ 0.' : 'Nhập số nguyên dương.',
+        text: mode === 'set' ? t('adjust.invalidSet') : t('adjust.invalidDelta'),
       });
       return;
     }
@@ -124,7 +123,7 @@ const StockDetailPage: NextPageWithLayout = () => {
       }
 
       setAmount('');
-      setAdjustMessage({ ok: true, text: 'Đã cập nhật tồn kho.' });
+      setAdjustMessage({ ok: true, text: t('adjust.saved') });
       await load();
     } catch (error) {
       setAdjustMessage({ ok: false, text: (error as Error).message });
@@ -148,7 +147,7 @@ const StockDetailPage: NextPageWithLayout = () => {
       if (field.value.trim() === '' || !Number.isInteger(value) || value < 0) {
         setAlertMessage({
           ok: false,
-          text: `Mốc "${STOCK_ALERT_LABELS[alertType]}" phải là số nguyên ≥ 0.`,
+          text: t('alerts.invalid', { label: ts(`alert.${alertType}`) }),
         });
         return;
       }
@@ -156,7 +155,7 @@ const StockDetailPage: NextPageWithLayout = () => {
       next.push({ alertType, threshold: value });
     }
 
-    const orderError = getThresholdOrderError(next);
+    const orderError = getThresholdOrderError(next, ts);
 
     if (orderError) {
       setAlertMessage({ ok: false, text: orderError });
@@ -182,7 +181,7 @@ const StockDetailPage: NextPageWithLayout = () => {
         }
       }
 
-      setAlertMessage({ ok: true, text: 'Đã lưu các mốc cảnh báo.' });
+      setAlertMessage({ ok: true, text: t('alerts.saved') });
     } catch (error) {
       setAlertMessage({ ok: false, text: (error as Error).message });
     } finally {
@@ -203,15 +202,15 @@ const StockDetailPage: NextPageWithLayout = () => {
   }
 
   const breadcrumb = [
-    { label: 'Tồn kho', href: '/vendors/stocks' },
-    { label: product?.title ?? 'Chi tiết' },
+    { label: t('breadcrumb'), href: '/vendors/stocks' },
+    { label: product?.title ?? t('detailBreadcrumb') },
   ];
 
   if (loadError) {
     return (
-      <DashboardPage title='Tồn kho' breadcrumb={breadcrumb} size='narrow'>
+      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb} size='narrow'>
         <ErrorState
-          title='Không thể tải sản phẩm'
+          title={t('loadError')}
           message={loadError}
           onRetry={() => void load()}
         />
@@ -221,7 +220,7 @@ const StockDetailPage: NextPageWithLayout = () => {
 
   if (!product || !thresholds) {
     return (
-      <DashboardPage title='Tồn kho' breadcrumb={breadcrumb} size='narrow'>
+      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb} size='narrow'>
         <PanelSkeleton />
         <PanelSkeleton />
       </DashboardPage>
@@ -235,7 +234,7 @@ const StockDetailPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title={`Tồn kho · ${product.title}`}
+      title={t('pageTitle', { title: product.title })}
       heading={
         <span className='flex flex-wrap items-center gap-3'>
           {product.title}
@@ -250,18 +249,18 @@ const StockDetailPage: NextPageWithLayout = () => {
           variant='outline'
           size='sm'
         >
-          Xem sản phẩm
+          {t('viewProduct')}
         </ButtonLink>
       }
     >
       {!isOwner && (
         <Alert tone='warning'>
-          Sản phẩm này không thuộc cửa hàng của bạn nên không thể điều chỉnh.
+          {t('notOwner')}
         </Alert>
       )}
 
       {/* ---------- Track Stock Levels ---------- */}
-      <Panel title='Mức tồn kho'>
+      <Panel title={t('level')}>
         <p className='mb-4'>
           <span className='text-display font-semibold text-ink'>{stock}</span>{' '}
           <span className='text-lead text-ink-muted'>{product.unit}</span>
@@ -277,25 +276,25 @@ const StockDetailPage: NextPageWithLayout = () => {
       {/* ---------- Manage Stocks ---------- */}
       <Panel
         onSubmit={(event) => void handleAdjust(event)}
-        title='Điều chỉnh tồn kho'
-        description='Nhập thêm khi có hàng về, xuất bớt khi bán hoặc hỏng, đặt số mới sau khi kiểm kê.'
+        title={t('adjust.title')}
+        description={t('adjust.description')}
       >
         <div className='flex flex-wrap items-end gap-3'>
-          <Field label='Cách điều chỉnh' htmlFor='adjust-mode' size='sm'>
+          <Field label={t('adjust.mode')} htmlFor='adjust-mode' size='sm'>
             <Select
               id='adjust-mode'
               value={mode}
               onChange={(event) => setMode(event.target.value as AdjustMode)}
             >
-              {(Object.keys(ADJUST_LABELS) as AdjustMode[]).map((key) => (
+              {ADJUST_MODES.map((key) => (
                 <option key={key} value={key}>
-                  {ADJUST_LABELS[key]}
+                  {t(`adjust.modes.${key}`)}
                 </option>
               ))}
             </Select>
           </Field>
           <Field
-            label={`Số lượng (${product.unit})`}
+            label={t('adjust.amount', { unit: product.unit })}
             htmlFor='adjust-amount'
             size='sm'
           >
@@ -312,7 +311,7 @@ const StockDetailPage: NextPageWithLayout = () => {
             </div>
           </Field>
           <Button type='submit' disabled={isSaving || !isOwner}>
-            Cập nhật
+            {t('adjust.submit')}
           </Button>
         </div>
         {adjustMessage && (
@@ -328,15 +327,15 @@ const StockDetailPage: NextPageWithLayout = () => {
       {/* ---------- Configure Stock Alerts ---------- */}
       <Panel
         onSubmit={(event) => void handleSaveThresholds(event)}
-        title='Mốc cảnh báo'
-        description='Trạng thái tồn kho được tính theo các mốc này. Các mốc phải tăng dần: Tối thiểu < Cần nhập lại < Tối đa.'
+        title={t('alerts.title')}
+        description={t('alerts.description')}
       >
         <div className='flex flex-col gap-3'>
           {STOCK_ALERT_TYPES.map((alertType) => (
             <div key={alertType} className='flex flex-wrap items-center gap-4'>
               <div className='w-44'>
                 <Checkbox
-                  label={STOCK_ALERT_LABELS[alertType]}
+                  label={ts(`alert.${alertType}`)}
                   checked={thresholds[alertType].enabled}
                   onChange={(event) =>
                     updateThreshold(alertType, {
@@ -355,7 +354,7 @@ const StockDetailPage: NextPageWithLayout = () => {
                   onChange={(event) =>
                     updateThreshold(alertType, { value: event.target.value })
                   }
-                  aria-label={`Giá trị mốc ${STOCK_ALERT_LABELS[alertType]}`}
+                  aria-label={t('alerts.valueLabel', { label: ts(`alert.${alertType}`) })}
                 />
               </div>
               <span className='text-body-sm text-ink-muted'>
@@ -366,7 +365,7 @@ const StockDetailPage: NextPageWithLayout = () => {
         </div>
 
         <Button type='submit' disabled={isSaving || !isOwner} className='mt-5'>
-          Lưu các mốc
+          {t('alerts.submit')}
         </Button>
         {alertMessage && (
           <Alert tone={alertMessage.ok ? 'success' : 'danger'} className='mt-4'>

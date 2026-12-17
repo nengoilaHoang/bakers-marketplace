@@ -15,6 +15,7 @@ import type {
 	RecipeSuggestedProduct,
 } from '@/types/recipe';
 import { extractBlobs } from '@/utils/extractBlobs';
+import { shrinkImagesDeep } from '@/utils/shrinkImage';
 
 export async function getRecipeRatings(
   id: string,
@@ -163,7 +164,8 @@ export async function getRecipes({
     !Array.isArray(payload.data) ||
     (payload.cursor !== null && !isRecipeCursor(payload.cursor))
   ) {
-    throw new Error('Dữ liệu recipes trả về không đúng định dạng.');
+    // Câu lỗi định dạng để dev đọc; giao diện hiện câu dự phòng đã dịch (errorMessage bỏ qua câu không phải tiếng Việt)
+    throw new Error('Invalid recipes response.');
   }
 
   return {
@@ -194,7 +196,7 @@ export async function searchRecipes(
     !Array.isArray(response.data) ||
     !response.data.every(isRecipeSearchResult)
   ) {
-    throw new Error('Dữ liệu tìm kiếm công thức trả về không đúng định dạng.');
+    throw new Error('Invalid recipe search response.');
   }
 
   return response.data;
@@ -243,7 +245,7 @@ export async function getRecipeById(
   );
   return parseRecipeDetail(
     response.data,
-    'Dữ liệu chi tiết công thức không đúng định dạng.',
+    'Invalid recipe detail response.',
   );
 }
 
@@ -258,7 +260,7 @@ export async function getRecipeSuggestedProducts(
   );
 
   if (!Array.isArray(response.data)) {
-    throw new Error('Dữ liệu sản phẩm gợi ý không đúng định dạng.');
+    throw new Error('Invalid suggested products response.');
   }
 
   return response.data;
@@ -271,7 +273,7 @@ export async function getMyRecipes(signal?: AbortSignal): Promise<Recipe[]> {
   });
 
   if (!Array.isArray(response.data)) {
-    throw new Error('Dữ liệu công thức của bạn không đúng định dạng.');
+    throw new Error('Invalid recipes response.');
   }
 
   return response.data;
@@ -290,7 +292,7 @@ export async function getUserPublicRecipes(
   );
 
   if (!Array.isArray(response.data)) {
-    throw new Error('Dữ liệu công thức của bạn không đúng định dạng.');
+    throw new Error('Invalid recipes response.');
   }
 
   return response.data;
@@ -299,22 +301,24 @@ export async function getUserPublicRecipes(
 export async function createRecipe(
   payload: RecipeMutationPayload,
 ): Promise<RecipeDetail> {
+  // FormData (như khi sửa) để gửi kèm ảnh bìa và ảnh từng bước; JSON sẽ làm mất tệp ảnh
   const response = await request<{ data: RecipeDetail | null }>('/recipes', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: await buildRecipeFormData(payload),
   });
 
   return parseRecipeDetail(
     response.data,
-    'Không thể tạo công thức. Vui lòng thử lại.',
+    'Invalid created recipe response.',
   );
 }
 
-function buildRecipeFormData(payload: Record<string, unknown>): FormData {
+async function buildRecipeFormData(payload: Record<string, unknown>): Promise<FormData> {
   const formData = new FormData();
 
-  const serialized = extractBlobs(payload, formData) as Record<string, unknown>;
+  // Ảnh lớn được thu nhỏ trước để việc tải lên không kéo dài
+  const shrunk = await shrinkImagesDeep(payload);
+  const serialized = extractBlobs(shrunk, formData) as Record<string, unknown>;
   for (const [key, value] of Object.entries(serialized)) {
     if (value === undefined) continue;
     formData.append(key, JSON.stringify(value));
@@ -327,7 +331,7 @@ export async function updateRecipe(
   id: string,
   payload: RecipeMutationPayload,
 ): Promise<RecipeDetail> {
-  const formData = buildRecipeFormData({ id, ...payload });
+  const formData = await buildRecipeFormData({ id, ...payload });
   const response = await request<{ data: RecipeDetail | null }>(
     `/recipes/${id}`,
     {
@@ -338,7 +342,7 @@ export async function updateRecipe(
 
   return parseRecipeDetail(
     response.data,
-    'Không thể cập nhật công thức. Vui lòng thử lại.',
+    'Invalid updated recipe response.',
   );
 }
 

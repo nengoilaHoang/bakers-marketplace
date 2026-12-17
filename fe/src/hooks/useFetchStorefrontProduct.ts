@@ -97,6 +97,7 @@ const useFetchStorefrontProducts = (
         );
         const nextData: FetchedProductsState = {
           ...res.data,
+          items: Array.isArray(res.data?.items) ? res.data.items : [],
           fetchedPage: page,
         };
         if (productQueryCache.size >= MAX_CACHE_ENTRIES) {
@@ -134,9 +135,9 @@ const useFetchStorefrontProducts = (
   }, [cursor, filters, limit, page, props, sort]);
 
   return {
-    products: data.items,
-    nextCursor: data.nextCursor,
-    hasNextPage: data.hasNextPage,
+    products: data.items ?? EMPTY_PAGINATED_PRODUCTS.items,
+    nextCursor: data.nextCursor ?? null,
+    hasNextPage: Boolean(data.hasNextPage),
     fetchedPage: data.fetchedPage,
     isFetching,
     error,
