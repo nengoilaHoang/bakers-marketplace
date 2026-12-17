@@ -51,12 +51,13 @@ export class AiService {
   }
 
   private async request(path: string, init?: RequestInit): Promise<unknown> {
-    const isChat = path === '/chat' || path === '/vendor-chat';
+    const isLongRunning =
+      path === '/chat' || path === '/vendor-chat' || path === '/embed';
     let response: Response;
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
         ...init,
-        ...(isChat ? { dispatcher: aiChatDispatcher } : {}),
+        ...(isLongRunning ? { dispatcher: aiChatDispatcher } : {}),
         headers: {
           ...this.getHeaders(),
           ...(init?.headers as Record<string, string> | undefined),

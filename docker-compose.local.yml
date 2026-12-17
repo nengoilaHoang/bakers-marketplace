@@ -93,8 +93,8 @@ services:
       test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 60s
+      retries: 30
+      start_period: 600s
     develop:
       watch:
         - action: sync+restart
@@ -125,6 +125,9 @@ services:
       - "3000:3000"
     volumes:
       - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,z
+    depends_on:
+      backend:
+        condition: service_healthy
     command: npm run dev
     develop:
       watch:
