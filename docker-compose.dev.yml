@@ -87,7 +87,7 @@ services:
       [
         "sh",
         "-c",
-        "npm run db:migrate:prod && npm run db:seed:prod && node dist/index.js",
+        "npm run db:migrate:prod && sleep 10 && npm run db:seed:prod && node dist/index.js",
       ]
     healthcheck:
       test:
@@ -97,8 +97,8 @@ services:
         ]
       interval: 10s
       timeout: 5s
-      retries: 30
-      start_period: 300s
+      retries: 12
+      start_period: 60s
 
   # Frontend
   frontend:
@@ -173,7 +173,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 300s
+      start_period: 30s
 
 volumes:
   pg_data:
