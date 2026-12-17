@@ -2,41 +2,45 @@
   {
     "id": "tao-cua-hang",
     "title": "Tạo cửa hàng",
-    "description": "Tiệm mới được duyệt đã có sẵn một cửa hàng trống. Video đi từ đầu đến cuối: đặt logo và tên miền, chọn màu và phông chữ, kéo thả ảnh bìa, lời giới thiệu, danh sách sản phẩm, rồi mở cửa hàng xem như khách.",
-    "duration": "3 phút",
+    "description": "Tiệm mới được duyệt đã có sẵn một cửa hàng trống. Video đi từ đầu đến cuối: đặt logo và tên miền, chọn màu và phông chữ, kéo thả ảnh bìa, lời giới thiệu, danh sách sản phẩm, nhờ Trợ lý AI sửa nhanh, rồi mở cửa hàng xem như khách.",
+    "duration": "4 phút",
     "src": "/videos/storefront-tutorial.mp4",
     "poster": "/videos/storefront-tutorial-poster.jpg",
     "chapters": [
       {
-        "at": 6.7,
+        "at": 6.4,
         "title": "Logo và tên miền"
       },
       {
-        "at": 24.7,
+        "at": 24.3,
         "title": "Màu sắc và phông chữ"
       },
       {
-        "at": 46.7,
+        "at": 53.1,
         "title": "Mở trình chỉnh trang, thêm ảnh bìa"
       },
       {
-        "at": 64.7,
+        "at": 69.9,
         "title": "Đổi ảnh, chữ và nút bấm trên ảnh bìa"
       },
       {
-        "at": 99.7,
+        "at": 105.5,
         "title": "Thêm đoạn giới thiệu"
       },
       {
-        "at": 119.7,
+        "at": 127.7,
         "title": "Thêm danh sách sản phẩm"
       },
       {
-        "at": 142.7,
+        "at": 155.4,
+        "title": "Nhờ Trợ lý AI sửa trang"
+      },
+      {
+        "at": 178.4,
         "title": "Xem trên điện thoại và lưu"
       },
       {
-        "at": 165.2,
+        "at": 201.1,
         "title": "Xem cửa hàng như khách"
       }
     ]
