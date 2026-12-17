@@ -201,7 +201,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      # First start (empty ollama_data, e.g. after `down -v`) downloads the model (~274 MB): give it time
+      start_period: 300s
 
 volumes:
   pg_data:

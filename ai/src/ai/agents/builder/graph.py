@@ -43,6 +43,19 @@ NON_RESPONSIVE_PATHS = {
     "config.posterMediaUrl",
 }
 
+# update_component paths start at the component: its settings live under `config`
+UPDATABLE_ROOTS = {"config", "name"}
+FIXED_COMPONENT_FIELDS = {
+    "id",
+    "componentType",
+    "componentCategory",
+    "component_type",
+    "component_category",
+    "slots",
+    "children",
+    "itemTemplate",
+}
+
 HEX_COLOR_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 PAGE_SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_PAGE_TYPES = {
@@ -796,6 +809,31 @@ def validate_and_apply_patch(
             return False, [f"Target component '{target_id}' does not exist."]
         if not pathname:
             return False, ["update_component.pathname is required."]
+
+        # The editor applies the path to the component itself, so a path without the
+        # `config.` prefix (e.g. "subtitle.value") would pass here and change nothing
+        # on the page. Fix the prefix, and refuse paths outside the editable fields.
+        root = pathname.split(".", 1)[0]
+        if root == "props":
+            pathname = "config" + pathname[len("props") :]
+        elif root not in UPDATABLE_ROOTS:
+            if root in FIXED_COMPONENT_FIELDS:
+                return False, [
+                    f"'{pathname}' cannot be changed with update_component. "
+                    "Use a path under 'config.' (e.g. 'config.title.value')."
+                ]
+            pathname = f"config.{pathname}"
+        if pathname == "config" or pathname.endswith("."):
+            return False, [
+                f"Invalid pathname '{pathname}': point at a field, e.g. 'config.title.value'."
+            ]
+        if pathname != patch.get("pathname"):
+            logger.info(
+                "[Verify] pathname '%s' rewritten to '%s'",
+                patch.get("pathname"),
+                pathname,
+            )
+            patch["pathname"] = pathname
         if bp and pathname in NON_RESPONSIVE_PATHS:
             return False, [
                 f"Do not pass bp='{bp}' for non-responsive field '{pathname}'."

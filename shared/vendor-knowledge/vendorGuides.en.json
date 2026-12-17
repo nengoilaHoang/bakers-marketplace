@@ -2,41 +2,45 @@
   {
     "id": "tao-cua-hang",
     "title": "Set up your storefront",
-    "description": "Newly approved shops already have an empty storefront. This video goes from start to finish: set your logo and domain, pick colors and fonts, drag in a cover image, an intro and a product list, then open the storefront as a customer would.",
-    "duration": "3 min",
+    "description": "Newly approved shops already have an empty storefront. This video goes from start to finish: set your logo and domain, pick colors and fonts, drag in a cover image, an intro and a product list, ask the AI Assistant for a quick edit, then open the storefront as a customer would.",
+    "duration": "4 min",
     "src": "/videos/storefront-tutorial.mp4",
     "poster": "/videos/storefront-tutorial-poster.jpg",
     "chapters": [
       {
-        "at": 6.7,
+        "at": 6.4,
         "title": "Logo and domain"
       },
       {
-        "at": 24.7,
+        "at": 24.3,
         "title": "Colors and fonts"
       },
       {
-        "at": 46.7,
+        "at": 53.1,
         "title": "Open the page editor, add a cover image"
       },
       {
-        "at": 64.7,
+        "at": 69.9,
         "title": "Change the cover image, text and button"
       },
       {
-        "at": 99.7,
+        "at": 105.5,
         "title": "Add an intro section"
       },
       {
-        "at": 119.7,
+        "at": 127.7,
         "title": "Add a product list"
       },
       {
-        "at": 142.7,
+        "at": 155.4,
+        "title": "Ask the AI Assistant to edit the page"
+      },
+      {
+        "at": 178.4,
         "title": "Preview on mobile and save"
       },
       {
-        "at": 165.2,
+        "at": 201.1,
         "title": "View the storefront as a customer"
       }
     ]
