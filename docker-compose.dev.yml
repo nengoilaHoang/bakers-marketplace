@@ -118,7 +118,7 @@ services:
       - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,z
     depends_on:
       backend:
-        condition: service_healthy
+        condition: service_started
 
   ai:
     image: nengoilahoang/bakers-marketplace-ai:latest

@@ -85,6 +85,7 @@ jobs:
           host: ${{ secrets.SERVER_IP }}
           username: azureuser
           key: ${{ secrets.SERVER_SSH_KEY }}
+          command_timeout: 30m
           script: |
             cd /home/azureuser/hostweb/bakers-marketplace
 
