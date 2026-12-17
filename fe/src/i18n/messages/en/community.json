@@ -210,6 +210,10 @@
       "kien": "The batter's ready, just waiting for a recipe.",
       "action": "Create a recipe"
     },
+    "emptyOther": {
+      "title": "No recipes yet",
+      "description": "This user hasn't shared any public recipes yet."
+    },
     "add": "+ Add recipe"
   },
   "userPosts": {
@@ -220,6 +224,10 @@
       "description": "Share your experience or ask the community a question.",
       "kien": "This page is still blank.",
       "action": "Write your first post"
+    },
+    "emptyOther": {
+      "title": "No posts yet",
+      "description": "This user hasn't posted anything yet."
     },
     "loadMore": "Load more"
   },

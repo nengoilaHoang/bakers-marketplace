@@ -210,6 +210,10 @@
       "kien": "Bột đã đánh xong, chỉ chờ công thức!",
       "action": "Tạo công thức mới"
     },
+    "emptyOther": {
+      "title": "Chưa có công thức nào",
+      "description": "Người dùng này chưa chia sẻ công thức công khai nào."
+    },
     "add": "+ Thêm công thức"
   },
   "userPosts": {
@@ -220,6 +224,10 @@
       "description": "Chia sẻ kinh nghiệm hoặc đặt câu hỏi cho cộng đồng.",
       "kien": "Trang giấy còn trắng tinh nè.",
       "action": "Viết bài đầu tiên"
+    },
+    "emptyOther": {
+      "title": "Chưa có bài viết nào",
+      "description": "Người dùng này chưa đăng bài viết nào."
     },
     "loadMore": "Tải thêm"
   },
@@ -282,8 +290,8 @@
     "title": "Hồ sơ người dùng",
     "pageTitle": "{name} · Hồ sơ",
     "tabs": {
-      "posts": "Bài viết của tôi",
-      "recipes": "Công thức của tôi"
+      "posts": "Bài viết",
+      "recipes": "Công thức"
     },
     "reasons": {
       "SPAM": "Spam",

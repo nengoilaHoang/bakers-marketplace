@@ -7,6 +7,7 @@ import { KIEN_NOTE } from '@/components/feed/kienHoldings';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
+import useAuth from '@/hooks/user/useAuthContext';
 import { deletePost, getMyPosts, getUserPosts } from '@/services/posts';
 import type { Post, PostCursor } from '@/types/post';
 import { useFormat } from '@/utils/format';
@@ -20,6 +21,9 @@ export default function UserPostsTab({
   const tErrors = useTranslations('community.errors');
   const tCommon = useTranslations('common');
   const { formatDate } = useFormat();
+  const { account } = useAuth();
+  // Trang của chính mình (/me, hoặc /users/<id của mình>) mới có nút sửa, xoá, viết bài.
+  const isOwn = !userId || userId === account?.id;
   const [posts, setPosts] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<PostCursor | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -85,11 +89,11 @@ export default function UserPostsTab({
       <div
         role='status'
         aria-label={t('loading')}
-        className='flex flex-col gap-px overflow-hidden rounded-card bg-card shadow-rest motion-safe:animate-pulse'
+        className='rounded-card bg-card shadow-rest flex flex-col gap-px overflow-hidden motion-safe:animate-pulse'
       >
-        <div className='h-22 bg-plum-50/60' />
-        <div className='h-22 bg-plum-50/60' />
-        <div className='h-22 bg-plum-50/60' />
+        <div className='bg-plum-50/60 h-22' />
+        <div className='bg-plum-50/60 h-22' />
+        <div className='bg-plum-50/60 h-22' />
       </div>
     );
   }
@@ -99,31 +103,35 @@ export default function UserPostsTab({
   if (posts.length === 0) {
     return (
       <KienEmpty
-        title={t('empty.title')}
-        description={t('empty.description')}
+        title={t(isOwn ? 'empty.title' : 'emptyOther.title')}
+        description={t(isOwn ? 'empty.description' : 'emptyOther.description')}
         line={t('empty.kien')}
         kien={{ pose: 'wave', expression: 'happy', holding: KIEN_NOTE }}
-        action={<ButtonLink href='/posts/new'>{t('empty.action')}</ButtonLink>}
+        action={
+          isOwn ? (
+            <ButtonLink href='/posts/new'>{t('empty.action')}</ButtonLink>
+          ) : undefined
+        }
       />
     );
   }
 
   return (
     <>
-      <ul className='divide-y divide-line overflow-hidden rounded-card bg-card shadow-rest'>
+      <ul className='divide-line rounded-card bg-card shadow-rest divide-y overflow-hidden'>
         {posts.map((post) => (
           <li
             key={post.id}
-            className='flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-page/60 sm:flex-row sm:items-center sm:justify-between sm:px-6'
+            className='hover:bg-page/60 flex flex-col gap-3 px-5 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-6'
           >
             <div className='min-w-0'>
               <Link
                 href={`/posts/${post.id}`}
-                className='rounded-control font-heading text-h5 font-semibold text-primary-deep outline-none hover:underline hover:decoration-accent hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
+                className='rounded-control font-heading text-h5 text-primary-deep hover:decoration-accent focus-visible:ring-accent font-semibold outline-none hover:underline hover:underline-offset-4 focus-visible:ring-2'
               >
                 {post.title}
               </Link>
-              <p className='mt-1 flex flex-wrap items-center gap-x-4 text-caption text-ink-subtle'>
+              <p className='text-caption text-ink-subtle mt-1 flex flex-wrap items-center gap-x-4'>
                 <time dateTime={post.createdAt}>
                   {formatDate(post.createdAt)}
                 </time>
@@ -139,24 +147,26 @@ export default function UserPostsTab({
                 </span>
               </p>
             </div>
-            <div className='flex shrink-0 gap-2'>
-              <ButtonLink
-                href={`/posts/${post.id}/edit`}
-                variant='outline'
-                size='sm'
-              >
-                <Icon name='edit' className='size-4' />
-                {tCommon('actions.edit')}
-              </ButtonLink>
-              <Button
-                variant='ghost'
-                size='sm'
-                onClick={() => void handleDelete(post)}
-              >
-                <Icon name='trash' className='size-4' />
-                {tCommon('actions.delete')}
-              </Button>
-            </div>
+            {isOwn && (
+              <div className='flex shrink-0 gap-2'>
+                <ButtonLink
+                  href={`/posts/${post.id}/edit`}
+                  variant='outline'
+                  size='sm'
+                >
+                  <Icon name='edit' className='size-4' />
+                  {tCommon('actions.edit')}
+                </ButtonLink>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  onClick={() => void handleDelete(post)}
+                >
+                  <Icon name='trash' className='size-4' />
+                  {tCommon('actions.delete')}
+                </Button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
