@@ -1,20 +1,29 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useState, type FormEvent } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import { passwordPose } from '@/components/authen/mascotMood';
+import StatusMascot from '@/components/authen/StatusMascot';
+import { useFieldWatch } from '@/components/authen/useFieldWatch';
+import Mascot from '@/components/mascot/Mascot';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
 import { PasswordInput } from '@/components/ui/Input';
+import { useErrorMessage } from '@/hooks/useErrorMessage';
 import request, { ApiError } from '@/lib/api';
 
 export default function ResetPasswordPage() {
+  const t = useTranslations('auth');
+  const getErrorMessage = useErrorMessage();
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const watch = useFieldWatch();
 
   const code = typeof router.query.code === 'string' ? router.query.code : '';
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
@@ -29,8 +38,10 @@ export default function ResetPasswordPage() {
     } catch (requestError) {
       setError(
         requestError instanceof ApiError
-          ? `Mật khẩu đã được đổi nhưng chưa thể đăng xuất: ${requestError.message}`
-          : 'Mật khẩu đã được đổi nhưng chưa thể đăng xuất. Vui lòng thử lại.',
+          ? t('resetPassword.logoutErrorWithReason', {
+              reason: getErrorMessage(requestError),
+            })
+          : t('resetPassword.logoutError'),
       );
     } finally {
       setSubmitting(false);
@@ -42,12 +53,12 @@ export default function ResetPasswordPage() {
     setError(null);
 
     if (!code) {
-      setError('Liên kết đặt lại mật khẩu không hợp lệ.');
+      setError(t('resetPassword.invalidLink'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Mật khẩu xác nhận không khớp.');
+      setError(t('fields.passwordMismatch'));
       return;
     }
 
@@ -66,8 +77,8 @@ export default function ResetPasswordPage() {
     } catch (requestError) {
       setError(
         requestError instanceof ApiError
-          ? requestError.message
-          : 'Không thể đổi mật khẩu. Liên kết có thể đã hết hạn.',
+          ? getErrorMessage(requestError)
+          : t('resetPassword.error'),
       );
     } finally {
       setSubmitting(false);
@@ -77,20 +88,21 @@ export default function ResetPasswordPage() {
   if (passwordChanged) {
     return (
       <AuthShell
-        title='Mật khẩu đã được thay đổi'
+        title={t('resetPassword.changed.title')}
         status='success'
+        mascot={<StatusMascot status={error ? 'error' : 'success'} />}
         description={
           submitting
-            ? 'Đang đăng xuất và đưa bạn về trang chủ...'
-            : 'Hãy đăng nhập lại bằng mật khẩu mới.'
+            ? t('resetPassword.changed.loggingOut')
+            : t('resetPassword.changed.loginAgain')
         }
       >
         {(error || !submitting) && (
           <div className='flex flex-col gap-4'>
             {error && <Alert tone='danger'>{error}</Alert>}
             {!submitting && (
-              <Button size='lg' shape='rounded' block onClick={() => void logoutAndRedirect()}>
-                Đăng xuất và về trang chủ
+              <Button size='lg' block onClick={() => void logoutAndRedirect()}>
+                {t('resetPassword.changed.logoutButton')}
               </Button>
             )}
           </div>
@@ -101,14 +113,22 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthShell
-      title='Tạo mật khẩu mới'
-      description='Mật khẩu mới phải có từ 8 đến 72 ký tự và được nhập giống nhau ở cả hai ô.'
+      title={t('resetPassword.title')}
+      mascot={
+        <Mascot
+          pose={passwordPose(watch.kind, watch.visible, 'idle')}
+          expression={error || (router.isReady && !code) ? 'worried' : 'smile'}
+          track={watch.target ?? 'pointer'}
+          size={256}
+        />
+      }
+      description={t('resetPassword.description')}
     >
       {router.isReady && !code ? (
-        <Alert tone='danger'>Liên kết đặt lại mật khẩu không hợp lệ.</Alert>
+        <Alert tone='danger'>{t('resetPassword.invalidLink')}</Alert>
       ) : (
-        <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
-          <Field label='Mật khẩu mới' htmlFor='reset-password' size='sm'>
+        <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
+          <Field label={t('resetPassword.newPassword')} htmlFor='reset-password' size='sm'>
             <PasswordInput
               id='reset-password'
               name='password'
@@ -120,14 +140,14 @@ export default function ResetPasswordPage() {
               maxLength={72}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder='Nhập mật khẩu mới'
+              placeholder={t('resetPassword.newPasswordPlaceholder')}
             />
           </Field>
           <Field
-            label='Nhập lại mật khẩu mới'
+            label={t('resetPassword.confirmPassword')}
             htmlFor='reset-confirm-password'
             size='sm'
-            error={passwordsMismatch ? 'Hai mật khẩu chưa giống nhau.' : undefined}
+            error={passwordsMismatch ? t('resetPassword.mismatchHint') : undefined}
           >
             <PasswordInput
               id='reset-confirm-password'
@@ -140,7 +160,7 @@ export default function ResetPasswordPage() {
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               aria-invalid={passwordsMismatch}
-              placeholder='Nhập lại mật khẩu mới'
+              placeholder={t('resetPassword.confirmPassword')}
             />
           </Field>
 
@@ -149,12 +169,12 @@ export default function ResetPasswordPage() {
           <Button
             type='submit'
             size='lg'
-            shape='rounded'
+           
             block
             disabled={submitting || !router.isReady || passwordsMismatch}
             className='mt-2'
           >
-            {submitting ? 'Đang đổi mật khẩu...' : 'Đổi mật khẩu'}
+            {submitting ? t('resetPassword.submitting') : t('resetPassword.submit')}
           </Button>
         </form>
       )}

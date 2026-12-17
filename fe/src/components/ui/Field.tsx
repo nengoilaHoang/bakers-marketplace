@@ -7,6 +7,8 @@ type FieldProps = Readonly<{
   htmlFor?: string;
   required?: boolean;
   hint?: ReactNode;
+  // label: lời nhắc nằm dưới nhãn (mặc định). below: nằm dưới ô nhập, để các ô cạnh nhau thẳng hàng.
+  hintPlacement?: 'label' | 'below';
   // Thông báo lỗi dưới ô nhập (gắn thêm aria-invalid cho ô nhập để viền đỏ).
   error?: ReactNode;
   // sm: nhãn nhẹ (form đăng nhập). md: nhãn đậm (form thêm công thức, hồ sơ).
@@ -22,6 +24,7 @@ export default function Field({
   htmlFor,
   required,
   hint,
+  hintPlacement = 'label',
   error,
   size = 'md',
   inline = false,
@@ -52,9 +55,10 @@ export default function Field({
             </span>
           )}
         </label>
-        {hint && <p className='text-body text-ink-muted/60'>{hint}</p>}
+        {hint && hintPlacement === 'label' && <p className='text-body text-ink-muted/60'>{hint}</p>}
       </div>
       {children}
+      {hint && hintPlacement === 'below' && <p className='text-body-sm text-ink-muted/70'>{hint}</p>}
       {error && (
         <p role='alert' className='text-caption text-danger-strong'>
           {error}

@@ -22,7 +22,7 @@ type ButtonStyleProps = {
 const VARIANTS: Record<ButtonVariant, string> = {
   // CTA chính: nền accent, chữ tối, viền mảnh màu mực.
   primary:
-    'border border-ink bg-accent text-on-accent hover:bg-accent-strong',
+    'border border-accent-border bg-accent text-on-accent hover:bg-accent-strong',
   // Nút phụ trên nền sáng.
   outline: 'border border-ink bg-transparent text-ink hover:bg-ink/5',
   // Nút phụ trên nền tối (section primary).

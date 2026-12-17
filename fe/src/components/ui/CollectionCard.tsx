@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
@@ -26,6 +27,7 @@ export default function CollectionCard({
   href = '#',
   className,
 }: CollectionCardProps) {
+  const t = useTranslations('community.collectionCard');
   return (
     <article className={cn('relative flex flex-col gap-1.5', className)}>
       {collection.covers === 1 ? (
@@ -52,7 +54,7 @@ export default function CollectionCard({
         </h3>
         <p className='flex items-center gap-3 font-light'>
           <span className='text-caption text-ink'>
-            {collection.recipeCount} công thức
+            {t('recipeCount', { count: collection.recipeCount })}
           </span>
           <span className='text-meta text-ink-muted'>{collection.updatedAgo}</span>
         </p>
@@ -68,6 +70,7 @@ type NewCollectionCardProps = Readonly<{
 
 // Ô tạo bộ sưu tập mới (viền nét đứt).
 export function NewCollectionCard({ onClick, className }: NewCollectionCardProps) {
+  const t = useTranslations('community.collectionCard');
   return (
     <button
       type='button'
@@ -77,7 +80,7 @@ export function NewCollectionCard({ onClick, className }: NewCollectionCardProps
         className,
       )}
     >
-      <span className='text-h3 font-medium'>Bộ sưu tập mới</span>
+      <span className='text-h3 font-medium'>{t('new')}</span>
       <PlusCircle tone='outline' className='size-12' />
     </button>
   );

@@ -1,6 +1,7 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import { ResponsiveProp } from '@/types/layout-component';
 import { RowHeightMode } from '@/types/layout-component/composite-component';
+import { useTranslations } from 'next-intl';
 import { SectionId } from '../../ComponentInspector';
 import BreakpointContainer from '../BreakpointContainer';
 import ConfigInput from '../ConfigInput';
@@ -18,11 +19,6 @@ type GridTracksSectionProps = {
   currentBp: DeviceBreakpoint;
 };
 
-const ROW_HEIGHT_MODE_OPTIONS = {
-  auto: 'Auto (Min Height)',
-  fixed: 'Fixed (Base Height)',
-} as const;
-
 const clampPx = (raw: number, fallback: number): number => {
   if (Number.isNaN(raw)) return fallback;
   return Math.max(0, Math.round(raw));
@@ -38,6 +34,8 @@ const GridTrackSection = ({
   zIndex,
   currentBp,
 }: GridTracksSectionProps) => {
+  const t = useTranslations('storefront.sections.gridTracks');
+  const rowHeightModeOptions = { auto: t('auto'), fixed: t('fixed') };
   const id: SectionId = 'grid-tracks';
   const activeRowCfg: RowHeightMode = rowHeight[currentBp] ??
     rowHeight.desktop ?? { mode: 'auto', minHeightPx: 96 };
@@ -76,23 +74,23 @@ const GridTrackSection = ({
   return (
     <ConfigSectionWrapper
       id={id}
-      title='Sizing & Spacing'
-      description='Adjust row heights, cell gaps, and container corner radius.'
+      title={t('title')}
+      description={t('description')}
       isOpen={isOpen}
       onToggle={toggleSection}
       zIndex={zIndex}
     >
       <div className='flex flex-col gap-3'>
         {/* Row Height Group */}
-        <BreakpointContainer label='Row Height' breakpoint={currentBp}>
+        <BreakpointContainer label={t('rowHeight')} breakpoint={currentBp}>
           {/* Row Height Mode */}
           <div className='flex flex-col gap-1.5'>
-            <ConfigLabel label='Sizing Mode' forId='grid-row-height-mode' />
+            <ConfigLabel label={t('sizingMode')} forId='grid-row-height-mode' />
             <ConfigInput
               id='grid-row-height-mode'
               name='rowHeight.mode'
               inputType='select'
-              selectOptions={ROW_HEIGHT_MODE_OPTIONS}
+              selectOptions={rowHeightModeOptions}
               currentValue={activeRowCfg.mode}
               onValueChange={handleRowModeChange}
               onOpenStateChange={onActiveSectionChange}
@@ -102,7 +100,7 @@ const GridTrackSection = ({
           <div className='flex flex-col gap-1.5'>
             <ConfigLabel
               label={
-                activeRowCfg.mode === 'fixed' ? 'Base Height' : 'Min Height'
+                activeRowCfg.mode === 'fixed' ? t('baseHeight') : t('minHeight')
               }
               forId='grid-row-height-px'
             />
@@ -122,7 +120,11 @@ const GridTrackSection = ({
 
         {/* Gap */}
         <div className='flex flex-row justify-between items-center gap-1.5'>
-          <ConfigLabel label='Gap' forId='grid-gap' breakpoint={currentBp} />
+          <ConfigLabel
+            label={t('gap')}
+            forId='grid-gap'
+            breakpoint={currentBp}
+          />
           <ConfigInput
             id='grid-gap'
             name='gap'

@@ -1,61 +1,135 @@
+import { useTranslations } from 'next-intl';
+
 import { cn } from '@/lib/cn';
 import type { AmountPoint } from '@/types/statistics';
 
+export type BarChartItem = {
+  key: string;
+  label: string;
+  value: number;
+  display?: string;
+};
+
 type BarChartProps = Readonly<{
-  points: AmountPoint[];
-  bucket: 'day' | 'month';
+  points?: AmountPoint[];
+  bucket?: 'day' | 'month';
+  items?: BarChartItem[];
   // Tên số liệu (đọc cho trình đọc màn hình và tiêu đề bảng)
   label: string;
   formatValue: (value: number) => string;
+  heightClassName?: string;
   className?: string;
 }>;
 
 // "2026-11-05" → "05/11", "2026-11" → "11/2026"
 function periodLabel(period: string, bucket: 'day' | 'month'): string {
-  return bucket === 'day' ? `${period.slice(8, 10)}/${period.slice(5, 7)}` : `${period.slice(5, 7)}/${period.slice(0, 4)}`;
+  return bucket === 'day'
+    ? `${period.slice(8, 10)}/${period.slice(5, 7)}`
+    : `${period.slice(5, 7)}/${period.slice(0, 4)}`;
 }
 
-// Biểu đồ cột một chuỗi số liệu theo thời gian: một màu, rê chuột xem số của từng cột, kèm bảng ẩn cho trình đọc màn hình.
-export default function BarChart({ points, bucket, label, formatValue, className }: BarChartProps) {
-  const max = Math.max(...points.map((point) => point.amount), 0);
+// Biểu đồ cột: hỗ trợ chuỗi thời gian (points + bucket) hoặc danh mục (items).
+export default function BarChart({
+  points,
+  bucket = 'day',
+  items,
+  label,
+  formatValue,
+  heightClassName = 'h-56',
+  className,
+}: BarChartProps) {
+  const t = useTranslations('vendor.statsShared.barChart');
+  const isTimeSeries = !items;
+
+  const bars = items
+    ? items.map((item) => ({
+        key: item.key,
+        label: item.label,
+        value: item.value,
+        primaryText: item.display ?? formatValue(item.value),
+        secondaryText: null as string | null,
+      }))
+    : (points ?? []).map((point) => ({
+        key: point.period,
+        label: periodLabel(point.period, bucket),
+        value: point.amount,
+        primaryText: formatValue(point.amount),
+        secondaryText: t('orders', { count: point.orderCount }),
+      }));
+
+  const max = Math.max(...bars.map((bar) => bar.value), 0);
   // Nhãn trục ngang thưa ra cho khỏi chồng nhau: tối đa khoảng 8 nhãn
-  const labelEvery = Math.max(1, Math.ceil(points.length / 8));
+  const labelEvery = isTimeSeries ? Math.max(1, Math.ceil(bars.length / 8)) : 1;
 
   return (
     <figure className={cn('flex flex-col gap-3', className)}>
       <div className='flex items-baseline justify-between gap-3 text-caption text-ink-muted'>
-        <span>Cao nhất: {formatValue(max)}</span>
-        <span>{bucket === 'day' ? 'Theo ngày' : 'Theo tháng'}</span>
+        <span>{t('max', { value: formatValue(max) })}</span>
+        {isTimeSeries && (
+          <span>{bucket === 'day' ? t('byDay') : t('byMonth')}</span>
+        )}
       </div>
 
-      <div aria-hidden className='relative flex h-56 items-end gap-0.5 border-b border-line'>
-        {points.map((point) => {
-          const height = max > 0 ? (point.amount / max) * 100 : 0;
+      <div
+        aria-hidden
+        className={cn(
+          'relative flex items-end border-b border-line',
+          isTimeSeries ? 'gap-0.5' : 'gap-2',
+          heightClassName,
+        )}
+      >
+        {bars.map((bar, index) => {
+          const height = max > 0 ? (bar.value / max) * 100 : 0;
+          const alignClass =
+            index === 0
+              ? 'left-0'
+              : index === bars.length - 1
+                ? 'right-0'
+                : 'left-1/2 -translate-x-1/2';
           return (
-            <div key={point.period} className='group relative flex h-full min-w-0 flex-1 items-end'>
+            <div
+              key={bar.key}
+              className='group relative flex h-full min-w-0 flex-1 items-end'
+            >
               {/* Vùng rê chuột cao bằng cả khung, dễ trỏ hơn cột thấp */}
               <div
                 className={cn(
                   'w-full rounded-t-tick transition-colors',
-                  point.amount > 0 ? 'bg-primary group-hover:bg-primary-strong' : 'bg-line',
+                  bar.value > 0
+                    ? 'bg-primary group-hover:bg-primary-strong'
+                    : 'bg-line',
                 )}
                 // Chiều cao tính lúc chạy theo số liệu (ngoại lệ được phép của design system)
-                style={{ height: point.amount > 0 ? `${Math.max(height, 2)}%` : '2px' }}
+                style={{
+                  height: bar.value > 0 ? `${Math.max(height, 2)}%` : '2px',
+                }}
               />
-              <div className='pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-box bg-ink px-3 py-2 text-caption whitespace-nowrap text-on-primary shadow-soft group-hover:block'>
-                <p className='font-medium'>{periodLabel(point.period, bucket)}</p>
-                <p>{formatValue(point.amount)}</p>
-                <p>{point.orderCount} đơn</p>
+              <div
+                className={cn(
+                  'pointer-events-none absolute bottom-full z-10 mb-1 hidden w-max max-w-52 rounded-box bg-ink px-3 py-2 text-caption whitespace-normal wrap-break-word text-on-primary shadow-soft group-hover:block',
+                  alignClass,
+                )}
+              >
+                <p className='font-medium'>{bar.label}</p>
+                <p>{bar.primaryText}</p>
+                {bar.secondaryText && <p>{bar.secondaryText}</p>}
               </div>
             </div>
           );
         })}
       </div>
 
-      <div aria-hidden className='flex gap-0.5'>
-        {points.map((point, index) => (
-          <span key={point.period} className='min-w-0 flex-1 text-center text-micro text-ink-muted'>
-            {index % labelEvery === 0 ? periodLabel(point.period, bucket) : ''}
+      <div aria-hidden className={cn('flex', isTimeSeries ? 'gap-0.5' : 'gap-2')}>
+        {bars.map((bar, index) => (
+          <span
+            key={bar.key}
+            title={bar.label}
+            className={cn(
+              'min-w-0 flex-1 text-center text-micro text-ink-muted',
+              !isTimeSeries && 'truncate',
+            )}
+          >
+            {index % labelEvery === 0 ? bar.label : ''}
           </span>
         ))}
       </div>
@@ -64,17 +138,17 @@ export default function BarChart({ points, bucket, label, formatValue, className
         <caption>{label}</caption>
         <thead>
           <tr>
-            <th>{bucket === 'day' ? 'Ngày' : 'Tháng'}</th>
+            <th>{isTimeSeries ? (bucket === 'day' ? t('day') : t('month')) : label}</th>
             <th>{label}</th>
-            <th>Số đơn</th>
+            {isTimeSeries && <th>{t('orderCount')}</th>}
           </tr>
         </thead>
         <tbody>
-          {points.map((point) => (
-            <tr key={point.period}>
-              <td>{periodLabel(point.period, bucket)}</td>
-              <td>{formatValue(point.amount)}</td>
-              <td>{point.orderCount}</td>
+          {bars.map((bar) => (
+            <tr key={bar.key}>
+              <td>{bar.label}</td>
+              <td>{bar.primaryText}</td>
+              {bar.secondaryText && <td>{bar.secondaryText}</td>}
             </tr>
           ))}
         </tbody>

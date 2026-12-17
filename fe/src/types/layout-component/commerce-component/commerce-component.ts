@@ -1,24 +1,24 @@
 // types/layout-component/commerce-component/commerce-component.ts
 import {
-	BaseLayoutComponent,
-	BaseLayoutComponentConfig,
-	CreateBaseLayoutComponent,
-	UpdateBaseLayoutComponent,
+    BaseLayoutComponent,
+    BaseLayoutComponentConfig,
+    CreateBaseLayoutComponent,
+    UpdateBaseLayoutComponent,
 } from '..';
 import {
-	CreateHeroBannerCommerceComponent,
-	HeroBannerCommerceComponent,
-	UpdateHeroBannerCommerceComponent,
+    CreateHeroBannerCommerceComponent,
+    HeroBannerCommerceComponent,
+    UpdateHeroBannerCommerceComponent,
 } from './hero-banner';
 import {
-	CreateProductCardCommerceComponent,
-	ProductCardCommerceComponent,
-	UpdateProductCardCommerceComponent,
+    CreateProductCardCommerceComponent,
+    ProductCardCommerceComponent,
+    UpdateProductCardCommerceComponent,
 } from './product-card';
 import {
-	CreateProductDetailsCommerceComponent,
-	ProductDetailsCommerceComponent,
-	UpdateProductDetailsCommerceComponent,
+    CreateProductDetailsCommerceComponent,
+    ProductDetailsCommerceComponent,
+    UpdateProductDetailsCommerceComponent,
 } from './product-details';
 
 export type CommerceComponentType =
@@ -33,21 +33,21 @@ export type CommerceComponentType =
 export interface BaseCommerceComponent<
   TConfig = unknown,
 > extends BaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'COMMERCE';
+  componentCategory: 'COMMERCE';
   componentType: CommerceComponentType;
 }
 
 export interface UpdateBaseCommerceComponent<
   TConfig = unknown,
 > extends UpdateBaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'COMMERCE';
+  componentCategory: 'COMMERCE';
   componentType: CommerceComponentType;
 }
 
 export interface CreateBaseCommerceComponent<
   TConfig = unknown,
 > extends CreateBaseLayoutComponent<BaseLayoutComponentConfig<TConfig>> {
-  type: 'COMMERCE';
+  componentCategory: 'COMMERCE';
   componentType: CommerceComponentType;
 }
 

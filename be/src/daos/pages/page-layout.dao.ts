@@ -149,6 +149,15 @@ export class PageLayoutDao {
     return PageLayoutSummarySchema.parse(updated);
   };
 
+  public deletePage = async (
+    pageId: string,
+    trx?: Knex.Transaction,
+  ): Promise<boolean> => {
+    const db = trx ?? this.knex;
+    const deleted = await db('page_layouts').where({ id: pageId }).del();
+    return deleted > 0;
+  };
+
   public getNavPages = async (domain: string) => {
     const rows = await this.knex('page_layouts as pl')
       .join('storefront_releases as sr', 'sr.id', 'pl.storefrontReleaseId')

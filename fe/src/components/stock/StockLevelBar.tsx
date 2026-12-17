@@ -1,7 +1,9 @@
+import { useTranslations } from 'next-intl';
+
 import { cn } from '@/lib/cn';
 import type { StockAlert } from '@/types/product';
 import type { StockStatus } from '@/types/stock';
-import { STOCK_ALERT_LABELS, STOCK_ALERT_TYPES } from '@/utils/stockStatus';
+import { STOCK_ALERT_TYPES } from '@/utils/stockStatus';
 
 type StockLevelBarProps = Readonly<{
   stock: number;
@@ -20,6 +22,7 @@ const FILL: Record<StockStatus, string> = {
 
 // Thanh mức tồn kho, có vạch đánh dấu các mốc MIN / REORDER / MAX.
 export default function StockLevelBar({ stock, unit, alerts, status }: StockLevelBarProps) {
+  const t = useTranslations('vendor.stock');
   const thresholds = STOCK_ALERT_TYPES.flatMap((alertType) => {
     const alert = alerts.find((item) => item.alertType === alertType);
     return alert ? [{ alertType, threshold: alert.threshold }] : [];
@@ -33,7 +36,7 @@ export default function StockLevelBar({ stock, unit, alerts, status }: StockLeve
     <div>
       <div
         role='meter'
-        aria-label='Mức tồn kho'
+        aria-label={t('levelBar.ariaLabel')}
         aria-valuemin={0}
         aria-valuemax={Math.round(scale)}
         aria-valuenow={stock}
@@ -58,7 +61,7 @@ export default function StockLevelBar({ stock, unit, alerts, status }: StockLeve
         <ul className='mt-3 flex flex-wrap gap-x-5 gap-y-1 text-caption text-ink-muted'>
           {thresholds.map(({ alertType, threshold }) => (
             <li key={alertType}>
-              {STOCK_ALERT_LABELS[alertType]}:{' '}
+              {t(`alert.${alertType}`)}:{' '}
               <span className='font-semibold text-ink'>
                 {threshold} {unit}
               </span>

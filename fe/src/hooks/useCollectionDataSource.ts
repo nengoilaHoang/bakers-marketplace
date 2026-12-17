@@ -1,45 +1,50 @@
 import { ProductFilters } from '@/services/products';
 import { CollectionDataSource } from '@/types/layout-component/repeater-component';
 import type { Product, ProductSort } from '@/types/product';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { useOptionalStorefrontRenderContext } from './storefront/useStorefrontRenderContext';
 import useFetchStorefrontProducts from './useFetchStorefrontProduct';
 
-const MOCK_PRODUCTS: Product[] = Array.from({ length: 8 }, (_, i) => ({
-  id: `mock-product-${i + 1}`,
-  brandId: 'mock-brand-1',
-  brand: { id: 'mock-brand-1', name: 'Sample Bakery' },
-  vendorId: null,
-  title: `Sample Bakery Item ${i + 1}`,
-  description: 'Freshly baked daily',
-  slug: `#`,
-  unitPrice: 45000 + i * 5000,
-  unitCost: 25000 + i * 2500,
-  currency: 'VND',
-  unit: 'cái',
-  expirationDate: null,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  media: [
-    {
-      id: `mock-image-${i + 1}`,
-      displayName: `Sample Bakery Item ${i + 1}`,
-      originalName: `sample-bakery-${i + 1}.jpg`,
-      url: '',
-      contentType: 'image/jpeg',
-      extName: 'jpg',
-      size: null,
-      checksum: null,
-      uploadedAt: null,
-      createdAt: '2026-01-01T00:00:00.000Z',
-      width: 600,
-      height: 400,
-    },
-  ],
-  notes: [],
-  tags: [],
-  stock: null,
-  collections: [],
-}));
+type MockT = ReturnType<typeof useTranslations<'storefront.mock'>>;
+
+// Sample products shown in the editor, in the current language
+const buildMockProducts = (t: MockT): Product[] =>
+  Array.from({ length: 8 }, (_, i) => ({
+    id: `mock-product-${i + 1}`,
+    brandId: 'mock-brand-1',
+    brand: { id: 'mock-brand-1', name: t('brand') },
+    vendorId: null,
+    title: t('item', { number: i + 1 }),
+    description: t('description'),
+    slug: `#`,
+    unitPrice: 45000 + i * 5000,
+    unitCost: 25000 + i * 2500,
+    currency: 'VND',
+    unit: t('unit'),
+    expirationDate: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    media: [
+      {
+        id: `mock-image-${i + 1}`,
+        displayName: t('item', { number: i + 1 }),
+        originalName: `sample-bakery-${i + 1}.jpg`,
+        url: '',
+        contentType: 'image/jpeg',
+        extName: 'jpg',
+        size: null,
+        checksum: null,
+        uploadedAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        width: 600,
+        height: 400,
+      },
+    ],
+    notes: [],
+    tags: [],
+    stock: null,
+    collections: [],
+  }));
 
 type UseCollectionDataSourceProps = {
   dataSource: CollectionDataSource;
@@ -56,6 +61,7 @@ const useCollectionDataSource = ({
   cursor,
   isEditor = false,
 }: UseCollectionDataSourceProps) => {
+  const t = useTranslations('storefront.mock');
   const renderCtx = useOptionalStorefrontRenderContext();
   const pageContext = renderCtx?.pageContext;
   const brandDomain = renderCtx?.brand?.domain;
@@ -152,13 +158,13 @@ const useCollectionDataSource = ({
 
   const products = useMemo(() => {
     if (isMockMode) {
-      return MOCK_PRODUCTS.slice(0, limit);
+      return buildMockProducts(t).slice(0, limit);
     }
     if (!fetchParams) {
       return [];
     }
     return fetchedProducts ?? [];
-  }, [isMockMode, limit, fetchParams, fetchedProducts]);
+  }, [isMockMode, limit, fetchParams, fetchedProducts, t]);
 
   return {
     products,

@@ -1,4 +1,5 @@
 // components/storefront/StorefrontEditor.tsx
+import { aiChatStore } from '@/hooks/storefront/aiChatStore';
 import StorefrontLayoutProvider from '@/hooks/storefront/StorefrontLayoutProvider';
 import { LayoutState } from '@/hooks/storefront/useLayoutReducer';
 import useStorefrontCanvasContext from '@/hooks/storefront/useStorefrontCanvasContext';
@@ -8,12 +9,17 @@ import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import { NewFlattenComponent } from '@/utils/flattenLayout';
 import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { DragDropProvider, DragOverlay, PointerSensor } from '@dnd-kit/react';
-import { useMemo, useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { useTranslations } from 'next-intl';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import Icon from '../ui/Icon';
+import AiChatSidebar from './AiChatSidebar';
 import CanvasStage from './canvas/CanvasStage';
 import ComponentInspectorContainer from './ComponentInspectorContainer';
-import { COMPONENT_PREVIEWS } from './ComponentLibrary';
+import {
+  getComponentBlueprint,
+  getComponentPreviews,
+} from './ComponentLibrary';
 import ComponentLibraryContainer from './ComponentLibraryContainer';
 import NodeRenderer, { NodeRendererMode } from './NodeRenderer';
 import SaveButton from './SaveButton';
@@ -27,6 +33,7 @@ type StorefrontEditorProps = {
 
 // components/storefront/StorefrontEditor.tsx
 const DndContainer = ({ children }: { children: React.ReactNode }) => {
+  const tLibrary = useTranslations('storefront.library');
   const { moveComponent, addNewComponent: addComponent } =
     useStorefrontLayoutContext();
   const { breakpoint, setIsDragging, selectComponent, selectedComponentId } =
@@ -101,9 +108,8 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
           const { componentId: blueprintId } = source.data as {
             componentId: string;
           };
-          const blueprint = COMPONENT_PREVIEWS.find(
-            (c) => c.id === blueprintId,
-          );
+          // Sample text of the new component: in the vendor's current language
+          const blueprint = getComponentBlueprint(blueprintId, tLibrary);
           if (!blueprint) return;
 
           addComponent(
@@ -148,7 +154,7 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
         <DragOverlay dropAnimation={null}>
           {(source) => {
             if (!source) return null;
-            const preview = COMPONENT_PREVIEWS.find(
+            const preview = getComponentPreviews(tLibrary).find(
               (c) => c.id === source.data?.componentId,
             );
             if (!preview) return null;
@@ -179,19 +185,22 @@ const StorefrontEditorContent = ({
   themeStyle: React.CSSProperties;
 }) => {
   const { hasUnsavedChanges, saveLayout } = useStorefrontLayoutContext();
+  const isAiChatOpen = useSyncExternalStore(
+    aiChatStore.subscribe,
+    aiChatStore.getSnapshot,
+    () => false,
+  );
 
   return (
     <DndContainer>
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            data-theme='dashboard'
-            className='fixed bottom-5 right-6 z-60 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'
-          >
-            <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
-          </div>,
-          document.body,
-        )}
+      {typeof document !== 'undefined' && (
+        <div
+          data-theme='dashboard'
+          className='fixed bottom-5 right-6 z-40 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-md backdrop-blur'
+        >
+          <SaveButton onSave={saveLayout} disabled={!hasUnsavedChanges} />
+        </div>
+      )}
       <ComponentLibraryContainer />
       <CanvasStage>
         <div
@@ -203,6 +212,10 @@ const StorefrontEditorContent = ({
         </div>
       </CanvasStage>
       <ComponentInspectorContainer />
+      <AiChatSidebar
+        open={isAiChatOpen}
+        onClose={() => aiChatStore.setOpen(false)}
+      />
     </DndContainer>
   );
 };

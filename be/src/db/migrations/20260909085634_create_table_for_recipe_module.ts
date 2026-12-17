@@ -2,6 +2,7 @@ import { URL_MAX_LENGTH } from '#/utils/constants.js';
 import type { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
+  await knex.raw('CREATE EXTENSION IF NOT EXISTS vector;');
   await knex.raw('CREATE EXTENSION IF NOT EXISTS pg_trgm;');
   await knex.raw('CREATE EXTENSION IF NOT EXISTS unaccent;');
 
@@ -69,6 +70,29 @@ export async function up(knex: Knex): Promise<void> {
         .onDelete('CASCADE');
 
       table.smallint('page_count').unsigned().nullable();
+    })
+
+    .createTable('videos', (table) => {
+      table
+        .uuid('id')
+        .references('id')
+        .inTable('files')
+        .primary()
+        .onDelete('CASCADE');
+
+      table.smallint('width').unsigned().nullable();
+
+      table.smallint('height').unsigned().nullable();
+
+      table.integer('duration_seconds').unsigned().nullable();
+
+      table.check('width IS NULL OR width > 0', [], 'videos_positive_width');
+      table.check('height IS NULL OR height > 0', [], 'videos_positive_height');
+      table.check(
+        'duration_seconds IS NULL OR duration_seconds > 0',
+        [],
+        'videos_positive_duration_seconds',
+      );
     })
 
     .createTable('users', (table) => {
@@ -855,6 +879,8 @@ export async function up(knex: Knex): Promise<void> {
       table.string('unit', 255).notNullable();
 
       table.date('expiration_date').nullable().defaultTo(null);
+
+      table.specificType('embedding', 'vector(768)').nullable();
 
       table
         .timestamp('created_at', { useTz: true, precision: 3 })
@@ -2083,10 +2109,15 @@ export async function up(knex: Knex): Promise<void> {
 
     table
       .uuid('applicant_id')
-      .notNullable()
+      .nullable()
       .references('id')
       .inTable('users')
-      .onDelete('CASCADE');
+      .onDelete('SET NULL');
+
+    table.text('email').notNullable();
+    table.text('password_hash').nullable();
+    table.text('google_provider_user_id').nullable();
+    table.timestamp('email_verified_at', { useTz: true }).nullable();
 
     table.specificType('business_type', 'vendor_business_type').notNullable();
 
@@ -2131,15 +2162,22 @@ export async function up(knex: Knex): Promise<void> {
       'chk_vendor_applications_tax_code_length',
     );
 
+    // The future account must have a way to sign in
+    table.check(
+      'applicant_id IS NOT NULL OR password_hash IS NOT NULL OR google_provider_user_id IS NOT NULL',
+      [],
+      'chk_vendor_applications_sign_in',
+    );
+
     table.index(['applicant_id'], 'idx_vendor_applications_applicant_id');
     table.index(['status'], 'idx_vendor_applications_status');
     table.index(['created_at'], 'idx_vendor_applications_created_at');
   });
 
-  // Unique partial index: An applicant can only have one active 'PENDING' application at any given time
+  // Unique partial index: One pending application per email at any given time
   await knex.raw(`
-    CREATE UNIQUE INDEX uq_vendor_applications_single_pending
-    ON vendor_applications (applicant_id)
+    CREATE UNIQUE INDEX uq_vendor_applications_pending_email
+    ON vendor_applications (lower(email))
     WHERE status = 'PENDING';
   `);
 
@@ -2450,7 +2488,7 @@ export async function up(knex: Knex): Promise<void> {
 		) || COALESCE(
 			(
 				SELECT jsonb_build_object(
-					'type', 'LEAF',
+					'component_category', 'LEAF',
 					'component_type', l.component_type
 				)
 				FROM leaf_components l
@@ -2458,7 +2496,7 @@ export async function up(knex: Knex): Promise<void> {
 			),
 			(
 				SELECT jsonb_build_object(
-					'type', 'COMMERCE',
+					'component_category', 'COMMERCE',
 					'component_type', c.component_type
 				)
 				FROM commerce_components c
@@ -2466,7 +2504,7 @@ export async function up(knex: Knex): Promise<void> {
 			),
 			(
 				SELECT jsonb_build_object(
-					'type', 'REPEATER',
+					'component_category', 'REPEATER',
 					'component_type', r.component_type,
 					'item_template', CASE 
 						WHEN r.item_template_id IS NOT NULL THEN get_layout_tree_json(r.item_template_id)
@@ -2478,7 +2516,7 @@ export async function up(knex: Knex): Promise<void> {
 			),
 			(
 				SELECT jsonb_build_object(
-					'type', 'COMPOSITE',
+					'component_category', 'COMPOSITE',
 					'component_type', cc.component_type,
 					'children', COALESCE(
 						(
@@ -2556,6 +2594,14 @@ export async function up(knex: Knex): Promise<void> {
   await knex.raw(`
 		CREATE INDEX idx_products_title_trgm
 		ON products USING GIN (public.f_normalize(title) gin_trgm_ops)
+  `);
+
+  // Generated kebab-case slugs for recipe ingredients and tools (product suggestions)
+  const slugExpr = `btrim(regexp_replace(regexp_replace(f_normalize(name), '\\([^)]*\\)', ' ', 'g'), '[^a-z0-9]+', '-', 'g'), '-')`;
+  await knex.raw(`
+    ALTER TABLE recipe_ingredients ADD COLUMN slug text GENERATED ALWAYS AS (${slugExpr}) STORED;
+    ALTER TABLE recipe_tools ADD COLUMN slug text GENERATED ALWAYS AS (${slugExpr}) STORED;
+    CREATE INDEX IF NOT EXISTS idx_product_tags_name ON product_tags (name);
   `);
 
   await knex.raw(`
@@ -2645,6 +2691,7 @@ export async function down(knex: Knex): Promise<void> {
     .dropTableIfExists('company_vendors')
     .dropTableIfExists('vendor_contact_infos')
     .dropTableIfExists('vendors')
+    .dropTableIfExists('videos')
     .dropTableIfExists('documents')
     .dropTableIfExists('images')
     .dropTableIfExists('files')

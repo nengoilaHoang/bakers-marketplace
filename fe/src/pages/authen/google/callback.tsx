@@ -1,27 +1,39 @@
+import { useErrorMessage } from '@/hooks/useErrorMessage';
 import useAuth from '@/hooks/user/useAuthContext';
 import { ApiError } from '@/lib/api';
+import { postLoginDestination } from '@/lib/roleHome';
 import {
   consumeGoogleOAuthState,
   getGoogleOAuthRedirectUri,
 } from '@/lib/googleOAuth';
 import { googleLogin } from '@/services/users';
 import Head from 'next/head';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
 import AuthShell from '@/components/authen/AuthShell';
+import StatusMascot from '@/components/authen/StatusMascot';
 import Alert from '@/components/ui/Alert';
 import { ButtonLink } from '@/components/ui/Button';
+
+// Lỗi hiển thị: key dịch, câu mô tả do Google gửi (giữ nguyên), hoặc lỗi API (dịch lúc render).
+type CallbackError =
+  | { key: 'cancelled' | 'googleFailed' | 'invalidRequest' | 'failed' }
+  | { text: string }
+  | { error: ApiError };
 
 function firstQueryValue(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
 }
 
 export default function GoogleOAuthCallbackPage() {
+  const t = useTranslations('auth.googleCallback');
+  const getErrorMessage = useErrorMessage();
   const router = useRouter();
   const { setAccount } = useAuth();
   const callbackStarted = useRef(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setError] = useState<CallbackError | null>(null);
 
   useEffect(() => {
     if (!router.isReady || callbackStarted.current) {
@@ -41,10 +53,12 @@ export default function GoogleOAuthCallbackPage() {
       consumeGoogleOAuthState(state, 'login');
       queueMicrotask(() =>
         setError(
-          oauthErrorDescription ||
-            (oauthError === 'access_denied'
-              ? 'Bạn đã hủy đăng nhập bằng Google.'
-              : 'Google không thể xác thực tài khoản.'),
+          oauthErrorDescription
+            ? { text: oauthErrorDescription }
+            : {
+                key:
+                  oauthError === 'access_denied' ? 'cancelled' : 'googleFailed',
+              },
         ),
       );
       return;
@@ -52,7 +66,7 @@ export default function GoogleOAuthCallbackPage() {
 
     if (!code || !state || !consumeGoogleOAuthState(state, 'login')) {
       queueMicrotask(() =>
-        setError('Yêu cầu đăng nhập Google không hợp lệ hoặc đã hết hạn.'),
+        setError({ key: 'invalidRequest' }),
       );
       return;
     }
@@ -61,33 +75,26 @@ export default function GoogleOAuthCallbackPage() {
       .then((user) => {
         setAccount(user);
 
-        const queryPath =
-          typeof router.query.next === 'string' &&
-          router.query.next.startsWith('/')
-            ? router.query.next
-            : '/';
-
-        const isVendor = user.role === 'VENDOR';
-        let destination = queryPath;
-
-        if (isVendor) {
-          destination = queryPath.startsWith('/vendors')
-            ? queryPath
-            : '/vendors';
-        } else if (queryPath.startsWith('/vendors')) {
-          destination = '/';
-        }
-
-        return router.replace(destination);
+        // Vendor vào khu quản lý tiệm, admin vào trang quản trị, người dùng khác quay lại trang đang xem
+        return router.replace(postLoginDestination(user.role, router.query.next));
       })
       .catch((requestError: unknown) => {
         setError(
           requestError instanceof ApiError
-            ? requestError.message
-            : 'Không thể đăng nhập bằng Google. Vui lòng thử lại.',
+            ? { error: requestError }
+            : { key: 'failed' },
         );
       });
   }, [router, setAccount]);
+
+  const error =
+    failure === null
+      ? null
+      : 'error' in failure
+        ? getErrorMessage(failure.error)
+        : 'text' in failure
+          ? failure.text
+          : t(`errors.${failure.key}`);
 
   return (
     <>
@@ -95,15 +102,16 @@ export default function GoogleOAuthCallbackPage() {
         <meta name='robots' content='noindex' />
       </Head>
       <AuthShell
-        title={error ? 'Không thể xác thực' : 'Đang xác thực với Google'}
+        title={error ? t('errorTitle') : t('loadingTitle')}
         status={error ? 'error' : 'loading'}
-        description={error ? undefined : 'Vui lòng không đóng trang này.'}
+        mascot={<StatusMascot status={error ? 'error' : 'loading'} />}
+        description={error ? undefined : t('keepOpen')}
       >
         {error && (
           <div className='flex flex-col gap-4'>
             <Alert tone='danger'>{error}</Alert>
-            <ButtonLink href='/authen/login' size='lg' shape='rounded' block>
-              Quay lại đăng nhập
+            <ButtonLink href='/authen/login' size='lg' block>
+              {t('backToLogin')}
             </ButtonLink>
           </div>
         )}

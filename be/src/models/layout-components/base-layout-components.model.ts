@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ComponentCategorySchema } from './enums.model.js';
 
 /**
  * A helper that takes a Zod schema and outputs a 3-breakpoint Zod schema to support responsive layout.
@@ -178,14 +179,6 @@ export const InterpolatedStringSchema = z
     }
   });
 
-export const ComponentTypeSchema = z.enum([
-  'COMPOSITE',
-  'LEAF',
-  'REPEATER',
-  'COMMERCE',
-]);
-export type ComponentType = z.infer<typeof ComponentTypeSchema>;
-
 export const SurfaceThemeSchema = z
   .object({
     backgroundColor: z
@@ -297,7 +290,7 @@ export const BaseLayoutComponentSchema = z.object({
   id: z.uuidv4().readonly(),
   name: z.string().min(1).max(255),
   description: z.string().nullable(),
-  type: ComponentTypeSchema.readonly(),
+  componentCategory: ComponentCategorySchema.readonly(),
   config: BaseLayoutComponentConfigSchema.readonly(),
 });
 

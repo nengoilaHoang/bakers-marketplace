@@ -1,0 +1,343 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <!-- Velvety Plum ant body gradients (#69585F with #FCDDBC warm highlight & #433E40 depth) -->
+    <radialGradient id="ant-head-grad" cx="40%" cy="28%" r="72%" fx="36%" fy="24%">
+      <stop offset="0%" stop-color="#8C7981"/>
+      <stop offset="52%" stop-color="#69585F"/>
+      <stop offset="100%" stop-color="#4D4246"/>
+    </radialGradient>
+
+    <radialGradient id="ant-gaster-grad" cx="38%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#85737B"/>
+      <stop offset="55%" stop-color="#69585F"/>
+      <stop offset="100%" stop-color="#4B4044"/>
+    </radialGradient>
+
+    <radialGradient id="ant-limb-grad" cx="40%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#837179"/>
+      <stop offset="60%" stop-color="#69585F"/>
+      <stop offset="100%" stop-color="#4B4044"/>
+    </radialGradient>
+
+    <!-- Puffy white chef hat gradient -->
+    <linearGradient id="chef-hat-grad" x1="25%" y1="0%" x2="75%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#FBF9FA"/>
+      <stop offset="100%" stop-color="#E7E4E5"/>
+    </linearGradient>
+
+    <!-- Sage baker apron gradient -->
+    <linearGradient id="apron-sage-grad" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#CDE5CE"/>
+      <stop offset="55%" stop-color="#B8D8BA"/>
+      <stop offset="100%" stop-color="#9BC09E"/>
+    </linearGradient>
+
+    <!-- Peach pocket & filling gradient -->
+    <linearGradient id="peach-soft-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FDE7CE"/>
+      <stop offset="60%" stop-color="#FCDDBC"/>
+      <stop offset="100%" stop-color="#EBC297"/>
+    </linearGradient>
+
+    <!-- Rose cheek glow & macaron shell gradients -->
+    <radialGradient id="cheek-grad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#EF959D" stop-opacity="0.92"/>
+      <stop offset="70%" stop-color="#EF959D" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#EF959D" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Frosted cake gradients (Rose-red strawberry, Whipped cream, Rose swirl) -->
+    <linearGradient id="strawberry-grad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#EF959D"/>
+      <stop offset="48%" stop-color="#E46470"/>
+      <stop offset="100%" stop-color="#D64545"/>
+    </linearGradient>
+
+    <linearGradient id="frosting-white-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="75%" stop-color="#FBF9FA"/>
+      <stop offset="100%" stop-color="#E7E4E5"/>
+    </linearGradient>
+
+    <linearGradient id="rose-cream-grad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#F7B8BE"/>
+      <stop offset="60%" stop-color="#EF959D"/>
+      <stop offset="100%" stop-color="#DF7C86"/>
+    </linearGradient>
+
+    <!-- Reusable silhouette paths -->
+    <path id="ant-head-path"
+      d="M 196,112
+         C 242,112 266,136 266,170
+         C 266,204 240,224 196,224
+         C 152,224 126,204 126,170
+         C 126,136 150,112 196,112 Z"/>
+
+    <path id="chef-hat-puff-path"
+      d="M 155,116
+         C 142,108 140,86 156,78
+         C 162,62 184,56 198,62
+         C 214,56 234,64 238,80
+         C 252,88 248,108 235,116 Z"/>
+
+    <path id="chef-hat-band-path"
+      d="M 156,110
+         Q 196,104 234,110
+         L 232,126
+         Q 196,120 158,126 Z"/>
+
+    <path id="antenna-left-path"
+      d="M 152,122 C 140,98 130,86 116,82"/>
+
+    <path id="antenna-right-path"
+      d="M 240,122 C 252,98 262,86 276,82"/>
+
+    <path id="ant-gaster-path"
+      d="M 156,250
+         C 132,238 102,250 98,274
+         C 94,296 118,312 146,304
+         C 162,299 168,266 156,250 Z"/>
+
+    <path id="ant-torso-apron-path"
+      d="M 164,220
+         Q 196,226 228,220
+         C 242,244 252,276 248,300
+         Q 196,314 144,300
+         C 140,276 150,244 164,220 Z"/>
+
+    <path id="foot-left-path"
+      d="M 156,300
+         C 150,318 154,332 169,332
+         C 182,332 186,318 180,304"/>
+
+    <path id="foot-right-path"
+      d="M 212,304
+         C 206,318 210,332 223,332
+         C 238,332 242,318 236,300"/>
+
+    <path id="wave-arm-path"
+      d="M 154,234
+         C 130,232 110,218 104,186
+         C 101,172 84,174 86,190
+         C 90,224 114,248 150,252"/>
+
+    <path id="hold-arm-path"
+      d="M 238,236
+         C 258,242 276,242 294,238
+         C 306,238 308,249 296,254
+         C 280,259 258,258 240,250"/>
+
+    <path id="cake-sponge-path"
+      d="M 276,192 L 276,227 C 276,235 328,235 328,227 L 328,192 Z"/>
+
+    <!-- Clip paths for clean internal shading -->
+    <clipPath id="cake-sponge-clip">
+      <use href="#cake-sponge-path"/>
+    </clipPath>
+    <clipPath id="head-clip">
+      <use href="#ant-head-path"/>
+    </clipPath>
+    <clipPath id="gaster-clip">
+      <use href="#ant-gaster-path"/>
+    </clipPath>
+    <clipPath id="apron-clip">
+      <use href="#ant-torso-apron-path"/>
+    </clipPath>
+    <clipPath id="hat-band-clip">
+      <use href="#chef-hat-band-path"/>
+    </clipPath>
+  </defs>
+
+  <!-- Main Mascot Artwork ("Kiến Thợ Hảo Ngọt" — Sweet-Tooth Baker Ant, transparent cutout) -->
+  <g id="kien-tho-mascot">
+
+    <!-- Cute plump ant gaster / abdomen peeking behind left hip -->
+    <g id="ant-abdomen">
+      <use href="#ant-gaster-path" fill="url(#ant-gaster-grad)"/>
+      <g clip-path="url(#gaster-clip)">
+        <!-- Warm Peach stripes & soft glow on the ant's tail -->
+        <path d="M 118,242 Q 112,276 124,310" fill="none" stroke="#FCDDBC" stroke-width="7" stroke-linecap="round" opacity="0.52"/>
+        <path d="M 136,244 Q 130,278 140,310" fill="none" stroke="#FCDDBC" stroke-width="6" stroke-linecap="round" opacity="0.42"/>
+        <ellipse cx="122" cy="264" rx="14" ry="8" transform="rotate(-18 122 264)" fill="#FCDDBC" opacity="0.28"/>
+      </g>
+      <use href="#ant-gaster-path" fill="none" stroke="#433E40" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Stubby ant feet -->
+    <g id="feet">
+      <use href="#foot-left-path" fill="url(#ant-limb-grad)" stroke="#433E40" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <use href="#foot-right-path" fill="url(#ant-limb-grad)" stroke="#433E40" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Soft Peach toe highlights -->
+      <ellipse cx="166" cy="319" rx="5" ry="3.5" fill="#FCDDBC" opacity="0.35"/>
+      <ellipse cx="222" cy="319" rx="5" ry="3.5" fill="#FCDDBC" opacity="0.35"/>
+    </g>
+
+    <!-- Waving left arm -->
+    <g id="waving-arm">
+      <use href="#wave-arm-path" fill="url(#ant-limb-grad)" stroke="#433E40" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Soft Peach paw highlight -->
+      <ellipse cx="95" cy="186" rx="4.5" ry="7" transform="rotate(-14 95 186)" fill="#FCDDBC" opacity="0.42"/>
+    </g>
+
+    <!-- Chubby torso & Sage baker apron with Peach pocket -->
+    <g id="apron-and-torso">
+      <!-- Apron neck & side ties peeking neatly behind bib -->
+      <path d="M 164,224 L 154,214" fill="none" stroke="#433E40" stroke-width="6" stroke-linecap="round"/>
+      <path d="M 228,224 L 238,214" fill="none" stroke="#433E40" stroke-width="6" stroke-linecap="round"/>
+
+      <!-- Main Sage apron body -->
+      <use href="#ant-torso-apron-path" fill="url(#apron-sage-grad)"/>
+      <g clip-path="url(#apron-clip)">
+        <!-- Upper cream-sage specular sheen & soft lower shadow -->
+        <ellipse cx="184" cy="236" rx="28" ry="11" fill="#FBF9FA" opacity="0.45"/>
+        <path d="M 140,288 Q 196,304 252,288 L 252,318 L 140,318 Z" fill="#69585F" opacity="0.14"/>
+      </g>
+      <use href="#ant-torso-apron-path" fill="none" stroke="#433E40" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Cute Peach (#FCDDBC) apron pocket -->
+      <path d="M 171,254 L 221,254 L 221,274 C 221,289 208,294 196,294 C 184,294 171,289 171,274 Z"
+            fill="url(#peach-soft-grad)" stroke="#433E40" stroke-width="5.5" stroke-linejoin="round"/>
+      <!-- Stitched pocket rim & sweet Rose heart badge -->
+      <path d="M 177,261 L 215,261" fill="none" stroke="#69585F" stroke-width="2.5" stroke-dasharray="4 4" stroke-linecap="round" opacity="0.55"/>
+      <path d="M 196,282 C 196,282 187,276 187,271 C 187,268 190,266 193,267 C 194.5,267.5 195.5,269 196,270 C 196.5,269 197.5,267.5 199,267 C 202,266 205,268 205,271 C 205,276 196,282 196,282 Z"
+            fill="#EF959D" stroke="#69585F" stroke-width="2.2" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Right arm holding a mini frosted layer cake (bánh kem) on a plate -->
+    <g id="cake-arm-group">
+      <!-- Single clean supporting arm + rounded paw cradling the plate from below -->
+      <use href="#hold-arm-path" fill="url(#ant-limb-grad)" stroke="#433E40" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="294" cy="247" rx="5" ry="3.2" fill="#FCDDBC" opacity="0.38"/>
+
+      <!-- Small Field & Khaki cake plate -->
+      <g id="cake-plate">
+        <ellipse cx="302" cy="234" rx="33" ry="8.5" fill="#FBF9FA" stroke="#433E40" stroke-width="5.5"/>
+        <ellipse cx="302" cy="234" rx="25" ry="5" fill="#D9DBBC" opacity="0.88"/>
+      </g>
+
+      <!-- Mini Frosted Layer Cake (Bánh Kem) -->
+      <g id="frosted-cake">
+        <!-- Peach sponge cake base with Rose cream filling layer -->
+        <use href="#cake-sponge-path" fill="url(#peach-soft-grad)"/>
+        <g clip-path="url(#cake-sponge-clip)">
+          <!-- Rose jam/cream layer stripe across the middle -->
+          <path d="M 274,212 Q 302,218 330,212 L 330,218 Q 302,224 274,218 Z" fill="#EF959D"/>
+          <!-- Soft warm sponge shading on right edge -->
+          <rect x="315" y="190" width="16" height="48" fill="#69585F" opacity="0.1"/>
+        </g>
+        <use href="#cake-sponge-path" fill="none" stroke="#433E40" stroke-width="5.5" stroke-linejoin="round"/>
+
+        <!-- Lush dripping whipped cream frosting (#FFFFFF / #FBF9FA) -->
+        <path d="M 275,193
+                 C 275,183 329,183 329,193
+                 L 329,201
+                 C 329,206 322,207 321,201
+                 C 320,197 315,197 314,205
+                 C 313,212 303,212 302,204
+                 C 301,197 294,197 293,206
+                 C 292,211 284,211 283,202
+                 C 282,198 275,204 275,199 Z"
+              fill="url(#frosting-white-grad)" stroke="#433E40" stroke-width="5.2" stroke-linejoin="round"/>
+        <ellipse cx="290" cy="190" rx="9" ry="2.8" fill="#FFFFFF" opacity="0.9"/>
+
+        <!-- Soft Rose whipped-cream piping dollop -->
+        <path d="M 288,187 C 286,178 295,175 302,176 C 309,175 318,178 316,187 Q 302,191 288,187 Z"
+              fill="url(#rose-cream-grad)" stroke="#433E40" stroke-width="4.5" stroke-linejoin="round"/>
+
+        <!-- Sage mint leaf peeking beside strawberry -->
+        <path d="M 307,168 C 314,158 326,158 325,168 C 324,174 313,174 307,168 Z"
+              fill="#B8D8BA" stroke="#433E40" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M 311,168 Q 317,165 322,165" fill="none" stroke="#69585F" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+
+        <!-- Glossy Rose-red strawberry on top -->
+        <path d="M 301,154 C 311,154 315,164 311,173 C 307,180 295,180 291,173 C 287,164 291,154 301,154 Z"
+              fill="url(#strawberry-grad)" stroke="#433E40" stroke-width="4.8" stroke-linejoin="round"/>
+        <!-- Tiny Peach strawberry seeds & glossy shine -->
+        <circle cx="297" cy="167" r="1.2" fill="#FCDDBC"/>
+        <circle cx="305" cy="166" r="1.2" fill="#FCDDBC"/>
+        <circle cx="301" cy="172" r="1.2" fill="#FCDDBC"/>
+        <ellipse cx="296" cy="160" rx="2.4" ry="3.8" transform="rotate(-16 296 160)" fill="#FFFFFF" opacity="0.82"/>
+      </g>
+    </g>
+
+    <!-- Curved antennae tipped with Rose sugar pearls -->
+    <g id="antennae">
+      <use href="#antenna-left-path" fill="none" stroke="#433E40" stroke-width="6" stroke-linecap="round"/>
+      <use href="#antenna-right-path" fill="none" stroke="#433E40" stroke-width="6" stroke-linecap="round"/>
+
+      <!-- Left Rose sugar-pearl tip + Peach sprinkle sheen -->
+      <circle cx="112" cy="82" r="10" fill="#EF959D" stroke="#433E40" stroke-width="5.5"/>
+      <circle cx="109" cy="78" r="3.2" fill="#FCDDBC"/>
+
+      <!-- Right Rose sugar-pearl tip + Peach sprinkle sheen -->
+      <circle cx="280" cy="82" r="10" fill="#EF959D" stroke="#433E40" stroke-width="5.5"/>
+      <circle cx="277" cy="78" r="3.2" fill="#FCDDBC"/>
+    </g>
+
+    <!-- Plump Plum head -->
+    <g id="ant-head">
+      <use href="#ant-head-path" fill="url(#ant-head-grad)"/>
+      <g clip-path="url(#head-clip)">
+        <!-- Soft Peach warm forehead highlight & rim bounce light -->
+        <ellipse cx="164" cy="138" rx="34" ry="15" transform="rotate(-16 164 138)" fill="#FCDDBC" opacity="0.28"/>
+        <ellipse cx="144" cy="148" rx="14" ry="7" transform="rotate(-24 144 148)" fill="#FBF9FA" opacity="0.24"/>
+        <!-- Subtle lower chin shadow -->
+        <path d="M 126,196 Q 196,226 266,196 L 266,230 L 126,230 Z" fill="#433E40" opacity="0.2"/>
+      </g>
+      <use href="#ant-head-path" fill="none" stroke="#433E40" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Puffy white chef hat (#FBF9FA) with Rose band accent -->
+    <g id="chef-hat">
+      <use href="#chef-hat-puff-path" fill="url(#chef-hat-grad)" stroke="#433E40" stroke-width="6" stroke-linejoin="round"/>
+      <!-- Soft pleat lines -->
+      <path d="M 176,105 Q 174,86 180,74" fill="none" stroke="#69585F" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M 214,105 Q 216,86 210,74" fill="none" stroke="#69585F" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <ellipse cx="174" cy="70" rx="10" ry="5" transform="rotate(-18 174 70)" fill="#FFFFFF" opacity="0.85"/>
+
+      <!-- Chef hat band with delicate Rose ribbon trim -->
+      <use href="#chef-hat-band-path" fill="#FBF9FA"/>
+      <g clip-path="url(#hat-band-clip)">
+        <path d="M 155,119 Q 196,113 236,119 L 236,127 L 155,127 Z" fill="#EF959D"/>
+      </g>
+      <use href="#chef-hat-band-path" fill="none" stroke="#433E40" stroke-width="6" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Expressive kawaii face (Ink #191617 eyes + Rose #EF959D cheeks & smile) -->
+    <g id="face">
+      <!-- Rosy cheeks (#EF959D) -->
+      <ellipse cx="144" cy="190" rx="16" ry="10" fill="url(#cheek-grad)"/>
+      <ellipse cx="248" cy="190" rx="16" ry="10" fill="url(#cheek-grad)"/>
+
+      <!-- Tiny cheerful arched eyebrows (Peach #FCDDBC) -->
+      <path d="M 154,145 Q 163,139 172,144" fill="none" stroke="#FCDDBC" stroke-width="4.2" stroke-linecap="round" opacity="0.88"/>
+      <path d="M 220,144 Q 229,139 238,145" fill="none" stroke="#FCDDBC" stroke-width="4.2" stroke-linecap="round" opacity="0.88"/>
+
+      <!-- Big sparkling Ink eyes (#191617) -->
+      <g id="eye-left">
+        <ellipse cx="163" cy="168" rx="13.5" ry="15.5" fill="#191617"/>
+        <!-- Subtle Plum/Peach lower iris glow so dark eyes pop cleanly on Plum face -->
+        <path d="M 154,174 Q 163,182 172,174 Q 163,178 154,174 Z" fill="#8C7981"/>
+        <circle cx="158" cy="161" r="5" fill="#FFFFFF"/>
+        <circle cx="168" cy="172" r="2.3" fill="#FFFFFF"/>
+      </g>
+
+      <g id="eye-right">
+        <ellipse cx="229" cy="168" rx="13.5" ry="15.5" fill="#191617"/>
+        <path d="M 220,174 Q 229,182 238,174 Q 229,178 220,174 Z" fill="#8C7981"/>
+        <circle cx="224" cy="161" r="5" fill="#FFFFFF"/>
+        <circle cx="234" cy="172" r="2.3" fill="#FFFFFF"/>
+      </g>
+
+      <!-- Joyful open smile with Rose tongue (#EF959D) -->
+      <g id="mouth">
+        <path d="M 182,182 Q 196,185 210,182 C 210,199 203,204 196,204 C 189,204 182,199 182,182 Z"
+              fill="#433E40" stroke="#191617" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 186,195 Q 196,190 206,195 C 203,201 199,202 196,202 C 193,202 189,201 186,195 Z"
+              fill="#EF959D"/>
+      </g>
+    </g>
+
+  </g>
+</svg>

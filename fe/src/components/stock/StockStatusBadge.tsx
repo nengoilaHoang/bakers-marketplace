@@ -1,7 +1,8 @@
+import { useTranslations } from 'next-intl';
+
 import Badge from '@/components/ui/Badge';
 import type { IconName } from '@/components/ui/Icon';
 import type { StockStatus } from '@/types/stock';
-import { STOCK_STATUS_LABELS } from '@/utils/stockStatus';
 
 type StockTone = 'danger' | 'warning' | 'info' | 'success';
 
@@ -15,5 +16,6 @@ export const STOCK_STATUS_STYLES: Record<StockStatus, { tone: StockTone; icon: I
 };
 
 export default function StockStatusBadge({ status }: { status: StockStatus }) {
-  return <Badge tone={STOCK_STATUS_STYLES[status].tone}>{STOCK_STATUS_LABELS[status]}</Badge>;
+  const t = useTranslations('vendor.stock');
+  return <Badge tone={STOCK_STATUS_STYLES[status].tone}>{t(`status.${status}`)}</Badge>;
 }

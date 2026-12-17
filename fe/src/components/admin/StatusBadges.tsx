@@ -1,54 +1,52 @@
+import { useTranslations } from 'next-intl';
+
 import Badge from '@/components/ui/Badge';
 import type { PostStatus, ReportStatus } from '@/types/admin';
 import type { UserRole, UserStatus } from '@/types/user';
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
-type Style = { label: string; tone: Tone };
+// Nhãn dịch lúc render: admin.status.<nhóm>.<mã>
+type Style = { tone: Tone };
 
 export const USER_STATUS: Record<UserStatus, Style> = {
-  ACTIVE: { label: 'Hoạt động', tone: 'success' },
-  BANNED: { label: 'Đã khoá', tone: 'danger' },
-  PENDING_VERIFICATION: { label: 'Chưa xác thực', tone: 'neutral' },
+  ACTIVE: { tone: 'success' },
+  BANNED: { tone: 'danger' },
+  PENDING_VERIFICATION: { tone: 'neutral' },
 };
 
-export const USER_ROLE_LABELS: Record<UserRole, string> = {
-  CUSTOMER: 'Khách hàng',
-  BAKER: 'Thợ làm bánh',
-  VENDOR: 'Vendor',
-  ADMIN: 'Quản trị viên',
-};
+export const USER_ROLES: UserRole[] = ['CUSTOMER', 'BAKER', 'VENDOR', 'ADMIN'];
 
 export const POST_STATUS: Record<PostStatus, Style> = {
-  VISIBLE: { label: 'Đang hiện', tone: 'success' },
-  REMOVED: { label: 'Đã gỡ', tone: 'danger' },
+  VISIBLE: { tone: 'success' },
+  REMOVED: { tone: 'danger' },
 };
 
 export const REPORT_STATUS: Record<ReportStatus, Style> = {
-  PENDING: { label: 'Chờ xử lý', tone: 'warning' },
-  RESOLVED: { label: 'Đã xử lý', tone: 'success' },
-  DISMISSED: { label: 'Bỏ qua', tone: 'neutral' },
+  PENDING: { tone: 'warning' },
+  RESOLVED: { tone: 'success' },
+  DISMISSED: { tone: 'neutral' },
 };
 
-function StatusBadge({ style }: { style: Style }) {
-  return <Badge tone={style.tone}>{style.label}</Badge>;
-}
-
 export function UserStatusBadge({ status }: { status: UserStatus }) {
-  return <StatusBadge style={USER_STATUS[status]} />;
+  const t = useTranslations('admin.status');
+  return <Badge tone={USER_STATUS[status].tone}>{t(`user.${status}`)}</Badge>;
 }
 
 export function PostStatusBadge({ status }: { status: PostStatus }) {
-  return <StatusBadge style={POST_STATUS[status]} />;
+  const t = useTranslations('admin.status');
+  return <Badge tone={POST_STATUS[status].tone}>{t(`post.${status}`)}</Badge>;
 }
 
 export function ReportStatusBadge({ status }: { status: ReportStatus }) {
-  return <StatusBadge style={REPORT_STATUS[status]} />;
+  const t = useTranslations('admin.status');
+  return <Badge tone={REPORT_STATUS[status].tone}>{t(`report.${status}`)}</Badge>;
 }
 
 // Số báo cáo đang chờ: nổi bật khi > 0, mờ khi không có.
 export function PendingCount({ count }: { count: number }) {
+  const t = useTranslations('admin.status');
   return count > 0 ? (
-    <Badge tone='warning'>{count} chờ xử lý</Badge>
+    <Badge tone='warning'>{t('pendingCount', { count })}</Badge>
   ) : (
     <span className='text-ink-subtle'>—</span>
   );

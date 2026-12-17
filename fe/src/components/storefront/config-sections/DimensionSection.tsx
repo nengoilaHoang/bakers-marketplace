@@ -1,6 +1,7 @@
 // components/storefront/config-sections/DimensionSection.tsx
 import { DimensionType } from '@/types/layout-component';
-import { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { useCallback, useMemo } from 'react';
 import { SectionId } from '../ComponentInspector';
 import ConfigInput from './ConfigInput';
 import ConfigLabel from './ConfigLabel';
@@ -18,15 +19,9 @@ type DimensionSectionProps = {
   zIndex: number;
   isBento?: boolean;
   hideHeight?: boolean;
+  /** Shown under the Height input, e.g. when another setting overrides it. */
+  heightNote?: string;
 };
-
-const DIMENSION_OPTIONS = {
-  auto: 'Auto',
-  full: 'Full',
-  lg: 'Large',
-  md: 'Medium',
-  sm: 'Small',
-} as const;
 
 const formatDimensionValue = (value?: DimensionType): string => {
   if (typeof value === 'number') return value.toFixed(2);
@@ -42,17 +37,43 @@ const DimensionSection = ({
   zIndex,
   isBento = false,
   hideHeight = false,
+  heightNote,
 }: DimensionSectionProps) => {
+  const t = useTranslations('storefront');
   const id: SectionId = 'dimensions';
-  const title = 'Dimensions';
-  const description = 'Adjust the width and height of the component.';
+  const title = t('sections.dimensions.title');
+  const description = t('sections.dimensions.description');
+  const dimensionOptions = useMemo(
+    () => ({
+      auto: t('options.auto'),
+      full: t('options.full'),
+      lg: t('options.large'),
+      md: t('options.medium'),
+      sm: t('options.small'),
+    }),
+    [t],
+  );
 
-  const dimensionOptions = useMemo(() => {
-    if (!isBento) return DIMENSION_OPTIONS;
-    return Object.fromEntries(
-      Object.entries(DIMENSION_OPTIONS).filter(([key]) => key !== 'auto'),
-    );
-  }, [isBento]);
+  // A bento cell can't pick Auto, but a value that is still Auto keeps its label
+  const optionsFor = useCallback(
+    (value?: DimensionType): Record<string, string> => {
+      if (!isBento || formatDimensionValue(value) === 'auto') {
+        return dimensionOptions;
+      }
+      return Object.fromEntries(
+        Object.entries(dimensionOptions).filter(([key]) => key !== 'auto'),
+      );
+    },
+    [dimensionOptions, isBento],
+  );
+  const widthOptions = useMemo(
+    () => optionsFor(dimensions.w),
+    [dimensions.w, optionsFor],
+  );
+  const heightOptions = useMemo(
+    () => optionsFor(dimensions.h),
+    [dimensions.h, optionsFor],
+  );
 
   return (
     <ConfigSectionWrapper
@@ -67,12 +88,12 @@ const DimensionSection = ({
         <div className='grid grid-cols-2 w-full gap-2'>
           {/* Width */}
           <div className='flex flex-col gap-2 justify-start items-start'>
-            <ConfigLabel label='Width' forId='w' />
+            <ConfigLabel label={t('sections.dimensions.width')} forId='w' />
             <ConfigInput
               id='w'
               name='w'
               inputType='select'
-              selectOptions={dimensionOptions}
+              selectOptions={widthOptions}
               currentValue={formatDimensionValue(dimensions.w)}
               onValueChange={(val) => onUpdate('w', val)}
               onOpenStateChange={onActiveSectionChange}
@@ -81,26 +102,31 @@ const DimensionSection = ({
 
           {/* Height */}
           <div className='flex flex-col gap-2 justify-start items-start'>
-            <ConfigLabel label='Height' forId='h' />
+            <ConfigLabel label={t('sections.dimensions.height')} forId='h' />
             <ConfigInput
               id='h'
               name='h'
               inputType='select'
-              selectOptions={dimensionOptions}
+              selectOptions={heightOptions}
               currentValue={formatDimensionValue(dimensions.h)}
               onValueChange={(val) => onUpdate('h', val)}
               onOpenStateChange={onActiveSectionChange}
             />
           </div>
+          {heightNote && (
+            <p className='col-span-2 text-[11px] leading-snug text-ink-subtle'>
+              {heightNote}
+            </p>
+          )}
         </div>
       ) : (
         <div className='flex gap-2 justify-between items-center'>
-          <ConfigLabel label='Width' forId='w' />
+          <ConfigLabel label={t('sections.dimensions.width')} forId='w' />
           <ConfigInput
             id='w'
             name='w'
             inputType='select'
-            selectOptions={dimensionOptions}
+            selectOptions={widthOptions}
             currentValue={formatDimensionValue(dimensions.w)}
             onValueChange={(val) => onUpdate('w', val)}
             onOpenStateChange={onActiveSectionChange}

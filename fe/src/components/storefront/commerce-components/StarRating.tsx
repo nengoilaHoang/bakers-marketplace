@@ -1,5 +1,6 @@
 import Icon from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
+import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
 type StarRatingProps = Readonly<{
@@ -13,6 +14,7 @@ export default function StarRating({
   color,
   className,
 }: StarRatingProps) {
+  const t = useTranslations('storefront.product');
   const uid = useId();
   const clamped = Math.max(
     0,
@@ -22,7 +24,7 @@ export default function StarRating({
   return (
     <span
       className={cn('inline-flex items-center gap-0.5', className)}
-      aria-label={`${clamped} out of 5 stars`}
+      aria-label={t('starsAria', { rating: clamped })}
     >
       {Array.from({ length: 5 }, (_, idx) => {
         const filled = clamped >= idx + 1;

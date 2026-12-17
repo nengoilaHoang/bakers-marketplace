@@ -130,10 +130,13 @@ docker exec bakers_postgres psql -U bakers_admin -d bakers_marketplace -c "SELEC
 - Kỳ 1 **Đã tạo đơn**, đơn đó ở trạng thái **Hoàn thành**.
 - Kỳ 3 **Bỏ qua**.
 - Kỳ 2 và 4 **Chưa tới**; kỳ 2 có nhãn **Kỳ tới**.
+- Khung bên phải có **Bỏ qua kỳ: Còn 1/2 lượt** (được bỏ tối đa ⌈4/3⌉ = 2 kỳ).
 
 1. Ở kỳ 2 bấm **Bỏ qua kỳ này** → **Bỏ qua kỳ này**.
    ✅ Báo *"Đã bỏ qua kỳ 2 (…)"*. Kỳ 2 thành **Bỏ qua**, kỳ 4 thành **Kỳ tới**. Lịch sử có *"Bỏ qua kỳ 2"*.
-2. ✅ Kỳ 4 **không có** nút bỏ qua, vì đây là kỳ cuối còn lại.
+2. ✅ Kỳ 4 **không có** nút bỏ qua, vì đây là kỳ cuối còn lại. Khung bên phải ghi **Còn 0/2 lượt**.
+
+**Giới hạn số kỳ bỏ qua:** tối đa một phần ba số kỳ, làm tròn lên, ít nhất 1 kỳ (2 kỳ → 1, 3 → 1, 4–6 → 2, 12 → 4). Hết lượt thì nút **Bỏ qua kỳ này** ẩn đi; gọi API trực tiếp thì nhận lỗi `SKIP_LIMIT` *"Bạn đã bỏ qua 2/2 kỳ, đủ số kỳ được bỏ qua của đặt định kỳ này."*. Form đặt định kỳ ở trang thanh toán cũng ghi trước *"bạn có thể bỏ qua tối đa N kỳ"*.
 
 ## Kịch bản 4: Huỷ cả yêu cầu (đăng nhập `lananh.baker`)
 

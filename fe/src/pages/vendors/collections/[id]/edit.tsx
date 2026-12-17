@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import CollectionForm, {
@@ -14,6 +15,8 @@ import type { NextPageWithLayout } from '@/pages/_app';
 import { collectionApi } from '@/services/collections';
 
 const EditCollectionPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.collections');
+  const tc = useTranslations('common');
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
 
@@ -66,20 +69,20 @@ const EditCollectionPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Sửa bộ sưu tập'
+      title={t('edit.title')}
       breadcrumb={[
-        { label: 'Bộ sưu tập', href: '/vendors/collections' },
+        { label: t('breadcrumb'), href: '/vendors/collections' },
         {
-          label: initialValues?.name || 'Chi tiết',
+          label: initialValues?.name || t('detailBreadcrumb'),
           href: id ? `/vendors/collections/${id}` : undefined,
         },
-        { label: 'Sửa' },
+        { label: tc('actions.edit') },
       ]}
       size='narrow'
     >
       {loadError ? (
         <ErrorState
-          title='Không thể tải bộ sưu tập'
+          title={t('loadErrorTitle')}
           message={loadError}
           onRetry={() => setAttempt((current) => current + 1)}
         />
@@ -88,7 +91,7 @@ const EditCollectionPage: NextPageWithLayout = () => {
       ) : (
         <CollectionForm
           initialValues={initialValues}
-          submitLabel='Lưu thay đổi'
+          submitLabel={tc('actions.saveChanges')}
           cancelHref={`/vendors/collections/${id}`}
           saving={saving}
           error={error}

@@ -215,7 +215,7 @@ export class LayoutComponentDao {
       });
     }
 
-    switch (component.type) {
+    switch (component.componentCategory) {
       case 'LEAF': {
         componentBatches.leaf.push({
           id: componentId,

@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import asyncHandler from '#/utils/asyncHandler.js';
 
+import fileService from '#/services/files.service.js';
 import userProfileService from '#/services/users/user-profile.service.js';
 import userReportService from '#/services/users/user-reports.service.js';
 import userService from '#/services/users/users.service.js';
@@ -17,10 +18,15 @@ const UserIdParamsSchema = z.object({
   id: z.uuidv4(),
 });
 
+const UserMediaQuerySchema = z.object({
+  type: z.enum(['all', 'image', 'video']).default('all'),
+});
+
 class UserController {
   private readonly userService = userService;
   private readonly userProfileService = userProfileService;
   private readonly userReportService = userReportService;
+  private readonly fileService = fileService;
 
   // ---------- profiles ----------
 
@@ -31,6 +37,15 @@ class UserController {
 
       res.set('Cache-Control', 'no-store');
       res.status(200).json({ data: user });
+    },
+  );
+
+  public getMyMedia = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const { type } = UserMediaQuerySchema.parse(req.query);
+      const media = await this.fileService.getUserMedia(req.user.id, type);
+
+      res.status(200).json({ data: media });
     },
   );
 

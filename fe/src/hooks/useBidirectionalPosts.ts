@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import {
 	useCallback,
 	useEffect,
@@ -20,10 +21,6 @@ type ScrollAnchor = {
   postId: string;
   top: number;
 };
-
-function getErrorMessage(error: unknown): string {
-  return errorMessage(error, 'Đã có lỗi xảy ra. Vui lòng thử lại.');
-}
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError';
@@ -79,6 +76,12 @@ export function useBidirectionalPosts({
   const topSentinelRef = useRef<HTMLDivElement>(null);
   const bottomSentinelRef = useRef<HTMLDivElement>(null);
   const searchKey = `${q}\u001f${tag}`;
+  // Câu lỗi dự phòng theo ngôn ngữ đang chọn; giữ trong ref để đổi ngôn ngữ không tải lại bảng tin
+  const t = useTranslations('community.errors');
+  const fallbackErrorRef = useRef(t('generic'));
+  useEffect(() => {
+    fallbackErrorRef.current = t('generic');
+  });
 
   const commitPosts = useCallback(
     (update: (currentPosts: Post[]) => Post[]) => {
@@ -139,7 +142,7 @@ export function useBidirectionalPosts({
           !requestController.signal.aborted &&
           !isAbortError(error)
         ) {
-          setInitialError(getErrorMessage(error));
+          setInitialError(errorMessage(error, fallbackErrorRef.current));
         }
       } finally {
         if (isActive) {
@@ -242,7 +245,7 @@ export function useBidirectionalPosts({
       setHasMoreOlder(page.hasMoreOlder);
     } catch (error) {
       if (!controller.signal.aborted && !isAbortError(error)) {
-        setNewerError(getErrorMessage(error));
+        setNewerError(errorMessage(error, fallbackErrorRef.current));
       }
     } finally {
       if (activeControllerRef.current === controller) {
@@ -302,7 +305,7 @@ export function useBidirectionalPosts({
       setHasMoreOlder(page.hasMoreOlder);
     } catch (error) {
       if (!controller.signal.aborted && !isAbortError(error)) {
-        setOlderError(getErrorMessage(error));
+        setOlderError(errorMessage(error, fallbackErrorRef.current));
       }
     } finally {
       if (activeControllerRef.current === controller) {

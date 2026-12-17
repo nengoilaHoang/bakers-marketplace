@@ -1,14 +1,16 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
+import CartFlight, { startCartFlight, type Flight } from '@/components/orders/CartFlight';
+import { ShopEmpty } from '@/components/orders/kienShop';
 import Badge from '@/components/ui/Badge';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
 import CoverImage from '@/components/ui/CoverImage';
-import EmptyState from '@/components/ui/EmptyState';
 import Icon from '@/components/ui/Icon';
 import { ErrorState } from '@/components/ui/ErrorState';
 import PageTitle from '@/components/ui/PageTitle';
@@ -17,24 +19,28 @@ import { useApiData } from '@/hooks/useApiData';
 import { addToCart, selectOnly, useCart } from '@/hooks/useCart';
 import { readString } from '@/hooks/useUrlFilters';
 import { ApiError } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { getProductBySlug } from '@/services/products';
-import { formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import { productImageUrl, productStock, toCartItem } from '@/utils/shop';
 
 function ProductDetailSkeleton() {
   return (
-    <div aria-hidden className='mt-6 grid gap-10 md:grid-cols-2'>
-      <div className='aspect-square w-full animate-pulse rounded-media bg-media' />
-      <div className='flex flex-col gap-4'>
-        <div className='h-10 w-3/4 animate-pulse rounded-media bg-surface-soft' />
-        <div className='h-8 w-1/3 animate-pulse rounded-media bg-surface-soft' />
-        <div className='h-24 w-full animate-pulse rounded-panel bg-surface-soft' />
+    <div aria-hidden className='mt-6 grid gap-6 md:grid-cols-2 md:gap-10 lg:gap-14'>
+      <div className='aspect-square w-full animate-pulse rounded-card bg-media' />
+      <div className='flex flex-col gap-4 rounded-card bg-card px-7 py-7 shadow-rest'>
+        <div className='h-4 w-1/3 animate-pulse rounded-full bg-surface-soft' />
+        <div className='h-10 w-3/4 animate-pulse rounded-full bg-surface-soft' />
+        <div className='h-8 w-1/3 animate-pulse rounded-full bg-surface-soft' />
+        <div className='mt-4 h-14 w-full animate-pulse rounded-full bg-surface-soft' />
       </div>
     </div>
   );
 }
 
 export default function ProductDetailPage() {
+  const t = useTranslations('shop.productDetail');
+  const { formatMoney } = useFormat();
   const router = useRouter();
   const slug = readString(router.query.slug);
   const { data: product, isLoading, error, reload } = useApiData(
@@ -52,6 +58,8 @@ export default function ProductDetailPage() {
   const { items } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
 
   // Badge "Đã thêm" nổi trên nút "Thêm vào giỏ" thoáng qua rồi ẩn
   useEffect(() => {
@@ -77,22 +85,24 @@ export default function ProductDetailPage() {
       void router.push('/cart');
     } else {
       setAdded(true);
+      // Kiến vác món bay vào icon giỏ (lần đầu mỗi phiên), các lần sau chỉ số trên giỏ nảy
+      setFlight(startCartFlight(addButtonRef.current, Date.now()));
     }
   }
 
   return (
     <>
       <PageTitle
-        title={product?.title ?? 'Sản phẩm'}
-        description={product?.description ?? 'Chi tiết sản phẩm trên Bakers Marketplace.'}
+        title={product?.title ?? t('title')}
+        description={product?.description ?? t('metaDescription')}
       />
 
       <Container size='content' className='pt-6 pb-20'>
         <Breadcrumb
           className='-ml-2'
           items={[
-            { label: 'Cửa hàng', href: '/products' },
-            { label: product?.title ?? 'Sản phẩm' },
+            { label: t('breadcrumb'), href: '/products' },
+            { label: product?.title ?? t('title') },
           ]}
         />
 
@@ -100,69 +110,69 @@ export default function ProductDetailPage() {
           <ProductDetailSkeleton />
         ) : error ? (
           <div className='mt-8'>
-            <ErrorState title='Không thể tải sản phẩm' message={error} onRetry={reload} />
+            <ErrorState title={t('loadError')} message={error} onRetry={reload} />
           </div>
         ) : !product ? (
-          <EmptyState
-            icon='search'
+          <ShopEmpty
             className='mt-8'
-            title='Không tìm thấy sản phẩm'
-            description='Sản phẩm này không tồn tại hoặc đã ngừng bán.'
-            action={<ButtonLink href='/products'>Xem sản phẩm khác</ButtonLink>}
+            title={t('notFound.title')}
+            description={t('notFound.description')}
+            kien={{ pose: 'scratch', prop: 'magnifier', expression: 'surprised' }}
+            action={<ButtonLink href='/products'>{t('notFound.action')}</ButtonLink>}
           />
         ) : (
-          <div className='mt-6 grid items-start gap-10 md:grid-cols-2'>
-            <CoverImage
-              src={productImageUrl(product)}
-              alt={`Ảnh ${product.title}`}
-              sizes='(min-width: 768px) 45vw, 100vw'
-              iconSize='lg'
-              className='aspect-square w-full rounded-media'
-            />
+          <div className='mt-6 grid items-start gap-6 md:grid-cols-2 md:gap-x-10 md:gap-y-8 lg:gap-x-14'>
+            <div className='overflow-hidden rounded-card bg-card shadow-rest md:col-start-1 md:row-start-1'>
+              <CoverImage
+                src={productImageUrl(product)}
+                alt={t('imageAlt', { title: product.title })}
+                sizes='(min-width: 768px) 45vw, 100vw'
+                iconSize='lg'
+                className={cn('aspect-square w-full', stock <= 0 && 'opacity-80')}
+              />
+            </div>
 
-            <div className='flex flex-col gap-6'>
-              <div className='flex flex-col gap-3'>
+            {/* Khối mua: dính bên phải khi cuộn (desktop) */}
+            <div className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-7 sm:py-7 md:sticky md:top-28 md:col-start-2 md:row-span-2 md:row-start-1'>
+              <div className='flex flex-col gap-2.5'>
                 {product.brand && (
-                  <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
-                    <p className='flex items-center gap-2 text-meta font-medium text-ink-muted uppercase'>
+                  <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                    <p className='flex items-center gap-1.5 text-body-sm font-medium text-ink-muted'>
                       <Icon name='store' className='size-4' />
                       {product.brand.name}
                     </p>
                     {product.brand.storefrontDomain && (
                       <Link
                         href={`/store/${encodeURIComponent(product.brand.storefrontDomain)}`}
-                        className='inline-flex items-center gap-0.5 text-meta font-medium text-primary uppercase hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+                        className='inline-flex items-center gap-0.5 rounded-full text-body-sm font-semibold text-rose-700 hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
                       >
-                        Xem cửa hàng
+                        {t('visitStorefront')}
                         <Icon name='chevron-right' className='size-4' />
                       </Link>
                     )}
                   </div>
                 )}
-                <h1 className='font-heading text-h1 font-semibold text-ink'>{product.title}</h1>
-                <p className='text-h3 font-semibold text-ink'>
-                  {formatMoney(product.unitPrice, product.currency)}
-                  <span className='text-body font-light text-ink-muted'> / {product.unit}</span>
+                <h1 className='font-heading text-h2 font-semibold text-primary-deep'>{product.title}</h1>
+                <p className='flex flex-wrap items-baseline gap-x-1.5'>
+                  <span className='text-h3 font-bold text-primary-strong'>
+                    {formatMoney(product.unitPrice, product.currency)}
+                  </span>
+                  <span className='text-body text-ink-muted'>/ {product.unit}</span>
                 </p>
                 <span>
                   {stock > 0 ? (
-                    <Badge tone='success'>Còn {stock} {product.unit}</Badge>
+                    <Badge casing='sentence' tone='success'>{t('inStock', { stock, unit: product.unit })}</Badge>
                   ) : (
-                    <Badge tone='neutral'>Hết hàng</Badge>
+                    <Badge casing='sentence' tone='neutral'>{t('soldOut')}</Badge>
                   )}
                 </span>
               </div>
 
-              {product.description && (
-                <p className='text-body font-light whitespace-pre-line text-ink-muted'>
-                  {product.description}
-                </p>
-              )}
-
               {stock > 0 && (
-                <div className='flex flex-col gap-3'>
-                  <div className='flex flex-wrap items-center gap-3'>
+                <div className='flex flex-col gap-3 border-t border-line pt-5'>
+                  <div className='grid grid-cols-1 items-center gap-3 lg:grid-cols-2'>
                     <QuantityStepper
+                      className='justify-self-start lg:col-span-2'
                       label={product.title}
                       value={Math.min(quantity, Math.max(canAdd, 1))}
                       max={Math.max(canAdd, 1)}
@@ -173,66 +183,87 @@ export default function ProductDetailPage() {
                       }}
                     />
                     {/* Badge đặt tuyệt đối trên góc nút nên không đẩy phần tử nào */}
-                    <span className='relative inline-flex'>
-                      <Button size='lg' disabled={canAdd === 0} onClick={() => add(false)} className='uppercase'>
-                        Thêm vào giỏ
+                    <span className='relative flex'>
+                      <Button
+                        ref={addButtonRef}
+                        size='lg'
+                        variant='outline'
+                        block
+                        disabled={canAdd === 0}
+                        onClick={() => add(false)}
+                      >
+                        <Icon name='cart' className='size-5' />
+                        {t('addToCart')}
                       </Button>
                       {added && (
                         <span aria-hidden className='pointer-events-none absolute -top-3 right-3 rounded-full shadow-soft'>
-                          <Badge tone='success'>
+                          <Badge casing='sentence' tone='success'>
                             <Icon name='check' className='mr-1 size-3' />
-                            Đã thêm
+                            {t('added')}
                           </Badge>
                         </span>
                       )}
                     </span>
                     <span role='status' className='sr-only'>
-                      {added ? 'Đã thêm vào giỏ hàng' : ''}
+                      {added ? t('addedStatus') : ''}
                     </span>
                     <Button
                       size='lg'
-                      variant='outline'
+                      block
                       disabled={canAdd === 0}
                       onClick={() => add(true)}
-                      className='uppercase'
                     >
-                      Mua ngay
+                      {t('buyNow')}
                     </Button>
                   </div>
                   {inCart > 0 && (
-                    <p className='text-body-sm font-light text-ink-muted'>
+                    <p className='text-body-sm text-ink-muted'>
                       {canAdd === 0
-                        ? `Bạn đã bỏ vào giỏ toàn bộ ${inCart} ${product.unit} còn lại.`
-                        : `Đã có ${inCart} ${product.unit} trong giỏ.`}
+                        ? t('allInCart', { count: inCart, unit: product.unit })
+                        : t('inCart', { count: inCart, unit: product.unit })}
                     </p>
                   )}
                 </div>
               )}
+            </div>
 
-              {product.notes.length > 0 && (
-                <div className='rounded-panel bg-highlight px-6 py-5'>
-                  <h2 className='text-meta font-semibold text-ink uppercase'>Lưu ý</h2>
-                  <ul className='mt-2 flex list-disc flex-col gap-1 pl-5 text-body-sm text-ink'>
-                    {product.notes.map((note) => (
-                      <li key={note.id}>{note.content}</li>
+            {(product.description || product.notes.length > 0 || product.tags.length > 0) && (
+              <div className='flex flex-col gap-5 md:col-start-1'>
+                {product.description && (
+                  <p className='text-body whitespace-pre-line text-ink'>
+                    {product.description}
+                  </p>
+                )}
+
+                {product.notes.length > 0 && (
+                  <div className='rounded-card bg-highlight-soft px-6 py-5'>
+                    <h2 className='flex items-center gap-2 text-body-sm font-semibold text-primary-deep'>
+                      <Icon name='info' className='size-4' />
+                      {t('notes')}
+                    </h2>
+                    <ul className='mt-2 flex list-disc flex-col gap-1 pl-5 text-body-sm text-ink'>
+                      {product.notes.map((note) => (
+                        <li key={note.id}>{note.content}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {product.tags.length > 0 && (
+                  <ul className='flex flex-wrap gap-2' aria-label={t('tags')}>
+                    {product.tags.map((tag) => (
+                      <li key={tag.id}>
+                        <Badge casing='sentence' tone='light' className='border border-line'>#{tag.name}</Badge>
+                      </li>
                     ))}
                   </ul>
-                </div>
-              )}
-
-              {product.tags.length > 0 && (
-                <ul className='flex flex-wrap gap-2' aria-label='Thẻ'>
-                  {product.tags.map((tag) => (
-                    <li key={tag.id}>
-                      <Badge tone='secondary'>#{tag.name}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </Container>
+      <CartFlight flight={flight} onDone={() => setFlight(null)} />
     </>
   );
 }

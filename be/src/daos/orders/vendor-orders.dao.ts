@@ -50,10 +50,26 @@ class VendorOrderDAO {
 
 		return paginate<VendorOrderRow, VendorOrderListItem>(
 			filtered,
-			(rows) =>
-				this.withVendorColumns(rows, vendorId)
-					.orderBy('o.placedAt', 'desc')
-					.orderBy('o.id', 'desc'),
+			(rows) => {
+				const ordered = this.withVendorColumns(rows, vendorId);
+				switch (query.sortBy) {
+					case 'total_desc':
+						ordered.orderBy('my_subtotal', 'desc');
+						break;
+					case 'total_asc':
+						ordered.orderBy('my_subtotal', 'asc');
+						break;
+					case 'items_desc':
+						ordered.orderBy('my_item_count', 'desc');
+						break;
+					case 'items_asc':
+						ordered.orderBy('my_item_count', 'asc');
+						break;
+					case 'oldest':
+						return ordered.orderBy('o.placedAt', 'asc').orderBy('o.id', 'asc');
+				}
+				return ordered.orderBy('o.placedAt', 'desc').orderBy('o.id', 'desc');
+			},
 			query,
 			(row) => this.toListItem(row),
 		);

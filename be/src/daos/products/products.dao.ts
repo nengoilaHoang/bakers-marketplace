@@ -4,18 +4,19 @@ import db from '#/db/index.js';
 import type { Image } from '#/models/files/images.model.js';
 import { CollectionRow } from '#/models/products/collections.model.js';
 import type {
-  Product,
-  ProductBrandSummary,
-  ProductCollectionSummary,
-  ProductCursor,
-  ProductFilters,
-  ProductNoteRow,
-  ProductRow,
-  ProductSort,
-  ProductStock,
-  ProductStockRow,
-  ProductTagRow,
-  StockAlertRow,
+	Product,
+	ProductBrandSummary,
+	ProductCollectionSummary,
+	ProductCursor,
+	ProductFilters,
+	ProductNoteRow,
+	ProductRow,
+	ProductSort,
+	ProductStock,
+	ProductStockRow,
+	ProductTagRow,
+	PublicProductRow,
+	StockAlertRow,
 } from '#/models/products/products.model.js';
 import { BrandRow } from '#/models/storefronts/brands.model.js';
 
@@ -34,6 +35,21 @@ export interface PaginatedProducts {
   nextCursor: ProductCursor | null;
   hasNextPage: boolean;
 }
+
+const PRODUCT_PUBLIC_COLUMNS = [
+  'products.id',
+  'products.brandId',
+  'products.vendorId',
+  'products.title',
+  'products.description',
+  'products.slug',
+  'products.unitPrice',
+  'products.unitCost',
+  'products.currency',
+  'products.unit',
+  'products.expirationDate',
+  'products.createdAt',
+] as const;
 
 class ProductDAO {
   private readonly tableName = 'products';
@@ -72,7 +88,12 @@ class ProductDAO {
               'product_collections.product_id',
               'products.id',
             ])
-            .where('slug', filters.collection);
+            // Slugs are unique per vendor: match the product's own vendor's collection
+            .whereRaw('?? = ??', [
+              'collections.vendor_id',
+              'products.vendor_id',
+            ])
+            .where('collections.slug', filters.collection);
         });
       }
 
@@ -128,12 +149,12 @@ class ProductDAO {
       }
     };
 
-    let rows: ProductRow[];
+    let rows: PublicProductRow[];
 
     if (cursor) {
       rows = await this.db
         .instance<ProductRow>(this.tableName)
-        .select('*')
+        .select(PRODUCT_PUBLIC_COLUMNS)
         .modify(applyFilters)
         .andWhereRaw(
           '(products.created_at, products.id) < (?::timestamptz, ?::uuid)',
@@ -152,13 +173,13 @@ class ProductDAO {
 
       rows = await this.db
         .instance<ProductRow>(this.tableName)
-        .select('*')
+        .select(PRODUCT_PUBLIC_COLUMNS)
         .innerJoin(pageIdSubquery.as('page_ids'), 'page_ids.id', 'products.id')
         .modify(applySort);
     } else {
       rows = await this.db
         .instance<ProductRow>(this.tableName)
-        .select('*')
+        .select(PRODUCT_PUBLIC_COLUMNS)
         .modify(applyFilters)
         .modify(applySort)
         .limit(limit + 1);
@@ -186,7 +207,7 @@ class ProductDAO {
   public async search(keyword: string): Promise<Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select('*')
+      .select(PRODUCT_PUBLIC_COLUMNS)
       .whereILike('title', `%${keyword}%`)
       .orderBy('createdAt', 'desc');
 
@@ -196,7 +217,7 @@ class ProductDAO {
   public async getByBrandId(brandId: string): Promise<Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select('*')
+      .select(PRODUCT_PUBLIC_COLUMNS)
       .where('brandId', brandId)
       .orderBy('createdAt', 'desc');
 
@@ -206,7 +227,7 @@ class ProductDAO {
   public async getByVendorId(vendorId: string): Promise<Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select('*')
+      .select(PRODUCT_PUBLIC_COLUMNS)
       .where('vendorId', vendorId)
       .orderBy('createdAt', 'desc');
 
@@ -229,7 +250,7 @@ class ProductDAO {
   public async getByCollectionId(collectionId: string): Promise<Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select('products.*')
+      .select(PRODUCT_PUBLIC_COLUMNS)
       .join(
         'product_collections',
         'products.id',
@@ -244,10 +265,10 @@ class ProductDAO {
   public async getById(
     id: string,
     attachRelations: boolean = true,
-  ): Promise<Product | ProductRow | null> {
+  ): Promise<Product | PublicProductRow | null> {
     const row = await this.db
       .instance<ProductRow>(this.tableName)
-      .select('*')
+      .select(PRODUCT_PUBLIC_COLUMNS)
       .where('id', id)
       .first();
 
@@ -265,10 +286,10 @@ class ProductDAO {
   public async getByIds(
     ids: string[],
     attachRelations: boolean = true,
-  ): Promise<ProductRow[] | Product[]> {
+  ): Promise<PublicProductRow[] | Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select('*')
+      .select(PRODUCT_PUBLIC_COLUMNS)
       .whereIn('id', ids);
 
     return attachRelations ? await this.attachRelations(rows) : rows;
@@ -277,7 +298,7 @@ class ProductDAO {
   public async getBySlug(slug: string): Promise<Product | null> {
     const row = await this.db
       .instance<ProductRow>(this.tableName)
-      .select('*')
+      .select(PRODUCT_PUBLIC_COLUMNS)
       .where('slug', slug)
       .first();
 
@@ -290,9 +311,11 @@ class ProductDAO {
     return product;
   }
 
+  /** Creates the product with its stock row (initialStock, default 0). */
   public async create(
     product: Partial<ProductRow>,
     trx?: Knex.Transaction,
+    initialStock = 0,
   ): Promise<Product> {
     const data = this.removeUndefined(product);
 
@@ -303,15 +326,21 @@ class ProductDAO {
 
       await t('product_stocks').insert({
         id: created.id,
-        stock: 0,
+        stock: initialStock,
       });
 
       return created.id;
     };
 
-    const createdId = trx
-      ? await run(trx)
-      : await this.db.instance.transaction(run);
+    if (trx) {
+      // Inside the caller's transaction the row is not committed yet, so a
+      // getById on the shared connection would miss it: hand back the id and
+      // let the caller fetch the full product after commit.
+      const createdId = await run(trx);
+      return { id: createdId } as Product;
+    }
+
+    const createdId = await this.db.instance.transaction(run);
     const product_ = await this.getById(createdId);
 
     return product_ as Product;
@@ -321,7 +350,7 @@ class ProductDAO {
     id: string,
     product: Partial<ProductRow>,
     trx?: Knex.Transaction,
-  ): Promise<ProductRow | Product | null> {
+  ): Promise<PublicProductRow | Product | null> {
     const knex = trx ?? this.db.instance;
     const data = this.removeUndefined(product);
     delete data.id;
@@ -340,7 +369,7 @@ class ProductDAO {
     return this.getById(id);
   }
 
-  public async delete(id: string): Promise<ProductRow | Product | null> {
+  public async delete(id: string): Promise<PublicProductRow | Product | null> {
     const product = await this.getById(id);
 
     if (!product) {
@@ -373,6 +402,142 @@ class ProductDAO {
       .first();
 
     return Number(row?.total ?? 0) + Number(preOrderRow?.total ?? 0);
+  }
+
+  public async countActiveOrdersByProductIds(
+    productIds: string[],
+  ): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (productIds.length === 0) return counts;
+
+    const orderRows = (await this.db
+      .instance('order_items as oi')
+      .join('orders as o', 'o.id', 'oi.orderId')
+      .whereIn('oi.productId', productIds)
+      .whereIn('oi.status', ['PENDING', 'APPROVED'])
+      .whereIn('o.currentStatus', ['PENDING', 'APPROVED'])
+      .groupBy('oi.productId')
+      .select('oi.productId')
+      .countDistinct({ total: 'o.id' })) as Array<{
+      productId: string;
+      total: string | number;
+    }>;
+
+    for (const r of orderRows) {
+      counts.set(r.productId, (counts.get(r.productId) ?? 0) + Number(r.total));
+    }
+
+    const preOrderRows = (await this.db
+      .instance('pre_order_items as i')
+      .join('pre_order_requests as r', 'r.id', 'i.preOrderRequestId')
+      .whereIn('i.productId', productIds)
+      .whereIn('i.status', ['PENDING', 'APPROVED'])
+      .whereIn('r.currentStatus', ['PENDING', 'APPROVED', 'ACTIVE'])
+      .groupBy('i.productId')
+      .select('i.productId')
+      .countDistinct({ total: 'r.id' })) as Array<{
+      productId: string;
+      total: string | number;
+    }>;
+
+    for (const r of preOrderRows) {
+      counts.set(r.productId, (counts.get(r.productId) ?? 0) + Number(r.total));
+    }
+
+    return counts;
+  }
+
+  public async bulkCreate(
+    entries: Array<{ product: Partial<ProductRow>; initialStock?: number }>,
+    trx?: Knex.Transaction,
+  ): Promise<
+    Array<{
+      id: string;
+      title: string;
+      slug: string;
+      unitPrice: number;
+      unitCost: number;
+      stockQuantity: number;
+    }>
+  > {
+    if (entries.length === 0) return [];
+
+    const run = async (t: Knex.Transaction) => {
+      const rowsToInsert = entries.map((e) => this.removeUndefined(e.product));
+      const inserted = await t<ProductRow>(this.tableName)
+        .insert(rowsToInsert)
+        .returning('*');
+
+      const stockRows = inserted.map((row, idx) => ({
+        id: row.id,
+        stock: entries[idx].initialStock ?? 0,
+      }));
+      await t('product_stocks').insert(stockRows);
+
+      return inserted.map((row, idx) => ({
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        unitPrice: row.unitPrice,
+        unitCost: row.unitCost,
+        stockQuantity: stockRows[idx].stock,
+      }));
+    };
+
+    return trx ? run(trx) : this.db.instance.transaction(run);
+  }
+
+  public async bulkUpdate(
+    updates: Array<{
+      id: string;
+      productPatch?: Partial<ProductRow>;
+      nextStock?: number;
+    }>,
+    trx?: Knex.Transaction,
+  ): Promise<void> {
+    if (updates.length === 0) return;
+
+    const run = async (t: Knex.Transaction) => {
+      await Promise.all(
+        updates.map(async (item) => {
+          if (item.productPatch) {
+            const data = this.removeUndefined(item.productPatch);
+            delete data.id;
+            delete data.createdAt;
+            if (Object.keys(data).length > 0) {
+              await t<ProductRow>(this.tableName)
+                .where('id', item.id)
+                .update(data);
+            }
+          }
+          if (item.nextStock !== undefined) {
+            await t('product_stocks')
+              .where('id', item.id)
+              .update({ stock: item.nextStock });
+          }
+        }),
+      );
+    };
+
+    if (trx) {
+      await run(trx);
+    } else {
+      await this.db.instance.transaction(run);
+    }
+  }
+
+  public async bulkDelete(
+    ids: string[],
+    vendorId?: string,
+    trx?: Knex.Transaction,
+  ): Promise<number> {
+    if (ids.length === 0) return 0;
+
+    const query = (trx ?? this.db.instance)(this.tableName).whereIn('id', ids);
+    if (vendorId !== undefined) {
+      query.where('vendorId', vendorId);
+    }
+    return query.del();
   }
 
   public async existsById(id: string): Promise<boolean> {
@@ -676,7 +841,7 @@ class ProductDAO {
     return Boolean(await query.first());
   }
 
-  private async attachRelations(rows: ProductRow[]): Promise<Product[]> {
+  private async attachRelations(rows: PublicProductRow[]): Promise<Product[]> {
     if (rows.length === 0) {
       return [];
     }
@@ -838,9 +1003,16 @@ class ProductDAO {
     return grouped;
   }
 
-  private removeUndefined(product: Partial<ProductRow>): Partial<ProductRow> {
+  private removeUndefined(product: Partial<ProductRow>): Record<string, unknown> {
     return Object.fromEntries(
-      Object.entries(product).filter(([, value]) => value !== undefined),
+      Object.entries(product)
+        .filter(([, value]) => value !== undefined)
+        .map(([key, value]) => [
+          key,
+          key === 'embedding' && Array.isArray(value)
+            ? this.db.instance.raw('?::vector', [JSON.stringify(value)])
+            : value,
+        ]),
     );
   }
 }

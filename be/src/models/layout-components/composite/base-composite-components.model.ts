@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import {
 	BaseLayoutComponentSchema,
-	ComponentTypeSchema,
 	CreateBaseLayoutComponentSchema,
 	DeviceBreakpoint,
 	UpdateBaseLayoutComponentSchema,
 } from '../base-layout-components.model.js';
+import { ComponentCategorySchema } from '../enums.model.js';
 import {
 	CreateLayoutComponentSchema,
 	LayoutComponentSchema,
@@ -77,7 +77,7 @@ export const CompositeSlotsSchema = z.object({
 export type CompositeSlots = z.infer<typeof CompositeSlotsSchema>;
 
 export const BaseCompositeComponentSchema = BaseLayoutComponentSchema.extend({
-  type: z.literal(ComponentTypeSchema.enum.COMPOSITE).readonly(),
+  componentCategory: z.literal(ComponentCategorySchema.enum.COMPOSITE).readonly(),
   componentType: CompositeComponentTypeSchema.readonly(),
   children: z.array(z.lazy((): z.ZodType => LayoutComponentSchema)),
   slots: CompositeSlotsSchema.optional(),
@@ -150,7 +150,7 @@ const UpdateCompositeChildrenSchema = z.preprocess(
 
 export const UpdateBaseCompositeComponentSchema =
   UpdateBaseLayoutComponentSchema.extend({
-    type: z.literal(ComponentTypeSchema.enum.COMPOSITE).readonly(),
+    componentCategory: z.literal(ComponentCategorySchema.enum.COMPOSITE).readonly(),
     componentType: CompositeComponentTypeSchema.readonly(),
     children: UpdateCompositeChildrenSchema,
     slots: CompositePutSlotSchema.optional(),
@@ -158,7 +158,7 @@ export const UpdateBaseCompositeComponentSchema =
 
 export const CreateBaseCompositeComponentSchema =
   CreateBaseLayoutComponentSchema.extend({
-    type: z.literal(ComponentTypeSchema.enum.COMPOSITE).readonly(),
+    componentCategory: z.literal(ComponentCategorySchema.enum.COMPOSITE).readonly(),
     componentType: CompositeComponentTypeSchema.readonly(),
     children: UpdateCompositeChildrenSchema,
     slots: CompositePutSlotSchema.optional(),

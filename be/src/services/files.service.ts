@@ -189,6 +189,13 @@ export class FileService {
     return await this.filesDao.getByIds(ids);
   };
 
+  public getUserMedia = async (
+    userId: string,
+    mediaType: 'all' | 'image' | 'video' = 'all',
+  ) => {
+    return await this.filesDao.getByUserId(userId, mediaType);
+  };
+
   /**
    * Delete S3 objects for the given file IDs (ignoring external/non-CloudFront URLs).
    */

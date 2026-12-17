@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useId, useState, type FormEvent } from 'react';
 
@@ -6,7 +7,7 @@ import DashboardPage from '@/components/dashboard/DashboardPage';
 import Panel, { PanelSkeleton } from '@/components/dashboard/Panel';
 import AdminLayout from '@/components/layout/AdminLayout';
 import OrderItemRow from '@/components/orders/OrderItemRow';
-import { OrderStatusBadge, SHIPMENT_STATUS_LABELS } from '@/components/orders/OrderStatus';
+import { OrderStatusBadge, useShipmentStatusLabel } from '@/components/orders/OrderStatus';
 import ShipmentStepper from '@/components/orders/ShipmentStepper';
 import Timeline from '@/components/orders/Timeline';
 import Alert from '@/components/ui/Alert';
@@ -20,14 +21,16 @@ import { ApiError } from '@/lib/api';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { advanceShipment, getAdminShipment } from '@/services/admin';
 import type { AdminShipmentDetail, ShipmentAdvance } from '@/types/order';
-import { formatDateTime, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 
-function getAdvanceError(error: unknown): unknown {
+type T = ReturnType<typeof useTranslations<'admin.shipmentDetail'>>;
+
+function getAdvanceError(error: unknown, t: T): unknown {
   if (error instanceof ApiError && error.code === 'STEP_CHANGED') {
-    return new Error('Vận đơn vừa được cập nhật ở nơi khác. Trang đã tải lại, hãy kiểm tra rồi thử lại.');
+    return new Error(t('errors.stepChanged'));
   }
   if (error instanceof ApiError && error.code === 'ALREADY_DELIVERED') {
-    return new Error('Vận đơn đã giao xong.');
+    return new Error(t('errors.alreadyDelivered'));
   }
   return error;
 }
@@ -40,6 +43,8 @@ type NextStepFormProps = Readonly<{
 
 // Form ghi bước giao hàng kế tiếp: bước tự lấy theo thứ tự, admin sửa địa điểm và mô tả gợi ý sẵn.
 function NextStepForm({ shipment, onAdvanced, onStale }: NextStepFormProps) {
+  const t = useTranslations('admin.shipmentDetail');
+  const shipmentStatusLabel = useShipmentStatusLabel();
   const locationId = useId();
   const descriptionId = useId();
   const next = shipment.nextStep!;
@@ -61,7 +66,7 @@ function NextStepForm({ shipment, onAdvanced, onStale }: NextStepFormProps) {
       });
       onAdvanced(data);
     } catch (submitError) {
-      setError(getAdvanceError(submitError));
+      setError(getAdvanceError(submitError, t));
       if (submitError instanceof ApiError && submitError.status === 409) onStale();
     } finally {
       setIsSubmitting(false);
@@ -72,42 +77,43 @@ function NextStepForm({ shipment, onAdvanced, onStale }: NextStepFormProps) {
 
   return (
     <Panel
-      title='Cập nhật bước tiếp theo'
-      description={
-        isLastStep
-          ? 'Đây là bước cuối: xác nhận xong thì đơn chuyển sang Hoàn thành và khách đánh giá được.'
-          : 'Ghi lại kiện hàng đang ở đâu và chuyện gì đã xảy ra. Khách thấy mốc này ở mục theo dõi giao hàng.'
-      }
+      title={t('nextStep.title')}
+      description={isLastStep ? t('nextStep.lastStepHint') : t('nextStep.hint')}
       onSubmit={(event) => void handleSubmit(event)}
     >
       <div className='flex flex-col gap-4'>
         <p className='text-body-sm text-ink-muted'>
-          Chuyển sang: <span className='font-semibold text-ink'>{SHIPMENT_STATUS_LABELS[next.status]}</span>
+          {t.rich('nextStep.moveTo', {
+            status: shipmentStatusLabel(next.status),
+            strong: (chunks) => <span className='font-semibold text-ink'>{chunks}</span>,
+          })}
         </p>
-        <Field label='Địa điểm' htmlFor={locationId} required size='sm'>
+        <Field label={t('nextStep.location')} htmlFor={locationId} required size='sm'>
           <Input
             id={locationId}
             value={form.locationName}
             maxLength={255}
             required
-            placeholder='Ví dụ: Kho Tân Bình, TP.HCM'
+            placeholder={t('nextStep.locationPlaceholder')}
             onChange={(event) => setForm((current) => ({ ...current, locationName: event.target.value }))}
           />
         </Field>
-        <Field label='Mô tả' htmlFor={descriptionId} required size='sm'>
+        <Field label={t('nextStep.description')} htmlFor={descriptionId} required size='sm'>
           <Textarea
             id={descriptionId}
             rows={3}
             value={form.description}
             maxLength={500}
             required
-            placeholder='Ví dụ: Shipper đã lấy hàng tại tiệm'
+            placeholder={t('nextStep.descriptionPlaceholder')}
             onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
           />
         </Field>
         {error !== null && <ApiErrorAlert error={error} />}
         <Button type='submit' block disabled={isSubmitting || !canSubmit}>
-          {isSubmitting ? 'Đang cập nhật...' : `Xác nhận: ${SHIPMENT_STATUS_LABELS[next.status]}`}
+          {isSubmitting
+            ? t('nextStep.submitting')
+            : t('nextStep.submit', { status: shipmentStatusLabel(next.status) })}
         </Button>
       </div>
     </Panel>
@@ -116,6 +122,9 @@ function NextStepForm({ shipment, onAdvanced, onStale }: NextStepFormProps) {
 
 // Chi tiết một vận đơn: thanh tiến trình, các mốc đã ghi, món giao, địa chỉ và form ghi bước kế tiếp.
 const AdminShipmentDetailPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
+  const shipmentStatusLabel = useShipmentStatusLabel();
+  const { formatDateTime, formatMoney } = useFormat();
   const router = useRouter();
   const id = readString(router.query.id);
   const { data, isLoading, error, reload, setData } = useApiData(
@@ -126,13 +135,13 @@ const AdminShipmentDetailPage: NextPageWithLayout = () => {
   const [notice, setNotice] = useState<string | null>(null);
 
   const breadcrumb = [
-    { label: 'Giao hàng', href: '/admin/shipments' },
-    { label: data ? `Đơn ${data.orderNumber}` : 'Chi tiết' },
+    { label: t('shipments.title'), href: '/admin/shipments' },
+    { label: data ? t('shipmentDetail.orderTitle', { number: data.orderNumber }) : t('shared.details') },
   ];
 
   if (!id || isLoading) {
     return (
-      <DashboardPage title='Vận đơn' breadcrumb={breadcrumb}>
+      <DashboardPage title={t('shipmentDetail.title')} breadcrumb={breadcrumb}>
         <PanelSkeleton className='h-80' />
       </DashboardPage>
     );
@@ -140,8 +149,12 @@ const AdminShipmentDetailPage: NextPageWithLayout = () => {
 
   if (error || !data) {
     return (
-      <DashboardPage title='Vận đơn' breadcrumb={breadcrumb}>
-        <ErrorState title='Không thể tải vận đơn' message={error ?? 'Đã có lỗi xảy ra.'} onRetry={reload} />
+      <DashboardPage title={t('shipmentDetail.title')} breadcrumb={breadcrumb}>
+        <ErrorState
+          title={t('shipmentDetail.loadError')}
+          message={error ?? t('shared.genericError')}
+          onRetry={reload}
+        />
       </DashboardPage>
     );
   }
@@ -152,50 +165,53 @@ const AdminShipmentDetailPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title={`Đơn ${data.orderNumber}`}
+      title={t('shipmentDetail.orderTitle', { number: data.orderNumber })}
       heading={
         <span className='flex flex-wrap items-center gap-3'>
-          Đơn {data.orderNumber}
+          {t('shipmentDetail.heading', { number: data.orderNumber })}
           <OrderStatusBadge status={data.currentStatus} />
         </span>
       }
-      description={`${shipment.carrier} · Mã vận đơn ${shipment.trackingNumber ?? '—'}`}
+      description={t('shipmentDetail.description', {
+        carrier: shipment.carrier,
+        tracking: shipment.trackingNumber ?? '—',
+      })}
       breadcrumb={breadcrumb}
     >
       {notice && <Alert tone='success'>{notice}</Alert>}
 
-      <Panel title='Tiến trình giao hàng'>
+      <Panel title={t('shipmentDetail.progress.title')}>
         <ShipmentStepper currentStatus={shipment.currentStatus} events={shipment.events} />
         <p className='mt-6 border-t border-line pt-4 text-body-sm text-ink-muted'>
-          {isDelivered ? 'Đã giao lúc ' : 'Dự kiến giao '}
-          <span className='font-medium text-ink'>
-            {shipment.estimatedDelivery ? formatDateTime(shipment.estimatedDelivery) : '—'}
-          </span>
+          {t.rich(isDelivered ? 'shipmentDetail.progress.deliveredAt' : 'shipmentDetail.progress.estimated', {
+            time: shipment.estimatedDelivery ? (formatDateTime(shipment.estimatedDelivery) ?? '') : '—',
+            strong: (chunks) => <span className='font-medium text-ink'>{chunks}</span>,
+          })}
         </p>
       </Panel>
 
       <div className='grid items-start gap-6 lg:grid-cols-3'>
         <div className='flex flex-col gap-6 lg:col-span-2'>
-          <Panel title='Các mốc vận chuyển' description='Mới nhất ở trên. Khách thấy đúng các mốc này.'>
+          <Panel title={t('shipmentDetail.events.title')} description={t('shipmentDetail.events.description')}>
             <Timeline
               highlightFirst
               entries={shipment.events.map((event) => ({
                 id: event.id,
-                title: SHIPMENT_STATUS_LABELS[event.status],
+                title: shipmentStatusLabel(event.status),
                 description: [event.description, event.locationName].filter(Boolean).join(' · '),
                 timestamp: event.timestamp,
               }))}
             />
           </Panel>
 
-          <Panel title={`Món giao (${deliveredItems.length})`}>
+          <Panel title={t('shipmentDetail.itemsTitle', { count: deliveredItems.length })}>
             <ul className='flex flex-col divide-y divide-line'>
               {deliveredItems.map((item) => (
                 <OrderItemRow key={item.id} item={item} currency={data.currency} />
               ))}
             </ul>
             <p className='mt-4 flex justify-between border-t border-line pt-4 text-body-sm'>
-              <span className='text-ink-muted'>Tổng đơn</span>
+              <span className='text-ink-muted'>{t('shipmentDetail.orderTotal')}</span>
               <span className='font-semibold text-ink'>{formatMoney(data.totalAmount, data.currency)}</span>
             </p>
           </Panel>
@@ -212,16 +228,18 @@ const AdminShipmentDetailPage: NextPageWithLayout = () => {
                 setData(updated);
                 setNotice(
                   updated.shipment.currentStatus === 'DELIVERED'
-                    ? 'Đã giao hàng xong, đơn chuyển sang Hoàn thành.'
-                    : `Đã chuyển sang bước: ${SHIPMENT_STATUS_LABELS[updated.shipment.currentStatus]}.`,
+                    ? t('shipmentDetail.notices.delivered')
+                    : t('shipmentDetail.notices.advanced', {
+                        status: shipmentStatusLabel(updated.shipment.currentStatus),
+                      }),
                 );
               }}
             />
           ) : (
-            <Alert tone='success'>Vận đơn đã giao xong, đơn đã hoàn thành.</Alert>
+            <Alert tone='success'>{t('shipmentDetail.completed')}</Alert>
           )}
 
-          <Panel title='Giao tới'>
+          <Panel title={t('shipmentDetail.shipTo')}>
             <div className='flex flex-col gap-1 text-body-sm'>
               <p className='font-medium text-ink'>{data.shippingAddress.recipientName}</p>
               <p className='text-ink'>{data.shippingAddress.phone}</p>
@@ -229,10 +247,10 @@ const AdminShipmentDetailPage: NextPageWithLayout = () => {
                 {data.shippingAddress.streetAddress}, {data.shippingAddress.ward}, {data.shippingAddress.province}
               </p>
               {data.shippingAddress.note && (
-                <p className='mt-1 font-light text-ink-muted'>Ghi chú: {data.shippingAddress.note}</p>
+                <p className='mt-1 font-light text-ink-muted'>{t('shipmentDetail.note', { note: data.shippingAddress.note })}</p>
               )}
               <p className='mt-2 text-ink-muted'>
-                Tài khoản đặt: {data.customer?.displayName ?? 'Tài khoản đã xoá'}
+                {t('shipmentDetail.orderedBy', { name: data.customer?.displayName ?? t('shared.deletedAccount') })}
               </p>
             </div>
           </Panel>

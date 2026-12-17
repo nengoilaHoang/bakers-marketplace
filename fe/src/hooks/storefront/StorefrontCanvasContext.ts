@@ -7,7 +7,11 @@ export type LayoutHistoryControls = {
   canRedo: boolean;
   undo: () => void;
   redo: () => void;
+  hasUnsavedChanges: boolean;
+  saveLayout: () => Promise<void>;
 };
+
+export type CanvasSidePanel = 'library' | 'inspector' | 'aiChat';
 
 export type StorefrontCanvasContextValue = {
   zoom: number;
@@ -26,6 +30,12 @@ export type StorefrontCanvasContextValue = {
   canRedo: boolean;
   undo: () => void;
   redo: () => void;
+  /** The open page has edits that are not saved yet */
+  hasUnsavedChanges: boolean;
+  saveLayout: () => Promise<void>;
+  /** Side panels that are open over the canvas (the Fluid frame keeps clear of them) */
+  openPanels: Record<CanvasSidePanel, boolean>;
+  setPanelOpen: (panel: CanvasSidePanel, open: boolean) => void;
   registerLayoutHistory: (controls: LayoutHistoryControls | null) => void;
 };
 

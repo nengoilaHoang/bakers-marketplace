@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import AppLayout from '@/components/layout/AppLayout';
 import RecipeSearchHero from '@/components/recipe/search/RecipeSearchHero';
 import RecipeSearchPanel from '@/components/recipe/search/RecipeSearchPanel';
@@ -9,9 +11,13 @@ import PageTitle from '@/components/ui/PageTitle';
 import RecipeGrid, { RecipeGridSkeleton } from '@/components/ui/RecipeGrid';
 import SectionHeading from '@/components/ui/SectionHeading';
 import { useInfiniteRecipes } from '@/hooks/useInfiniteRecipes';
+import { useFormat } from '@/utils/format';
 import { toRecipeCardData } from '@/utils/recipeCard';
 
 export default function RecipesPage() {
+  const t = useTranslations('community.recipeList');
+  const tCard = useTranslations('community.recipeCard');
+  const format = useFormat();
   const {
     recipes,
     isInitialLoading,
@@ -26,23 +32,23 @@ export default function RecipesPage() {
   return (
     <>
       <PageTitle
-        title='Công thức'
-        description='Khám phá công thức mới nhất và tìm món phù hợp với nguyên liệu bạn có.'
+        title={t('title')}
+        description={t('metaDescription')}
       />
 
       <RecipeSearchHero
-        breadcrumb={[{ label: 'Trang chủ', href: '/' }, { label: 'Công thức' }]}
-        title='Tìm công thức phù hợp với bạn'
-        description='Tìm theo tên món hoặc chọn những dụng cụ, nguyên liệu bạn đang có.'
+        breadcrumb={[{ label: t('home'), href: '/' }, { label: t('title') }]}
+        title={t('heroTitle')}
+        description={t('heroDescription')}
       >
         <RecipeSearchPanel />
       </RecipeSearchHero>
 
-      <Container as='section' className='py-16 lg:py-24'>
-        <SectionHeading title='Công thức mới nhất' />
+      <Container as='section' className='py-12 lg:py-16'>
+        <SectionHeading title={t('latest')} />
         {!isInitialLoading && recipes.length > 0 && (
-          <p className='mt-1 text-caption font-light text-ink-muted' aria-live='polite'>
-            Đã tải {recipes.length} công thức
+          <p className='mt-1 text-caption text-ink-muted' aria-live='polite'>
+            {t('loadedCount', { count: recipes.length })}
           </p>
         )}
 
@@ -53,18 +59,21 @@ export default function RecipesPage() {
             <ErrorState message={error} onRetry={retry} />
           ) : recipes.length === 0 ? (
             <EmptyState
-              title='Chưa có công thức nào'
-              description='Các công thức mới sẽ xuất hiện tại đây.'
-              action={<ButtonLink href='/recipes/new'>Thêm công thức</ButtonLink>}
+              title={t('empty.title')}
+              description={t('empty.description')}
+              action={<ButtonLink href='/recipes/new'>{t('empty.action')}</ButtonLink>}
             />
           ) : (
             <>
-              <RecipeGrid recipes={recipes.map(toRecipeCardData)} savable={false} />
+              <RecipeGrid
+                recipes={recipes.map((recipe) => toRecipeCardData(recipe, tCard, format))}
+                savable={false}
+              />
 
               {error && (
                 <div className='mt-8'>
                   <ErrorState
-                    title='Không thể tải thêm công thức'
+                    title={t('loadMoreError')}
                     message={error}
                     onRetry={retry}
                     compact
@@ -81,17 +90,17 @@ export default function RecipesPage() {
                   <p className='flex items-center gap-3 text-body-sm text-ink-muted'>
                     <span
                       aria-hidden
-                      className='size-5 animate-spin rounded-full border-2 border-line border-t-primary'
+                      className='size-5 rounded-full border-2 border-line border-t-primary motion-safe:animate-spin'
                     />
-                    Đang tải thêm công thức...
+                    {t('loadingMore')}
                   </p>
                 ) : hasMore && !error ? (
                   <Button variant='outline' onClick={() => void loadMore()}>
-                    Tải thêm công thức
+                    {t('loadMore')}
                   </Button>
                 ) : !hasMore ? (
-                  <p className='text-body-sm font-light text-ink-muted'>
-                    Bạn đã xem hết danh sách công thức.
+                  <p className='text-body-sm text-ink-muted'>
+                    {t('end')}
                   </p>
                 ) : null}
               </div>

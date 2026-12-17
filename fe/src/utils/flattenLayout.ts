@@ -1,23 +1,23 @@
 import { LayoutComponent } from '@/types/layout-component';
 import {
-	CommerceComponent,
-	CreateCommerceComponent,
-	UpdateCommerceComponent,
+    CommerceComponent,
+    CreateCommerceComponent,
+    UpdateCommerceComponent,
 } from '@/types/layout-component/commerce-component/commerce-component';
 import {
-	CreateGridCompositeComponent,
-	GridCompositeComponent,
-	UpdateGridCompositeComponent,
+    CreateGridCompositeComponent,
+    GridCompositeComponent,
+    UpdateGridCompositeComponent,
 } from '@/types/layout-component/composite-component';
 import {
-	CreateLeafComponent,
-	LeafComponent,
-	UpdateLeafComponent,
+    CreateLeafComponent,
+    LeafComponent,
+    UpdateLeafComponent,
 } from '@/types/layout-component/leaf-component';
 import {
-	CollectionGridRepeaterComponent,
-	CreateCollectionGridRepeaterComponent,
-	UpdateCollectionGridRepeaterComponent,
+    CollectionGridRepeaterComponent,
+    CreateCollectionGridRepeaterComponent,
+    UpdateCollectionGridRepeaterComponent,
 } from '@/types/layout-component/repeater-component';
 
 export type FlattenGridCompositeComponent = Omit<
@@ -99,7 +99,7 @@ export type PutFlattenComponent = UpdateFlattenComponent | NewFlattenComponent;
 
 const flattenLayout = (component: LayoutComponent): FlattenComponent[] => {
   const flattenComponents: FlattenComponent[] = [];
-  switch (component.type) {
+  switch (component.componentCategory) {
     case 'COMPOSITE': {
       const visitedChildIds = new Set<string>();
 

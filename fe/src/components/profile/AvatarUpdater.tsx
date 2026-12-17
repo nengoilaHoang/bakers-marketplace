@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import {
   useCallback,
   useEffect,
@@ -31,6 +32,8 @@ const AvatarUpdater = ({
   onUpdated,
   onNotice,
 }: AvatarUpdaterProps) => {
+  const t = useTranslations('community.avatarUpdater');
+  const tCommon = useTranslations('common');
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const pendingRef = useRef<AbortController | null>(null);
@@ -79,7 +82,7 @@ const AvatarUpdater = ({
       if (!file.type.startsWith('image/')) {
         onNotice?.({
           tone: 'danger',
-          message: 'Vui lòng chọn tệp hình ảnh hợp lệ.',
+          message: t('invalidFile'),
         });
         return;
       }
@@ -87,7 +90,7 @@ const AvatarUpdater = ({
       if (file.size > MAX_AVATAR_BYTES) {
         onNotice?.({
           tone: 'danger',
-          message: 'Ảnh đại diện không được vượt quá 5MB.',
+          message: t('tooLarge'),
         });
         return;
       }
@@ -95,7 +98,7 @@ const AvatarUpdater = ({
       onNotice?.(null);
       setSelectedFile(file);
     },
-    [onNotice],
+    [onNotice, t],
   );
 
   const handleCancel = () => {
@@ -132,7 +135,7 @@ const AvatarUpdater = ({
       setSelectedFile(null);
       onNotice?.({
         tone: 'success',
-        message: 'Đã cập nhật ảnh đại diện.',
+        message: t('updated'),
       });
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -141,7 +144,7 @@ const AvatarUpdater = ({
           message:
             error instanceof ApiError
               ? error.message
-              : 'Không thể cập nhật ảnh đại diện. Vui lòng thử lại.',
+              : t('updateError'),
         });
       }
     } finally {
@@ -150,10 +153,10 @@ const AvatarUpdater = ({
         setSaving(false);
       }
     }
-  }, [account, onNotice, onUpdated, selectedFile]);
+  }, [account, onNotice, onUpdated, selectedFile, t]);
 
   return (
-    <div className='flex flex-wrap items-center gap-5 border-b border-line pb-5'>
+    <div className='flex flex-wrap items-center gap-5 rounded-box bg-page/70 p-4 sm:p-5'>
       <input
         ref={inputRef}
         id={inputId}
@@ -171,15 +174,15 @@ const AvatarUpdater = ({
         onEditClick={openPicker}
         label={
           account?.displayName
-            ? `Ảnh đại diện ${account.displayName}`
-            : 'Ảnh đại diện'
+            ? t('avatarOf', { name: account.displayName })
+            : t('title')
         }
       />
       <div className='flex min-w-0 flex-1 flex-col items-start gap-2'>
         <div>
-          <p className='text-body-sm font-medium text-ink'>Ảnh đại diện</p>
+          <p className='text-body-sm font-semibold text-ink'>{t('title')}</p>
           <p className='text-body-sm text-ink-muted'>
-            Chọn ảnh PNG, JPG hoặc WEBP (tối đa 5MB).
+            {t('hint')}
           </p>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
@@ -190,7 +193,7 @@ const AvatarUpdater = ({
             disabled={isBusy}
             onClick={openPicker}
           >
-            {selectedFile ? 'Chọn ảnh khác' : 'Chọn ảnh'}
+            {selectedFile ? t('chooseAnother') : t('choose')}
           </Button>
           {selectedFile && (
             <>
@@ -200,7 +203,7 @@ const AvatarUpdater = ({
                 disabled={isBusy}
                 onClick={() => void handleSave()}
               >
-                {saving ? 'Đang lưu…' : 'Lưu ảnh đại diện'}
+                {saving ? tCommon('states.saving') : t('save')}
               </Button>
               <Button
                 type='button'
@@ -209,7 +212,7 @@ const AvatarUpdater = ({
                 disabled={saving}
                 onClick={handleCancel}
               >
-                Hủy
+                {t('cancel')}
               </Button>
             </>
           )}

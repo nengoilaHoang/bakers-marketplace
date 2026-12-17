@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import SiteLayout from '../ui/SiteLayout';
+import SiteShell from '../site/SiteShell';
 
 type PublicLayoutProps = Readonly<{
   children: ReactNode;
@@ -8,5 +8,5 @@ type PublicLayoutProps = Readonly<{
 
 // Khung cho khách (landing): header có nút Đăng nhập / Đăng ký.
 export default function PublicLayout({ children }: PublicLayoutProps) {
-  return <SiteLayout>{children}</SiteLayout>;
+  return <SiteShell>{children}</SiteShell>;
 }

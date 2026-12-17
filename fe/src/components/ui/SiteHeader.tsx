@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
@@ -13,12 +14,12 @@ import { IconLink } from './IconButton';
 import Logo from './Logo';
 import SearchBar from './SearchBar';
 
-type NavItem = { label: string; href: string };
+type NavItem = { labelKey: 'forum' | 'recipes' | 'shop'; href: string };
 
 const MAIN_NAV: NavItem[] = [
-  { label: 'Diễn đàn', href: '/' },
-  { label: 'Công thức', href: '/recipes' },
-  { label: 'Cửa hàng', href: '/products' },
+  { labelKey: 'forum', href: '/' },
+  { labelKey: 'recipes', href: '/recipes' },
+  { labelKey: 'shop', href: '/products' },
 ];
 
 type SiteHeaderProps = Readonly<{
@@ -26,6 +27,7 @@ type SiteHeaderProps = Readonly<{
 }>;
 
 export default function SiteHeader({ activeHref }: SiteHeaderProps) {
+  const t = useTranslations('common.siteHeader');
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -43,18 +45,18 @@ export default function SiteHeader({ activeHref }: SiteHeaderProps) {
         </div>
 
         <nav
-          aria-label='Điều hướng chính'
+          aria-label={t('mainNav')}
           className='hidden lg:col-start-2 lg:block'
         >
           <ul className='flex items-center gap-2'>
             {MAIN_NAV.map((item) => (
-              <li key={item.label}>
+              <li key={item.href}>
                 <Link
                   href={item.href}
                   aria-current={activeHref === item.href ? 'page' : undefined}
                   className='inline-block px-3 py-2 text-lead font-medium text-ink uppercase outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-accent aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8'
                 >
-                  {item.label}
+                  {t(`nav.${item.labelKey}`)}
                 </Link>
               </li>
             ))}
@@ -64,7 +66,7 @@ export default function SiteHeader({ activeHref }: SiteHeaderProps) {
         <div className='flex col-start-2 md:col-start-3 justify-self-end items-center gap-1.5 sm:gap-2.5'>
           <IconLink
             href='/me?tab=saved'
-            label='Bài viết đã lưu'
+            label={t('savedPosts')}
             variant='ghost'
           >
             <Icon name='bookmark' className='size-6.5' />
@@ -74,7 +76,7 @@ export default function SiteHeader({ activeHref }: SiteHeaderProps) {
           <AccountMenu />
           <button
             type='button'
-            aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
+            aria-label={menuOpen ? t('closeMenu') : t('openMenu')}
             aria-expanded={menuOpen}
             aria-controls='mobile-nav'
             onClick={() => setMenuOpen((open) => !open)}
@@ -88,19 +90,19 @@ export default function SiteHeader({ activeHref }: SiteHeaderProps) {
       {/* Menu mobile */}
       <nav
         id='mobile-nav'
-        aria-label='Điều hướng chính (di động)'
+        aria-label={t('mobileNav')}
         className={cn('border-b border-line lg:hidden', !menuOpen && 'hidden')}
       >
         <ul className='flex flex-col px-3 py-2'>
           {MAIN_NAV.map((item) => (
-            <li key={item.label}>
+            <li key={item.href}>
               <Link
                 href={item.href}
                 aria-current={activeHref === item.href ? 'page' : undefined}
                 onClick={() => setMenuOpen(false)}
                 className='block rounded-control px-3 py-2.5 text-lead font-medium uppercase hover:bg-highlight-soft aria-[current=page]:bg-highlight-soft'
               >
-                {item.label}
+                {t(`nav.${item.labelKey}`)}
               </Link>
             </li>
           ))}
@@ -110,12 +112,12 @@ export default function SiteHeader({ activeHref }: SiteHeaderProps) {
       {/* Hàng 2: tìm theo nguyên liệu · tìm kiếm · tạo mới */}
       <div className='flex flex-col gap-2 border-b border-line px-3 py-2 lg:h-9.5 lg:flex-row lg:items-center lg:justify-between lg:px-4 lg:py-0'>
         <p className='text-caption font-light text-ink'>
-          Có sẵn nguyên liệu?{' '}
+          {t('ingredientPrompt')}{' '}
           <Link
             href='/recipes'
             className='rounded-control font-medium outline-none hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
           >
-            Tìm công thức phù hợp ›
+            {t('ingredientLink')}
           </Link>
         </p>
         <div className='flex items-center gap-3'>

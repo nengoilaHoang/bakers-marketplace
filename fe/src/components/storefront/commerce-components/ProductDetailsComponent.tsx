@@ -10,14 +10,16 @@ import {
   ThumbPos,
 } from '@/types/layout-component/commerce-component';
 import type { Product } from '@/types/product';
-import { formatDate, formatMoney } from '@/utils/format';
+import { useFormat } from '@/utils/format';
 import {
+  formatUnitSuffix,
   getAspectRatio,
   getBorderRadiusStyle,
   getImageScaleClass,
   getTextStyle,
 } from '@/utils/layoutClasses';
 import { toCartItem } from '@/utils/shop';
+import { useFormatter, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import React, {
   CSSProperties,
@@ -27,7 +29,7 @@ import React, {
   useState,
 } from 'react';
 import CanvasNodeWrapper from '../canvas/CanvasNodeWrapper';
-import { SAMPLE_PRODUCT_SOURCE } from '../config-sections/product-card/sampleProductSource';
+import { useSampleProductSource } from '../config-sections/product-card/sampleProductSource';
 import { ButtonBase } from '../leaf-components/button/ButtonComponent';
 import { NodeRendererMode } from '../NodeRenderer';
 import StarRating from './StarRating';
@@ -53,10 +55,11 @@ const ProductDetailsComponent = ({
 }: ProductDetailsComponentProps) => {
   const isEditMode = mode === NodeRendererMode.Editor;
   const productCtx = useOptionalProductDetails();
+  const sampleSource = useSampleProductSource();
   const product =
     mode === NodeRendererMode.Editor
-      ? SAMPLE_PRODUCT_SOURCE.product
-      : (productCtx?.product ?? SAMPLE_PRODUCT_SOURCE.product);
+      ? sampleSource.product
+      : (productCtx?.product ?? sampleSource.product);
   const { config } = component;
   const {
     gallery: galleryConfig,
@@ -432,11 +435,14 @@ const ProductDetailsContentBlock = ({
   product: Product;
   content: ProductDetailsContent;
 }) => {
+  const t = useTranslations('storefront.product');
+  const { formatDate, formatMoney } = useFormat();
+  const formatter = useFormatter();
   const stockCount = product.stock?.stock ?? 0;
   const ratingValue = (product as Product & { rating?: number }).rating ?? 5;
   const formattedPrice = content.price.format.showCurrency
     ? formatMoney(product.unitPrice, product.currency)
-    : Number(product.unitPrice).toLocaleString('vi-VN');
+    : formatter.number(Number(product.unitPrice));
   const expirationLabel = formatDate(product.expirationDate);
   const [brandAlignClass, brandStyle] = getTextStyle(content.brand.style);
   const [titleAlignClass, titleStyle] = getTextStyle(content.title);
@@ -474,26 +480,37 @@ const ProductDetailsContentBlock = ({
           {content.ratings.ratingType === 'stars' ? (
             <StarRating rating={ratingValue} color={content.ratings.color} />
           ) : (
-            <span style={ratingsStyle}>{ratingValue.toFixed(1)} / 5</span>
+            <span style={ratingsStyle}>
+              {t('ratingOutOfFive', { rating: ratingValue.toFixed(1) })}
+            </span>
           )}
         </div>
       )}
 
-      <div className='flex flex-wrap items-baseline gap-1'>
+      <div
+        className={cn(
+          'flex flex-wrap items-baseline gap-y-1',
+          // "/kg" sits right after the price; "per kg" and "· kg" need a space
+          content.price.format.unitSeparator === '/' ? 'gap-x-0' : 'gap-x-1',
+        )}
+      >
         <span style={priceStyle} className='text-xl font-semibold'>
           {formattedPrice}
         </span>
         {content.price.format.showUnit && product.unit && (
           <span style={unitStyle} className='text-sm text-ink-muted'>
-            {content.price.format.unitSeparator}
-            {product.unit}
+            {formatUnitSuffix(
+              content.price.format.unitSeparator,
+              product.unit,
+              (unit) => t('perUnit', { unit }),
+            )}
           </span>
         )}
       </div>
 
       {content.stock.show && (
         <p className='text-sm text-ink-muted'>
-          {stockCount > 0 ? 'Còn hàng' : 'Hết hàng'}
+          {stockCount > 0 ? t('inStock') : t('outOfStock')}
           {content.stock.showExactCount && stockCount > 0
             ? ` (${stockCount} ${product.unit})`
             : ''}
@@ -502,7 +519,7 @@ const ProductDetailsContentBlock = ({
 
       {content.expirationDate.show && expirationLabel && (
         <p className={expirationAlignClass} style={expirationStyle}>
-          Hạn sử dụng: {expirationLabel}
+          {t('expiration', { date: expirationLabel })}
         </p>
       )}
 
@@ -584,6 +601,7 @@ const ProductDetailsActions = ({
   actions: ProductDetailsConfig['actions'];
   mode: NodeRendererMode;
 }) => {
+  const t = useTranslations('storefront.product');
   const { items } = useCart();
   const stockCount = product.stock?.stock ?? 0;
   const inCart =
@@ -618,11 +636,11 @@ const ProductDetailsActions = ({
     <div className='flex flex-col gap-3 border-t border-line pt-4'>
       {actions.showQuantitySelector && (
         <div className='flex items-center gap-3'>
-          <span className='text-sm text-ink-muted'>Số lượng</span>
+          <span className='text-sm text-ink-muted'>{t('quantity')}</span>
           <div className='inline-flex items-center rounded-md border border-line'>
             <button
               type='button'
-              aria-label='Giảm số lượng'
+              aria-label={t('decrease')}
               disabled={isEditMode || quantity <= 1}
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               className='px-2.5 py-1 text-sm disabled:opacity-40'
@@ -632,7 +650,7 @@ const ProductDetailsActions = ({
             <span className='min-w-8 text-center text-sm'>{quantity}</span>
             <button
               type='button'
-              aria-label='Tăng số lượng'
+              aria-label={t('increase')}
               disabled={isEditMode || quantity >= maxQty}
               onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
               className='px-2.5 py-1 text-sm disabled:opacity-40'
@@ -649,7 +667,7 @@ const ProductDetailsActions = ({
           value={note}
           disabled={isEditMode}
           onChange={(event) => setNote(event.target.value)}
-          placeholder={actions.itemNote.placeholder ?? 'Ghi chú cho món hàng…'}
+          placeholder={actions.itemNote.placeholder ?? t('notePlaceholder')}
           className='w-full rounded-md border border-line bg-page px-3 py-2 text-sm text-ink outline-none focus:border-ink disabled:opacity-60'
         />
       )}
@@ -672,9 +690,7 @@ const ProductDetailsActions = ({
       </div>
 
       {added && (
-        <p className='text-xs font-medium text-success-strong'>
-          Đã thêm vào giỏ hàng.
-        </p>
+        <p className='text-xs font-medium text-success-strong'>{t('added')}</p>
       )}
     </div>
   );

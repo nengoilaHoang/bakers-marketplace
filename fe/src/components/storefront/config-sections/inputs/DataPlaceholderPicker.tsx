@@ -2,6 +2,7 @@ import Icon from '@/components/ui/Icon';
 import Modal from '@/components/ui/Modal';
 import { cn } from '@/lib/cn';
 import { DYNAMIC_PLACEHOLDER_REGEX } from '@/types/layout-component';
+import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import ConfigInput from '../ConfigInput';
 import ConfigLabel from '../ConfigLabel';
@@ -84,6 +85,7 @@ const DataPlaceholderPicker = ({
   onValueChange,
   onOpenStateChange,
 }: DataPlaceholderPickerProps) => {
+  const t = useTranslations('storefront.placeholderPicker');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [constructedPlaceholder, setConstructedPlaceholder] = useState(
@@ -152,7 +154,7 @@ const DataPlaceholderPicker = ({
     if (fields.length === 0) {
       return (
         <div className='py-8 text-center text-xs text-ink-muted'>
-          No data fields available from source.
+          {t('noFields')}
         </div>
       );
     }
@@ -160,7 +162,7 @@ const DataPlaceholderPicker = ({
     if (filteredFields.length === 0) {
       return (
         <div className='py-8 text-center text-xs text-ink-muted'>
-          No matching fields found.
+          {t('noMatches')}
         </div>
       );
     }
@@ -169,9 +171,9 @@ const DataPlaceholderPicker = ({
       <table className='w-full border-collapse text-left'>
         <thead className='sticky top-0 bg-surface-soft/95 text-[11px] font-medium text-ink-muted backdrop-blur-xs'>
           <tr>
-            <th className='px-2.5 py-1.5 font-medium'>Path</th>
-            <th className='px-2.5 py-1.5 font-medium'>Type</th>
-            <th className='px-2.5 py-1.5 text-right font-medium'>Used</th>
+            <th className='px-2.5 py-1.5 font-medium'>{t('path')}</th>
+            <th className='px-2.5 py-1.5 font-medium'>{t('type')}</th>
+            <th className='px-2.5 py-1.5 text-right font-medium'>{t('used')}</th>
           </tr>
         </thead>
         <tbody className='divide-y divide-line/70'>
@@ -182,7 +184,7 @@ const DataPlaceholderPicker = ({
               <tr
                 key={field.path}
                 onDoubleClick={() => insertPlaceholder(field.path)}
-                title='Double-click to insert placeholder'
+                title={t('rowTitle')}
                 className={cn(
                   'cursor-pointer select-none transition',
                   used ? 'bg-surface' : 'hover:bg-surface',
@@ -233,14 +235,14 @@ const DataPlaceholderPicker = ({
       <Modal
         open={isModalOpen}
         onClose={closeModal}
-        title='Data Placeholder Picker'
+        title={t('title')}
         size='content'
       >
         <div className='flex w-full min-w-[420px] max-w-[560px] flex-col gap-4'>
           {/* Input */}
           <div className='flex flex-col gap-1.5'>
             <ConfigLabel
-              label='Placeholder Template'
+              label={t('template')}
               forId={`${id}-template-input`}
               size='md'
             />
@@ -263,7 +265,7 @@ const DataPlaceholderPicker = ({
               type='text'
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder='Search fields by path or type...'
+              placeholder={t('searchPlaceholder')}
               className='w-full rounded-md border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:border-border focus:outline-none'
             />
           </div>
@@ -282,10 +284,10 @@ const DataPlaceholderPicker = ({
           {/* Resulting Placeholder Preview */}
           <div className='flex flex-col gap-1 rounded-md border border-line bg-highlight-soft px-3 py-2'>
             <span className='text-[11px] font-medium text-ink-muted'>
-              Sample Output
+              {t('sampleOutput')}
             </span>
             <code className='break-all text-xs text-ink'>
-              {samplePreview || 'Enter text or double-click a field above'}
+              {samplePreview || t('sampleEmpty')}
             </code>
           </div>
 
@@ -296,7 +298,7 @@ const DataPlaceholderPicker = ({
               onClick={closeModal}
               className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft'
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type='button'
@@ -304,7 +306,7 @@ const DataPlaceholderPicker = ({
               disabled={!constructedPlaceholder}
               className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:cursor-not-allowed disabled:opacity-50'
             >
-              Apply Placeholder
+              {t('apply')}
             </button>
           </div>
         </div>

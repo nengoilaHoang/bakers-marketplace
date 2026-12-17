@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import VendorLayout from '@/components/layout/VendorLayout';
@@ -15,6 +16,8 @@ import { productApi } from '@/services/products';
 import type { Image } from '@/types/files';
 
 const EditProductPage: NextPageWithLayout = () => {
+  const t = useTranslations('vendor.products');
+  const tc = useTranslations('common');
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : undefined;
 
@@ -88,20 +91,20 @@ const EditProductPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Sửa sản phẩm'
+      title={t('edit.title')}
       breadcrumb={[
-        { label: 'Sản phẩm', href: '/vendors/products' },
+        { label: t('breadcrumb'), href: '/vendors/products' },
         {
-          label: title || 'Chi tiết',
+          label: title || t('detailBreadcrumb'),
           href: id ? `/vendors/products/${id}` : undefined,
         },
-        { label: 'Sửa' },
+        { label: tc('actions.edit') },
       ]}
       size='narrow'
     >
       {loadError ? (
         <ErrorState
-          title='Không thể tải sản phẩm'
+          title={t('list.loadError')}
           message={loadError}
           onRetry={() => setAttempt((current) => current + 1)}
         />
@@ -112,7 +115,7 @@ const EditProductPage: NextPageWithLayout = () => {
           initialValues={initialValues}
           existingImages={existingImages}
           brands={null}
-          submitLabel='Lưu thay đổi'
+          submitLabel={tc('actions.saveChanges')}
           cancelHref={`/vendors/products/${id}`}
           saving={saving}
           error={error}

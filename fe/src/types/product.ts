@@ -72,6 +72,8 @@ export type ProductInput = {
 	expirationDate: string | null;
 	imageFiles?: File[];
 	retainImageIds?: string[];
+	// Chỉ khi tạo: tồn kho ban đầu (không gửi là 0).
+	initialStock?: number;
 };
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'popular';

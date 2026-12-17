@@ -41,7 +41,7 @@ jobs:
       - name: Build Image BE và đẩy lên Docker Hub
         uses: docker/build-push-action@v5
         with:
-          context: ./be
+          context: .
           file: ./be/Dockerfile
           push: true
           tags: nengoilahoang/bakers-marketplace-be:latest
@@ -49,7 +49,7 @@ jobs:
       - name: Build Image FE và đẩy lên Docker Hub
         uses: docker/build-push-action@v5
         with:
-          context: ./fe
+          context: .
           file: ./fe/Dockerfile
           push: true
           tags: nengoilahoang/bakers-marketplace-fe:latest

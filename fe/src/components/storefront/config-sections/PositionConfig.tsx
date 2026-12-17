@@ -4,6 +4,7 @@ import {
   CONTENT_POSITION_GRID,
   HeroBannerContentPosition,
 } from '@/types/layout-component/commerce-component';
+import { useTranslations } from 'next-intl';
 import ConfigLabel from './ConfigLabel';
 
 type PositionConfigProps = {
@@ -12,6 +13,8 @@ type PositionConfigProps = {
   onClick: (position: HeroBannerContentPosition) => void;
   position: HeroBannerContentPosition;
   breakpoint?: DeviceBreakpoint;
+  /** Start of each button's accessible name, e.g. "Align content". */
+  ariaLabel?: string;
 };
 
 const PositionConfig = ({
@@ -20,7 +23,10 @@ const PositionConfig = ({
   onClick,
   position,
   breakpoint,
+  ariaLabel,
 }: PositionConfigProps) => {
+  const t = useTranslations('storefront.positions');
+  const action = ariaLabel ?? t('align');
   return (
     <div className='flex flex-col gap-1.5'>
       <ConfigLabel label={label} forId={forId} breakpoint={breakpoint} />
@@ -29,7 +35,8 @@ const PositionConfig = ({
           <button
             key={pos}
             type='button'
-            aria-label={`Align CTA ${pos}`}
+            aria-label={t('aria', { action, position: t(pos) })}
+            aria-pressed={position === pos}
             onClick={() => onClick(pos)}
             className={cn(
               'flex h-7 w-7 items-center justify-center rounded border transition-colors',

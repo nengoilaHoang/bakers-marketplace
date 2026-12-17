@@ -15,9 +15,9 @@ export default function RemoveButton({ label, onClick, disabled }: RemoveButtonP
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className='grid size-7.5 shrink-0 place-items-center rounded-control text-ink outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40'
+      className='grid size-9 shrink-0 place-items-center rounded-full text-ink-muted outline-none transition-colors hover:bg-danger-soft hover:text-danger-strong focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink-muted'
     >
-      <Icon name='remove' className='size-6' />
+      <Icon name='remove' className='size-5.5' />
     </button>
   );
 }

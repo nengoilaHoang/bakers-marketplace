@@ -5,6 +5,11 @@ import { CORE_RECIPE_DATA } from '../seed-data/recipes-core.js';
 import { HOA_SEN_PRODUCTS } from '../seed-data/products/hoa-sen.js';
 import { SUNRISE_PRODUCTS } from '../seed-data/products/sunrise.js';
 import type { ProductData, RecipeData } from '../seed-data/types.js';
+import { vendorCollections } from '../seed-data/collections.js';
+import {
+  fetchSeedEmbeddings,
+  productEmbeddingValue,
+} from '../seed-data/embed-helpers.js';
 
 // Commission columns of an order item, same formula as the app (snake_case for the seed inserts)
 function itemAmounts(unitPrice: number, quantity: number) {
@@ -163,21 +168,6 @@ const brands = [
   {
     name: 'Sunrise Patisserie',
     domain: 'sunrise-patisserie.vn',
-  },
-];
-
-const collections = [
-  {
-    name: 'Nguyên Liệu Bánh Trung Thu',
-    slug: 'banh-trung-thu',
-    description: 'Bột bánh dẻo, nhân, nước đường và khuôn cho mùa trung thu.',
-    is_active: true,
-  },
-  {
-    name: 'Hàng Mới Về',
-    slug: 'hang-moi-ve',
-    description: 'Nguyên liệu và dụng cụ mới về trong tuần.',
-    is_active: true,
   },
 ];
 
@@ -1255,16 +1245,8 @@ export async function seed(knex: Knex): Promise<void> {
       })),
     );
 
-    const collectionRows = await trx('collections')
-      .insert(collections)
-      .returning(['id', 'slug']);
-
-    const collectionIdBySlug = new Map<string, string>(
-      collectionRows.map((row: { id: string; slug: string }) => [
-        row.slug,
-        row.id,
-      ]),
-    );
+    // Each vendor gets its own copy of the collections its products use
+    const collectionIdFor = vendorCollections(trx);
 
     // Product media files & images
     const productFiles = await trx('files')
@@ -1294,6 +1276,10 @@ export async function seed(knex: Knex): Promise<void> {
       { id: string; vendorId: string; seed: SeedProduct }
     >();
 
+    const productEmbeddings = await fetchSeedEmbeddings(
+      products.map((p) => `${p.title} ${p.description ?? ''}`.trim()),
+    );
+
     for (let index = 0; index < products.length; index += 1) {
       const product = products[index];
       const [createdProduct] = await trx('products')
@@ -1307,6 +1293,7 @@ export async function seed(knex: Knex): Promise<void> {
           unit_cost: product.unitCost,
           currency: 'VND',
           unit: product.unit,
+          embedding: productEmbeddingValue(trx, productEmbeddings[index]),
           created_at: trx.raw(`NOW() - (? * INTERVAL '1 day')`, [index]),
         })
         .returning(['id']);
@@ -1357,9 +1344,11 @@ export async function seed(knex: Knex): Promise<void> {
         );
       }
 
-      const matchedCollectionIds = product.collectionSlugs
-        .map((slug) => collectionIdBySlug.get(slug))
-        .filter((id): id is string => Boolean(id));
+      const matchedCollectionIds: string[] = [];
+      for (const slug of product.collectionSlugs) {
+        const collectionId = await collectionIdFor(vendorRows[product.brandIndex].id, slug);
+        if (collectionId) matchedCollectionIds.push(collectionId);
+      }
 
       if (matchedCollectionIds.length > 0) {
         await trx('product_collections').insert(

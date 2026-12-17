@@ -35,6 +35,13 @@ export class PageLayoutController {
       return res.status(200).json({ data });
     },
   );
+
+  public remove = asyncHandler(
+    async (req: AuthenticatedRequest<{ id: string }>, res: Response) => {
+      await this.pageLayoutService.deletePage(req.params.id, req.user.id);
+      return res.status(204).send();
+    },
+  );
 }
 
 const pageLayoutController = new PageLayoutController(pageLayoutService);

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import {
   closestCenter,
   DndContext,
@@ -89,6 +90,7 @@ function SortableTextListRow({
   onRemove,
   extra,
 }: SortableTextListRowProps) {
+  const t = useTranslations('community.sortableList');
   const textareaId = useId();
   const {
     attributes,
@@ -122,7 +124,7 @@ function SortableTextListRow({
         ref={setActivatorNodeRef}
         type='button'
         disabled={disabled}
-        aria-label={`Kéo để đổi vị trí ${accessibleItemLabel}`}
+        aria-label={t('drag', { item: accessibleItemLabel })}
         aria-describedby={instructionsId}
         className='mt-7 grid size-7.5 touch-none place-items-center rounded-control text-ink-muted outline-none select-none hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 sm:cursor-grab'
       >
@@ -149,7 +151,7 @@ function SortableTextListRow({
 
       <div className='mt-7'>
         <RemoveButton
-          label={`Xóa ${accessibleItemLabel}`}
+          label={t('remove', { item: accessibleItemLabel })}
           onClick={() => onRemove(item.key)}
           disabled={disabled || !canRemove}
         />
@@ -166,10 +168,9 @@ export default function SortableTextList<
   items,
   createItem,
   onChange,
-  addLabel = `Thêm ${itemLabel.toLowerCase()}`,
-  emptyMessage = `Chưa có ${itemLabel.toLowerCase()} nào.`,
-  instructions =
-    'Dùng tay cầm để kéo thả. Khi dùng bàn phím, nhấn phím cách để chọn, dùng các phím mũi tên để di chuyển, rồi nhấn phím cách lần nữa để thả.',
+  addLabel: addLabelProp,
+  emptyMessage: emptyMessageProp,
+  instructions: instructionsProp,
   placeholder,
   rows = 3,
   maxLength,
@@ -179,6 +180,10 @@ export default function SortableTextList<
   disabled = false,
   renderExtra,
 }: SortableTextListProps<TItem>) {
+  const t = useTranslations('community.sortableList');
+  const addLabel = addLabelProp ?? t('add', { item: itemLabel.toLowerCase() });
+  const emptyMessage = emptyMessageProp ?? t('empty', { item: itemLabel.toLowerCase() });
+  const instructions = instructionsProp ?? t('instructions');
   const instructionsId = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, {

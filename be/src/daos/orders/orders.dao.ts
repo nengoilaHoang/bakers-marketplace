@@ -259,6 +259,16 @@ class OrderDAO {
       filtered.where('o.currentStatus', query.status);
     }
 
+    // Đơn của một kỳ đặt định kỳ được nối qua pre_order_cycles.generated_order_id
+    if (query.kind) {
+      const cycleOrder = this.db
+        .instance('pre_order_cycles as c')
+        .select(this.db.instance.raw('1'))
+        .whereRaw('?? = ??', ['c.generatedOrderId', 'o.id']);
+      if (query.kind === 'single') filtered.whereNotExists(cycleOrder);
+      else filtered.whereExists(cycleOrder);
+    }
+
     const page = await paginate<OrderRow, OrderSummary>(
       filtered,
       (rows) =>

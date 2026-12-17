@@ -7,11 +7,20 @@ import {
 } from '#/middlewares/authen.middleware.js';
 import {
 	availableFilters,
-	handleUploadsByFields,
+	handleUploadsByPatterns,
 } from '#/middlewares/multer.middleware.js';
 import { processMultiform } from '#/middlewares/process-multiform.middleware.js';
 
 const router = Router();
+
+// FE gửi ảnh theo chỉ số (imageFiles.0 … imageFiles.9) để qs ghép lại thành mảng;
+// một chữ số nên tối đa 10 ảnh mỗi lần gửi.
+const uploadProductImages = handleUploadsByPatterns([
+  {
+    pattern: /^imageFiles\.\d$/,
+    options: { maxCount: 1, filter: availableFilters.IMAGE_ONLY },
+  },
+]);
 
 // Chỉ vendor sở hữu sản phẩm mới được xem/sửa tồn kho và ngưỡng cảnh báo.
 const vendorOnly = [authenMiddleware, validateRole(['VENDOR'])];
@@ -25,9 +34,7 @@ router.get('/brand/:brandId', productController.getByBrandId);
 router.get('/', productController.getAll);
 router.post(
   '/',
-  handleUploadsByFields({
-    imageFiles: { maxCount: 10, filter: availableFilters.IMAGE_ONLY },
-  }),
+  uploadProductImages,
   processMultiform,
   productController.create,
 );
@@ -35,9 +42,7 @@ router.post(
 router.get('/:id', productController.getById);
 router.patch(
   '/:id',
-  handleUploadsByFields({
-    imageFiles: { maxCount: 10, filter: availableFilters.IMAGE_ONLY },
-  }),
+  uploadProductImages,
   processMultiform,
   productController.update,
 );
@@ -68,10 +73,11 @@ router.delete(
   productController.removeAlert,
 );
 
-// collections
-router.post('/:id/collections', productController.assignToCollection);
+// collections: the vendor's own product into one of its own collections
+router.post('/:id/collections', ...vendorOnly, productController.assignToCollection);
 router.delete(
   '/:id/collections/:collectionId',
+  ...vendorOnly,
   productController.removeFromCollection,
 );
 

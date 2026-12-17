@@ -8,7 +8,10 @@ import {
   ButtonStyle,
 } from '@/types/layout-component/leaf-component/button';
 import { FlattenComponent } from '@/utils/flattenLayout';
-import { getBaseLayoutClassesAndStyle } from '@/utils/layoutClasses';
+import {
+  getBaseLayoutClassesAndStyle,
+  resolveResponsiveValue,
+} from '@/utils/layoutClasses';
 import Link from 'next/link';
 import React, { CSSProperties, useCallback, useMemo } from 'react';
 import CanvasNodeWrapper from '../../canvas/CanvasNodeWrapper';
@@ -48,24 +51,42 @@ const BUTTON_STYLE_CLASSES: Record<ButtonStyle, string> = {
     'bg-transparent border border-transparent underline-offset-4 hover:underline hover:bg-current/10 active:bg-current/15',
 };
 
+// Height, text and gap per size. Horizontal padding lives in BUTTON_SIZE_PADDING_X so
+// the button's own Padding Left/Right setting can replace it.
 const BUTTON_SIZE_CLASSES: Record<
   DeviceBreakpoint,
   Record<ButtonSize, string>
 > = {
   mobile: {
-    sm: 'h-7 px-3 text-[11px] gap-1',
-    md: 'h-8 px-4 text-xs gap-1.5',
-    lg: 'h-9 px-5 text-sm gap-2',
+    sm: 'h-7 text-[11px] gap-1',
+    md: 'h-8 text-xs gap-1.5',
+    lg: 'h-9 text-sm gap-2',
   },
   tablet: {
-    sm: 'md:h-8 md:px-3.5 md:text-xs md:gap-1.5',
-    md: 'md:h-9 md:px-5 md:text-sm md:gap-1.5',
-    lg: 'md:h-11 md:px-6 md:text-sm md:gap-2',
+    sm: 'md:h-8 md:text-xs md:gap-1.5',
+    md: 'md:h-9 md:text-sm md:gap-1.5',
+    lg: 'md:h-11 md:text-sm md:gap-2',
   },
   desktop: {
-    sm: 'lg:h-9 lg:px-4 lg:text-xs lg:gap-1.5',
-    md: 'lg:h-11 lg:px-6 lg:text-sm lg:gap-2',
-    lg: 'lg:h-12 lg:px-8 lg:text-base lg:gap-2.5',
+    sm: 'lg:h-9 lg:text-xs lg:gap-1.5',
+    md: 'lg:h-11 lg:text-sm lg:gap-2',
+    lg: 'lg:h-12 lg:text-base lg:gap-2.5',
+  },
+};
+
+const BUTTON_SIZE_PADDING_X: Record<
+  'left' | 'right',
+  Record<DeviceBreakpoint, Record<ButtonSize, string>>
+> = {
+  left: {
+    mobile: { sm: 'pl-3', md: 'pl-4', lg: 'pl-5' },
+    tablet: { sm: 'md:pl-3.5', md: 'md:pl-5', lg: 'md:pl-6' },
+    desktop: { sm: 'lg:pl-4', md: 'lg:pl-6', lg: 'lg:pl-8' },
+  },
+  right: {
+    mobile: { sm: 'pr-3', md: 'pr-4', lg: 'pr-5' },
+    tablet: { sm: 'md:pr-3.5', md: 'md:pr-5', lg: 'md:pr-6' },
+    desktop: { sm: 'lg:pr-4', md: 'lg:pr-6', lg: 'lg:pr-8' },
   },
 };
 
@@ -113,17 +134,27 @@ export const ButtonBase = ({
     [isEditor],
   );
 
+  const padding = 'padding' in config ? config.padding : undefined;
   const sizeClasses = useMemo(() => {
-    const desktopSize = size?.desktop ?? 'md';
-    const tabletSize = size?.tablet ?? desktopSize;
-    const mobileSize = size?.mobile ?? tabletSize;
+    const sizes: Record<DeviceBreakpoint, ButtonSize> = {
+      desktop: resolveResponsiveValue(size, 'desktop') ?? 'md',
+      tablet: resolveResponsiveValue(size, 'tablet') ?? 'md',
+      mobile: resolveResponsiveValue(size, 'mobile') ?? 'md',
+    };
+    const breakpoints: DeviceBreakpoint[] = ['mobile', 'tablet', 'desktop'];
+    const classes = breakpoints.map((bp) => BUTTON_SIZE_CLASSES[bp][sizes[bp]]);
 
-    return [
-      BUTTON_SIZE_CLASSES.mobile[mobileSize],
-      BUTTON_SIZE_CLASSES.tablet[tabletSize],
-      BUTTON_SIZE_CLASSES.desktop[desktopSize],
-    ].join(' ');
-  }, [size]);
+    // A side with its own padding setting uses that (applied with the layout classes);
+    // when the wrapper applies the layout, the size keeps its padding inside it.
+    for (const side of ['left', 'right'] as const) {
+      if (applyLayoutStyle && padding?.[side] !== undefined) continue;
+      classes.push(
+        ...breakpoints.map((bp) => BUTTON_SIZE_PADDING_X[side][bp][sizes[bp]]),
+      );
+    }
+
+    return classes.join(' ');
+  }, [applyLayoutStyle, padding, size]);
 
   const [layoutClassName, layoutStyle] = useMemo(() => {
     if (!applyLayoutStyle) return ['', {} as CSSProperties];

@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import Field from '@/components/ui/Field';
 import Input, { Textarea } from '@/components/ui/Input';
 
@@ -21,9 +23,10 @@ export default function PostFields({
   onTagsInputChange,
   disabled,
 }: PostFieldsProps) {
+  const t = useTranslations('community.postFields');
   return (
     <>
-      <Field label='Tiêu đề' htmlFor='post-title' required>
+      <Field label={t('title')} htmlFor='post-title' required>
         <Input
           id='post-title'
           size='lg'
@@ -32,10 +35,10 @@ export default function PostFields({
           required
           maxLength={255}
           disabled={disabled}
-          placeholder='Bạn muốn chia sẻ hoặc hỏi điều gì?'
+          placeholder={t('titlePlaceholder')}
         />
       </Field>
-      <Field label='Nội dung' htmlFor='post-content' required>
+      <Field label={t('content')} htmlFor='post-content' required>
         <Textarea
           id='post-content'
           rows={8}
@@ -43,16 +46,16 @@ export default function PostFields({
           onChange={(event) => onContentChange(event.target.value)}
           required
           disabled={disabled}
-          placeholder='Viết nội dung bài viết...'
+          placeholder={t('contentPlaceholder')}
         />
       </Field>
-      <Field label='Tag' htmlFor='post-tags' hint='Cách nhau bằng dấu phẩy, tối đa 10 tag'>
+      <Field label={t('tags')} htmlFor='post-tags' hint={t('tagsHint')}>
         <Input
           id='post-tags'
           value={tagsInput}
           onChange={(event) => onTagsInputChange(event.target.value)}
           disabled={disabled}
-          placeholder='vd: cake, matcha, tips'
+          placeholder={t('tagsPlaceholder')}
         />
       </Field>
     </>

@@ -1,10 +1,11 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import KeywordSearch from '@/components/admin/KeywordSearch';
 import Pagination from '@/components/ui/Pagination';
 import {
   PendingCount,
-  USER_ROLE_LABELS,
+  USER_ROLES,
   USER_STATUS,
   UserStatusBadge,
 } from '@/components/admin/StatusBadges';
@@ -21,13 +22,15 @@ import { useApiData } from '@/hooks/useApiData';
 import { readEnum, readPage, readString, useUrlFilters } from '@/hooks/useUrlFilters';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { getAdminUsers } from '@/services/admin';
-import type { UserRole, UserStatus } from '@/types/user';
-import { formatDate } from '@/utils/format';
+import type { UserStatus } from '@/types/user';
+import { useFormat } from '@/utils/format';
 
-const ROLES = Object.keys(USER_ROLE_LABELS) as UserRole[];
+const ROLES = USER_ROLES;
 const STATUSES = Object.keys(USER_STATUS) as UserStatus[];
 
 const AdminUsersPage: NextPageWithLayout = () => {
+  const t = useTranslations('admin');
+  const { formatDate } = useFormat();
   const { query, isReady, update } = useUrlFilters();
   const role = readEnum(query.role, ROLES);
   const status = readEnum(query.status, STATUSES);
@@ -43,46 +46,46 @@ const AdminUsersPage: NextPageWithLayout = () => {
 
   return (
     <DashboardPage
-      title='Người dùng'
-      description='Tìm tài khoản, xem báo cáo và lịch sử xử lý, cảnh cáo hoặc khoá tài khoản.'
+      title={t('users.title')}
+      description={t('users.description')}
     >
       <div className='flex flex-wrap items-center gap-3'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
-            placeholder='Tìm theo tên, email'
+            placeholder={t('users.searchPlaceholder')}
             onSearch={(value) => update({ keyword: value })}
           />
         )}
         <Select
-          aria-label='Lọc theo báo cáo'
+          aria-label={t('users.filterReported')}
           value={reported ? 'true' : ''}
           onChange={(event) => update({ reported: event.target.value })}
         >
-          <option value=''>Mọi tài khoản</option>
-          <option value='true'>Đang bị báo cáo</option>
+          <option value=''>{t('users.allAccounts')}</option>
+          <option value='true'>{t('users.reportedOnly')}</option>
         </Select>
         <Select
-          aria-label='Lọc theo vai trò'
+          aria-label={t('users.filterRole')}
           value={role ?? ''}
           onChange={(event) => update({ role: event.target.value })}
         >
-          <option value=''>Mọi vai trò</option>
+          <option value=''>{t('users.allRoles')}</option>
           {ROLES.map((item) => (
             <option key={item} value={item}>
-              {USER_ROLE_LABELS[item]}
+              {t(`status.role.${item}`)}
             </option>
           ))}
         </Select>
         <Select
-          aria-label='Lọc theo trạng thái'
+          aria-label={t('shared.filterByStatus')}
           value={status ?? ''}
           onChange={(event) => update({ status: event.target.value })}
         >
-          <option value=''>Mọi trạng thái</option>
+          <option value=''>{t('shared.allStatuses')}</option>
           {STATUSES.map((item) => (
             <option key={item} value={item}>
-              {USER_STATUS[item].label}
+              {t(`status.user.${item}`)}
             </option>
           ))}
         </Select>
@@ -92,25 +95,25 @@ const AdminUsersPage: NextPageWithLayout = () => {
         <PanelSkeleton className='h-80' />
       ) : error || !data ? (
         <ErrorState
-          title='Không thể tải người dùng'
-          message={error ?? 'Đã có lỗi xảy ra.'}
+          title={t('users.loadError')}
+          message={error ?? t('shared.genericError')}
           onRetry={reload}
         />
       ) : data.data.length === 0 ? (
-        <EmptyState icon='users' title='Không có tài khoản nào khớp bộ lọc.' />
+        <EmptyState icon='users' title={t('users.empty')} />
       ) : (
         <>
-          <Table caption='Danh sách người dùng'>
+          <Table caption={t('users.caption')}>
             <thead>
               <tr>
-                <Th>Tài khoản</Th>
-                <Th>Vai trò</Th>
-                <Th>Trạng thái</Th>
-                <Th>Báo cáo</Th>
-                <Th align='right'>Cảnh cáo</Th>
-                <Th>Ngày tạo</Th>
+                <Th>{t('users.columns.account')}</Th>
+                <Th>{t('users.columns.role')}</Th>
+                <Th>{t('users.columns.status')}</Th>
+                <Th>{t('users.columns.reports')}</Th>
+                <Th align='right'>{t('users.columns.warnings')}</Th>
+                <Th>{t('users.columns.createdAt')}</Th>
                 <Th>
-                  <span className='sr-only'>Chi tiết</span>
+                  <span className='sr-only'>{t('shared.details')}</span>
                 </Th>
               </tr>
             </thead>
@@ -126,7 +129,7 @@ const AdminUsersPage: NextPageWithLayout = () => {
                     </Link>
                     <span className='block text-ink-muted'>{user.email}</span>
                   </Td>
-                  <Td className='whitespace-nowrap'>{USER_ROLE_LABELS[user.role]}</Td>
+                  <Td className='whitespace-nowrap'>{t(`status.role.${user.role}`)}</Td>
                   <Td>
                     <UserStatusBadge status={user.status} />
                   </Td>
@@ -139,7 +142,7 @@ const AdminUsersPage: NextPageWithLayout = () => {
                   </Td>
                   <Td align='right'>
                     <ButtonLink href={`/admin/users/${user.id}`} variant='ghost' size='sm'>
-                      Chi tiết
+                      {t('shared.details')}
                       <Icon name='chevron-right' className='size-4' />
                     </ButtonLink>
                   </Td>

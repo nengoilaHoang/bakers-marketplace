@@ -2,6 +2,7 @@ import Icon from '@/components/ui/Icon';
 import useStorefrontLayoutContext from '@/hooks/storefront/useStorefrontLayoutContext';
 import useDebouncedCallback from '@/hooks/useDebounceCallback';
 import { cn } from '@/lib/cn';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -13,6 +14,7 @@ const ComponentSearchProvider = ({
     currentComponentId: string | null;
   }) => React.ReactNode;
 }) => {
+  const t = useTranslations('storefront.canvas');
   const { state } = useStorefrontLayoutContext();
   const components = Object.values(state.components);
 
@@ -117,7 +119,7 @@ const ComponentSearchProvider = ({
             <input
               ref={inputRef}
               type='text'
-              placeholder='Search components'
+              placeholder={t('searchPlaceholder')}
               value={query}
               onChange={handleChange}
               onBlur={() => handleSearch(query)}
@@ -149,7 +151,7 @@ const ComponentSearchProvider = ({
               type='button'
               onClick={handlePrev}
               disabled={results.length === 0}
-              aria-label='Previous result'
+              aria-label={t('previousResult')}
               className='shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-highlight hover:text-ink disabled:pointer-events-none disabled:opacity-40'
             >
               <Icon name='chevron-up' className='size-3.5' />
@@ -158,7 +160,7 @@ const ComponentSearchProvider = ({
               type='button'
               onClick={handleNext}
               disabled={results.length === 0}
-              aria-label='Next result'
+              aria-label={t('nextResult')}
               className='shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-highlight hover:text-ink disabled:pointer-events-none disabled:opacity-40'
             >
               <Icon name='chevron-down' className='size-3.5' />
@@ -166,7 +168,7 @@ const ComponentSearchProvider = ({
             <button
               type='button'
               onClick={() => handleSearch(query)}
-              aria-label='Search components'
+              aria-label={t('search')}
               className='shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-highlight hover:text-ink'
             >
               <Icon name='search' className='size-3.5' />
@@ -174,7 +176,7 @@ const ComponentSearchProvider = ({
             <button
               type='button'
               onClick={handleClose}
-              aria-label='Close component search'
+              aria-label={t('closeSearch')}
               className='shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-highlight hover:text-ink'
             >
               <Icon name='close' className='size-3.5' />

@@ -19,3 +19,9 @@ export type Image = File & {
 export type Document = File & {
 	pageCount: number;
 }
+
+export type Video = File & {
+	width: number | null;
+	height: number | null;
+	durationSeconds: number | null;
+}

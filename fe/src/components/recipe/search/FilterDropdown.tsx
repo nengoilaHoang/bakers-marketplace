@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import Button from '@/components/ui/Button';
@@ -21,7 +22,7 @@ function normalizeSearch(value: string) {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/gi, 'd')
+    .replace(/đ/gi, 'd') // i18n-ignore
     .toLowerCase()
     .trim();
 }
@@ -36,6 +37,7 @@ export default function FilterDropdown({
   open,
   onOpenChange,
 }: FilterDropdownProps) {
+  const t = useTranslations('community.recipeSearch.filter');
   const id = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -157,15 +159,17 @@ export default function FilterDropdown({
           }
         }}
         className={cn(
-          'flex min-h-14 w-full items-center gap-3 rounded-control border px-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent',
+          'flex min-h-14 w-full items-center gap-3 rounded-field border px-3.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent',
           open
-            ? 'border-accent bg-page ring-2 ring-accent/40'
+            ? 'border-accent bg-card ring-2 ring-accent/40'
             : selected.length
-              ? 'border-ink bg-page hover:border-accent'
-              : 'border-border bg-field hover:border-accent',
+              ? 'border-primary bg-primary-tint hover:border-accent'
+              : 'border-border-soft bg-field hover:border-accent',
         )}
       >
-        <Icon name={icon} className='size-6 text-primary' />
+        <span className='grid size-9 shrink-0 place-items-center rounded-full bg-card text-primary shadow-rest'>
+          <Icon name={icon} className='size-5' />
+        </span>
         <span className='min-w-0 flex-1'>
           <span className='flex items-center gap-2 text-body-sm font-medium text-ink'>
             {title}
@@ -177,8 +181,8 @@ export default function FilterDropdown({
           </span>
           <span className='mt-0.5 block truncate text-caption font-light text-ink-muted'>
             {allSelected
-              ? 'Đã chọn tất cả'
-              : selectedLabels.join(', ') || 'Chọn những gì bạn có'}
+              ? t('allSelected')
+              : selectedLabels.join(', ') || t('placeholder')}
           </span>
         </span>
         <Icon
@@ -194,20 +198,20 @@ export default function FilterDropdown({
         <div
           ref={panelRef}
           id={`${id}-panel`}
-          className='absolute inset-x-0 top-full z-30 mt-2 flex flex-col rounded-box border border-line bg-page p-2 shadow-soft'
+          className='absolute inset-x-0 top-full z-20 mt-2 flex flex-col rounded-card border border-line bg-card p-2 shadow-lift'
         >
           <div className='flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface-soft px-3 focus-within:ring-2 focus-within:ring-accent/50'>
             <Icon name='search' className='size-4 text-ink-muted' />
             <input
               ref={searchRef}
               type='text'
-              aria-label={`Tìm trong ${title.toLowerCase()}`}
+              aria-label={t('searchIn', { title: title.toLowerCase() })}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.preventDefault();
               }}
-              placeholder={`Tìm ${title.toLowerCase()}...`}
+              placeholder={t('searchPlaceholder', { title: title.toLowerCase() })}
               autoComplete='off'
               className='h-full min-w-0 flex-1 bg-transparent text-body-sm text-ink outline-none placeholder:text-placeholder'
             />
@@ -215,7 +219,7 @@ export default function FilterDropdown({
 
           <div
             role='group'
-            aria-label={`${title} bạn có`}
+            aria-label={t('groupLabel', { title })}
             className='mt-1 flex min-h-0 min-w-0 flex-col'
           >
             <label className='flex min-h-11 shrink-0 cursor-pointer items-center gap-3 border-b border-line px-3 text-body-sm font-medium text-ink'>
@@ -230,9 +234,9 @@ export default function FilterDropdown({
                 }
                 className='size-4 shrink-0 accent-primary outline-none focus-visible:ring-2 focus-visible:ring-accent'
               />
-              <span className='flex-1'>Tất cả</span>
+              <span className='flex-1'>{t('all')}</span>
               <span className='text-caption font-light text-ink-subtle'>
-                {options.length} mục
+                {t('itemCount', { count: options.length })}
               </span>
             </label>
             <div className='max-h-60 min-h-0 overflow-y-auto overscroll-contain py-1'>
@@ -241,7 +245,7 @@ export default function FilterDropdown({
                   <label
                     key={option.value}
                     className={cn(
-                      'flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-3 text-body-sm transition-colors hover:bg-highlight-soft',
+                      'flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-3 text-body-sm transition-colors hover:bg-highlight-soft/70',
                       selected.includes(option.value) ? 'text-ink' : 'text-ink-muted',
                       option.value === 'other' && 'border-t border-line',
                     )}
@@ -268,7 +272,7 @@ export default function FilterDropdown({
                   role='status'
                   className='px-3 py-6 text-center text-body-sm text-ink-muted'
                 >
-                  Không tìm thấy mục phù hợp.
+                  {t('noMatch')}
                 </p>
               )}
             </div>
@@ -281,10 +285,11 @@ export default function FilterDropdown({
               disabled={!selected.length}
               onClick={() => onChange([])}
             >
-              Bỏ chọn tất cả
+              {t('clearAll')}
             </Button>
             <Button size='sm' onClick={close}>
-              Xong{selected.length > 0 ? ` · ${selected.length}` : ''}
+              {t('done')}
+              {selected.length > 0 ? ` · ${selected.length}` : ''}
             </Button>
           </div>
         </div>

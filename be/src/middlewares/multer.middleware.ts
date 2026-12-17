@@ -76,7 +76,7 @@ export const DEFAULT_VIDEO_LIMITS: Options['limits'] = {
 const DEFAULT_LIMITS = DEFAULT_IMAGE_LIMITS;
 
 export const ALLOWED_IMAGE_TYPES = /^image\/(jpeg|jpg|png|webp)$/;
-export const ALLOWED_VIDEO_TYPES = /^video\/(mp4)$/;
+export const ALLOWED_VIDEO_TYPES = /^video\/(mp4|webm)$/;
 export const ALLOWED_DOC_TYPES = /^application\/(pdf)$/;
 
 export const ALLOWED_IMAGE_EXTENSIONS = new Set([
@@ -86,7 +86,7 @@ export const ALLOWED_IMAGE_EXTENSIONS = new Set([
   '.gif',
   '.webp',
 ]);
-export const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4']);
+export const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4', '.webm']);
 export const ALLOWED_DOC_EXTENSIONS = new Set(['.pdf']);
 
 export const availableFilters = {
@@ -155,7 +155,7 @@ export const availableFilters = {
     });
 
     const err = new BadRequestError(
-      `Định dạng tệp không hỗ trợ. Chỉ nhận ảnh JPEG, JPG, PNG, GIF, WEBP, video MP4/AVI/MOV hoặc âm thanh MP3/WAV.`,
+      `Định dạng tệp không hỗ trợ. Chỉ nhận ảnh JPEG, JPG, PNG, GIF, WEBP hoặc video MP4, WEBM.`,
     );
 
     cb(err);
