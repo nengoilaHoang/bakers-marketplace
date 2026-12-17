@@ -106,13 +106,5 @@ jobs:
             # 4. Khởi động lại toàn bộ services
             sudo docker compose -f $COMPOSE_FILE up -d
 
-            # 5. Tạm dừng vài giây để đảm bảo Database container đã sẵn sàng kết nối
-            echo "Waiting for database and backend to be fully ready..."
-            sleep 60
-
-            # 6. Chạy Migrate và Seed bên trong container BE
-            sudo docker compose -f $COMPOSE_FILE exec -T backend npm run db:migrate:prod
-            sudo docker compose -f $COMPOSE_FILE exec -T backend npm run db:seed:prod
-
-            # 7. Dọn dẹp các image cũ không còn sử dụng
+            # 5. Dọn dẹp các image cũ không còn sử dụng
             sudo docker image prune -f

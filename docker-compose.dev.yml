@@ -81,6 +81,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    command:
+      [
+        "sh",
+        "-c",
+        "npm run db:migrate:prod && npm run db:seed:prod && node dist/index.js",
+      ]
 
   # Frontend
   frontend:
