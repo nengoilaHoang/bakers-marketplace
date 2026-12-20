@@ -6,11 +6,10 @@ import DashboardPage from '@/components/dashboard/DashboardPage';
 import { PanelSkeleton } from '@/components/dashboard/Panel';
 import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
-import { ButtonLink } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import Icon from '@/components/ui/Icon';
 import Pagination from '@/components/ui/Pagination';
+import RowAction from '@/components/vendor/RowAction';
 import Select from '@/components/ui/Select';
 import Table, { Td, Th } from '@/components/ui/Table';
 import { useApiData } from '@/hooks/useApiData';
@@ -50,7 +49,7 @@ const VendorOrdersPage: NextPageWithLayout = () => {
       description={t('description')}
     >
       <div className='flex flex-wrap items-center gap-3'>
-        <Select data-tour='order-filter' aria-label={t('filter')} value={view} onChange={(event) => update({ view: event.target.value })}>
+        <Select data-tour='order-filter' wrapperClassName='max-sm:w-full' aria-label={t('filter')} value={view} onChange={(event) => update({ view: event.target.value })}>
           {VIEWS.map((item) => (
             <option key={item} value={item}>
               {t(`views.${item}`)}
@@ -70,7 +69,7 @@ const VendorOrdersPage: NextPageWithLayout = () => {
         />
       ) : (
         <>
-          <Table caption={t('caption')}>
+          <Table caption={t('caption')} stack>
             <thead>
               <tr>
                 <Th>{t('columns.order')}</Th>
@@ -88,32 +87,33 @@ const VendorOrdersPage: NextPageWithLayout = () => {
               {data.data.map((order) => (
                 <tr key={order.id} className='hover:bg-surface-soft/60'>
                   <Td className='whitespace-nowrap'>
-                    <Link href={`/vendors/orders/${order.id}`} className='font-medium text-ink hover:underline'>
+                    <Link href={`/vendors/orders/${order.id}`} className='font-medium text-ink hover:underline max-lg:text-body max-lg:font-semibold'>
                       {order.orderNumber}
                     </Link>
                   </Td>
-                  <Td className='whitespace-nowrap'>
+                  <Td label={t('columns.customer')}>
                     {order.customer?.displayName ?? <span className='text-ink-subtle'>{t('deletedAccount')}</span>}
                   </Td>
-                  <Td className='whitespace-nowrap'>
-                    <span className='flex items-center gap-2'>
-                      <StatusBadge style={VENDOR_PART_STATUS[order.myStatus]} />
-                      <span className='text-ink-muted'>{t('items', { count: order.myItemCount })}</span>
-                    </span>
-                    {order.currentStatus === 'PENDING' && order.myStatus === 'PENDING' && order.approvalDeadline && (
-                      <p className='mt-1 text-ink-muted'>{t('deadline', { time: formatDateTime(order.approvalDeadline) ?? '' })}</p>
-                    )}
+                  <Td label={t('columns.myPart')}>
+                    <div>
+                      <span className='flex items-center gap-2 max-lg:justify-end'>
+                        <StatusBadge style={VENDOR_PART_STATUS[order.myStatus]} />
+                        <span className='text-ink-muted'>{t('items', { count: order.myItemCount })}</span>
+                      </span>
+                      {order.currentStatus === 'PENDING' && order.myStatus === 'PENDING' && order.approvalDeadline && (
+                        <p className='mt-1 text-ink-muted'>{t('deadline', { time: formatDateTime(order.approvalDeadline) ?? '' })}</p>
+                      )}
+                    </div>
                   </Td>
-                  <Td>
+                  <Td label={t('columns.status')}>
                     <OrderStatusBadge status={order.currentStatus} />
                   </Td>
-                  <Td className='whitespace-nowrap'>{formatMoney(order.mySubtotal, order.currency)}</Td>
-                  <Td className='whitespace-nowrap text-ink-muted'>{formatDateTime(order.placedAt)}</Td>
+                  <Td label={t('columns.mySubtotal')} className='whitespace-nowrap'>{formatMoney(order.mySubtotal, order.currency)}</Td>
+                  <Td label={t('columns.placedAt')} className='whitespace-nowrap text-ink-muted'>{formatDateTime(order.placedAt)}</Td>
                   <Td align='right'>
-                    <ButtonLink href={`/vendors/orders/${order.id}`} variant='ghost' size='sm'>
+                    <RowAction href={`/vendors/orders/${order.id}`}>
                       {order.currentStatus === 'PENDING' && order.myStatus === 'PENDING' ? t('approve') : t('details')}
-                      <Icon name='chevron-right' className='size-4' />
-                    </ButtonLink>
+                    </RowAction>
                   </Td>
                 </tr>
               ))}

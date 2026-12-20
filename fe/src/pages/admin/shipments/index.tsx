@@ -42,7 +42,7 @@ const AdminShipmentsPage: NextPageWithLayout = () => {
       title={t('shipments.title')}
       description={t('shipments.description')}
     >
-      <div className='flex flex-wrap items-center gap-3'>
+      <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center'>
         <Select
           aria-label={t('shipments.filterLabel')}
           value={view}
@@ -68,7 +68,7 @@ const AdminShipmentsPage: NextPageWithLayout = () => {
         <EmptyState icon='truck' title={view === 'active' ? t('shipments.emptyActive') : t('shipments.empty')} />
       ) : (
         <>
-          <Table caption={t('shipments.caption')}>
+          <Table caption={t('shipments.caption')} stack>
             <thead>
               <tr>
                 <Th>{t('shipments.columns.order')}</Th>
@@ -98,30 +98,36 @@ const AdminShipmentsPage: NextPageWithLayout = () => {
                         })}
                       </p>
                     </Td>
-                    <Td className='whitespace-nowrap'>
+                    <Td label={t('shipments.columns.customer')} className='whitespace-nowrap'>
                       {shipment.customer?.displayName ?? <span className='text-ink-subtle'>{t('shared.deletedAccount')}</span>}
                     </Td>
-                    <Td className='whitespace-nowrap'>
-                      <p className='text-ink'>{shipment.carrier}</p>
-                      <p className='text-ink-muted'>{shipment.trackingNumber ?? '—'}</p>
+                    <Td label={t('shipments.columns.shipment')} className='lg:whitespace-nowrap'>
+                      <div>
+                        <p className='text-ink'>{shipment.carrier}</p>
+                        <p className='text-ink-muted'>{shipment.trackingNumber ?? '—'}</p>
+                      </div>
                     </Td>
-                    <Td className='whitespace-nowrap'>
-                      <Badge tone={shipment.currentStatus === 'DELIVERED' ? 'success' : 'info'}>
-                        {shipmentStatusLabel(shipment.currentStatus)}
-                      </Badge>
-                      <p className='mt-1 text-ink-muted'>
-                        {t('shipments.stepProgress', {
-                          step,
-                          total: SHIPMENT_STEPS.length,
-                          time: formatDateTime(shipment.updatedAt) ?? '',
-                        })}
-                      </p>
+                    <Td label={t('shipments.columns.currentStep')} className='lg:whitespace-nowrap'>
+                      <div>
+                        <Badge tone={shipment.currentStatus === 'DELIVERED' ? 'success' : 'info'}>
+                          {shipmentStatusLabel(shipment.currentStatus)}
+                        </Badge>
+                        <p className='mt-1 text-ink-muted'>
+                          {t('shipments.stepProgress', {
+                            step,
+                            total: SHIPMENT_STEPS.length,
+                            time: formatDateTime(shipment.updatedAt) ?? '',
+                          })}
+                        </p>
+                      </div>
                     </Td>
                     <Td align='right' className='whitespace-nowrap'>
-                      <ButtonLink href={href} size='sm' variant={shipment.currentStatus === 'DELIVERED' ? 'ghost' : 'outline'}>
-                        {shipment.currentStatus === 'DELIVERED' ? t('shared.details') : t('shipments.update')}
-                        <Icon name='chevron-right' className='size-4' />
-                      </ButtonLink>
+                      <div className='max-lg:flex max-lg:justify-end'>
+                        <ButtonLink href={href} size='sm' variant={shipment.currentStatus === 'DELIVERED' ? 'ghost' : 'outline'} className='max-lg:h-10'>
+                          {shipment.currentStatus === 'DELIVERED' ? t('shared.details') : t('shipments.update')}
+                          <Icon name='chevron-right' className='size-4' />
+                        </ButtonLink>
+                      </div>
                     </Td>
                   </tr>
                 );

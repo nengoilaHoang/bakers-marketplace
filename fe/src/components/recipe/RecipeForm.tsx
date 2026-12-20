@@ -508,7 +508,7 @@ export default function RecipeForm({
                 {ingredients.map((ingredient, index) => (
                   <li
                     key={ingredient.key}
-                    className='grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_7rem_8rem_auto]'
+                    className='grid grid-cols-[auto_6rem_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)_7rem_8rem_auto] sm:gap-3'
                   >
                     <FileSelect
                       id={`ingredient-image-${ingredient.key}`}
@@ -540,7 +540,7 @@ export default function RecipeForm({
                       }
                       required
                       placeholder={t('ingredients.namePlaceholder')}
-                      className='max-sm:col-span-3'
+                      className='max-sm:col-span-2'
                     />
                     <Input
                       id={`ingredient-amount-${ingredient.key}`}
@@ -557,6 +557,7 @@ export default function RecipeForm({
                         })
                       }
                       placeholder={t('ingredients.amountPlaceholder')}
+                      className='max-sm:col-start-2'
                     />
                     <Input
                       id={`ingredient-unit-${ingredient.key}`}
@@ -570,17 +571,21 @@ export default function RecipeForm({
                         })
                       }
                       placeholder={t('ingredients.unitPlaceholder')}
+                      className='max-sm:col-span-2'
                     />
-                    <RemoveButton
-                      label={t('ingredients.remove', { number: index + 1 })}
-                      onClick={() =>
-                        setIngredients((current) =>
-                          current.filter(
-                            (item) => item.key !== ingredient.key,
-                          ),
-                        )
-                      }
-                    />
+                    {/* Điện thoại: nút xoá lên cùng hàng với ảnh + tên, hàng dưới là số lượng + đơn vị */}
+                    <div className='max-sm:col-start-4 max-sm:row-start-1'>
+                      <RemoveButton
+                        label={t('ingredients.remove', { number: index + 1 })}
+                        onClick={() =>
+                          setIngredients((current) =>
+                            current.filter(
+                              (item) => item.key !== ingredient.key,
+                            ),
+                          )
+                        }
+                      />
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -620,7 +625,7 @@ export default function RecipeForm({
                 {tools.map((tool, index) => (
                   <li
                     key={tool.key}
-                    className='grid grid-cols-[auto_minmax(0,1fr)_7rem_auto] items-center gap-3'
+                    className='grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)_7rem_auto] sm:gap-3'
                   >
                     <FileSelect
                       id={`tool-image-${tool.key}`}
@@ -649,28 +654,33 @@ export default function RecipeForm({
                       required
                       placeholder={t('tools.namePlaceholder')}
                     />
-                    <Input
-                      id={`tool-amount-${tool.key}`}
-                      aria-label={t('tools.amount', { number: index + 1 })}
-                      type='number'
-                      min='0'
-                      step='0.001'
-                      tone='accent'
-                      size='sm'
-                      value={tool.amount}
-                      onChange={(event) =>
-                        updateTool(tool.key, { amount: event.target.value })
-                      }
-                      placeholder={t('ingredients.amountPlaceholder')}
-                    />
-                    <RemoveButton
-                      label={t('tools.remove', { number: index + 1 })}
-                      onClick={() =>
-                        setTools((current) =>
-                          current.filter((item) => item.key !== tool.key),
-                        )
-                      }
-                    />
+                    {/* Điện thoại: tên dụng cụ được cả dòng (cùng hàng ảnh + nút xoá), số lượng xuống dưới. */}
+                    <div className='max-sm:col-start-2 max-sm:w-28'>
+                      <Input
+                        id={`tool-amount-${tool.key}`}
+                        aria-label={t('tools.amount', { number: index + 1 })}
+                        type='number'
+                        min='0'
+                        step='0.001'
+                        tone='accent'
+                        size='sm'
+                        value={tool.amount}
+                        onChange={(event) =>
+                          updateTool(tool.key, { amount: event.target.value })
+                        }
+                        placeholder={t('ingredients.amountPlaceholder')}
+                      />
+                    </div>
+                    <div className='max-sm:col-start-3 max-sm:row-start-1'>
+                      <RemoveButton
+                        label={t('tools.remove', { number: index + 1 })}
+                        onClick={() =>
+                          setTools((current) =>
+                            current.filter((item) => item.key !== tool.key),
+                          )
+                        }
+                      />
+                    </div>
                   </li>
                 ))}
               </ul>

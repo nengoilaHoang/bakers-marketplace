@@ -49,7 +49,7 @@ const AdminUsersPage: NextPageWithLayout = () => {
       title={t('users.title')}
       description={t('users.description')}
     >
-      <div className='flex flex-wrap items-center gap-3'>
+      <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
@@ -103,7 +103,7 @@ const AdminUsersPage: NextPageWithLayout = () => {
         <EmptyState icon='users' title={t('users.empty')} />
       ) : (
         <>
-          <Table caption={t('users.caption')}>
+          <Table caption={t('users.caption')} stack>
             <thead>
               <tr>
                 <Th>{t('users.columns.account')}</Th>
@@ -127,24 +127,26 @@ const AdminUsersPage: NextPageWithLayout = () => {
                     >
                       {user.displayName}
                     </Link>
-                    <span className='block text-ink-muted'>{user.email}</span>
+                    <span className='block text-ink-muted max-lg:break-words'>{user.email}</span>
                   </Td>
-                  <Td className='whitespace-nowrap'>{t(`status.role.${user.role}`)}</Td>
-                  <Td>
+                  <Td label={t('users.columns.role')} className='whitespace-nowrap'>{t(`status.role.${user.role}`)}</Td>
+                  <Td label={t('users.columns.status')}>
                     <UserStatusBadge status={user.status} />
                   </Td>
-                  <Td className='whitespace-nowrap'>
+                  <Td label={t('users.columns.reports')} className='whitespace-nowrap'>
                     <PendingCount count={user.pendingReportCount} />
                   </Td>
-                  <Td align='right'>{user.warningCount}</Td>
-                  <Td className='whitespace-nowrap text-ink-muted'>
+                  <Td label={t('users.columns.warnings')} align='right'>{user.warningCount}</Td>
+                  <Td label={t('users.columns.createdAt')} className='whitespace-nowrap text-ink-muted'>
                     {formatDate(user.createdAt)}
                   </Td>
                   <Td align='right'>
-                    <ButtonLink href={`/admin/users/${user.id}`} variant='ghost' size='sm'>
-                      {t('shared.details')}
-                      <Icon name='chevron-right' className='size-4' />
-                    </ButtonLink>
+                    <div className='max-lg:flex max-lg:justify-end'>
+                      <ButtonLink href={`/admin/users/${user.id}`} variant='ghost' size='sm' className='max-lg:h-10'>
+                        {t('shared.details')}
+                        <Icon name='chevron-right' className='size-4' />
+                      </ButtonLink>
+                    </div>
                   </Td>
                 </tr>
               ))}

@@ -93,7 +93,13 @@ export default function AuthShell({
         </Head>
         {topBar && (
           <div className='mx-auto flex w-full max-w-page items-center justify-between px-4 pt-4 sm:px-6 lg:pt-6'>
-            <Logo size='sm' />
+            {/* Điện thoại: chỉ hiện biểu tượng, chữ thương hiệu dài đẩy nút đóng ra ngoài màn hình. */}
+            <div className='flex sm:hidden'>
+              <Logo size='sm' showWordmark={false} />
+            </div>
+            <div className='flex max-sm:hidden'>
+              <Logo size='sm' />
+            </div>
             <div className='flex items-center gap-2'>
               <LanguageSwitch />
               <IconLink href='/' label={t('backHome')} variant='ghost' size='md'>

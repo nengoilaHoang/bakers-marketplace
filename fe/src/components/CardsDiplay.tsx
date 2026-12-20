@@ -4,7 +4,6 @@ import {
   createSavedPaymentMethod,
   getSavedPaymentMethods,
   type PaymentMethodType,
-  SavedDomesticCard,
   SavedInternationalCard,
   SavedPaymentMethod,
 } from '@/services/payments';
@@ -240,11 +239,7 @@ const CardsDisplay = ({
     useState(false);
 
   const [icOpen, setIcOpen] = useState(false);
-  const [dcOpen, setDcOpen] = useState(false);
 
-  const [dcSavedMethods, setDcSavedMethods] = useState<
-    Array<SavedDomesticCard>
-  >([]);
   const [icSavedMethods, setIcSavedMethods] = useState<
     Array<SavedInternationalCard>
   >([]);
@@ -271,13 +266,9 @@ const CardsDisplay = ({
         .then((res) => {
           if (controller.signal.aborted) return;
           const list = res.data ?? [];
-          const dcMethods = list.filter(
-            (m) => m.methodType === 'DOMESTIC_CARD',
-          );
           const icMethods = list.filter(
             (m) => m.methodType === 'INTERNATIONAL_CARD',
           );
-          setDcSavedMethods(dcMethods);
           setIcSavedMethods(icMethods);
           const defaultMethod =
             list.find((m) => m.isDefault) ?? list[0] ?? null;
@@ -309,7 +300,6 @@ const CardsDisplay = ({
 
   const handleOpenModal = useCallback(() => {
     setIcOpen(false);
-    setDcOpen(false);
     setIsAddInternationalPaymentOpen(false);
     setSelectionModalOpen(true);
   }, []);
@@ -317,14 +307,11 @@ const CardsDisplay = ({
   const handleCloseModal = useCallback(() => {
     setSelectionModalOpen(false);
     setIcOpen(false);
-    setDcOpen(false);
     setIsAddInternationalPaymentOpen(false);
   }, []);
 
   const selectedIcMethod =
     icSavedMethods.find((m) => m.id === selectedId) ?? null;
-  const selectedDcMethod =
-    dcSavedMethods.find((m) => m.id === selectedId) ?? null;
 
   return (
     <>
@@ -335,8 +322,8 @@ const CardsDisplay = ({
             {t('title')}
           </h2>
           {(selectedIcMethod ||
-            selectedDcMethod ||
-            selectedMethodType === 'DOMESTIC_CARD') && (
+            selectedMethodType === 'ATM' ||
+            selectedMethodType === 'QR_CODE') && (
             <Button
               type='button'
               variant='outline'
@@ -382,25 +369,21 @@ const CardsDisplay = ({
               </span>
             </span>
           </div>
-        ) : selectedDcMethod || selectedMethodType === 'DOMESTIC_CARD' ? (
+        ) : selectedMethodType === 'ATM' || selectedMethodType === 'QR_CODE' ? (
           <div className='flex items-center gap-4 rounded-box border border-primary bg-primary-tint px-4 py-3 shadow-rest'>
             <PaymentMethodArt kind='domestic' size='sm' />
             <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
               <span className='text-body-sm font-medium text-ink'>
-                {selectedDcMethod
-                  ? t('domesticSelected')
-                  : t('viaVnpay')}
+                {t('viaVnpay')}
               </span>
               <span className='text-caption font-light text-ink-muted'>
-                {t('domesticHint')}
+                {selectedMethodType === 'ATM' ? t('atmHint') : t('qrCodeHint')}
               </span>
             </span>
-            {!selectedDcMethod && (
-              <span className='inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-micro font-medium text-on-primary'>
-                <Icon name='check' className='size-3.5' />
-                {t('selected')}
-              </span>
-            )}
+            <span className='inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-micro font-medium text-on-primary'>
+              <Icon name='check' className='size-3.5' />
+              {t('selected')}
+            </span>
           </div>
         ) : (
           <div className='flex flex-col gap-3'>
@@ -430,26 +413,35 @@ const CardsDisplay = ({
         size='content'
       >
         <div className='flex flex-col gap-4'>
-          {!icOpen && !dcOpen && !isAddInternationalPaymentOpen && (
+          {!icOpen && !isAddInternationalPaymentOpen && (
             <div className='flex flex-col gap-3'>
               <MethodOption
                 kind='international'
                 title={t('methods.international.title')}
                 description={t('methods.international.description')}
                 onClick={() => {
-                  setDcOpen(false);
                   setIcOpen(true);
                 }}
               />
 
               <MethodOption
                 kind='domestic'
-                title={t('methods.domestic.title')}
-                description={t('methods.domestic.description')}
+                title={t('methods.atm.title')}
+                description={t('methods.atm.description')}
                 onClick={() => {
                   setIcOpen(false);
-                  setDcOpen(false);
-                  onSelect(null, 'DOMESTIC_CARD');
+                  onSelect(null, 'ATM');
+                  handleCloseModal();
+                }}
+              />
+
+              <MethodOption
+                kind='domestic'
+                title={t('methods.qrCode.title')}
+                description={t('methods.qrCode.description')}
+                onClick={() => {
+                  setIcOpen(false);
+                  onSelect(null, 'QR_CODE');
                   handleCloseModal();
                 }}
               />

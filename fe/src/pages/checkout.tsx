@@ -149,7 +149,8 @@ function CheckoutSteps({ step }: Readonly<{ step: number }>) {
               >
                 {isDone ? <Icon name='check' className='size-4' /> : number}
               </span>
-              <span className={cn(isCurrent ? 'font-semibold text-ink' : 'text-ink-muted')}>{label}</span>
+              {/* Điện thoại: hai nhãn không vừa một hàng nên chỉ hiện nhãn bước đang làm, bước kia chỉ còn số */}
+              <span className={cn(isCurrent ? 'font-semibold text-ink' : 'text-ink-muted max-sm:sr-only')}>{label}</span>
             </span>
           </li>
         );

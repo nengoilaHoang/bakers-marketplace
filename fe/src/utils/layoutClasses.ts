@@ -24,30 +24,32 @@ import { DeviceBreakpoint } from '@/types/canvas';
 import { CSSProperties } from 'react';
 import { FlattenComponent } from './flattenLayout';
 
+// Cỡ chữ hero theo bề rộng khung hero (container query). Bậc lớn nhất chỉ dùng từ @4xl (56rem):
+// ở tablet (~768px) chữ to bằng desktop làm tiêu đề/phụ đề đè lên nhóm nút CTA.
 export const HERO_TYPOGRAPHY_PRESETS: Record<
   HeroBannerContentSize,
   { eyebrow: string; title: string; subtitle: string }
 > = {
   compact: {
     eyebrow: 'text-[10px] @sm:text-xs tracking-wider uppercase',
-    title: 'text-lg @sm:text-2xl @md:text-3xl @lg:text-4xl leading-tight',
+    title: 'text-lg @sm:text-2xl @md:text-3xl @4xl:text-4xl leading-tight',
     subtitle: 'text-xs @sm:text-sm @md:text-base text-ink-muted',
   },
   medium: {
     eyebrow: 'text-[10px] @sm:text-xs @md:text-sm tracking-wider uppercase',
-    title: 'text-xl @sm:text-3xl @md:text-4xl @lg:text-5xl leading-tight',
-    subtitle: 'text-xs @sm:text-sm @md:text-base @lg:text-lg text-ink-muted',
+    title: 'text-xl @sm:text-3xl @md:text-4xl @4xl:text-5xl leading-tight',
+    subtitle: 'text-xs @sm:text-sm @md:text-base @4xl:text-lg text-ink-muted',
   },
   large: {
     eyebrow: 'text-xs @sm:text-sm tracking-widest uppercase',
-    title: 'text-2xl @sm:text-4xl @md:text-5xl @lg:text-6xl leading-tight',
-    subtitle: 'text-sm @sm:text-base @md:text-lg @lg:text-xl text-ink-muted',
+    title: 'text-2xl @sm:text-4xl @md:text-5xl @4xl:text-6xl leading-tight',
+    subtitle: 'text-sm @sm:text-base @md:text-lg @4xl:text-xl text-ink-muted',
   },
   impact: {
     eyebrow: 'text-xs @sm:text-sm @md:text-base tracking-widest uppercase',
     title:
-      'text-3xl @sm:text-5xl @md:text-6xl @lg:text-7xl leading-none tracking-tight',
-    subtitle: 'text-sm @sm:text-lg @md:text-xl @lg:text-2xl text-ink-muted',
+      'text-3xl @sm:text-5xl @md:text-6xl @4xl:text-7xl leading-none tracking-tight',
+    subtitle: 'text-sm @sm:text-lg @md:text-xl @4xl:text-2xl text-ink-muted',
   },
 };
 

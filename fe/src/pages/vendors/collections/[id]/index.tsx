@@ -99,8 +99,9 @@ const CollectionDetailPage: NextPageWithLayout = () => {
       }
     >
       <Panel>
-        <dl className='grid gap-4 text-body-sm sm:grid-cols-3'>
-          <div>
+        {/* Điện thoại: slug một dòng riêng, hai ô còn lại chia đôi */}
+        <dl className='grid grid-cols-2 gap-4 text-body-sm sm:grid-cols-3'>
+          <div className='col-span-2 sm:col-span-1'>
             <dt className='text-ink-muted'>{t('detail.slug')}</dt>
             <dd className='text-ink'>{collection.slug}</dd>
           </div>

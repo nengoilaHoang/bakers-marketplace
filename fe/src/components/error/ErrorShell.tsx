@@ -36,7 +36,7 @@ export default function ErrorShell({
             <title>{`${title} — ${BRAND.name}`}</title>
           </Head>
 
-          <header className='border-b border-line bg-card px-6'>
+          <header className='border-b border-line bg-card px-4 sm:px-6'>
             <div className='mx-auto flex h-15 max-w-page items-center justify-between lg:h-18'>
               <Logo size='sm' />
               <Link
@@ -65,7 +65,7 @@ export default function ErrorShell({
         <title>{`${title} — ${BRAND.name}`}</title>
       </Head>
 
-      <header className='border-b border-line bg-page px-6 py-4 shadow-header'>
+      <header className='border-b border-line bg-page px-4 py-4 shadow-header sm:px-6'>
         <div className='mx-auto flex max-w-page items-center justify-between'>
           <Logo size='sm' />
           <Link

@@ -6,8 +6,15 @@ const VNP_HASH_SECRET = process.env.VNP_HASH_SECRET!;
 const VNP_URL = process.env.VNP_URL!;
 const VNP_RETURN_URL = process.env.VNP_RETURN_URL!;
 
+const ALLOWED_VNPAY_METHODS = {
+  QR_CODE: 'VNPAYQR',
+  ATM: 'VNBANK',
+} as const;
+
+type AllowedMethod = keyof typeof ALLOWED_VNPAY_METHODS;
+
 export class VNPService {
-  private readonly stripeTag = '[VNPAY]';
+  private readonly tag = '[VNPAY]';
 
   constructor(private readonly paymentDao: PaymentDao) {}
 
@@ -50,6 +57,7 @@ export class VNPService {
   public createPaymentUrl = (
     orderId: string,
     amountVnd: number,
+    method: AllowedMethod,
     orderInfo?: string,
     ipAddr?: string,
   ) => {
@@ -66,6 +74,7 @@ export class VNPService {
       vnp_OrderInfo: orderInfo || `Thanh toan don hang ${orderId}`,
       vnp_OrderType: 'other',
       vnp_Locale: 'vn',
+      vnp_BankCode: ALLOWED_VNPAY_METHODS[method as AllowedMethod],
       vnp_ReturnUrl: VNP_RETURN_URL,
       vnp_IpAddr: ipAddr || '127.0.0.1',
       vnp_CreateDate: this.formatVnpDate(now),

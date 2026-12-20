@@ -56,15 +56,16 @@ export default function MyPreOrdersPage() {
         </p>
 
         <nav aria-label={t('filterLabel')} className='mt-6'>
-          <ul className='flex flex-wrap gap-2'>
-            <li>
-              <Chip href='/pre-orders' active={!status} scroll={false}>
+          {/* Điện thoại: một hàng chip cuộn ngang (tràn sát mép màn hình) thay vì xếp 4 hàng */}
+          <ul className='flex flex-wrap gap-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:[scrollbar-width:none]'>
+            <li className='shrink-0'>
+              <Chip href='/pre-orders' active={!status} scroll={false} className='whitespace-nowrap'>
                 {t('all')}
               </Chip>
             </li>
             {FILTERS.map((item) => (
-              <li key={item}>
-                <Chip href={`/pre-orders?status=${item}`} active={status === item} scroll={false}>
+              <li key={item} className='shrink-0'>
+                <Chip href={`/pre-orders?status=${item}`} active={status === item} scroll={false} className='whitespace-nowrap'>
                   {statusLabel(PRE_ORDER_STATUS[item])}
                 </Chip>
               </li>

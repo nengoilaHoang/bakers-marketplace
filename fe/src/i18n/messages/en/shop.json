@@ -257,9 +257,9 @@
     "change": "Change",
     "default": "Default",
     "cardSubtitle": "{network} · Expires {expiry}",
-    "domesticSelected": "Domestic card selected",
     "viaVnpay": "Pay via VNPAY",
-    "domesticHint": "Vietnamese bank ATM card",
+    "atmHint": "Vietnamese bank ATM card / account",
+    "qrCodeHint": "VNPAY-QR / banking app QR scan",
     "selected": "Selected",
     "choose": "Choose a payment method",
     "methods": {
@@ -267,9 +267,13 @@
         "title": "International card (Visa, Mastercard)",
         "description": "Save your card once and pick it quickly next time."
       },
-      "domestic": {
-        "title": "Domestic card (VNPAY)",
-        "description": "Pay through the VNPAY gateway with a Vietnamese ATM card."
+      "atm": {
+        "title": "Bank / ATM card (VNPAY)",
+        "description": "Pay through the VNPAY gateway with a Vietnamese bank ATM card."
+      },
+      "qrCode": {
+        "title": "QR Code (VNPAY-QR)",
+        "description": "Scan a QR code with your banking app via VNPAY."
       }
     },
     "modal": {

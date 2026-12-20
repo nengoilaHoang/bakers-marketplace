@@ -40,7 +40,7 @@ export default function DashboardPage({
   return (
     <div
       className={cn(
-        'mx-auto w-full px-4 py-8 sm:px-8 lg:py-10',
+        'mx-auto w-full px-4 py-6 sm:px-8 sm:py-8 lg:py-10',
         // page: trải hết khung nội dung (bảng nhiều cột không phải cuộn ngang); narrow: form, chi tiết.
         size === 'narrow' && 'max-w-narrow',
       )}
@@ -49,10 +49,12 @@ export default function DashboardPage({
 
       {breadcrumb && <Breadcrumb items={breadcrumb} className='-ml-2 mb-2' />}
 
-      <header data-tour='page-header' className='flex flex-wrap items-end justify-between gap-4'>
+      {/* Điện thoại: nút hành động xuống dòng dưới tiêu đề, trải hết chiều ngang */}
+      <header data-tour='page-header' className='flex flex-wrap items-end justify-between gap-4 max-sm:gap-3'>
         <div className='min-w-0'>
-          <div className='flex items-center gap-2'>
-            <h1 className='text-h2 font-semibold text-ink'>{heading ?? title}</h1>
+          {/* items-start: tiêu đề kèm badge xuống dòng thì nút "?" vẫn đứng cạnh dòng đầu */}
+          <div className='flex items-start gap-2'>
+            <h1 className='min-w-0 text-h2 font-semibold text-ink wrap-break-word'>{heading ?? title}</h1>
             {helpSection && (
               <Link
                 href={`/vendors/help#${helpSection}`}
@@ -69,13 +71,13 @@ export default function DashboardPage({
           )}
         </div>
         {actions && (
-          <div data-tour='page-actions' className='flex flex-wrap items-center gap-2'>
+          <div data-tour='page-actions' className='flex flex-wrap items-center gap-2 max-sm:w-full'>
             {actions}
           </div>
         )}
       </header>
 
-      <div className='mt-8 flex flex-col gap-6'>{children}</div>
+      <div className='mt-6 flex flex-col gap-6 sm:mt-8'>{children}</div>
     </div>
   );
 }

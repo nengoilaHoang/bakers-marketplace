@@ -27,12 +27,12 @@ function FooterLinks({ id, title, links }: { id: string; title: string; links: F
       <h2 id={id} className='font-semibold text-on-primary'>
         {title}
       </h2>
-      <ul className='mt-3 flex flex-col gap-1'>
+      <ul className='mt-3 flex flex-col gap-1 max-sm:gap-0'>
         {links.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
-              className='inline-block rounded-control py-0.5 text-body-sm text-plum-100 outline-none transition-colors hover:text-on-primary hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
+              className='inline-block rounded-control py-0.5 max-sm:py-1.5 text-body-sm text-plum-100 outline-none transition-colors hover:text-on-primary hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
             >
               {t(`links.${link.labelKey}`)}
             </Link>
@@ -50,7 +50,8 @@ export default function SiteFooterB() {
   const tb = useTranslations('common.brand');
   return (
     <footer className='mt-16 bg-plum-800 text-plum-100 scallop-edge-top [--scallop-color:var(--color-plum-800)]'>
-      <div className='mx-auto max-w-page px-4 pt-12 pb-6 sm:px-6'>
+      {/* Điện thoại: chừa đáy để dòng bản quyền không nằm dưới Kiến góc màn hình */}
+      <div className='mx-auto max-w-page px-4 pt-12 pb-24 sm:px-6 sm:pb-6'>
         <div className='grid gap-10 md:grid-cols-[2fr_1fr_1fr] lg:gap-8'>
           <section aria-label={t('about')}>
             <Logo tone='inverse' size='sm' />

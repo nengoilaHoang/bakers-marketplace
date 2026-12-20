@@ -257,9 +257,9 @@
     "change": "Thay đổi",
     "default": "Mặc định",
     "cardSubtitle": "{network} · Hết hạn {expiry}",
-    "domesticSelected": "Thẻ nội địa đã chọn",
     "viaVnpay": "Thanh toán qua VNPAY",
-    "domesticHint": "Thẻ ATM ngân hàng trong nước",
+    "atmHint": "Thẻ ATM / tài khoản ngân hàng trong nước",
+    "qrCodeHint": "Quét mã VNPAY-QR bằng ứng dụng ngân hàng",
     "selected": "Đã chọn",
     "choose": "Chọn phương thức thanh toán",
     "methods": {
@@ -267,9 +267,13 @@
         "title": "Thẻ quốc tế (Visa, Mastercard)",
         "description": "Lưu thẻ một lần, lần sau chọn lại nhanh."
       },
-      "domestic": {
-        "title": "Thẻ nội địa (VNPAY)",
-        "description": "Thanh toán qua cổng VNPAY bằng thẻ ATM trong nước."
+      "atm": {
+        "title": "Thẻ ATM / Ngân hàng nội địa (VNPAY)",
+        "description": "Thanh toán qua cổng VNPAY bằng thẻ ATM ngân hàng trong nước."
+      },
+      "qrCode": {
+        "title": "Mã QR (VNPAY-QR)",
+        "description": "Quét mã QR bằng ứng dụng ngân hàng qua cổng VNPAY."
       }
     },
     "modal": {

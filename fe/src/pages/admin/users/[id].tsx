@@ -168,7 +168,7 @@ const AdminUserDetailPage: NextPageWithLayout = () => {
         </Alert>
       )}
 
-      <div className='grid items-start gap-6 lg:grid-cols-3'>
+      <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-3'>
         <div className='flex flex-col gap-6 lg:col-span-2'>
           <Panel
             title={t('userDetail.reportsTitle', { count: data.reports.length })}

@@ -90,21 +90,38 @@ services:
         condition: service_healthy
     command: npm run dev:docker
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://localhost:4000/health'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
       interval: 10s
       timeout: 5s
       retries: 30
       start_period: 600s
     develop:
       watch:
-        - action: sync+restart
+        - action: sync
           path: ./be/src
+          ignore:
+            - db/migrations/
+            - db/seed-data/
+            - db/seeds/
           target: /app/src
           initial_sync: true
         - action: rebuild
           path: ./be/package.json
         - action: rebuild
           path: ./be/package-lock.json
+        - action: sync+restart
+          path: ./be/src/db/migrations/
+          target: /app/src/db/migrations/
+        - action: sync+restart
+          path: ./be/src/db/seed-data/
+          target: /app/src/db/seed-data/
+        - action: sync+restart
+          path: ./be/src/db/seeds/
+          target: /app/src/db/seeds/
 
   #fe
   frontend:
@@ -114,6 +131,11 @@ services:
       dockerfile: fe/Dockerfile
       target: base
     restart: always
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    dns_search:
+      - .
     environment:
       NEXT_PUBLIC_API_URL: http://backend:4000/api
     env_file:
@@ -151,6 +173,11 @@ services:
       dockerfile: ai/Dockerfile
     container_name: bakers_ai
     restart: always
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    dns_search:
+      - .
     networks:
       - bakers_network
     ports:
@@ -176,7 +203,11 @@ services:
         "/app/src",
       ]
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; urllib.request.urlopen(''http://localhost:8000/health'')"',
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -196,6 +227,11 @@ services:
     image: alpine/ollama:latest
     container_name: bakers_ollama
     restart: always
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    dns_search:
+      - .
     networks:
       - bakers_network
     ports:

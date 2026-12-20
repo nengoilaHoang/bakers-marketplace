@@ -41,7 +41,7 @@ const AdminVendorsPage: NextPageWithLayout = () => {
       title={t('vendors.title')}
       description={t('vendors.description')}
     >
-      <div className='flex flex-wrap items-center gap-3'>
+      <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
@@ -75,7 +75,7 @@ const AdminVendorsPage: NextPageWithLayout = () => {
         <EmptyState icon='cart' title={t('vendors.empty')} />
       ) : (
         <>
-          <Table caption={t('vendors.caption')}>
+          <Table caption={t('vendors.caption')} stack>
             <thead>
               <tr>
                 <Th>{t('vendors.columns.vendor')}</Th>
@@ -98,21 +98,23 @@ const AdminVendorsPage: NextPageWithLayout = () => {
                     >
                       {vendor.displayName}
                     </Link>
-                    <span className='block text-ink-muted'>{vendor.email}</span>
+                    <span className='block text-ink-muted max-lg:break-words'>{vendor.email}</span>
                   </Td>
-                  <Td>{vendor.brandName ?? <span className='text-ink-subtle'>—</span>}</Td>
-                  <Td className='whitespace-nowrap'>{vendor.taxCode}</Td>
-                  <Td>
+                  <Td label={t('vendors.columns.brand')}>{vendor.brandName ?? <span className='text-ink-subtle'>—</span>}</Td>
+                  <Td label={t('vendors.columns.taxCode')} className='whitespace-nowrap'>{vendor.taxCode}</Td>
+                  <Td label={t('vendors.columns.status')}>
                     <UserStatusBadge status={vendor.status} />
                   </Td>
-                  <Td className='whitespace-nowrap text-ink-muted'>
+                  <Td label={t('vendors.columns.approvedAt')} className='whitespace-nowrap text-ink-muted'>
                     {formatDate(vendor.registeredAt) ?? '—'}
                   </Td>
                   <Td align='right'>
-                    <ButtonLink href={`/admin/users/${vendor.id}`} variant='ghost' size='sm'>
-                      {t('shared.details')}
-                      <Icon name='chevron-right' className='size-4' />
-                    </ButtonLink>
+                    <div className='max-lg:flex max-lg:justify-end'>
+                      <ButtonLink href={`/admin/users/${vendor.id}`} variant='ghost' size='sm' className='max-lg:h-10'>
+                        {t('shared.details')}
+                        <Icon name='chevron-right' className='size-4' />
+                      </ButtonLink>
+                    </div>
                   </Td>
                 </tr>
               ))}

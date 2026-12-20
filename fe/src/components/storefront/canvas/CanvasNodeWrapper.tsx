@@ -6,6 +6,16 @@ import { getBaseLayoutClassesAndStyle } from '@/utils/layoutClasses';
 import React, { forwardRef, useCallback, useMemo } from 'react';
 import { NodeRendererMode } from '../NodeRenderer';
 
+// Phones: a block set to a fraction of its parent (25/50/75%) is too narrow to read, so it
+// takes almost the full row below `sm`; a fixed pixel width never grows past the screen.
+// Desktop and tablet keep the configured width.
+const getMobileWidthClass = (config: FlattenComponent['config']) => {
+  const width = config && 'w' in config ? config.w : undefined;
+  if (width === 'sm' || width === 'md' || width === 'lg') return 'max-sm:w-11/12!';
+  if (typeof width === 'number') return 'max-md:max-w-full';
+  return '';
+};
+
 const setRef = <T,>(ref: React.Ref<T> | null | undefined, value: T | null) => {
   if (typeof ref === 'function') {
     ref(value);
@@ -45,7 +55,11 @@ const ActiveNodeWrapper = forwardRef<
     <div
       ref={ref}
       id={component.id}
-      className={cn(baseClasses, className)}
+      className={cn(
+        baseClasses,
+        getMobileWidthClass(component.config),
+        className,
+      )}
       style={{ ...baseStyle, ...style }}
       {...restProps}
     >
@@ -143,6 +157,7 @@ const EditorNodeWrapper = forwardRef<HTMLDivElement, CanvasNodeWrapperProps>(
         id={id}
         className={cn(
           baseClasses,
+          getMobileWidthClass(component.config),
           isEditor && isDragging && 'relative z-50',
           className,
         )}

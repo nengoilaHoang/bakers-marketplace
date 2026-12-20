@@ -113,7 +113,7 @@ const VendorWalletPage: NextPageWithLayout = () => {
           />
         ) : (
           <div className='flex flex-col gap-4'>
-            <Table caption={t('history.caption')}>
+            <Table caption={t('history.caption')} stack>
               <thead>
                 <tr>
                   <Th>{t('history.columns.order')}</Th>
@@ -130,7 +130,7 @@ const VendorWalletPage: NextPageWithLayout = () => {
                     <Td className='whitespace-nowrap'>
                       <Link
                         href={`/vendors/orders/${entry.orderId}`}
-                        className='font-medium text-ink hover:underline'
+                        className='font-medium text-ink hover:underline max-lg:text-body max-lg:font-semibold'
                       >
                         {entry.orderNumber}
                       </Link>
@@ -139,23 +139,25 @@ const VendorWalletPage: NextPageWithLayout = () => {
                         {entry.fromPreOrder && <Badge tone='neutral'>{t('history.recurring')}</Badge>}
                       </span>
                     </Td>
-                    <Td>
+                    <Td label={t('history.columns.status')}>
                       <Badge tone={ENTRY_TONES[entry.status]}>{t(`entryStatus.${entry.status}`)}</Badge>
                     </Td>
-                    <Td align='right' className='whitespace-nowrap'>
+                    <Td label={t('history.columns.gross')} align='right' className='whitespace-nowrap'>
                       {formatMoney(entry.grossAmount)}
                     </Td>
-                    <Td align='right' className='whitespace-nowrap text-ink-muted'>
+                    <Td label={t('history.columns.commission')} align='right' className='whitespace-nowrap text-ink-muted'>
                       −{formatMoney(entry.commissionAmount)}
                     </Td>
-                    <Td align='right' className='whitespace-nowrap font-medium text-ink'>
+                    <Td label={t('history.columns.net')} align='right' className='whitespace-nowrap font-medium text-ink'>
                       +{formatMoney(entry.netAmount)}
                     </Td>
-                    <Td className='whitespace-nowrap text-ink-muted'>
-                      {entry.movedAt ? formatDateTime(entry.movedAt) : '—'}
-                      <span className='block text-meta'>
-                        {entry.status === 'CREDITED' ? t('history.delivered') : t('history.approved')}
-                      </span>
+                    <Td label={t('history.columns.time')} className='whitespace-nowrap text-ink-muted'>
+                      <div>
+                        {entry.movedAt ? formatDateTime(entry.movedAt) : '—'}
+                        <span className='block text-meta'>
+                          {entry.status === 'CREDITED' ? t('history.delivered') : t('history.approved')}
+                        </span>
+                      </div>
                     </Td>
                   </tr>
                 ))}

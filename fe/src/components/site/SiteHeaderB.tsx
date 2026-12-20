@@ -46,6 +46,7 @@ function IngredientLink({ className }: { className?: string }) {
 // Giữ đủ chức năng của ui/SiteHeader (header cũ vẫn dùng cho trang mockup).
 export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
   const t = useTranslations('common.siteHeader');
+  const tLanguage = useTranslations('common.language');
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const { isAuthenticated } = useAuth();
@@ -107,7 +108,10 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
             >
               <Icon name='bookmark' className='size-6' />
             </IconLink>
-            <LanguageSwitch className='hidden sm:inline-flex' />
+            {/* Điện thoại: nút đổi ngôn ngữ nằm trong menu (#mobile-nav) để header không chật */}
+            <div className='hidden sm:flex'>
+              <LanguageSwitch />
+            </div>
             <CartLink />
             <NotificationBell />
             <div className='hidden lg:block'>
@@ -150,6 +154,10 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
               </li>
             ))}
           </ul>
+          <div className='flex items-center justify-between gap-3 border-t border-line px-7 py-3 sm:hidden'>
+            <span className='text-body-sm font-medium text-ink-muted'>{tLanguage('label')}</span>
+            <LanguageSwitch />
+          </div>
         </nav>
 
         {/* Hàng tìm kiếm trên mobile/tablet (và màn lg–xl: chỉ còn ô tìm, nút Tạo + gợi ý nguyên liệu đã có ở trên) */}

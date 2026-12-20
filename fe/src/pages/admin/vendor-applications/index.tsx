@@ -41,7 +41,7 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
       title={t('applications.title')}
       description={t('applications.description')}
     >
-      <div className='flex flex-wrap items-center gap-3'>
+      <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
@@ -75,7 +75,7 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
         <EmptyState icon='store' title={status === 'PENDING' ? t('applications.emptyPending') : t('applications.empty')} />
       ) : (
         <>
-          <Table caption={t('applications.caption')}>
+          <Table caption={t('applications.caption')} stack>
             <thead>
               <tr>
                 <Th>{t('applications.columns.brand')}</Th>
@@ -95,30 +95,32 @@ const AdminVendorApplicationsPage: NextPageWithLayout = () => {
 
                 return (
                   <tr key={application.id} className='hover:bg-surface-soft/60'>
-                    <Td className='whitespace-nowrap'>
+                    <Td>
                       <Link href={href} className='font-medium text-ink hover:underline'>
                         {application.brandName}
                       </Link>
                     </Td>
-                    <Td className='whitespace-nowrap'>
-                      <p className='text-ink'>{application.email}</p>
+                    <Td className='max-lg:-mt-1.5'>
+                      <p className='text-ink max-lg:break-words'>{application.email}</p>
                       <p className='text-ink-muted'>
                         {application.signInMethod === 'GOOGLE'
                           ? t('applications.signInGoogle')
                           : t('applications.signInPassword')}
                       </p>
                     </Td>
-                    <Td className='whitespace-nowrap'>{t(`status.businessType.${application.businessType}`)}</Td>
-                    <Td className='whitespace-nowrap'>{application.taxCode}</Td>
-                    <Td className='whitespace-nowrap text-ink-muted'>{formatDateTime(application.createdAt)}</Td>
-                    <Td>
+                    <Td label={t('applications.columns.businessType')} className='whitespace-nowrap'>{t(`status.businessType.${application.businessType}`)}</Td>
+                    <Td label={t('applications.columns.taxCode')} className='whitespace-nowrap'>{application.taxCode}</Td>
+                    <Td label={t('applications.columns.sentAt')} className='whitespace-nowrap text-ink-muted'>{formatDateTime(application.createdAt)}</Td>
+                    <Td label={t('applications.columns.status')}>
                       <ApplicationStatusBadge status={application.status} />
                     </Td>
                     <Td align='right'>
-                      <ButtonLink href={href} size='sm' variant={application.status === 'PENDING' ? 'outline' : 'ghost'}>
-                        {application.status === 'PENDING' ? t('applications.review') : t('shared.details')}
-                        <Icon name='chevron-right' className='size-4' />
-                      </ButtonLink>
+                      <div className='max-lg:flex max-lg:justify-end'>
+                        <ButtonLink href={href} size='sm' variant={application.status === 'PENDING' ? 'outline' : 'ghost'} className='max-lg:h-10'>
+                          {application.status === 'PENDING' ? t('applications.review') : t('shared.details')}
+                          <Icon name='chevron-right' className='size-4' />
+                        </ButtonLink>
+                      </div>
                     </Td>
                   </tr>
                 );

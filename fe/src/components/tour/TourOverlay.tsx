@@ -29,17 +29,34 @@ function currentPath(asPath: string) {
 
 function isVisible(element: Element) {
   const rect = element.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0;
+  // visibility: menu khu quản lý nằm trong ngăn kéo đang đóng (màn hình hẹp) vẫn có kích thước nhưng bị ẩn.
+  return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+}
+
+// Màn hình hẹp: phần tử cần chỉ nằm trong ngăn kéo điều hướng đang đóng → khoanh nút mở menu thay vào.
+function drawerButtonFor(element: Element): HTMLElement | null {
+  const drawer = element.closest<HTMLElement>('[data-tour="dashboard-sidebar"]');
+  if (!drawer?.id) return null;
+  return (
+    Array.from(document.querySelectorAll<HTMLElement>('[aria-controls]')).find(
+      (candidate) => candidate.getAttribute('aria-controls') === drawer.id && isVisible(candidate),
+    ) ?? null
+  );
 }
 
 function findTarget(step: TourStep): HTMLElement | null {
   if (!step.target) return null;
   const selectors = typeof step.target === 'string' ? [step.target] : step.target;
   for (const selector of selectors) {
-    const match = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(isVisible);
+    const matches = Array.from(document.querySelectorAll<HTMLElement>(selector));
+    const match = matches.find(isVisible);
     if (match) {
       const area = step.highlight ? match.closest<HTMLElement>(step.highlight) : null;
       return area ?? match;
+    }
+    for (const hidden of matches) {
+      const button = drawerButtonFor(hidden);
+      if (button) return button;
     }
   }
   return null;

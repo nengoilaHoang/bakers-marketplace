@@ -132,7 +132,7 @@ export default function UserHeader({
               <div className='relative flex shrink-0 flex-wrap items-center gap-2 sm:pt-6'>{actions}</div>
             )}
           </div>
-          <div className='border-t border-line px-3 py-3 sm:px-6'>
+          <div className='border-t border-line px-2 py-3 sm:px-6'>
             <PillTabs
               label={t('tabsLabel')}
               items={userTabs.map((section) => ({

@@ -1,8 +1,6 @@
 import database from '#/db/index.js';
 import {
 	type PersistSavedPaymentMethodInput,
-	SavedDomesticCardSchema,
-	SavedDomesticCardTableSchema,
 	SavedInternationalCardSchema,
 	SavedInternationalCardTableSchema,
 	type SavedPaymentMethod,
@@ -16,7 +14,6 @@ import z from 'zod';
 export class SavedPaymentMethodDao {
   private readonly tableName = 'saved_payment_methods';
   private readonly internationalCardsTable = 'saved_international_cards';
-  private readonly domesticCardsTable = 'saved_domestic_cards';
 
   constructor(private readonly knex: Knex) {}
 
@@ -24,10 +21,9 @@ export class SavedPaymentMethodDao {
     return await withTransaction(
       async (t) => {
         const rawData = await t(`${this.tableName} as pm`)
-          .leftJoin(`${this.domesticCardsTable} as dc`, 'pm.id', 'dc.id')
           .leftJoin(`${this.internationalCardsTable} as ic`, 'pm.id', 'ic.id')
           .where('pm.id', id)
-          .select('ic.*', 'dc.*', 'pm.*')
+          .select('ic.*', 'pm.*')
           .first();
         return rawData ? SavedPaymentMethodSchema.parse(rawData) : null;
       },
@@ -42,11 +38,10 @@ export class SavedPaymentMethodDao {
     return await withTransaction(
       async (t) => {
         const rawData = await t(`${this.tableName} as pm`)
-          .leftJoin(`${this.domesticCardsTable} as dc`, 'pm.id', 'dc.id')
           .leftJoin(`${this.internationalCardsTable} as ic`, 'pm.id', 'ic.id')
           .join('payment_profiles as pp', 'pp.id', 'pm.paymentProfileId')
           .where('pp.customerId', customerId)
-          .select('ic.*', 'dc.*', 'pm.*');
+          .select('ic.*', 'pm.*');
         return rawData.length
           ? z.array(SavedPaymentMethodSchema).parse(rawData)
           : [];
@@ -81,40 +76,22 @@ export class SavedPaymentMethodDao {
 
       const base = SavedPaymentMethodTableSchema.parse(baseRow);
 
-      if (payload.methodType === 'INTERNATIONAL_CARD') {
-        const [cardRow] = await t(this.internationalCardsTable)
-          .insert({
-            id: base.id,
-            network: payload.network,
-            expiryMonth: payload.expiryMonth,
-            expiryYear: payload.expiryYear,
-          })
-          .returning('*');
-
-        const card = SavedInternationalCardTableSchema.parse(cardRow);
-        return SavedInternationalCardSchema.parse({
-          ...base,
-          type: 'INTERNATIONAL_CARD',
-          network: card.network,
-          expiryMonth: card.expiryMonth,
-          expiryYear: card.expiryYear,
-        });
-      }
-
-      const [cardRow] = await t(this.domesticCardsTable)
+      const [cardRow] = await t(this.internationalCardsTable)
         .insert({
           id: base.id,
-          bankCode: payload.bankCode,
-          bankBin: payload.bankBin,
+          network: payload.network,
+          expiryMonth: payload.expiryMonth,
+          expiryYear: payload.expiryYear,
         })
         .returning('*');
 
-      const card = SavedDomesticCardTableSchema.parse(cardRow);
-      return SavedDomesticCardSchema.parse({
+      const card = SavedInternationalCardTableSchema.parse(cardRow);
+      return SavedInternationalCardSchema.parse({
         ...base,
-        type: 'DOMESTIC_CARD',
-        bankCode: card.bankCode,
-        bankBin: card.bankBin,
+        methodType: 'INTERNATIONAL_CARD',
+        network: card.network,
+        expiryMonth: card.expiryMonth,
+        expiryYear: card.expiryYear,
       });
     }, trx, this.knex);
   };

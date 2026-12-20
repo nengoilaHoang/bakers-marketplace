@@ -176,7 +176,8 @@ export default function SpendingPage() {
             ) : (
               <ul className='flex flex-col divide-y divide-line rounded-card bg-card px-5 shadow-rest sm:px-6'>
                 {products.data.products.map((product) => (
-                  <li key={product.productId ?? product.productTitle} className='flex flex-wrap items-center gap-4 py-4'>
+                  // Điện thoại: ảnh + tên một hàng, tiền + nút "Mua lại" xuống hàng dưới (sm trở lên: một hàng như cũ)
+                  <li key={product.productId ?? product.productTitle} className='grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 py-4 sm:flex sm:flex-wrap sm:items-center sm:gap-4'>
                     <CoverImage src={product.imageUrl} alt='' sizes='56px' iconSize='none' className='size-14 shrink-0 rounded-box' />
                     <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
                       {product.productSlug ? (
@@ -197,13 +198,15 @@ export default function SpendingPage() {
                         })}
                       </span>
                     </div>
-                    <span className='font-bold text-primary-strong tabular-nums'>{money(product.amount)}</span>
-                    {product.current && product.current.stock > 0 && (
-                      <Button variant='outline' size='sm' onClick={() => buyAgain(product)}>
-                        <Icon name='refresh' className='size-4' />
-                        {t('topProducts.buyAgain')}
-                      </Button>
-                    )}
+                    <div className='col-start-2 flex flex-wrap items-center justify-between gap-3 sm:contents'>
+                      <span className='font-bold text-primary-strong tabular-nums'>{money(product.amount)}</span>
+                      {product.current && product.current.stock > 0 && (
+                        <Button variant='outline' size='sm' onClick={() => buyAgain(product)}>
+                          <Icon name='refresh' className='size-4' />
+                          {t('topProducts.buyAgain')}
+                        </Button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

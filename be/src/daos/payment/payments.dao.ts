@@ -1,16 +1,16 @@
 import database from '#/db/index.js';
 import {
 	type CreatePaymentInput,
-	DomesticCardSchema,
 	DomesticCardTableSchema,
-	InternationalCardSchema,
+	DomesticPaymentSourceSchema,
+	InternationalCardPaymentSourceSchema,
 	InternationalCardTableSchema,
 	type Payment,
 	PaymentSchema,
 	type PaymentSource,
 	PaymentSourceTableSchema,
 	type PaymentStatus,
-	PaymentTableSchema,
+	PaymentTableSchema
 } from '#/models/payments/payments.model.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 import type { Knex } from 'knex';
@@ -34,72 +34,77 @@ export class PaymentDao {
     payload: CreatePaymentRecordInput,
     trx?: Knex.Transaction,
   ): Promise<Payment> => {
-    return await withTransaction(async (t) => {
-      let paymentSource: PaymentSource | null = null;
+    return await withTransaction(
+      async (t) => {
+        let paymentSource: PaymentSource | null = null;
 
-      if (payload.paymentSource) {
-        const [sourceRow] = await t(this.paymentSourcesTable)
+        if (payload.paymentSource) {
+          const [sourceRow] = await t(this.paymentSourcesTable)
+            .insert({})
+            .returning('*');
+
+          const baseSource = PaymentSourceTableSchema.parse(sourceRow);
+
+          if (payload.paymentSource.type === 'INTERNATIONAL_CARD') {
+            const [cardRow] = await t(this.internationalCardsTable)
+              .insert({
+                id: baseSource.id,
+                maskedNumber: payload.paymentSource.maskedNumber,
+                cardHolderName: payload.paymentSource.cardHolderName,
+                network: payload.paymentSource.network,
+              })
+              .returning('*');
+
+            const card = InternationalCardTableSchema.parse(cardRow);
+            paymentSource = InternationalCardPaymentSourceSchema.parse({
+              id: baseSource.id,
+              type: 'INTERNATIONAL_CARD',
+              maskedNumber: card.maskedNumber,
+              cardHolderName: card.cardHolderName,
+              network: card.network,
+            });
+          } else {
+            const [cardRow] = await t(this.domesticCardsTable)
+              .insert({
+                id: baseSource.id,
+                bankCode: payload.paymentSource.bankCode,
+                bankBin: payload.paymentSource.bankBin,
+              })
+              .returning('*');
+
+            const card = DomesticCardTableSchema.parse(cardRow);
+            paymentSource = DomesticPaymentSourceSchema.parse({
+              id: baseSource.id,
+              type: payload.paymentSource.type,
+              bankCode: card.bankCode,
+              bankBin: card.bankBin,
+            });
+          }
+        }
+
+        const [paymentRow] = await t(this.tableName)
           .insert({
-            maskedNumber: payload.paymentSource.maskedNumber,
-            cardHolderName: payload.paymentSource.cardHolderName,
+            orderId: payload.orderId,
+            paymentMethod: payload.paymentMethod,
+            paymentStatus: payload.paymentStatus ?? 'PROCESSING',
+            paymentSourceId: paymentSource?.id ?? null,
+            transactionRef: payload.transactionRef ?? null,
+            amount: payload.amount,
+            currency: payload.currency ?? 'VND',
+            paidAt: payload.paidAt ?? null,
           })
           .returning('*');
 
-        const baseSource = PaymentSourceTableSchema.parse(sourceRow);
+        const payment = PaymentTableSchema.parse(paymentRow);
 
-        if (payload.paymentSource.type === 'INTERNATIONAL_CARD') {
-          const [cardRow] = await t(this.internationalCardsTable)
-            .insert({
-              id: baseSource.id,
-              network: payload.paymentSource.network,
-            })
-            .returning('*');
-
-          const card = InternationalCardTableSchema.parse(cardRow);
-          paymentSource = InternationalCardSchema.parse({
-            ...baseSource,
-            type: 'INTERNATIONAL_CARD',
-            network: card.network,
-          });
-        } else {
-          const [cardRow] = await t(this.domesticCardsTable)
-            .insert({
-              id: baseSource.id,
-              bankCode: payload.paymentSource.bankCode,
-              bankBin: payload.paymentSource.bankBin,
-            })
-            .returning('*');
-
-          const card = DomesticCardTableSchema.parse(cardRow);
-          paymentSource = DomesticCardSchema.parse({
-            ...baseSource,
-            type: 'DOMESTIC_CARD',
-            bankCode: card.bankCode,
-            bankBin: card.bankBin,
-          });
-        }
-      }
-
-      const [paymentRow] = await t(this.tableName)
-        .insert({
-          orderId: payload.orderId,
-          paymentMethod: payload.paymentMethod,
-          paymentStatus: payload.paymentStatus ?? 'PROCESSING',
-          paymentSourceId: paymentSource?.id ?? null,
-          transactionRef: payload.transactionRef ?? null,
-          amount: payload.amount,
-          currency: payload.currency ?? 'VND',
-          paidAt: payload.paidAt ?? null,
-        })
-        .returning('*');
-
-      const payment = PaymentTableSchema.parse(paymentRow);
-
-      return PaymentSchema.parse({
-        ...payment,
-        paymentSource,
-      });
-    }, trx, this.knex);
+        return PaymentSchema.parse({
+          ...payment,
+          paymentSource,
+        });
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public getByOrderId = async (
@@ -107,31 +112,39 @@ export class PaymentDao {
     status?: PaymentStatus,
     trx?: Knex.Transaction,
   ): Promise<Payment | null> => {
-    return await withTransaction(async (t) => {
-      // Without a status: the order's latest payment, whatever its state
-      const query = t(this.tableName).select('*').where({ orderId });
-      if (status) query.where({ paymentStatus: status });
-      const paymentRow = await query.orderBy('createdAt', 'desc').first();
-      if (!paymentRow) return null;
-      const payment = PaymentTableSchema.parse(paymentRow);
-      return PaymentSchema.parse(payment);
-    }, trx, this.knex);
+    return await withTransaction(
+      async (t) => {
+        // Without a status: the order's latest payment, whatever its state
+        const query = t(this.tableName).select('*').where({ orderId });
+        if (status) query.where({ paymentStatus: status });
+        const paymentRow = await query.orderBy('createdAt', 'desc').first();
+        if (!paymentRow) return null;
+        const payment = PaymentTableSchema.parse(paymentRow);
+        return PaymentSchema.parse(payment);
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public getByTransactionRef = async (
     transactionRef: string,
     trx?: Knex.Transaction,
   ): Promise<Payment | null> => {
-    return await withTransaction(async (t) => {
-      const paymentRow = await t(this.tableName)
-        .select('*')
-        .where({ transactionRef })
-        .orderBy('createdAt', 'desc')
-        .first();
-      if (!paymentRow) return null;
-      const payment = PaymentTableSchema.parse(paymentRow);
-      return PaymentSchema.parse(payment);
-    }, trx, this.knex);
+    return await withTransaction(
+      async (t) => {
+        const paymentRow = await t(this.tableName)
+          .select('*')
+          .where({ transactionRef })
+          .orderBy('createdAt', 'desc')
+          .first();
+        if (!paymentRow) return null;
+        const payment = PaymentTableSchema.parse(paymentRow);
+        return PaymentSchema.parse(payment);
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public updateStatus = async (
@@ -143,22 +156,26 @@ export class PaymentDao {
     },
     trx?: Knex.Transaction,
   ): Promise<Payment> => {
-    return await withTransaction(async (t) => {
-      const [paymentRow] = await t(this.tableName)
-        .where({ id })
-        .update({
-          paymentStatus: updates.paymentStatus,
-          ...(updates.transactionRef !== undefined
-            ? { transactionRef: updates.transactionRef }
-            : {}),
-          ...(updates.paidAt !== undefined ? { paidAt: updates.paidAt } : {}),
-          updatedAt: t.fn.now(),
-        })
-        .returning('*');
+    return await withTransaction(
+      async (t) => {
+        const [paymentRow] = await t(this.tableName)
+          .where({ id })
+          .update({
+            paymentStatus: updates.paymentStatus,
+            ...(updates.transactionRef !== undefined
+              ? { transactionRef: updates.transactionRef }
+              : {}),
+            ...(updates.paidAt !== undefined ? { paidAt: updates.paidAt } : {}),
+            updatedAt: t.fn.now(),
+          })
+          .returning('*');
 
-      const payment = PaymentTableSchema.parse(paymentRow);
-      return PaymentSchema.parse(payment);
-    }, trx, this.knex);
+        const payment = PaymentTableSchema.parse(paymentRow);
+        return PaymentSchema.parse(payment);
+      },
+      trx,
+      this.knex,
+    );
   };
 
   public updateStatusByOrderId = async (
@@ -170,23 +187,27 @@ export class PaymentDao {
     },
     trx?: Knex.Transaction,
   ): Promise<Payment[]> => {
-    return await withTransaction(async (t) => {
-      const paymentRows = await t(this.tableName)
-        .where({ orderId })
-        .update({
-          paymentStatus: updates.paymentStatus,
-          ...(updates.transactionRef !== undefined
-            ? { transactionRef: updates.transactionRef }
-            : {}),
-          ...(updates.paidAt !== undefined ? { paidAt: updates.paidAt } : {}),
-          updatedAt: t.fn.now(),
-        })
-        .returning('*');
+    return await withTransaction(
+      async (t) => {
+        const paymentRows = await t(this.tableName)
+          .where({ orderId })
+          .update({
+            paymentStatus: updates.paymentStatus,
+            ...(updates.transactionRef !== undefined
+              ? { transactionRef: updates.transactionRef }
+              : {}),
+            ...(updates.paidAt !== undefined ? { paidAt: updates.paidAt } : {}),
+            updatedAt: t.fn.now(),
+          })
+          .returning('*');
 
-      if (!paymentRows.length) return [];
-      const payments = z.array(PaymentTableSchema).parse(paymentRows);
-      return z.array(PaymentSchema).parse(payments);
-    }, trx, this.knex);
+        if (!paymentRows.length) return [];
+        const payments = z.array(PaymentTableSchema).parse(paymentRows);
+        return z.array(PaymentSchema).parse(payments);
+      },
+      trx,
+      this.knex,
+    );
   };
 }
 

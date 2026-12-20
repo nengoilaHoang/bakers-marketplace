@@ -30,7 +30,8 @@ export default function ShipmentStepper({ currentStatus, events, className }: Sh
   const currentIndex = SHIPMENT_STEPS.indexOf(currentStatus);
 
   return (
-    <ol className={cn('grid grid-cols-5', className)} aria-label={t('progress')}>
+    // Điện thoại: xếp dọc (icon trái, chữ phải) vì 5 cột ngang làm nhãn gãy 3 dòng; từ sm là thanh ngang.
+    <ol className={cn('grid grid-cols-1 sm:grid-cols-5', className)} aria-label={t('progress')}>
       {SHIPMENT_STEPS.map((step, index) => {
         const isReached = index <= currentIndex;
         const isCurrent = index === currentIndex;
@@ -40,20 +41,20 @@ export default function ShipmentStepper({ currentStatus, events, className }: Sh
           <li
             key={step}
             aria-current={isCurrent ? 'step' : undefined}
-            className='relative flex flex-col items-center gap-2 px-1 text-center'
+            className='relative flex items-center gap-3 pb-4 last:pb-0 sm:flex-col sm:items-center sm:gap-2 sm:px-1 sm:pb-0 sm:text-center'
           >
             {index < SHIPMENT_STEPS.length - 1 && (
               <span
                 aria-hidden
                 className={cn(
-                  'absolute top-5 left-1/2 h-0.5 w-full sm:top-6',
+                  'absolute top-10 left-5 h-full w-0.5 sm:top-6 sm:left-1/2 sm:h-0.5 sm:w-full',
                   index < currentIndex ? 'bg-primary' : 'bg-line',
                 )}
               />
             )}
             <span
               className={cn(
-                'relative flex size-10 items-center justify-center rounded-full border-2 sm:size-12',
+                'relative flex size-10 shrink-0 items-center justify-center rounded-full border-2 sm:size-12',
                 isReached ? 'border-primary bg-primary text-on-primary' : 'border-line bg-page text-ink-subtle',
                 isCurrent && 'ring-4 ring-primary/20',
               )}
@@ -62,7 +63,7 @@ export default function ShipmentStepper({ currentStatus, events, className }: Sh
             </span>
             <span
               className={cn(
-                'text-caption font-medium sm:text-body-sm',
+                'flex-1 text-body-sm font-medium sm:flex-none',
                 isReached ? 'text-ink' : 'text-ink-subtle',
               )}
             >
@@ -70,7 +71,7 @@ export default function ShipmentStepper({ currentStatus, events, className }: Sh
             </span>
             {isReached && event && (
               // Giờ và ngày xuống 2 dòng; điện thoại bỏ năm cho vừa cột hẹp
-              <span className='flex flex-col text-micro font-light whitespace-nowrap text-ink-muted sm:text-caption'>
+              <span className='flex shrink-0 flex-col items-end text-caption font-light whitespace-nowrap text-ink-muted sm:items-center'>
                 <span>{formatTime(event.timestamp)}</span>
                 <span className='sm:hidden'>{formatDayMonth(event.timestamp)}</span>
                 <span className='hidden sm:inline'>{formatDate(event.timestamp)}</span>

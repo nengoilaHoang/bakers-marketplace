@@ -56,7 +56,8 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
   // The side panels (w-90) float over the stage: keep the frame in the space between them, so a
   // Fluid frame fills it and a fixed-width frame is centred in it instead of sliding under a panel
   // (the component library starts open)
-  const panelInsetClassName = `${openPanels.library ? 'pl-100' : ''} ${openPanels.inspector || openPanels.aiChat ? 'pr-100' : ''}`;
+  // Below lg the panels are drawers over the stage instead (there is no room beside them).
+  const panelInsetClassName = `${openPanels.library ? 'lg:pl-100' : ''} ${openPanels.inspector || openPanels.aiChat ? 'lg:pr-100' : ''}`;
 
   // With browser zoom (e.g. 90%) the iframe's width is snapped to device pixels and can end up
   // a hair under the preset (1023.99px instead of 1024px). Its media queries then miss the
@@ -245,11 +246,10 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`flex-1 overflow-hidden bg-line/70 p-10 flex items-start justify-center relative select-none transition-[padding] duration-200 ease-out ${
+      className={`flex-1 overflow-hidden bg-line/70 bg-[radial-gradient(var(--color-neutral-300)_1px,transparent_1px)] p-4 sm:p-6 lg:p-10 flex items-start justify-center relative select-none transition-[padding] duration-200 ease-out ${
         isPanning ? 'cursor-grabbing' : 'cursor-grab'
       } ${panelInsetClassName}`}
       style={{
-        backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
         backgroundSize: '16px 16px',
         backgroundPosition: `${pan.x}px ${pan.y}px`,
       }}
@@ -268,11 +268,11 @@ const CanvasStage = ({ children }: CanvasStageProps) => {
         }`}
       >
         <ComponentSearchProvider>
-          {({ results, currentComponentId }) => (
+          {({ currentComponentId }) => (
             <>
               <CanvasIframe
                 onArtboardMount={handleArtboardMount}
-                className={`w-full min-h-200 border-0 rounded-md bg-surface shadow-2xl ring-1 ring-border transition-shadow duration-150 ${
+                className={`w-full min-h-200 border-0 rounded-media bg-surface shadow-lift ring-1 ring-border transition-shadow duration-150 ${
                   isResizing ? 'pointer-events-none select-none' : ''
                 }`}
               >

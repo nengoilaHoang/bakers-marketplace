@@ -32,7 +32,7 @@ export default function HomeHeading({
       <div className='flex min-w-0 items-end gap-3'>
         {aside}
         <div className='min-w-0'>
-          <h2 id={id} className='font-heading text-h2 font-bold text-primary-deep'>
+          <h2 id={id} className='font-heading text-h2 font-bold text-primary-deep max-lg:text-balance'>
             {title}
           </h2>
           {description && <p className='mt-1 text-body-sm text-ink-muted'>{description}</p>}

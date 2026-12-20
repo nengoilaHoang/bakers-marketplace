@@ -24,6 +24,7 @@ export default function RangeFilter({ state, hint }: RangeFilterProps) {
       <div className='flex flex-wrap items-center gap-3'>
         <Select
           data-tour='stats-range'
+          wrapperClassName='max-sm:w-full'
           aria-label={t('ariaLabel')}
           value={preset}
           onChange={(event) => setPreset(event.target.value as RangePreset)}

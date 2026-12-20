@@ -3,8 +3,8 @@ import { z } from 'zod';
 export const PaymentMethodSchema = z.enum([
   'CASH',
   'INTERNATIONAL_CARD',
-  'DOMESTIC_CARD',
-  'VIETQR',
+  'ATM',
+  'QR_CODE',
 ]);
 
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
@@ -20,14 +20,14 @@ export const PaymentStatusSchema = z.enum([
 
 export const PaymentSourceTableSchema = z.object({
   id: z.uuidv4().readonly(),
-  maskedNumber: z.string().trim().min(1).max(50),
-  cardHolderName: z.string().trim().min(1).max(255),
   createdAt: z.coerce.date().readonly(),
   updatedAt: z.coerce.date(),
 });
 
 export const InternationalCardTableSchema = z.object({
   id: z.uuidv4().readonly(),
+  maskedNumber: z.string().trim().min(1).max(50),
+  cardHolderName: z.string().trim().min(1).max(255),
   network: CreditCardNetworkSchema,
 });
 
@@ -37,20 +37,31 @@ export const DomesticCardTableSchema = z.object({
   bankBin: z.string().trim().min(1).max(20),
 });
 
-export const InternationalCardSchema = PaymentSourceTableSchema.extend({
+export const InternationalCardSchema = InternationalCardTableSchema.extend({
   type: z.literal('INTERNATIONAL_CARD'),
-  network: CreditCardNetworkSchema,
 });
 
-export const DomesticCardSchema = PaymentSourceTableSchema.extend({
-  type: z.literal('DOMESTIC_CARD'),
+export const BasePaymentSourceSchema = z.object({
+  id: z.uuidv4().readonly(),
+});
+
+export const DomesticPaymentSourceSchema = BasePaymentSourceSchema.extend({
+  type: z.enum(['QR_CODE', 'ATM']),
   bankCode: z.string().trim().min(1).max(50),
   bankBin: z.string().trim().min(1).max(20),
 });
 
+export const InternationalCardPaymentSourceSchema =
+  BasePaymentSourceSchema.extend({
+    type: z.literal('INTERNATIONAL_CARD'),
+    maskedNumber: z.string().trim().min(1).max(50),
+    cardHolderName: z.string().trim().min(1).max(255),
+    network: CreditCardNetworkSchema,
+  });
+
 export const PaymentSourceSchema = z.discriminatedUnion('type', [
-  InternationalCardSchema,
-  DomesticCardSchema,
+  InternationalCardPaymentSourceSchema,
+  DomesticPaymentSourceSchema,
 ]);
 
 export const PaymentTableSchema = z.object({
@@ -81,9 +92,12 @@ export const CreatePaymentSchema = z.object({
         network: CreditCardNetworkSchema,
       }),
       z.object({
-        type: z.literal('DOMESTIC_CARD'),
-        maskedNumber: z.string().trim().min(1).max(50),
-        cardHolderName: z.string().trim().min(1).max(255),
+        type: z.literal('QR_CODE'),
+        bankCode: z.string().trim().min(1).max(50),
+        bankBin: z.string().trim().min(1).max(20),
+      }),
+      z.object({
+        type: z.literal('ATM'),
         bankCode: z.string().trim().min(1).max(50),
         bankBin: z.string().trim().min(1).max(20),
       }),
@@ -101,7 +115,6 @@ export type PaymentSourceRow = z.infer<typeof PaymentSourceTableSchema>;
 export type InternationalCardRow = z.infer<typeof InternationalCardTableSchema>;
 export type DomesticCardRow = z.infer<typeof DomesticCardTableSchema>;
 export type InternationalCard = z.infer<typeof InternationalCardSchema>;
-export type DomesticCard = z.infer<typeof DomesticCardSchema>;
 export type PaymentSource = z.infer<typeof PaymentSourceSchema>;
 export type PaymentRow = z.infer<typeof PaymentTableSchema>;
 export type CreatePaymentInput = z.infer<typeof CreatePaymentSchema>;

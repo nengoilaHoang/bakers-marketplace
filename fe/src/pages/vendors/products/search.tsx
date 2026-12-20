@@ -52,9 +52,10 @@ const SearchPage: NextPageWithLayout = () => {
     >
       <form
         onSubmit={(event) => void handleSearch(event)}
-        className='flex flex-wrap gap-3'
+        className='flex gap-3 sm:flex-wrap'
       >
-        <div className='w-full sm:w-96'>
+        {/* Điện thoại: ô tìm và nút cùng một hàng */}
+        <div className='min-w-0 flex-1 sm:w-96 sm:flex-none'>
           <Input
             type='search'
             size='sm'

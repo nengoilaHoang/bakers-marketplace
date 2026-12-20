@@ -61,6 +61,11 @@ services:
     image: nengoilahoang/bakers-marketplace-be:latest
     container_name: bakers_backend
     restart: always
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    dns_search:
+      - .
     networks:
       - bakers_network
     ports:
@@ -104,6 +109,11 @@ services:
     image: nengoilahoang/bakers-marketplace-fe:latest
     container_name: bakers_frontend
     restart: always
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    dns_search:
+      - .
     environment:
       NEXT_PUBLIC_API_URL: http://backend:4000/api
     env_file:
@@ -123,6 +133,11 @@ services:
     image: nengoilahoang/bakers-marketplace-ai:latest
     container_name: bakers_ai
     restart: always
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    dns_search:
+      - .
     networks:
       - bakers_network
     ports:

@@ -254,7 +254,9 @@ export default function PostDetailPage() {
       <ul
         className={
           parentId
-            ? 'mt-3 flex flex-col gap-1 border-l-2 border-plum-100 pl-4'
+            ? // Điện thoại: kéo nhánh trả lời lùi về dưới ảnh đại diện của bình luận cha để
+              // mỗi tầng chỉ thụt một chút, bình luận lồng sâu vẫn còn chỗ đọc.
+              'mt-3 flex flex-col gap-1 border-l-2 border-plum-100 pl-3 max-sm:-ml-8 sm:pl-4'
             : 'flex flex-col divide-y divide-line'
         }
       >

@@ -20,15 +20,6 @@ import type {
 
 const LINK_CLASSES = AUTH_LINK;
 
-function readGoogleSignup(): VendorGoogleSignup | null {
-  try {
-    const raw = sessionStorage.getItem(VENDOR_GOOGLE_SIGNUP_KEY);
-    return raw ? (JSON.parse(raw) as VendorGoogleSignup) : null;
-  } catch {
-    return null;
-  }
-}
-
 type Restored = {
   google: VendorGoogleSignup | null;
   draft: ApplicationDraft | null;
@@ -43,9 +34,9 @@ export default function RegisterVendorPage() {
   const [result, setResult] = useState<VendorSignupResult | null>(null);
 
   useEffect(() => {
-    queueMicrotask(() =>
-      setRestored({ google: readGoogleSignup(), draft: takeApplicationDraft() }),
-    );
+    // Đăng ký bán hàng không còn dùng Google: bỏ phiên Google còn sót từ trước (nếu có).
+    sessionStorage.removeItem(VENDOR_GOOGLE_SIGNUP_KEY);
+    queueMicrotask(() => setRestored({ google: null, draft: takeApplicationDraft() }));
   }, []);
 
   function clearGoogle() {

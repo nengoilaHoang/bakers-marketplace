@@ -38,7 +38,7 @@ export default function PillTabs({ items, label, className }: PillTabsProps) {
                 href={item.href}
                 aria-current={item.active ? 'page' : undefined}
                 className={cn(
-                  'relative inline-flex h-10 w-full items-center justify-center rounded-full px-3 text-body-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-6',
+                  'relative inline-flex h-10 w-full items-center justify-center rounded-full px-2.5 text-body-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-6',
                   item.active ? 'text-primary-deep' : 'text-ink-muted hover:text-ink',
                 )}
               >

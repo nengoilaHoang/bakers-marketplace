@@ -117,12 +117,12 @@ export default function StorefrontHeader({
 
         <nav
           aria-label={t('navAria', { name: brand.name })}
-          className='hidden flex-1 items-center gap-6 md:flex'
+          className='hidden flex-1 items-center gap-6 lg:flex'
         >
           {navItems}
         </nav>
 
-        <div className='ml-auto flex shrink-0 items-center gap-4'>
+        <div className='ml-auto flex shrink-0 items-center gap-2 sm:gap-4'>
           <LanguageSwitch />
           <Link
             href='/'
@@ -148,11 +148,11 @@ export default function StorefrontHeader({
         </div>
       </div>
 
-      {/* Phones: the page links scroll sideways under the shop name. */}
+      {/* Phones and tablets: the page links scroll sideways under the shop name. */}
       {links.length > 0 && (
         <nav
           aria-label={t('navAria', { name: brand.name })}
-          className='flex gap-5 overflow-x-auto px-4 pb-2 md:hidden'
+          className='flex gap-5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:gap-6 md:px-8 lg:hidden'
         >
           {navItems}
         </nav>

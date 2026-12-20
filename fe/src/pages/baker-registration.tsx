@@ -138,7 +138,8 @@ export default function BakerRegistrationPage() {
               {/* Ba quyền lợi gộp trong một thẻ, ngăn bằng đường kẻ (không chia ba thẻ giống nhau) */}
               <ul className='grid divide-y divide-line rounded-card bg-card shadow-rest sm:grid-cols-3 sm:divide-x sm:divide-y-0'>
                 {BENEFITS.map((benefit) => (
-                  <li key={benefit.key} className='flex gap-4 px-5 py-5 sm:px-6 sm:py-6'>
+                  // Tablet: ba cột hẹp nên icon nằm trên chữ để chữ có đủ bề ngang
+                  <li key={benefit.key} className='flex gap-4 px-5 py-5 sm:flex-col sm:gap-3 sm:px-6 sm:py-6 lg:flex-row lg:gap-4'>
                     <span className='grid size-10 shrink-0 place-items-center rounded-full bg-highlight-soft text-primary-deep'>
                       <Icon name={benefit.icon} className='size-5' />
                     </span>
@@ -167,7 +168,8 @@ export default function BakerRegistrationPage() {
                   />
                 </div>
                 {error && <Alert tone='danger'>{error}</Alert>}
-                <div>
+                {/* Điện thoại: nút giãn hết bề ngang (lưới kéo giãn phần tử con) */}
+                <div className='grid sm:block'>
                   <Button size='lg' disabled={!accepted || isSubmitting} onClick={() => void submit()}>
                     <Icon name='chef-hat' className='size-5' />
                     {isSubmitting ? t('submitting') : t('title')}
