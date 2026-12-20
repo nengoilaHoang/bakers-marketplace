@@ -10,8 +10,12 @@ from langchain.agents.middleware import (
     ToolRetryMiddleware,
     after_model,
 )
+from langchain_core.embeddings import Embeddings
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai import (
+    ChatGoogleGenerativeAI,
+    GoogleGenerativeAIEmbeddings,
+)
 from langchain_ollama import OllamaEmbeddings
 from langgraph.runtime import Runtime
 from pydantic import SecretStr
@@ -69,7 +73,15 @@ def create_configured_agent(
     )
 
 
-def build_embeddings() -> OllamaEmbeddings:
+def build_embeddings() -> Embeddings:
+    if settings.embed_provider == "gemini":
+        if not settings.google_api_key:
+            raise ValueError("GOOGLE_API_KEY is required when EMBED_PROVIDER=gemini.")
+        return GoogleGenerativeAIEmbeddings(
+            model=settings.google_embed_model,
+            google_api_key=SecretStr(settings.google_api_key),
+            output_dimensionality=settings.embed_dimensions,
+        )
     return OllamaEmbeddings(
         base_url=settings.ollama_base_url,
         model=settings.ollama_embed_model,

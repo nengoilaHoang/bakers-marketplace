@@ -6,6 +6,8 @@ from .config import settings
 
 
 def _configure_connection(conn):
+    conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    conn.commit()
     register_vector(conn)
 
 

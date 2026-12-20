@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   reactStrictMode: true,
   experimental: {
-    proxyTimeout: 300_000,
+    proxyTimeout: 60_000,
     proxyClientMaxBodySize: '150mb',
   },
   env: {

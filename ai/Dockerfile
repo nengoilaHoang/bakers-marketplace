@@ -12,11 +12,11 @@ ENV POETRY_NO_INTERACTION=1 \
 RUN pip install poetry
 
 WORKDIR /app
-COPY pyproject.toml poetry.lock ./
+COPY ai/pyproject.toml ai/poetry.lock ./
 RUN poetry install --only main --no-root
 
-COPY README.md ./
-COPY src ./src
+COPY ai/README.md ./
+COPY ai/src ./src
 RUN poetry install --only main
 
 FROM python:3.13-slim AS runtime

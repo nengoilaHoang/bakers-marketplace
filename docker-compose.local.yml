@@ -86,7 +86,15 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      ai:
+        condition: service_healthy
     command: npm run dev:docker
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 600s
     develop:
       watch:
         - action: sync+restart
@@ -117,6 +125,9 @@ services:
       - "3000:3000"
     volumes:
       - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,z
+    depends_on:
+      backend:
+        condition: service_started
     command: npm run dev
     develop:
       watch:
@@ -136,8 +147,8 @@ services:
 
   ai:
     build:
-      context: ./ai
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ai/Dockerfile
     container_name: bakers_ai
     restart: always
     networks:
@@ -164,6 +175,12 @@ services:
         "--reload-dir",
         "/app/src",
       ]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     develop:
       watch:
         - action: sync

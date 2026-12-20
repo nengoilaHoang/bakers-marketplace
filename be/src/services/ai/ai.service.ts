@@ -16,11 +16,17 @@ import {
 	UnprocessableEntityError,
 } from '#/utils/http-errors.js';
 import camelcaseKeys from 'camelcase-keys';
+import { Agent } from 'undici';
 import { z } from 'zod';
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL ?? 'http://ai:8000';
 const AI_SERVICE_SECRET = process.env.GOOGLE_API_KEY ?? '';
 const CANCELLED_MESSAGE_CONTENT = '[CANCELLED]';
+
+const aiChatDispatcher = new Agent({
+  headersTimeout: 0,
+  bodyTimeout: 0,
+});
 
 export class AiService {
   private readonly baseUrl: string;
@@ -45,15 +51,18 @@ export class AiService {
   }
 
   private async request(path: string, init?: RequestInit): Promise<unknown> {
+    const isLongRunning =
+      path === '/chat' || path === '/vendor-chat' || path === '/embed';
     let response: Response;
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
         ...init,
+        ...(isLongRunning ? { dispatcher: aiChatDispatcher } : {}),
         headers: {
           ...this.getHeaders(),
           ...(init?.headers as Record<string, string> | undefined),
         },
-      });
+      } as RequestInit);
     } catch (error) {
       if (init?.signal?.aborted) {
         throw error;

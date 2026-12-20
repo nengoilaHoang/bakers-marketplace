@@ -28,7 +28,8 @@
     "next-intl": "^4.17.2",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-markdown": "^10.1.0"
+    "react-markdown": "^10.1.0",
+    "undici": "^6.29.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

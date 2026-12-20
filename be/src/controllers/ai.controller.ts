@@ -40,17 +40,21 @@ export class AiController {
 
   public chat = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
-      await this.withAbortSignal(res, (signal) =>
-        this.aiService.chat(req.body, req.user.id, signal),
-      );
+      await this.withAbortSignal(res, async (signal) => {
+        req.setTimeout(0);
+        res.setTimeout(0);
+        return await this.aiService.chat(req.body, req.user.id, signal);
+      });
     },
   );
 
   public vendorChat = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
-      await this.withAbortSignal(res, (signal) =>
-        this.aiService.vendorChat(req.body, req.user.id, signal),
-      );
+      await this.withAbortSignal(res, async (signal) => {
+        req.setTimeout(0);
+        res.setTimeout(0);
+        return await this.aiService.vendorChat(req.body, req.user.id, signal);
+      });
     },
   );
 
