@@ -34,7 +34,9 @@ app.use(
 const limit = ratelimit({
   windowMs: 60 * 1000,
   max: 200,
-  message: { message: 'Bạn thao tác nhanh quá, vui lòng chờ một chút rồi thử lại.' },
+  message: {
+    message: 'Bạn thao tác nhanh quá, vui lòng chờ một chút rồi thử lại.',
+  },
 });
 app.use('/', limit);
 
@@ -71,37 +73,33 @@ app.use('/api', router);
 
 app.use(errorMiddleware);
 
-async function bootstrap(): Promise<void> {
-  try {
-    await connectRedis();
+try {
+  await connectRedis();
 
-    const server = app.listen(PORT, () => {
-      console.log(`Server is running on http://localhost:${PORT}/health`);
+  const server = app.listen(PORT, () => {
+    console.log(`Server is running on http://localhost:${PORT}/health`);
+  });
+
+  // Settles pending orders the vendors did not answer before the deadline
+  orderExpiryService.start();
+  // Expires, starts and completes pre-orders; creates each cycle's order when its day comes
+  preOrderSchedulerService.start();
+
+  const stopGateway = startGateway(server);
+  const stopDelivery = startDelivery();
+
+  const shutdown = async () => {
+    stopDelivery();
+    await stopGateway();
+    server.close(async () => {
+      await disconnectRedis();
+      process.exit(0);
     });
+  };
 
-    // Settles pending orders the vendors did not answer before the deadline
-    orderExpiryService.start();
-    // Expires, starts and completes pre-orders; creates each cycle's order when its day comes
-    preOrderSchedulerService.start();
-
-    const stopGateway = startGateway(server);
-    const stopDelivery = startDelivery();
-
-    const shutdown = async () => {
-      stopDelivery();
-      await stopGateway();
-      server.close(async () => {
-        await disconnectRedis();
-        process.exit(0);
-      });
-    };
-
-    process.on('SIGINT', shutdown);
-    process.on('SIGTERM', shutdown);
-  } catch (error) {
-    console.error('Failed to start application:', error);
-    process.exit(1);
-  }
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+} catch (error) {
+  console.error('Failed to start application:', error);
+  process.exit(1);
 }
-
-void bootstrap();

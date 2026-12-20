@@ -101,14 +101,27 @@ services:
       start_period: 600s
     develop:
       watch:
-        - action: sync+restart
+        - action: sync
           path: ./be/src
+          ignore:
+            - db/migrations/
+            - db/seed-data/
+            - db/seeds/
           target: /app/src
           initial_sync: true
         - action: rebuild
           path: ./be/package.json
         - action: rebuild
           path: ./be/package-lock.json
+        - action: sync+restart
+          path: ./be/src/db/migrations/
+          target: /app/src/db/migrations/
+        - action: sync+restart
+          path: ./be/src/db/seed-data/
+          target: /app/src/db/seed-data/
+        - action: sync+restart
+          path: ./be/src/db/seeds/
+          target: /app/src/db/seeds/
 
   #fe
   frontend:
@@ -214,6 +227,11 @@ services:
     image: alpine/ollama:latest
     container_name: bakers_ollama
     restart: always
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    dns_search:
+      - .
     networks:
       - bakers_network
     ports:
