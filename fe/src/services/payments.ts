@@ -3,8 +3,8 @@ import request from '@/lib/api';
 export type PaymentMethodType =
   | 'CASH'
   | 'INTERNATIONAL_CARD'
-  | 'DOMESTIC_CARD'
-  | 'VIETQR';
+  | 'ATM'
+  | 'QR_CODE';
 
 export type CreditCardNetwork = 'VISA' | 'MASTERCARD';
 
@@ -27,13 +27,7 @@ export type SavedInternationalCard = Omit<BaseSavedPaymentMethod, 'methodType'> 
   expiryYear: number;
 };
 
-export type SavedDomesticCard = Omit<BaseSavedPaymentMethod, 'methodType'> & {
-  methodType: 'DOMESTIC_CARD';
-  bankCode: string;
-  bankBin: string;
-};
-
-export type SavedPaymentMethod = SavedInternationalCard | SavedDomesticCard;
+export type SavedPaymentMethod = SavedInternationalCard;
 
 export type CreateSavedPaymentMethodInput = {
   methodType: 'INTERNATIONAL_CARD';

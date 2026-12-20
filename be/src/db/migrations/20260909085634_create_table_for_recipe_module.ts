@@ -1452,7 +1452,7 @@ export async function up(knex: Knex): Promise<void> {
       table
         .enum(
           'method_type',
-          ['CASH', 'INTERNATIONAL_CARD', 'DOMESTIC_CARD', 'VIETQR'],
+          ['CASH', 'INTERNATIONAL_CARD', 'ATM', 'QR_CODE'],
           {
             useNative: true,
             enumName: 'payment_method',
@@ -2343,10 +2343,6 @@ export async function up(knex: Knex): Promise<void> {
     .createTable('payment_sources', (table) => {
       table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
 
-      table.text('masked_number').notNullable();
-
-      table.text('card_holder_name').notNullable();
-
       table.timestamps(true, true, false);
     })
 
@@ -2357,6 +2353,10 @@ export async function up(knex: Knex): Promise<void> {
         .references('id')
         .inTable('payment_sources')
         .onDelete('CASCADE');
+
+      table.text('masked_number').notNullable();
+
+      table.text('card_holder_name').notNullable();
 
       table
         .enum('network', ['VISA', 'MASTERCARD'], {
@@ -2438,19 +2438,6 @@ export async function up(knex: Knex): Promise<void> {
       table.smallint('expiry_month').unsigned().notNullable();
 
       table.smallint('expiry_year').unsigned().notNullable();
-    })
-
-    .createTable('saved_domestic_cards', (table) => {
-      table
-        .uuid('id')
-        .primary()
-        .references('id')
-        .inTable('saved_payment_methods')
-        .onDelete('CASCADE');
-
-      table.text('bank_code').notNullable();
-
-      table.text('bank_bin').notNullable();
     });
 
   await knex.raw(`
@@ -2618,7 +2605,6 @@ export async function down(knex: Knex): Promise<void> {
   await knex.raw('DROP FUNCTION IF EXISTS get_layout_tree_json(uuid);');
 
   await knex.schema
-    .dropTableIfExists('saved_domestic_cards')
     .dropTableIfExists('saved_international_cards')
     .dropTableIfExists('payments')
     .dropTableIfExists('domestic_card_sources')

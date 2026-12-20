@@ -5,10 +5,7 @@ import {
 } from '#/models/payments/payments.model.js';
 
 export const PaymentProviderSchema = z.enum(['STRIPE', 'VNPAY']);
-export const SavedPaymentMethodTypeSchema = z.enum([
-  'INTERNATIONAL_CARD',
-  'DOMESTIC_CARD',
-]);
+export const SavedPaymentMethodTypeSchema = z.enum(['INTERNATIONAL_CARD']);
 
 export const SavedPaymentMethodTableSchema = z.object({
   id: z.uuidv4().readonly(),
@@ -29,12 +26,6 @@ export const SavedInternationalCardTableSchema = z.object({
   expiryYear: z.number().int().min(2000).max(2100),
 });
 
-export const SavedDomesticCardTableSchema = z.object({
-  id: z.uuidv4().readonly(),
-  bankCode: z.string().trim().min(1).max(50),
-  bankBin: z.string().trim().min(1).max(20),
-});
-
 export const SavedInternationalCardSchema =
   SavedPaymentMethodTableSchema.extend({
     methodType: z.literal('INTERNATIONAL_CARD'),
@@ -43,15 +34,8 @@ export const SavedInternationalCardSchema =
     expiryYear: z.number().int().min(2000).max(2100),
   });
 
-export const SavedDomesticCardSchema = SavedPaymentMethodTableSchema.extend({
-  methodType: z.literal('DOMESTIC_CARD'),
-  bankCode: z.string().trim().min(1).max(50),
-  bankBin: z.string().trim().min(1).max(20),
-});
-
 export const SavedPaymentMethodSchema = z.discriminatedUnion('methodType', [
   SavedInternationalCardSchema,
-  SavedDomesticCardSchema,
 ]);
 
 export const CreateSavedPaymentMethodSchema = z.discriminatedUnion(
@@ -66,15 +50,6 @@ export const CreateSavedPaymentMethodSchema = z.discriminatedUnion(
         .max(255),
       cardHolderName: z.string().trim().min(1).max(255),
       isDefault: z.boolean().optional().default(false),
-    }),
-    z.object({
-      methodType: z.literal('DOMESTIC_CARD'),
-      providerMethodId: z.string().trim().min(1).max(255),
-      maskedNumber: z.string().trim().min(1).max(50),
-      cardHolderName: z.string().trim().min(1).max(255),
-      isDefault: z.boolean().optional().default(false),
-      bankCode: z.string().trim().min(1).max(50),
-      bankBin: z.string().trim().min(1).max(20),
     }),
   ],
 );
@@ -91,15 +66,6 @@ export const PersistSavedPaymentMethodSchema = z.discriminatedUnion(
       network: CreditCardNetworkSchema,
       expiryMonth: z.number().int().min(1).max(12),
       expiryYear: z.number().int().min(2000).max(2100),
-    }),
-    z.object({
-      methodType: z.literal('DOMESTIC_CARD'),
-      providerMethodId: z.string().trim().min(1).max(255),
-      maskedNumber: z.string().trim().min(1).max(50),
-      cardHolderName: z.string().trim().min(1).max(255),
-      isDefault: z.boolean().optional().default(false),
-      bankCode: z.string().trim().min(1).max(50),
-      bankBin: z.string().trim().min(1).max(20),
     }),
   ],
 );
@@ -129,11 +95,9 @@ export type SavedPaymentMethodRow = z.infer<
 export type SavedInternationalCardRow = z.infer<
   typeof SavedInternationalCardTableSchema
 >;
-export type SavedDomesticCardRow = z.infer<typeof SavedDomesticCardTableSchema>;
 export type SavedInternationalCard = z.infer<
   typeof SavedInternationalCardSchema
 >;
-export type SavedDomesticCard = z.infer<typeof SavedDomesticCardSchema>;
 export type SavedPaymentMethod = z.infer<typeof SavedPaymentMethodSchema>;
 export type CreateSavedPaymentMethodInput = z.infer<
   typeof CreateSavedPaymentMethodSchema

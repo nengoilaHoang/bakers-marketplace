@@ -36,7 +36,7 @@ export interface PaginatedProducts {
   hasNextPage: boolean;
 }
 
-const PRODUCT_PUBLIC_COLUMNS = [
+const PRODUCT_PUBLIC_COLUMNS: string[] = [
   'products.id',
   'products.brandId',
   'products.vendorId',
@@ -49,7 +49,7 @@ const PRODUCT_PUBLIC_COLUMNS = [
   'products.unit',
   'products.expirationDate',
   'products.createdAt',
-] as const;
+];
 
 class ProductDAO {
   private readonly tableName = 'products';
@@ -207,7 +207,7 @@ class ProductDAO {
   public async search(keyword: string): Promise<Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select(PRODUCT_PUBLIC_COLUMNS)
+      .select<PublicProductRow[]>(PRODUCT_PUBLIC_COLUMNS)
       .whereILike('title', `%${keyword}%`)
       .orderBy('createdAt', 'desc');
 
@@ -217,7 +217,7 @@ class ProductDAO {
   public async getByBrandId(brandId: string): Promise<Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select(PRODUCT_PUBLIC_COLUMNS)
+      .select<PublicProductRow[]>(PRODUCT_PUBLIC_COLUMNS)
       .where('brandId', brandId)
       .orderBy('createdAt', 'desc');
 
@@ -227,7 +227,7 @@ class ProductDAO {
   public async getByVendorId(vendorId: string): Promise<Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select(PRODUCT_PUBLIC_COLUMNS)
+      .select<PublicProductRow[]>(PRODUCT_PUBLIC_COLUMNS)
       .where('vendorId', vendorId)
       .orderBy('createdAt', 'desc');
 
@@ -268,7 +268,7 @@ class ProductDAO {
   ): Promise<Product | PublicProductRow | null> {
     const row = await this.db
       .instance<ProductRow>(this.tableName)
-      .select(PRODUCT_PUBLIC_COLUMNS)
+      .select<PublicProductRow>(PRODUCT_PUBLIC_COLUMNS)
       .where('id', id)
       .first();
 
@@ -289,7 +289,7 @@ class ProductDAO {
   ): Promise<PublicProductRow[] | Product[]> {
     const rows = await this.db
       .instance<ProductRow>(this.tableName)
-      .select(PRODUCT_PUBLIC_COLUMNS)
+      .select<PublicProductRow[]>(PRODUCT_PUBLIC_COLUMNS)
       .whereIn('id', ids);
 
     return attachRelations ? await this.attachRelations(rows) : rows;
@@ -298,7 +298,7 @@ class ProductDAO {
   public async getBySlug(slug: string): Promise<Product | null> {
     const row = await this.db
       .instance<ProductRow>(this.tableName)
-      .select(PRODUCT_PUBLIC_COLUMNS)
+      .select<PublicProductRow>(PRODUCT_PUBLIC_COLUMNS)
       .where('slug', slug)
       .first();
 
@@ -1003,7 +1003,9 @@ class ProductDAO {
     return grouped;
   }
 
-  private removeUndefined(product: Partial<ProductRow>): Record<string, unknown> {
+  private removeUndefined(
+    product: Partial<ProductRow>,
+  ): Record<string, unknown> {
     return Object.fromEntries(
       Object.entries(product)
         .filter(([, value]) => value !== undefined)

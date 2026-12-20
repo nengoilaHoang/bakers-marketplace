@@ -562,6 +562,7 @@ class ProductService {
       currency: 'VND',
       unit: body.unit,
       expirationDate: body.expirationDate ?? null,
+      embedding: null,
       initialStock: body.initialStock ?? 0,
     });
   }

@@ -43,7 +43,7 @@ export class PaymentService {
     private readonly userDao: UserDAO,
   ) {}
 
-  private getVndPerUsdRate = async (): Promise<number> => {
+  private readonly getVndPerUsdRate = async (): Promise<number> => {
     const envRate = Number(process.env.VND_PER_USD_RATE);
     if (Number.isFinite(envRate) && envRate > 0) {
       return envRate;
@@ -88,15 +88,13 @@ export class PaymentService {
     };
   };
 
-  private convertVndToUsdCents = (
+  private readonly convertVndToUsdCents = (
     amountVnd: number,
     vndPerUsd: number,
   ): number => {
     const usdCents = Math.round((amountVnd / vndPerUsd) * 100);
     if (usdCents < STRIPE_USD_MIN_CENTS) {
-      throw new BadRequestError(
-        'Giá trị đơn quá nhỏ để thanh toán bằng thẻ.',
-      );
+      throw new BadRequestError('Giá trị đơn quá nhỏ để thanh toán bằng thẻ.');
     }
     return usdCents;
   };
@@ -107,12 +105,8 @@ export class PaymentService {
     switch (methodType) {
       case 'INTERNATIONAL_CARD':
         return 'STRIPE';
-      case 'DOMESTIC_CARD':
-        return 'VNPAY';
       default:
-        throw new BadRequestError(
-          `Phương thức thanh toán này không lưu được.`,
-        );
+        throw new BadRequestError(`Phương thức thanh toán này không lưu được.`);
     }
   }
 
@@ -143,7 +137,7 @@ export class PaymentService {
     Awaited<ReturnType<PaymentDao['create']>> & { paymentUrl?: string }
   > => {
     return await withTransaction(async (t) => {
-      // 1. CASH, VIETQR, or one-time VNPAY (DOMESTIC_CARD)
+      // 1. CASH or one-time VNPAY (ATM / QR_CODE)
       let paymentCreatePayload: CreatePaymentRecordInput = {
         orderId,
         paymentMethod,
@@ -152,10 +146,11 @@ export class PaymentService {
 
       if (!paymentMethodId) {
         const payment = await this.paymentDao.create(paymentCreatePayload, t);
-        if (paymentMethod === 'DOMESTIC_CARD') {
+        if (paymentMethod === 'ATM' || paymentMethod === 'QR_CODE') {
           const paymentUrl = this.vnpService.createPaymentUrl(
             orderId,
             Number(payload.amount),
+            paymentMethod,
             `Thanh toan don hang ${orderId}`,
             ipAddr,
           );
@@ -180,26 +175,15 @@ export class PaymentService {
       );
 
       if (savedPaymentMethod.paymentProfileId !== paymentProfile?.id) {
-        throw new BadRequestError(
-          'Bạn chưa có thẻ thanh toán nào.',
-        );
+        throw new BadRequestError('Bạn chưa có thẻ thanh toán nào.');
       }
 
-      const paymentSource: CreatePaymentRecordInput['paymentSource'] =
-        savedPaymentMethod.methodType === 'INTERNATIONAL_CARD'
-          ? {
-              type: 'INTERNATIONAL_CARD',
-              maskedNumber: savedPaymentMethod.maskedNumber,
-              cardHolderName: savedPaymentMethod.cardHolderName,
-              network: savedPaymentMethod.network,
-            }
-          : {
-              type: 'DOMESTIC_CARD',
-              maskedNumber: savedPaymentMethod.maskedNumber,
-              cardHolderName: savedPaymentMethod.cardHolderName,
-              bankCode: savedPaymentMethod.bankCode,
-              bankBin: savedPaymentMethod.bankBin,
-            };
+      const paymentSource: CreatePaymentRecordInput['paymentSource'] = {
+        type: 'INTERNATIONAL_CARD',
+        maskedNumber: savedPaymentMethod.maskedNumber,
+        cardHolderName: savedPaymentMethod.cardHolderName,
+        network: savedPaymentMethod.network,
+      };
 
       paymentCreatePayload = {
         ...paymentCreatePayload,
@@ -367,33 +351,28 @@ export class PaymentService {
         );
       }
 
-      let persistPayload: PersistSavedPaymentMethodInput;
+      const stripeMethod = await this.stripeService.attachPaymentMethod(
+        payload.providerMethodId,
+        profile.providerCustomerId,
+      );
 
-      if (payload.methodType === 'INTERNATIONAL_CARD') {
-        const stripeMethod = await this.stripeService.attachPaymentMethod(
-          payload.providerMethodId,
-          profile.providerCustomerId,
+      if (!stripeMethod.card) {
+        throw new BadRequestError(
+          'Phương thức thanh toán này không phải là thẻ.',
         );
-
-        if (!stripeMethod.card) {
-          throw new BadRequestError('Phương thức thanh toán này không phải là thẻ.');
-        }
-
-        persistPayload = {
-          providerMethodId: stripeMethod.id,
-          methodType: payload.methodType,
-          maskedNumber: `**** **** **** ${stripeMethod.card.last4}`,
-          cardHolderName:
-            stripeMethod.billing_details?.name?.trim() ||
-            payload.cardHolderName,
-          isDefault: payload.isDefault ?? false,
-          network: this.mapStripeCardNetwork(stripeMethod.card.brand),
-          expiryMonth: stripeMethod.card.exp_month,
-          expiryYear: stripeMethod.card.exp_year,
-        };
-      } else {
-        persistPayload = payload;
       }
+
+      const persistPayload: PersistSavedPaymentMethodInput = {
+        providerMethodId: stripeMethod.id,
+        methodType: payload.methodType,
+        maskedNumber: `**** **** **** ${stripeMethod.card.last4}`,
+        cardHolderName:
+          stripeMethod.billing_details?.name?.trim() || payload.cardHolderName,
+        isDefault: payload.isDefault ?? false,
+        network: this.mapStripeCardNetwork(stripeMethod.card.brand),
+        expiryMonth: stripeMethod.card.exp_month,
+        expiryYear: stripeMethod.card.exp_year,
+      };
 
       return await this.savedPaymentMethodDao.createSavedPaymentMethod(
         profile.id,

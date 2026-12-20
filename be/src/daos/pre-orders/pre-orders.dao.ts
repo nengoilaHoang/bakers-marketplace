@@ -82,7 +82,7 @@ export type CycleForOrder = {
   requestStatus: PreOrderStatus;
   issuerId: string | null;
   currency: string;
-  paymentMethod: Exclude<PaymentMethod, 'CASH' | 'VIETQR'> | null;
+  paymentMethod: Exclude<PaymentMethod, 'CASH' | 'ATM' | 'QR_CODE'> | null;
   paymentMethodId: string | null;
   shippingAddress: ShippingAddress;
 };
@@ -476,7 +476,7 @@ class PreOrderDAO {
       currency: row.currency,
       paymentMethod:
         (savedMethod?.methodType as
-          | Exclude<PaymentMethod, 'CASH' | 'VIETQR'>
+          | Exclude<PaymentMethod, 'CASH' | 'ATM' | 'QR_CODE'>
           | undefined) ?? null,
       paymentMethodId: row.defaultPaymentMethod ?? null,
       shippingAddress: this.toAddress(row),
