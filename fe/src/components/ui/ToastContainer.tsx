@@ -62,11 +62,12 @@ const ToastContainer = () => {
 
   if (!mounted || typeof document === 'undefined') return null;
 
+  // Điện thoại: toast rộng gần hết màn hình (w-100 bị chặn bởi max-w-full), sát đáy hơn.
   return createPortal(
     <div
       ref={containerRef}
       popover='manual'
-      className='fixed inset-auto bottom-10 right-10 m-0 flex flex-col gap-5 border-0 bg-transparent p-0 max-w-[calc(100vw-2rem)] z-9999 overflow-visible'
+      className='fixed inset-auto bottom-10 right-10 m-0 flex flex-col gap-5 border-0 bg-transparent p-0 max-w-[calc(100vw-2rem)] z-9999 overflow-visible max-sm:right-4 max-sm:bottom-4 max-sm:gap-3'
     >
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} withMascot={withMascot}></ToastItem>
@@ -136,7 +137,7 @@ const ToastItem = memo(function ToastItem({ toast, withMascot }: ToastItemProps)
     <div
       ref={itemRef}
       className={cn(
-        'relative flex flex-row items-center justify-center min-w-0 w-100 rounded-box overflow-hidden border',
+        'relative flex flex-row items-center justify-center min-w-0 w-100 max-w-full rounded-box overflow-hidden border',
         // Khu người dùng: viền theo màu loại + bóng mềm, không thanh màu bên trái.
         withMascot ? cn('bg-card shadow-lift', toastBorderColor[toast.type]) : 'border-line bg-white',
         'transition-all duration-300 ease-out transform',

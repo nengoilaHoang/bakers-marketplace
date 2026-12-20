@@ -78,15 +78,18 @@ export default function TourList() {
                   {tour.description} · {t('stepCount', { count: tour.steps.length })}
                 </p>
               </div>
-              <Button
-                variant={isDone ? 'outline' : 'primary'}
-                size='sm'
-                onClick={() => startTour(tour.id)}
-                aria-label={t(isDone ? 'replayLabel' : 'startLabel', { title: tour.title })}
-              >
-                {t(isDone ? 'replay' : 'start')}
-                <Icon name='arrow-right' className='size-4' />
-              </Button>
+              {/* Điện thoại: nút xuống dòng dưới phần chữ để chữ không bị bóp hẹp */}
+              <div className='max-sm:w-full max-sm:pl-16'>
+                <Button
+                  variant={isDone ? 'outline' : 'primary'}
+                  size='sm'
+                  onClick={() => startTour(tour.id)}
+                  aria-label={t(isDone ? 'replayLabel' : 'startLabel', { title: tour.title })}
+                >
+                  {t(isDone ? 'replay' : 'start')}
+                  <Icon name='arrow-right' className='size-4' />
+                </Button>
+              </div>
             </li>
           );
         })}

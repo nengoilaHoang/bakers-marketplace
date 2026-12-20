@@ -171,9 +171,11 @@ export default function RecipeShoppingList({
       aria-labelledby='recipe-shopping-title'
       className='rounded-card bg-highlight-soft/70 mt-16 px-4 pt-6 pb-8 sm:px-8 sm:pt-8 lg:px-10 lg:pb-10'
     >
-      <div className='flex items-end gap-3 sm:gap-5'>
+      {/* Điện thoại: tiêu đề trải hết dòng, Kiến xuống cạnh lời mô tả (khối chữ dùng max-sm:contents
+          để tiêu đề và mô tả thành hai ô lưới riêng). Từ sm: Kiến bên trái như cũ. */}
+      <div className='grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-1 sm:flex sm:gap-5'>
         {/* Kiến đẩy xe đi chợ (trang trí) */}
-        <div aria-hidden className='-mb-2 shrink-0 pr-6 sm:pr-10'>
+        <div aria-hidden className='-mb-2 shrink-0 max-sm:col-start-2 max-sm:row-start-2 sm:pr-10'>
           <Mascot
             holding={<ShoppingCart />}
             expression='happy'
@@ -181,13 +183,14 @@ export default function RecipeShoppingList({
             className='h-auto w-18 sm:w-26'
           />
         </div>
-        <div className='min-w-0 flex-1'>
+        <div className='min-w-0 flex-1 max-sm:contents'>
           <SectionHeading
             title={<span id='recipe-shopping-title'>{t('title')}</span>}
             actionHref='/products'
             actionLabel={t('browse')}
+            className='max-sm:col-span-2'
           />
-          <p className='text-body text-ink-muted mt-2'>{t('description')}</p>
+          <p className='text-body text-ink-muted mt-2 max-sm:col-start-1 max-sm:row-start-2 max-sm:self-center'>{t('description')}</p>
         </div>
       </div>
 

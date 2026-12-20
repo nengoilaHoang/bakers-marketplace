@@ -94,7 +94,7 @@ const AdminHomePage: NextPageWithLayout = () => {
                     <div className='min-w-0'>
                       <Link
                         href={`/admin/posts/${post.id}`}
-                        className='block truncate font-medium text-ink hover:underline'
+                        className='font-medium text-ink hover:underline max-sm:line-clamp-2 sm:block sm:truncate'
                       >
                         {post.title}
                       </Link>

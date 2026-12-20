@@ -39,7 +39,7 @@ export default function ReportTable({ reports, onChanged, onError }: ReportTable
   }
 
   return (
-    <Table caption={t('reportTable.caption')}>
+    <Table caption={t('reportTable.caption')} stack>
       <thead>
         <tr>
           <Th>{t('reportTable.columns.reporter')}</Th>
@@ -55,38 +55,43 @@ export default function ReportTable({ reports, onChanged, onError }: ReportTable
       <tbody>
         {reports.map((report) => (
           <tr key={report.id}>
-            <Td className='whitespace-nowrap'>
+            <Td className='whitespace-nowrap max-lg:font-medium'>
               {report.reporter?.displayName ?? (
                 <span className='text-ink-subtle'>{t('shared.deletedAccount')}</span>
               )}
             </Td>
             <Td className='min-w-48'>{report.reason}</Td>
-            <Td className='whitespace-nowrap text-ink-muted'>
+            <Td label={t('reportTable.columns.time')} className='whitespace-nowrap text-ink-muted'>
               {formatDateTime(report.createdAt)}
             </Td>
-            <Td>
+            <Td label={t('reportTable.columns.status')}>
               <ReportStatusBadge status={report.status} />
             </Td>
-            <Td className='min-w-40 text-ink-muted'>
-              {report.handledBy ? (
-                <>
-                  {report.handledBy.displayName}, {formatDateTime(report.handledAt)}
-                  {report.note && <span className='block text-ink'>{report.note}</span>}
-                </>
-              ) : (
-                '—'
-              )}
+            <Td label={t('reportTable.columns.handling')} className='min-w-40 text-ink-muted'>
+              <div>
+                {report.handledBy ? (
+                  <>
+                    {report.handledBy.displayName}, {formatDateTime(report.handledAt)}
+                    {report.note && <span className='block text-ink'>{report.note}</span>}
+                  </>
+                ) : (
+                  '—'
+                )}
+              </div>
             </Td>
             <Td align='right'>
               {report.status === 'PENDING' && (
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  disabled={busyId !== null}
-                  onClick={() => void dismiss(report.id)}
-                >
-                  {t('reportTable.dismiss')}
-                </Button>
+                <div className='max-lg:flex max-lg:justify-end'>
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    disabled={busyId !== null}
+                    onClick={() => void dismiss(report.id)}
+                    className='max-lg:h-10'
+                  >
+                    {t('reportTable.dismiss')}
+                  </Button>
+                </div>
               )}
             </Td>
           </tr>

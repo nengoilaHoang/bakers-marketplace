@@ -114,7 +114,7 @@ function SortableTextListRow({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 sm:gap-3',
+        'relative grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-3',
         isDragging && 'rounded-box bg-page opacity-90 shadow-soft',
       )}
     >
@@ -149,7 +149,8 @@ function SortableTextListRow({
         {extra}
       </div>
 
-      <div className='mt-7'>
+      {/* Điện thoại: nút xoá nằm ở góc phải hàng nhãn "Bước n" để ô nhập được rộng hết dòng. */}
+      <div className='absolute -top-1.5 right-0 sm:static sm:mt-7'>
         <RemoveButton
           label={t('remove', { item: accessibleItemLabel })}
           onClick={() => onRemove(item.key)}

@@ -12,8 +12,6 @@ import flattenLayout from '@/utils/flattenLayout';
 import { useMemo, useRef } from 'react';
 import ThemeFonts from './ThemeFonts';
 
-const DESKTOP_HEIGHT = 1280;
-
 const StorefrontReleasePreview = ({
   currentRelease,
   brand,
@@ -64,19 +62,10 @@ const StorefrontReleasePreview = ({
   return (
     <div
       ref={containerRef}
-      style={{
-        maskImage: 'linear-gradient(to bottom, black 40%, transparent 100%)',
-      }}
-      className='relative w-full overflow-hidden rounded-lg border border-line bg-surface select-none'
+      className='relative w-full overflow-hidden rounded-control border border-line bg-surface select-none mask-b-from-40%'
     >
-      <div
-        style={{
-          maxHeight: `${DESKTOP_HEIGHT}px`,
-          transform: `scale(${1})`,
-          transformOrigin: 'top left',
-        }}
-        className='pointer-events-none overflow-hidden'
-      >
+      {/* Phones and tablets show a shorter slice so the theme settings below stay close. */}
+      <div className='pointer-events-none max-h-140 overflow-hidden md:max-h-180 lg:max-h-320'>
         <ThemeFonts themeSettings={currentRelease.themeSettings} />
         <StorefrontCanvasProvider initialBreakpoint='desktop' initialZoom={1}>
           <StorefrontRenderProvider value={renderValue}>

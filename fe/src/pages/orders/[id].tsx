@@ -269,7 +269,7 @@ export default function OrderDetailPage() {
                         events={order.shipment.events}
                         className='border-b border-line pb-5'
                       />
-                      <dl className='grid gap-3 text-body-sm sm:grid-cols-2'>
+                      <dl className='grid grid-cols-2 gap-3 text-body-sm'>
                         <div>
                           <dt className='text-ink-muted'>{t('shipment.carrier')}</dt>
                           <dd className='font-medium text-ink'>{order.shipment.carrier}</dd>
@@ -350,7 +350,8 @@ export default function OrderDetailPage() {
                 </Section>
               </div>
 
-              <aside className='flex flex-col gap-5 lg:sticky lg:top-28'>
+              {/* Tablet: hai thẻ tóm tắt đứng cạnh nhau thay vì hai thẻ dài cả bề ngang */}
+              <aside className='flex flex-col gap-5 md:grid md:grid-cols-2 lg:sticky lg:top-28 lg:flex'>
                 <OrderTotals
                   subtotal={order.subtotal}
                   deliveryFee={order.deliveryFee}

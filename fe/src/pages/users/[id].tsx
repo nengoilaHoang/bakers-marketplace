@@ -328,7 +328,7 @@ export default function UserProfilePage() {
                         type='button'
                         disabled={busy}
                         onClick={openReport}
-                        className='absolute top-full right-0 z-10 mt-2 w-60 rounded-box bg-card px-4 py-3 text-left text-body-sm text-ink shadow-lift outline-none hover:bg-plum-50 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50'
+                        className='absolute top-full left-0 z-10 mt-2 w-60 rounded-box sm:right-0 sm:left-auto bg-card px-4 py-3 text-left text-body-sm text-ink shadow-lift outline-none hover:bg-plum-50 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50'
                       >
                         {t('report')}
                       </button>

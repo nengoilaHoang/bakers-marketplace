@@ -78,14 +78,14 @@ function StepMedia({ src, alt }: { src: string; alt: string }) {
 function StepText({ step }: { step: RecipeStep }) {
   const t = useTranslations('community.recipeDetail.steps');
   return (
-    <div className='flex min-w-0 gap-4'>
+    <div className='flex min-w-0 gap-3 sm:gap-4'>
       <span
         aria-hidden
-        className='inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-tint font-heading text-h4 font-semibold text-primary-deep'
+        className='inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-tint font-heading text-h4 font-semibold text-primary-deep sm:size-11'
       >
         {step.stepOrder}
       </span>
-      <p className='min-w-0 pt-1.5 text-lead wrap-break-word whitespace-pre-wrap text-ink'>
+      <p className='min-w-0 pt-1 text-lead wrap-break-word whitespace-pre-wrap sm:pt-1.5 text-ink'>
         <span className='sr-only'>{t('stepSr', { number: step.stepOrder })} </span>
         {step.description}
       </p>

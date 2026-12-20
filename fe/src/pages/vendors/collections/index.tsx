@@ -6,7 +6,7 @@ import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
 import Alert from '@/components/ui/Alert';
 import Badge from '@/components/ui/Badge';
-import { ButtonLink } from '@/components/ui/Button';
+import Button, { ButtonLink } from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -21,6 +21,7 @@ import type { Collection } from '@/types/collection';
 
 const CollectionListPage: NextPageWithLayout = () => {
   const t = useTranslations('vendor.collections');
+  const tc = useTranslations('common.actions');
   const [collections, setCollections] = useState<Collection[]>([]);
   const [onlyActive, setOnlyActive] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -115,7 +116,7 @@ const CollectionListPage: NextPageWithLayout = () => {
           }
         />
       ) : (
-        <Table caption={t('list.caption')}>
+        <Table caption={t('list.caption')} stack>
           <thead>
             <tr>
               <Th>{t('list.name')}</Th>
@@ -132,7 +133,7 @@ const CollectionListPage: NextPageWithLayout = () => {
                 <Td>
                   <Link
                     href={`/vendors/collections/${collection.id}`}
-                    className='font-medium text-ink hover:underline'
+                    className='font-medium text-ink hover:underline max-lg:text-body max-lg:font-semibold'
                   >
                     {collection.name}
                   </Link>
@@ -143,13 +144,13 @@ const CollectionListPage: NextPageWithLayout = () => {
                 <Td className='text-ink-muted'>
                   {collection.description || '—'}
                 </Td>
-                <Td>
+                <Td label={t('list.status')}>
                   <Badge tone={collection.isActive ? 'success' : 'neutral'}>
                     {collection.isActive ? t('active') : t('inactive')}
                   </Badge>
                 </Td>
                 <Td align='right'>
-                  <div className='flex justify-end gap-1'>
+                  <div className='flex justify-end gap-1 max-lg:hidden'>
                     <IconLink
                       href={`/vendors/collections/${collection.id}/edit`}
                       label={t('list.edit', { name: collection.name })}
@@ -166,6 +167,25 @@ const CollectionListPage: NextPageWithLayout = () => {
                     >
                       <Icon name='trash' className='size-4 text-danger' />
                     </IconButton>
+                  </div>
+                  {/* Điện thoại (hàng thành thẻ): hai nút có chữ, chia đôi bề ngang cho dễ bấm */}
+                  <div className='grid grid-cols-2 gap-2 pt-1 lg:hidden'>
+                    <ButtonLink
+                      href={`/vendors/collections/${collection.id}/edit`}
+                      variant='outline'
+                      aria-label={t('list.edit', { name: collection.name })}
+                    >
+                      <Icon name='edit' className='size-4' />
+                      {tc('edit')}
+                    </ButtonLink>
+                    <Button
+                      variant='danger'
+                      aria-label={t('list.delete', { name: collection.name })}
+                      onClick={() => void handleDelete(collection)}
+                    >
+                      <Icon name='trash' className='size-4' />
+                      {tc('delete')}
+                    </Button>
                   </div>
                 </Td>
               </tr>

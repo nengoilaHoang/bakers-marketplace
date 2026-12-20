@@ -30,9 +30,10 @@ import { getStockStatus } from '@/utils/stockStatus';
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className='grid gap-1 border-b border-line py-3 last:border-b-0 sm:grid-cols-4 sm:gap-4'>
+    // Điện thoại: nhãn và giá trị cùng một dòng (1/3 – 2/3) cho gọn
+    <div className='grid grid-cols-3 gap-3 border-b border-line py-3 last:border-b-0 sm:grid-cols-4 sm:gap-4'>
       <dt className='text-body-sm text-ink-muted'>{label}</dt>
-      <dd className='text-body-sm text-ink sm:col-span-3'>{children}</dd>
+      <dd className='col-span-2 text-body-sm wrap-break-word text-ink sm:col-span-3'>{children}</dd>
     </div>
   );
 }
@@ -195,7 +196,7 @@ const ProductDetailPage: NextPageWithLayout = () => {
                 {formatDate(product.createdAt) ?? '—'}
               </InfoRow>
               <InfoRow label={t('detail.id')}>
-                <code className='text-caption text-ink-muted'>
+                <code className='text-caption break-all text-ink-muted'>
                   {product.id}
                 </code>
               </InfoRow>
@@ -265,7 +266,7 @@ const ProductDetailPage: NextPageWithLayout = () => {
                 {product.media.map((media) => (
                   <div
                     key={media.id}
-                    className='aspect-square overflow-hidden rounded-lg border border-line bg-surface'
+                    className='aspect-square overflow-hidden rounded-media border border-line bg-surface'
                   >
                     <img
                       src={media.url}

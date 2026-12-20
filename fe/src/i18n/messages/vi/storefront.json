@@ -296,7 +296,8 @@
     "failed": "Không lưu được thay đổi bố cục."
   },
   "editPage": {
-    "initializing": "Đang khởi tạo trình chỉnh trang…"
+    "initializing": "Đang khởi tạo trình chỉnh trang…",
+    "smallScreenHint": "Trình chỉnh trang dùng thoải mái nhất trên máy tính hoặc máy tính bảng nằm ngang. Trên điện thoại bạn vẫn sửa được, chỉ hơi chật."
   },
   "header": {
     "cart": "Giỏ hàng",

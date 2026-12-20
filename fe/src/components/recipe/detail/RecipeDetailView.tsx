@@ -53,7 +53,7 @@ function RecipeFacts({ recipe, summary, t }: { recipe: RecipeDetail; summary: Re
   return (
     <dl className='grid grid-cols-2 gap-px overflow-hidden rounded-card bg-line shadow-rest sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none'>
       {facts.map((fact) => (
-        <div key={fact.label} className='flex items-center gap-3 bg-card px-4 py-4 sm:flex-col sm:gap-1.5 sm:px-3 sm:py-5 sm:text-center'>
+        <div key={fact.label} className='flex items-center gap-3 bg-card px-4 py-4 max-sm:odd:last:col-span-2 sm:flex-col sm:gap-1.5 sm:px-3 sm:py-5 sm:text-center'>
           <span className='grid size-10 shrink-0 place-items-center rounded-full bg-highlight-soft text-primary'>
             <Icon name={fact.icon} className='size-5' />
           </span>
@@ -96,7 +96,7 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
   return (
     <article>
       <header className='mt-4 max-w-3xl'>
-        <h1 className='font-heading text-display font-semibold wrap-break-word text-primary-deep'>{recipe.title}</h1>
+        <h1 className='font-heading text-display font-semibold wrap-break-word text-primary-deep max-lg:text-balance'>{recipe.title}</h1>
         {shownSummary && shownSummary.count > 0 && (
           <RatingStars
             value={shownSummary.average}

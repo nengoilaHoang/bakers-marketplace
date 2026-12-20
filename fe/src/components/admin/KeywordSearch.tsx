@@ -15,7 +15,7 @@ export default function KeywordSearch({ value, placeholder, onSearch }: KeywordS
   const search = useDebouncedCallback((keyword: string) => onSearch(keyword.trim()), 400);
 
   return (
-    <div className='w-full sm:w-72'>
+    <div className='w-full lg:w-72'>
       <Input
         type='search'
         value={text}

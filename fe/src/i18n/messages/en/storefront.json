@@ -296,7 +296,8 @@
     "failed": "Couldn't save layout changes."
   },
   "editPage": {
-    "initializing": "Starting the page editor…"
+    "initializing": "Starting the page editor…",
+    "smallScreenHint": "The page editor works best on a computer or a tablet held sideways. You can still edit on a phone, it is just a bit cramped."
   },
   "header": {
     "cart": "Cart",

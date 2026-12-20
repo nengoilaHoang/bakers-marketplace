@@ -59,7 +59,8 @@ const VendorLayout = ({
       title={title}
       className='h-screen overflow-hidden'
     >
-      {children}
+      {/* Dưới lg: chừa đáy để cuối trang cuộn lên khỏi nút "Trợ lý AI" nổi */}
+      {showAiChat ? <div className='max-lg:pb-16'>{children}</div> : children}
       {showAiChat && <VendorAiChatSidebar />}
     </DashboardLayout>
   );

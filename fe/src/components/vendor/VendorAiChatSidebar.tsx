@@ -370,7 +370,7 @@ const RenameSessionModal = ({
             type='button'
             onClick={onClose}
             disabled={isSaving}
-            className='border-line bg-surface text-ink-muted hover:bg-highlight-soft rounded-md border px-3 py-1.5 text-xs font-medium transition select-none disabled:opacity-50'
+            className='border-line bg-surface text-ink-muted hover:bg-highlight-soft rounded-media border px-3 py-1.5 text-meta font-medium transition select-none disabled:opacity-50'
           >
             {t('cancel')}
           </button>
@@ -378,7 +378,7 @@ const RenameSessionModal = ({
             type='button'
             disabled={!title.trim() || isSaving}
             onClick={() => void handleSave()}
-            className='bg-ink hover:bg-ink-muted rounded-md px-3 py-1.5 text-xs font-medium text-white transition select-none disabled:opacity-50'
+            className='bg-ink hover:bg-ink-muted rounded-media px-3 py-1.5 text-meta font-medium text-on-primary transition select-none disabled:opacity-50'
           >
             {isSaving ? t('saving') : t('saveChanges')}
           </button>
@@ -479,7 +479,7 @@ const VendorSessionSelect = ({
                 }}
                 title={t('renameAria', { name: label })}
                 aria-label={t('renameAria', { name: label })}
-                className='text-ink-subtle hover:bg-highlight hover:text-ink rounded p-1 transition'
+                className='text-ink-subtle hover:bg-highlight hover:text-ink rounded-tick p-1 transition'
               >
                 <Icon name='edit' className='size-3.5' />
               </button>
@@ -493,7 +493,7 @@ const VendorSessionSelect = ({
                 }}
                 title={t('deleteAria', { name: label })}
                 aria-label={t('deleteAria', { name: label })}
-                className='text-ink-subtle rounded p-1 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40'
+                className='text-ink-subtle rounded-tick p-1 transition hover:bg-danger-soft hover:text-danger disabled:opacity-40'
               >
                 <Icon name='trash' className='size-3.5' />
               </button>
@@ -850,7 +850,7 @@ export default function VendorAiChatSidebar() {
           type='button'
           aria-label={t('launcherAria')}
           onClick={() => vendorAiChatStore.setOpen(true)}
-          className='border-line bg-ink hover:bg-ink-muted fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium text-white shadow-lg transition-transform hover:scale-[1.02]'
+          className='border-line bg-ink hover:bg-ink-muted fixed right-5 bottom-5 z-40 max-sm:right-4 max-sm:bottom-4 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-meta font-medium text-on-primary shadow-raised transition-transform hover:scale-[1.02]'
         >
           <Icon name='message' className='size-4' />
           <span>{t('launcher')}</span>
@@ -861,14 +861,16 @@ export default function VendorAiChatSidebar() {
         aria-label={t('title')}
         aria-hidden={!open}
         className={cn(
-          'border-line bg-surface fixed right-5 bottom-5 z-50 flex h-[min(36rem,calc(100vh-5rem))] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-x-visible rounded-2xl border shadow-2xl transition-all duration-200 ease-out',
+          'border-line bg-surface fixed right-5 bottom-5 z-50 flex h-[min(36rem,calc(100vh-5rem))] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-x-visible rounded-panel border shadow-raised transition-all duration-200 ease-out',
+          // Điện thoại: mở toàn màn hình (khung nổi 28rem không đủ chỗ), không bo góc.
+          'max-sm:inset-0 max-sm:h-dvh max-sm:w-full max-sm:rounded-none max-sm:border-0',
           open
             ? 'translate-y-0 opacity-100'
-            : 'pointer-events-none translate-y-4 opacity-0',
+            : 'pointer-events-none invisible translate-y-4 opacity-0',
         )}
       >
-        <div className='border-line flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4'>
-          <div className='text-ink flex shrink-0 items-center gap-2 text-sm font-medium whitespace-nowrap'>
+        <div className='border-line flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4 max-sm:h-14 max-sm:pr-2'>
+          <div className='text-ink flex shrink-0 items-center gap-2 text-caption font-medium whitespace-nowrap'>
             <Icon name='message' className='text-ink-muted size-4 shrink-0' />
             <span>{t('title')}</span>
           </div>
@@ -892,23 +894,23 @@ export default function VendorAiChatSidebar() {
             type='button'
             aria-label={t('closeAria')}
             onClick={() => vendorAiChatStore.setOpen(false)}
-            className='text-ink-muted hover:bg-highlight-soft hover:text-ink inline-flex shrink-0 items-center justify-center rounded-md p-1 transition-colors'
+            className='text-ink-muted hover:bg-highlight-soft hover:text-ink inline-flex shrink-0 items-center justify-center rounded-media p-1 transition-colors max-sm:size-10 max-sm:p-0'
           >
-            <Icon name='close' className='size-4' />
+            <Icon name='close' className='size-4 max-sm:size-5' />
           </button>
         </div>
 
         <div className='flex flex-1 flex-col gap-3 overflow-y-auto p-4'>
           {messages.length === 0 && !isSending && !isLoadingSession && (
             <div className='my-auto flex flex-col items-center gap-3 text-center'>
-              <p className='text-ink-muted text-xs'>{t('emptyPrompt')}</p>
+              <p className='text-ink-muted text-meta'>{t('emptyPrompt')}</p>
               <div className='flex flex-wrap justify-center gap-1.5'>
                 {quickPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type='button'
                     onClick={() => void sendMessage(prompt)}
-                    className='border-line bg-surface-soft text-ink hover:bg-highlight-soft rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors'
+                    className='border-line bg-surface-soft text-ink hover:bg-highlight-soft rounded-full border px-3 py-1.5 text-micro font-medium transition-colors'
                   >
                     {prompt}
                   </button>
@@ -921,7 +923,7 @@ export default function VendorAiChatSidebar() {
             msg.cancelled ? (
               <div
                 key={msg.id}
-                className='text-ink-muted my-1 flex items-center gap-2 text-[11px]'
+                className='text-ink-muted my-1 flex items-center gap-2 text-micro'
               >
                 <span className='bg-line h-px flex-1' />
                 <span>{t('cancelled')}</span>
@@ -937,12 +939,12 @@ export default function VendorAiChatSidebar() {
               >
                 <div
                   className={cn(
-                    'rounded-2xl px-3.5 py-2 text-xs leading-relaxed wrap-break-word',
+                    'rounded-panel px-3.5 py-2 text-meta leading-relaxed wrap-break-word',
                     msg.role === 'USER'
-                      ? 'bg-ink max-w-[85%] rounded-br-sm whitespace-pre-wrap text-white'
+                      ? 'bg-ink max-w-[85%] rounded-br-tick whitespace-pre-wrap text-on-primary'
                       : msg.charts?.length
-                        ? 'border-line bg-surface-soft text-ink w-full rounded-bl-sm border'
-                        : 'border-line bg-surface-soft text-ink max-w-[85%] rounded-bl-sm border',
+                        ? 'border-line bg-surface-soft text-ink w-full rounded-bl-tick border'
+                        : 'border-line bg-surface-soft text-ink max-w-[85%] rounded-bl-tick border',
                   )}
                 >
                   {msg.role === 'USER' ? (
@@ -955,10 +957,10 @@ export default function VendorAiChatSidebar() {
                       {msg.charts.map((chart, idx) => (
                         <div
                           key={`${msg.id}-chart-${idx}`}
-                          className='border-line bg-surface rounded-xl border p-3'
+                          className='border-line bg-surface rounded-box border p-3'
                         >
                           {chart.title && (
-                            <p className='text-ink mb-2 text-xs font-semibold'>
+                            <p className='text-ink mb-2 text-meta font-semibold'>
                               {chart.title}
                             </p>
                           )}
@@ -1002,7 +1004,7 @@ export default function VendorAiChatSidebar() {
                         <Link
                           key={action.href}
                           href={action.href}
-                          className='border-line bg-surface hover:bg-highlight text-ink inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors'
+                          className='border-line bg-surface hover:bg-highlight text-ink inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-micro font-medium transition-colors'
                         >
                           <span>{action.label}</span>
                           <span aria-hidden='true'>
@@ -1024,7 +1026,7 @@ export default function VendorAiChatSidebar() {
                 aria-label={
                   isLoadingSession ? t('loadingSessionAria') : t('thinkingAria')
                 }
-                className='border-line bg-surface-soft flex items-center gap-1 rounded-2xl rounded-bl-sm border px-3.5 py-2.5'
+                className='border-line bg-surface-soft flex items-center gap-1 rounded-panel rounded-bl-tick border px-3.5 py-2.5'
               >
                 {[0, 200, 400].map((delay) => (
                   <span
@@ -1041,7 +1043,7 @@ export default function VendorAiChatSidebar() {
           )}
 
           {error && (
-            <div className='rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700'>
+            <div className='rounded-control border border-danger-border bg-danger-soft px-3 py-2 text-meta text-danger-strong'>
               {error}
             </div>
           )}
@@ -1058,7 +1060,7 @@ export default function VendorAiChatSidebar() {
               onKeyDown={handleKeyDown}
               disabled={isSending}
               placeholder={t('placeholder')}
-              className='border-line bg-page text-ink placeholder:text-ink-muted focus:border-ink max-h-[6lh] min-h-lh flex-1 resize-none rounded-lg border px-3 py-2 text-xs focus:outline-none disabled:opacity-50'
+              className='border-line bg-page text-ink placeholder:text-ink-muted focus:border-ink max-h-[6lh] min-h-lh flex-1 resize-none rounded-control border px-3 py-2 text-meta focus:outline-none max-sm:text-body disabled:opacity-50'
             />
             {isSending ? (
               <button
@@ -1066,16 +1068,16 @@ export default function VendorAiChatSidebar() {
                 onClick={handleStop}
                 aria-label={t('stopAria')}
                 title={t('stopAria')}
-                className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors'
+                className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-control px-3 text-meta font-medium text-on-primary transition-colors'
               >
-                <span className='size-3 rounded-[2px] bg-current' />
+                <span className='size-3 rounded-tick bg-current' />
               </button>
             ) : (
               <button
                 type='button'
                 onClick={() => void sendMessage(input)}
                 disabled={!input.trim()}
-                className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-medium text-white transition-colors disabled:pointer-events-none disabled:opacity-40'
+                className='bg-ink hover:bg-ink-muted inline-flex h-9 shrink-0 items-center justify-center rounded-control px-3 text-meta font-medium text-on-primary transition-colors disabled:pointer-events-none disabled:opacity-40'
               >
                 <Icon name='send' className='size-4' />
               </button>

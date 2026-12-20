@@ -89,7 +89,8 @@ export default function PreOrderCycleList({
                 )}
               </div>
             </div>
-            <div className='flex items-center gap-3'>
+            {/* Điện thoại: xuống hàng riêng, thụt vào thẳng cột chữ (ô số 40px + gap 16px), nhãn trạng thái đứng trước nút */}
+            <div className='flex items-center gap-3 max-sm:w-full max-sm:flex-row-reverse max-sm:justify-end max-sm:pl-14'>
               {canSkip && (
                 <Button
                   variant='ghost'

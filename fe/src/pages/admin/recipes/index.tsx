@@ -57,7 +57,7 @@ const AdminRecipesPage: NextPageWithLayout = () => {
         <EmptyState icon='chef-hat' title={t('recipes.empty')} />
       ) : (
         <>
-          <Table caption={t('recipes.caption')}>
+          <Table caption={t('recipes.caption')} stack>
             <thead>
               <tr>
                 <Th>{t('recipes.columns.recipe')}</Th>
@@ -74,15 +74,15 @@ const AdminRecipesPage: NextPageWithLayout = () => {
                   <Td className='max-w-96'>
                     <Link
                       href={`/admin/recipes/${recipe.id}`}
-                      className='block truncate font-medium text-ink hover:underline'
+                      className='block font-medium text-ink hover:underline lg:truncate'
                     >
                       {recipe.title}
                     </Link>
                     {recipe.description && (
-                      <span className='block truncate text-ink-muted'>{recipe.description}</span>
+                      <span className='text-ink-muted max-lg:line-clamp-2 lg:block lg:truncate'>{recipe.description}</span>
                     )}
                   </Td>
-                  <Td className='whitespace-nowrap'>
+                  <Td label={t('recipes.columns.author')} className='whitespace-nowrap'>
                     {recipe.author ? (
                       <Link href={`/admin/users/${recipe.author.id}`} className='hover:underline'>
                         {recipe.author.displayName}
@@ -91,14 +91,16 @@ const AdminRecipesPage: NextPageWithLayout = () => {
                       <span className='text-ink-subtle'>{t('shared.deletedAccount')}</span>
                     )}
                   </Td>
-                  <Td className='whitespace-nowrap text-ink-muted'>
+                  <Td label={t('recipes.columns.createdAt')} className='whitespace-nowrap text-ink-muted'>
                     {formatDate(recipe.createdAt)}
                   </Td>
                   <Td align='right'>
-                    <ButtonLink href={`/admin/recipes/${recipe.id}`} variant='ghost' size='sm'>
-                      {t('recipes.view')}
-                      <Icon name='chevron-right' className='size-4' />
-                    </ButtonLink>
+                    <div className='max-lg:flex max-lg:justify-end'>
+                      <ButtonLink href={`/admin/recipes/${recipe.id}`} variant='ghost' size='sm' className='max-lg:h-10'>
+                        {t('recipes.view')}
+                        <Icon name='chevron-right' className='size-4' />
+                      </ButtonLink>
+                    </div>
                   </Td>
                 </tr>
               ))}

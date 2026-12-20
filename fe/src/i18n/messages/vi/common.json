@@ -113,7 +113,9 @@
   "dashboard": {
     "pageHelp": "Hỏi đáp cho trang này",
     "collapseItem": "Thu gọn mục {label}",
-    "expandItem": "Mở mục {label}"
+    "expandItem": "Mở mục {label}",
+    "openNav": "Mở menu điều hướng",
+    "closeNav": "Đóng menu điều hướng"
   },
   "errorBoundary": {
     "title": "Lỗi ứng dụng",

@@ -207,10 +207,11 @@ const ReleaseSelect = () => {
 
   return (
     <>
-      <div className='flex items-center gap-2'>
+      {/* Dưới sm: ẩn nhãn (vẫn đọc được), ô chọn giãn hết chỗ, ba nút chỉ còn icon */}
+      <div className='flex items-center gap-2 max-lg:w-full max-lg:min-w-0'>
         <label
           htmlFor='release-selector'
-          className='text-sm font-semibold uppercase text-ink-muted'
+          className='text-caption font-semibold uppercase text-ink-muted max-sm:sr-only'
         >
           {t('label')}
         </label>
@@ -224,6 +225,7 @@ const ReleaseSelect = () => {
           onOpenChange={setIsOpen}
           isTypeable={false}
           showKey={false}
+          containerClassName='max-lg:min-w-0 max-lg:flex-1'
           renderOptionAction={(releaseId, label) => (
             <button
               type='button'
@@ -233,7 +235,7 @@ const ReleaseSelect = () => {
               }}
               title={t('renameAria', { label })}
               aria-label={t('renameAria', { label })}
-              className='rounded p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
+              className='rounded-tick p-1 text-ink-subtle transition hover:bg-highlight hover:text-ink'
             >
               <Icon name='edit' className='size-3.5' />
             </button>
@@ -247,13 +249,13 @@ const ReleaseSelect = () => {
           aria-label={
             currentRelease.isActive ? t('activeAria') : t('activateAria')
           }
-          className='inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-border hover:bg-highlight-soft hover:text-ink disabled:pointer-events-none disabled:opacity-75'
+          className='inline-flex items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 py-1.5 text-meta font-medium text-ink-muted transition max-sm:size-9 max-sm:shrink-0 max-sm:justify-center max-sm:px-0 max-sm:py-0 hover:border-border hover:bg-highlight-soft hover:text-ink disabled:pointer-events-none disabled:opacity-75'
         >
           <Icon
             name='circle-check'
             className={`size-3.5 ${currentRelease.isActive ? 'text-success' : ''}`}
           />
-          <span>
+          <span className='max-sm:hidden'>
             {currentRelease.isActive
               ? t('active')
               : isActivating
@@ -266,10 +268,10 @@ const ReleaseSelect = () => {
           onClick={openCopyModal}
           title={t('duplicateTitle')}
           aria-label={t('duplicateTitle')}
-          className='inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-border hover:bg-highlight-soft hover:text-ink'
+          className='inline-flex items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 py-1.5 text-meta font-medium text-ink-muted transition max-sm:size-9 max-sm:shrink-0 max-sm:justify-center max-sm:px-0 max-sm:py-0 hover:border-border hover:bg-highlight-soft hover:text-ink'
         >
           <Icon name='copy-plus' className='size-3.5' />
-          <span>{t('copy')}</span>
+          <span className='max-sm:hidden'>{t('copy')}</span>
         </button>
         <button
           type='button'
@@ -279,10 +281,10 @@ const ReleaseSelect = () => {
             currentRelease.isActive ? t('cannotDeleteActive') : t('deleteTitle')
           }
           aria-label={t('deleteTitle')}
-          className='inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:pointer-events-none disabled:opacity-40'
+          className='inline-flex items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 py-1.5 text-meta font-medium text-ink-muted transition max-sm:size-9 max-sm:shrink-0 max-sm:justify-center max-sm:px-0 max-sm:py-0 hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:pointer-events-none disabled:opacity-40'
         >
           <Icon name='trash' className='size-3.5' />
-          <span>{t('delete')}</span>
+          <span className='max-sm:hidden'>{t('delete')}</span>
         </button>
       </div>
 
@@ -292,7 +294,7 @@ const ReleaseSelect = () => {
         title={t('deleteModalTitle')}
       >
         <div className='flex flex-col gap-4'>
-          <p className='text-sm text-ink-muted'>
+          <p className='text-caption text-ink-muted'>
             {t.rich('deleteConfirm', {
               label: t('optionLabel', {
                 version: currentRelease.version,
@@ -304,7 +306,7 @@ const ReleaseSelect = () => {
             })}
           </p>
 
-          {deleteError && <p className='text-xs text-danger'>{deleteError}</p>}
+          {deleteError && <p className='text-meta text-danger'>{deleteError}</p>}
 
           <div className='flex justify-end gap-2 pt-2'>
             <Button
@@ -335,7 +337,7 @@ const ReleaseSelect = () => {
         title={t('copyModalTitle')}
       >
         <form onSubmit={handleCopySubmit} className='flex flex-col gap-4'>
-          <p className='text-sm text-ink-muted'>
+          <p className='text-caption text-ink-muted'>
             {t.rich('copyDescription', {
               label: t('optionLabel', {
                 version: currentRelease.version,
@@ -350,7 +352,7 @@ const ReleaseSelect = () => {
           <div className='flex flex-col gap-1.5'>
             <label
               htmlFor='copy-release-name'
-              className='text-xs font-semibold text-ink'
+              className='text-meta font-semibold text-ink'
             >
               {t('nameLabel')}
             </label>
@@ -361,12 +363,12 @@ const ReleaseSelect = () => {
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={255}
               placeholder={t('namePlaceholder')}
-              className='w-full rounded-lg border border-border bg-highlight-soft/70 px-3 py-2 text-sm text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
+              className='w-full rounded-control border border-border bg-highlight-soft/70 px-3 py-2 text-caption text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
             />
             {copyError ? (
-              <p className='text-xs text-danger'>{copyError}</p>
+              <p className='text-meta text-danger'>{copyError}</p>
             ) : (
-              <p className='text-xs text-ink-subtle'>{t('nameHint')}</p>
+              <p className='text-meta text-ink-subtle'>{t('nameHint')}</p>
             )}
           </div>
 
@@ -393,7 +395,7 @@ const ReleaseSelect = () => {
         title={t('renameModalTitle')}
       >
         <form onSubmit={handleRenameSubmit} className='flex flex-col gap-4'>
-          <p className='text-sm text-ink-muted'>
+          <p className='text-caption text-ink-muted'>
             {t.rich('renameDescription', {
               label: t('optionLabel', {
                 version: renameTarget?.version ?? '',
@@ -408,7 +410,7 @@ const ReleaseSelect = () => {
           <div className='flex flex-col gap-1.5'>
             <label
               htmlFor='rename-release-name'
-              className='text-xs font-semibold text-ink'
+              className='text-meta font-semibold text-ink'
             >
               {t('nameLabel')}
             </label>
@@ -419,10 +421,10 @@ const ReleaseSelect = () => {
               onChange={(e) => setRenameValue(e.target.value)}
               maxLength={255}
               autoFocus
-              className='w-full rounded-lg border border-border bg-highlight-soft/70 px-3 py-2 text-sm text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
+              className='w-full rounded-control border border-border bg-highlight-soft/70 px-3 py-2 text-caption text-ink placeholder:text-placeholder focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink'
             />
             {renameError && (
-              <p className='text-xs text-danger'>{renameError}</p>
+              <p className='text-meta text-danger'>{renameError}</p>
             )}
           </div>
 

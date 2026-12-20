@@ -66,7 +66,7 @@ const VendorHomePage: NextPageWithLayout = () => {
       <PendingOrdersPanel />
       {isLoading ? (
         <>
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4'>
             <PanelSkeleton className='h-20' />
             <PanelSkeleton className='h-20' />
             <PanelSkeleton className='h-20' />
@@ -82,7 +82,7 @@ const VendorHomePage: NextPageWithLayout = () => {
         />
       ) : (
         <>
-          <div data-tour='vendor-stats' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          <div data-tour='vendor-stats' className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4'>
             <StatCard
               label={t('stats.products')}
               value={products.length}

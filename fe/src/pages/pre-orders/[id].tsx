@@ -467,7 +467,8 @@ export default function PreOrderDetailPage() {
                 </Section>
               </div>
 
-              <aside className='flex flex-col gap-5 lg:sticky lg:top-28'>
+              {/* Tablet: hai thẻ tóm tắt đứng cạnh nhau thay vì hai thẻ dài cả bề ngang */}
+              <aside className='flex flex-col gap-5 md:grid md:grid-cols-2 lg:sticky lg:top-28 lg:flex'>
                 <dl className='flex flex-col gap-2.5 rounded-card bg-card px-6 py-5 text-body-sm shadow-rest'>
                   <div className='flex justify-between gap-4'>
                     <dt className='text-ink-muted'>{t('summary.perCycle')}</dt>

@@ -70,7 +70,7 @@ export function GettingStartedCard() {
         </span>
       </Link>
 
-      <div className='flex flex-col items-start gap-3 pr-8'>
+      <div className='flex flex-col items-start gap-3 sm:pr-8'>
         <div>
           <h2 id='getting-started-title' className='text-h5 font-semibold text-ink'>
             {t('title')}
@@ -79,7 +79,8 @@ export function GettingStartedCard() {
             {t('body', { duration: guide.duration })}
           </p>
         </div>
-        <div className='flex flex-wrap gap-2'>
+        {/* Điện thoại: hai nút rộng đều hết thẻ */}
+        <div className='grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap'>
           <Button size='sm' onClick={() => startTour('lam-quen')}>
             {t('start')}
             <Icon name='arrow-right' className='size-4' />
@@ -90,9 +91,12 @@ export function GettingStartedCard() {
         </div>
       </div>
 
-      <IconButton label={t('dismiss')} variant='ghost' size='sm' onClick={dismiss} className='absolute top-3 right-3'>
-        <Icon name='close' className='size-4' />
-      </IconButton>
+      {/* Điện thoại: nút đóng nằm đè góc ảnh nên có nền sáng cho dễ thấy */}
+      <div className='absolute top-3 right-3 rounded-full max-sm:bg-page/90'>
+        <IconButton label={t('dismiss')} variant='ghost' size='sm' onClick={dismiss}>
+          <Icon name='close' className='size-4' />
+        </IconButton>
+      </div>
     </section>
   );
 }

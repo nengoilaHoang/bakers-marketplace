@@ -140,7 +140,7 @@ const ProductDetailsComponent = ({
       >
         {!isEditMode && productCtx?.isLoading ? (
           <>
-            <div className='aspect-square w-full animate-pulse rounded-lg bg-surface-soft' />
+            <div className='aspect-square w-full animate-pulse rounded-control bg-surface-soft' />
             <div className='flex flex-col gap-3'>
               <div className='h-8 w-2/3 animate-pulse rounded bg-surface-soft' />
               <div className='h-6 w-1/3 animate-pulse rounded bg-surface-soft' />
@@ -148,7 +148,7 @@ const ProductDetailsComponent = ({
             </div>
           </>
         ) : !isEditMode && productCtx?.error ? (
-          <p className='col-span-full text-sm text-danger'>
+          <p className='col-span-full text-caption text-danger'>
             {productCtx.error}
           </p>
         ) : (
@@ -368,7 +368,7 @@ const ProductDetailsGallery = ({
             {enableZoom && zoomState && (
               <div
                 aria-hidden='true'
-                className='pointer-events-none absolute top-0 left-0 z-10 overflow-hidden rounded-full border-2 border-ink bg-page shadow-lg'
+                className='pointer-events-none absolute top-0 left-0 z-10 overflow-hidden rounded-full border-2 border-ink bg-page shadow-raised'
                 style={{
                   width: `${LENS_SIZE}px`,
                   height: `${LENS_SIZE}px`,
@@ -494,11 +494,11 @@ const ProductDetailsContentBlock = ({
           content.price.format.unitSeparator === '/' ? 'gap-x-0' : 'gap-x-1',
         )}
       >
-        <span style={priceStyle} className='text-xl font-semibold'>
+        <span style={priceStyle} className='text-h5 font-semibold'>
           {formattedPrice}
         </span>
         {content.price.format.showUnit && product.unit && (
-          <span style={unitStyle} className='text-sm text-ink-muted'>
+          <span style={unitStyle} className='text-caption text-ink-muted'>
             {formatUnitSuffix(
               content.price.format.unitSeparator,
               product.unit,
@@ -509,7 +509,7 @@ const ProductDetailsContentBlock = ({
       </div>
 
       {content.stock.show && (
-        <p className='text-sm text-ink-muted'>
+        <p className='text-caption text-ink-muted'>
           {stockCount > 0 ? t('inStock') : t('outOfStock')}
           {content.stock.showExactCount && stockCount > 0
             ? ` (${stockCount} ${product.unit})`
@@ -539,7 +539,7 @@ const ProductDetailsContentBlock = ({
               >
                 {content.notes.heading}
               </summary>
-              <ul className='mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-ink-muted'>
+              <ul className='mt-2 flex list-disc flex-col gap-1 pl-5 text-caption text-ink-muted'>
                 {product.notes.map((note) => (
                   <li key={note.id}>{note.content}</li>
                 ))}
@@ -553,7 +553,7 @@ const ProductDetailsContentBlock = ({
               >
                 {content.notes.heading}
               </p>
-              <ul className='mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-ink-muted'>
+              <ul className='mt-2 flex list-disc flex-col gap-1 pl-5 text-caption text-ink-muted'>
                 {product.notes.map((note) => (
                   <li key={note.id}>{note.content}</li>
                 ))}
@@ -568,7 +568,7 @@ const ProductDetailsContentBlock = ({
           {product.tags.map((tag) => (
             <span
               key={tag.id}
-              className='rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-muted'
+              className='rounded-full border border-line px-2.5 py-0.5 text-meta text-ink-muted'
             >
               {tag.name}
             </span>
@@ -581,7 +581,7 @@ const ProductDetailsContentBlock = ({
           {product.collections.map((collection) => (
             <span
               key={collection.id}
-              className='rounded-md bg-surface-soft px-2.5 py-0.5 text-xs text-ink-muted'
+              className='rounded-media bg-surface-soft px-2.5 py-0.5 text-meta text-ink-muted'
             >
               {collection.name}
             </span>
@@ -636,24 +636,24 @@ const ProductDetailsActions = ({
     <div className='flex flex-col gap-3 border-t border-line pt-4'>
       {actions.showQuantitySelector && (
         <div className='flex items-center gap-3'>
-          <span className='text-sm text-ink-muted'>{t('quantity')}</span>
-          <div className='inline-flex items-center rounded-md border border-line'>
+          <span className='text-caption text-ink-muted'>{t('quantity')}</span>
+          <div className='inline-flex items-center rounded-media border border-line'>
             <button
               type='button'
               aria-label={t('decrease')}
               disabled={isEditMode || quantity <= 1}
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className='px-2.5 py-1 text-sm disabled:opacity-40'
+              className='px-2.5 py-1 text-caption disabled:opacity-40 max-lg:size-10'
             >
               -
             </button>
-            <span className='min-w-8 text-center text-sm'>{quantity}</span>
+            <span className='min-w-8 text-center text-caption'>{quantity}</span>
             <button
               type='button'
               aria-label={t('increase')}
               disabled={isEditMode || quantity >= maxQty}
               onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-              className='px-2.5 py-1 text-sm disabled:opacity-40'
+              className='px-2.5 py-1 text-caption disabled:opacity-40 max-lg:size-10'
             >
               +
             </button>
@@ -668,7 +668,7 @@ const ProductDetailsActions = ({
           disabled={isEditMode}
           onChange={(event) => setNote(event.target.value)}
           placeholder={actions.itemNote.placeholder ?? t('notePlaceholder')}
-          className='w-full rounded-md border border-line bg-page px-3 py-2 text-sm text-ink outline-none focus:border-ink disabled:opacity-60'
+          className='w-full rounded-media border border-line bg-page px-3 py-2 text-caption text-ink outline-none focus:border-ink disabled:opacity-60'
         />
       )}
 
@@ -690,7 +690,7 @@ const ProductDetailsActions = ({
       </div>
 
       {added && (
-        <p className='text-xs font-medium text-success-strong'>{t('added')}</p>
+        <p className='text-meta font-medium text-success-strong'>{t('added')}</p>
       )}
     </div>
   );

@@ -117,7 +117,7 @@ const AdminVendorApplicationDetailPage: NextPageWithLayout = () => {
       {notice && <Alert tone='success'>{notice}</Alert>}
       {actionError !== null && <ApiErrorAlert error={actionError} />}
 
-      <div className='grid items-start gap-6 lg:grid-cols-3'>
+      <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-3'>
         <Panel title={t('contentTitle')} className='lg:col-span-2'>
           <ApplicationDetails application={data} />
         </Panel>

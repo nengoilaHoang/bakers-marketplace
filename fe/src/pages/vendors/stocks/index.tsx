@@ -16,6 +16,7 @@ import IconButton from '@/components/ui/IconButton';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import Table, { Td, Th } from '@/components/ui/Table';
+import RowAction from '@/components/vendor/RowAction';
 import { PanelSkeleton } from '@/components/dashboard/Panel';
 import StatCard from '@/components/dashboard/StatCard';
 import DashboardPage from '@/components/dashboard/DashboardPage';
@@ -181,7 +182,7 @@ const StockListPage: NextPageWithLayout = () => {
     >
       {isLoading ? (
         <>
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+          <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3'>
             <PanelSkeleton className='h-20' />
             <PanelSkeleton className='h-20' />
             <PanelSkeleton className='h-20' />
@@ -206,7 +207,7 @@ const StockListPage: NextPageWithLayout = () => {
       ) : (
         <>
           {/* Tổng quan: bấm vào thẻ để lọc theo trạng thái */}
-          <div data-tour='stock-stats' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+          <div data-tour='stock-stats' className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3'>
             <StatCard
               label={t('list.all')}
               value={products.length}
@@ -228,7 +229,7 @@ const StockListPage: NextPageWithLayout = () => {
           </div>
 
           <div className='flex flex-wrap items-center gap-3'>
-            <div className='w-full sm:w-72'>
+            <div className='w-full sm:w-56 lg:w-72'>
               <Input
                 type='search'
                 value={keyword}
@@ -237,30 +238,33 @@ const StockListPage: NextPageWithLayout = () => {
                 aria-label={t('list.search')}
               />
             </div>
-            <Select
-              aria-label={t('list.statusFilter')}
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value as StockStatus | 'ALL')
-              }
-            >
-              <option value='ALL'>{t('list.allStatuses')}</option>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {ts(`status.${status}`)}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label={t('list.sort.label')}
-              value={sortKey}
-              onChange={(event) => setSortKey(event.target.value as SortKey)}
-            >
-              <option value='status'>{t('list.sort.status')}</option>
-              <option value='stock-asc'>{t('list.sort.stockAsc')}</option>
-              <option value='stock-desc'>{t('list.sort.stockDesc')}</option>
-              <option value='title'>{t('list.sort.title')}</option>
-            </Select>
+            {/* Điện thoại: hai select rộng đều hết hàng; từ sm trở lên khung này biến mất (contents) */}
+            <div className='grid w-full gap-3 sm:contents'>
+              <Select
+                aria-label={t('list.statusFilter')}
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value as StockStatus | 'ALL')
+                }
+              >
+                <option value='ALL'>{t('list.allStatuses')}</option>
+                {STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {ts(`status.${status}`)}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label={t('list.sort.label')}
+                value={sortKey}
+                onChange={(event) => setSortKey(event.target.value as SortKey)}
+              >
+                <option value='status'>{t('list.sort.status')}</option>
+                <option value='stock-asc'>{t('list.sort.stockAsc')}</option>
+                <option value='stock-desc'>{t('list.sort.stockDesc')}</option>
+                <option value='title'>{t('list.sort.title')}</option>
+              </Select>
+            </div>
           </div>
 
           {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
@@ -270,7 +274,7 @@ const StockListPage: NextPageWithLayout = () => {
               {t('list.noMatch')}
             </p>
           ) : (
-            <Table caption={t('list.caption')}>
+            <Table caption={t('list.caption')} stack>
               <thead>
                 <tr>
                   <Th>{t('list.product')}</Th>
@@ -293,30 +297,33 @@ const StockListPage: NextPageWithLayout = () => {
                     <Td>
                       <Link
                         href={`/vendors/stocks/${product.id}`}
-                        className='font-medium text-ink hover:underline'
+                        className='font-medium text-ink hover:underline max-lg:text-body max-lg:font-semibold'
                       >
                         {product.title}
                       </Link>
                     </Td>
-                    <Td align='right' className='whitespace-nowrap'>
-                      <span className='font-semibold'>
-                        {product.stock?.stock ?? 0}
-                      </span>{' '}
-                      <span className='text-ink-muted'>{product.unit}</span>
+                    <Td label={t('list.stock')} align='right' className='whitespace-nowrap'>
+                      <span>
+                        <span className='font-semibold'>
+                          {product.stock?.stock ?? 0}
+                        </span>{' '}
+                        <span className='text-ink-muted'>{product.unit}</span>
+                      </span>
                     </Td>
-                    <Td>
+                    <Td label={t('list.status')}>
                       <StockStatusBadge status={statusOf(product)} />
                     </Td>
                     {STOCK_ALERT_TYPES.map((alertType) => (
                       <Td
                         key={alertType}
+                        label={ts(`alert.${alertType}`)}
                         align='right'
                         className='text-ink-muted'
                       >
                         {thresholdOf(product, alertType) ?? '—'}
                       </Td>
                     ))}
-                    <Td>
+                    <Td label={t('list.quickAdjust')}>
                       <QuickAdjust
                         product={product}
                         onNotice={setNotice}
@@ -324,14 +331,9 @@ const StockListPage: NextPageWithLayout = () => {
                       />
                     </Td>
                     <Td align='right'>
-                      <ButtonLink
-                        href={`/vendors/stocks/${product.id}`}
-                        variant='ghost'
-                        size='sm'
-                      >
+                      <RowAction href={`/vendors/stocks/${product.id}`}>
                         {t('list.details')}
-                        <Icon name='chevron-right' className='size-4' />
-                      </ButtonLink>
+                      </RowAction>
                     </Td>
                   </tr>
                 ))}

@@ -207,7 +207,7 @@ const StorefrontPage: NextPageWithLayout = () => {
   return (
     <div className='grid min-h-full grid-cols-1 lg:grid-cols-[1fr_400px]'>
       {/* Main content: live theme preview */}
-      <div className='p-6 lg:p-10'>
+      <div className='p-4 sm:p-6 lg:p-10'>
         <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
           <p className='text-body-sm text-ink-muted'>
             {t('themePage.previewHint')}
@@ -247,8 +247,12 @@ const StorefrontPage: NextPageWithLayout = () => {
       </div>
 
       {/* Right sidebar: Color Palette & Typography */}
-      <aside className='divide-y divide-line border-t border-line bg-surface lg:border-t-0 lg:border-l'>
-        <section id='color-palette' className='flex flex-col gap-5 p-5'>
+      {/* Tablets: the two setting groups sit side by side, like two desktop sidebars. */}
+      <aside className='divide-y divide-line border-t border-line bg-surface md:grid md:grid-cols-2 md:content-start lg:block lg:border-t-0 lg:border-l'>
+        <section
+          id='color-palette'
+          className='flex flex-col gap-5 p-5 md:border-r md:border-line lg:border-r-0'
+        >
           <div>
             <h2 className='text-body-sm font-semibold text-ink'>
               {t('themePage.colorPalette')}
@@ -262,7 +266,7 @@ const StorefrontPage: NextPageWithLayout = () => {
             <span className='text-micro font-semibold uppercase tracking-wider text-ink-muted'>
               {t('themePage.surfacesText')}
             </span>
-            <div className='grid grid-cols-1 gap-3'>
+            <div className='grid grid-cols-1 gap-3 max-md:sm:grid-cols-2'>
               {BASE_COLOR_FIELDS.map(({ key }) => (
                 <div key={key} className='flex flex-col gap-1.5'>
                   <ConfigLabel label={t(`colorTokens.${key}`)} forId={key} />
@@ -490,7 +494,7 @@ const StorefrontPage: NextPageWithLayout = () => {
         </section>
 
         {/* Floating Save Popup */}
-        <div className='sticky bottom-4 z-30 mx-4 mb-4 flex items-center justify-between gap-3 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-soft backdrop-blur'>
+        <div className='sticky bottom-4 z-30 mx-4 mb-4 flex md:col-span-2 items-center justify-between gap-3 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-soft backdrop-blur'>
           <span className='pl-1.5 text-meta text-ink-muted'>
             {hasUnsavedThemeChanges
               ? t('themePage.unsaved')

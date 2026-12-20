@@ -173,7 +173,7 @@ const PageSelect = ({ pages, value, onChange }: PageSelectProps) => {
                   }}
                   title={t('topBar.deletePageAria', { name: label })}
                   aria-label={t('topBar.deletePageAria', { name: label })}
-                  className='rounded p-1 text-ink-subtle transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40'
+                  className='rounded p-1 text-ink-subtle transition hover:bg-danger-soft hover:text-danger disabled:opacity-40'
                 >
                   <Icon name='trash' className='size-3.5' />
                 </button>
@@ -359,7 +359,7 @@ const NewPageModal = ({
             type='button'
             onClick={closeModal}
             disabled={isSaving}
-            className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
+            className='rounded-media border border-line bg-surface px-3 py-1.5 text-meta font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
           >
             {t('pageModal.cancel')}
           </button>
@@ -369,7 +369,7 @@ const NewPageModal = ({
               !pageName.trim() || !pageSlug.trim() || !pageType || isSaving
             }
             onClick={() => void handleSave()}
-            className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
+            className='rounded-media bg-ink px-3 py-1.5 text-meta font-medium text-on-primary transition hover:bg-ink-muted disabled:opacity-50 select-none'
           >
             {isSaving ? t('pageModal.saving') : t('pageModal.save')}
           </button>
@@ -504,7 +504,7 @@ const EditPageModal = ({
             type='button'
             onClick={onClose}
             disabled={isSaving}
-            className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
+            className='rounded-media border border-line bg-surface px-3 py-1.5 text-meta font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
           >
             {t('pageModal.cancel')}
           </button>
@@ -512,7 +512,7 @@ const EditPageModal = ({
             type='button'
             disabled={!pageName.trim() || !pageSlug.trim() || isSaving}
             onClick={() => void handleSave()}
-            className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
+            className='rounded-media bg-ink px-3 py-1.5 text-meta font-medium text-on-primary transition hover:bg-ink-muted disabled:opacity-50 select-none'
           >
             {isSaving ? t('pageModal.saving') : t('pageModal.saveChanges')}
           </button>
@@ -563,7 +563,7 @@ const UnsavedChangesModal = ({
       title={t('unsaved.title')}
     >
       <div className='flex flex-col gap-4'>
-        <p className='text-sm text-ink-muted'>
+        <p className='text-caption text-ink-muted'>
           {leaving ? t('unsaved.bodyLeave') : t('unsaved.bodySwitch')}
         </p>
         <div className='flex justify-end gap-2 pt-1'>
@@ -571,7 +571,7 @@ const UnsavedChangesModal = ({
             type='button'
             onClick={onCancel}
             disabled={isSaving}
-            className='rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
+            className='rounded-media border border-line bg-surface px-3 py-1.5 text-meta font-medium text-ink-muted transition hover:bg-highlight-soft disabled:opacity-50 select-none'
           >
             {t('pageModal.cancel')}
           </button>
@@ -579,7 +579,7 @@ const UnsavedChangesModal = ({
             type='button'
             onClick={onDiscard}
             disabled={isSaving}
-            className='rounded-md border border-danger-border bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger-strong transition hover:border-danger-strong disabled:opacity-50 select-none'
+            className='rounded-media border border-danger-border bg-danger-soft px-3 py-1.5 text-meta font-medium text-danger-strong transition hover:border-danger-strong disabled:opacity-50 select-none'
           >
             {t('unsaved.discard')}
           </button>
@@ -587,7 +587,7 @@ const UnsavedChangesModal = ({
             type='button'
             onClick={() => void handleSave()}
             disabled={isSaving}
-            className='rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-muted disabled:opacity-50 select-none'
+            className='rounded-media bg-ink px-3 py-1.5 text-meta font-medium text-on-primary transition hover:bg-ink-muted disabled:opacity-50 select-none'
           >
             {isSaving ? t('pageModal.saving') : t('unsaved.saveAndContinue')}
           </button>
@@ -769,18 +769,20 @@ const CanvasTopBar = () => {
   if (!currentRelease) return null;
 
   return (
-    <div className='flex h-12 w-full shrink-0 items-center justify-between border-b border-line bg-surface px-4 z-20 shadow-sx'>
-      <div className='flex items-center gap-3'>
+    <div className='z-20 flex min-h-12 w-full shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-2 shadow-sx sm:px-4 xl:h-12 xl:flex-nowrap xl:py-0'>
+      {/* Below xl the tools no longer fit on one line: device switch on the first row, the rest
+          on the second; the device buttons scroll sideways on a phone instead of wrapping. */}
+      <div className='flex min-w-0 max-w-full items-center gap-3'>
         <button
           aria-label={t('topBar.backAria')}
           onClick={handleBackClick}
-          className='inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink'
+          className='inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-media border border-line px-2.5 py-1 text-meta font-medium text-ink-muted transition-colors hover:bg-highlight-soft hover:text-ink max-xl:min-h-9'
         >
           <Icon name='chevron-left' className='size-3.5' />
           <span>{t('topBar.back')}</span>
         </button>
 
-        <div className='flex items-center gap-1 rounded-lg border border-line bg-surface-soft p-1'>
+        <div className='flex min-w-0 items-center gap-1 overflow-x-auto rounded-control border border-line bg-surface-soft p-1 [scrollbar-width:none]'>
           {(Object.keys(BREAKPOINT_PRESETS) as DeviceBreakpointWithFluid[]).map(
             (bp) => (
               <button
@@ -788,7 +790,7 @@ const CanvasTopBar = () => {
                 disabled={vpWidth < Number(BREAKPOINT_PRESETS[bp].width) + 80}
                 type='button'
                 onClick={() => onBreakpointChange(bp)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${currentBreakpoint === bp ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted not-disabled:hover:text-ink'} `}
+                className={`shrink-0 rounded-media px-2.5 py-1 text-meta font-medium transition-colors disabled:opacity-50 max-xl:whitespace-nowrap ${currentBreakpoint === bp ? 'bg-surface text-ink shadow-rest' : 'text-ink-muted not-disabled:hover:text-ink'} `}
               >
                 {t(`breakpoints.${bp}`)}
               </button>
@@ -797,7 +799,7 @@ const CanvasTopBar = () => {
         </div>
       </div>
 
-      <div className='flex items-center gap-3'>
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-2 xl:flex-nowrap'>
         {/* Undo / Redo */}
         <div className='flex items-center gap-1'>
           <button
@@ -828,7 +830,7 @@ const CanvasTopBar = () => {
           value={activePageId}
           onChange={handlePageChange}
         />
-        <div className='flex items-center gap-1 text-xs text-ink-muted'>
+        <div className='flex items-center gap-1 text-meta text-ink-muted'>
           <button
             type='button'
             aria-label={t('topBar.zoomOut')}
@@ -862,9 +864,9 @@ const CanvasTopBar = () => {
           aria-label={t('topBar.aiChatAria')}
           aria-pressed={isAiChatOpen}
           onClick={() => aiChatStore.toggle()}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-media border px-2.5 py-1 text-meta font-medium transition-colors max-xl:min-h-9 ${
             isAiChatOpen
-              ? 'border-ink bg-ink text-white'
+              ? 'border-ink bg-ink text-on-primary'
               : 'border-line bg-surface text-ink-muted hover:bg-highlight-soft hover:text-ink'
           }`}
         >

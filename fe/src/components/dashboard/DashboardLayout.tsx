@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import ErrorBoundary from '@/components/error/ErrorBoundary';
 
+import { DashboardNavProvider } from './DashboardNavContext';
 import DashboardSidebar, { type DashboardNavItem } from './DashboardSidebar';
 import SiteLayout from '@/components/ui/SiteLayout';
 
@@ -17,7 +18,8 @@ type DashboardLayoutProps = Readonly<{
 }>;
 
 // Khung chung của khu quản lý (vendor, admin): header gọn, không footer,
-// DashboardSidebar + vùng nội dung tự cuộn, theme `dashboard`.
+// DashboardSidebar + vùng nội dung tự cuộn, theme `dashboard`. Dưới lg, điều hướng là ngăn kéo
+// mở từ nút menu trong DashboardHeader (cùng chia sẻ trạng thái qua DashboardNavProvider).
 export default function DashboardLayout({
   header,
   nav,
@@ -27,19 +29,21 @@ export default function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   return (
-    <SiteLayout
-      theme='dashboard'
-      title={title}
-      header={header}
-      hideFooter
-      className={className}
-    >
-      <div className='flex min-h-0 w-full flex-1 flex-col lg:flex-row'>
-        <DashboardSidebar items={nav} label={navLabel} />
-        <div className='min-h-0 flex-1 overflow-y-auto'>
-          <ErrorBoundary>{children}</ErrorBoundary>
+    <DashboardNavProvider>
+      <SiteLayout
+        theme='dashboard'
+        title={title}
+        header={header}
+        hideFooter
+        className={className}
+      >
+        <div className='flex min-h-0 w-full flex-1 flex-col lg:flex-row'>
+          <DashboardSidebar items={nav} label={navLabel} />
+          <div className='min-h-0 flex-1 overflow-y-auto'>
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </div>
         </div>
-      </div>
-    </SiteLayout>
+      </SiteLayout>
+    </DashboardNavProvider>
   );
 }

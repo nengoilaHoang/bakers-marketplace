@@ -397,7 +397,7 @@ const HeroBannerComponent = ({
         {(primaryCta?.label || secondaryCta?.label) && (
           <div
             className={cn(
-              'pointer-events-none absolute transition-all duration-300 ease-in-out',
+              'pointer-events-none absolute w-max max-w-full transition-all duration-300 ease-in-out',
               ctaPositionClasses,
             )}
           >

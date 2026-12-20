@@ -7,13 +7,12 @@ import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
 import { StatusBadge, VENDOR_PART_STATUS } from '@/components/orders/OrderStatus';
 import { preOrderCode, PreOrderStatusBadge, useDescribeSchedule } from '@/components/pre-orders/PreOrderStatus';
-import { ButtonLink } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import Icon from '@/components/ui/Icon';
 import Pagination from '@/components/ui/Pagination';
 import Select from '@/components/ui/Select';
 import Table, { Td, Th } from '@/components/ui/Table';
+import RowAction from '@/components/vendor/RowAction';
 import { useApiData } from '@/hooks/useApiData';
 import { readEnum, readPage, useUrlFilters } from '@/hooks/useUrlFilters';
 import type { NextPageWithLayout } from '@/pages/_app';
@@ -63,6 +62,7 @@ const VendorPreOrdersPage: NextPageWithLayout = () => {
       <div className='flex flex-wrap items-center gap-3'>
         <Select
           data-tour='pre-order-filter'
+          wrapperClassName='max-sm:w-full'
           aria-label={t('filter')}
           value={view}
           onChange={(event) => update({ view: event.target.value })}
@@ -92,7 +92,7 @@ const VendorPreOrdersPage: NextPageWithLayout = () => {
         />
       ) : (
         <>
-          <Table caption={t('caption')}>
+          <Table caption={t('caption')} stack>
             <thead>
               <tr>
                 <Th>{t('columns.request')}</Th>
@@ -113,42 +113,41 @@ const VendorPreOrdersPage: NextPageWithLayout = () => {
 
                 return (
                   <tr key={preOrder.id} className='hover:bg-surface-soft/60'>
-                    <Td className='whitespace-nowrap'>
-                      <Link href={href} className='font-medium text-ink hover:underline'>
+                    <Td>
+                      <Link href={href} className='font-medium text-ink hover:underline max-lg:text-body max-lg:font-semibold'>
                         {preOrderCode(preOrder.id)}
                       </Link>
                       <p className='text-ink-muted'>{describeSchedule(preOrder)}</p>
                     </Td>
-                    <Td className='whitespace-nowrap'>
+                    <Td label={t('columns.customer')}>
                       {preOrder.customer?.displayName ?? (
                         <span className='text-ink-subtle'>{t('deletedAccount')}</span>
                       )}
                     </Td>
-                    <Td className='whitespace-nowrap'>
-                      <span className='flex items-center gap-2'>
-                        <StatusBadge style={VENDOR_PART_STATUS[preOrder.myStatus]} />
-                        <span className='text-ink-muted'>{t('items', { count: preOrder.myItemCount })}</span>
-                      </span>
-                      {needsAnswer && preOrder.approvalDeadline && (
-                        <p className='mt-1 text-ink-muted'>
-                          {t('deadline', { time: formatDateTime(preOrder.approvalDeadline) ?? '' })}
-                        </p>
-                      )}
+                    <Td label={t('columns.myPart')}>
+                      <div>
+                        <span className='flex items-center gap-2 max-lg:justify-end'>
+                          <StatusBadge style={VENDOR_PART_STATUS[preOrder.myStatus]} />
+                          <span className='text-ink-muted'>{t('items', { count: preOrder.myItemCount })}</span>
+                        </span>
+                        {needsAnswer && preOrder.approvalDeadline && (
+                          <p className='mt-1 text-ink-muted'>
+                            {t('deadline', { time: formatDateTime(preOrder.approvalDeadline) ?? '' })}
+                          </p>
+                        )}
+                      </div>
                     </Td>
-                    <Td>
+                    <Td label={t('columns.status')}>
                       <PreOrderStatusBadge status={preOrder.currentStatus} />
                     </Td>
-                    <Td className='whitespace-nowrap'>
+                    <Td label={t('columns.perCycle')} className='whitespace-nowrap'>
                       {formatMoney(preOrder.mySubtotal, preOrder.currency)}
                     </Td>
-                    <Td className='whitespace-nowrap text-ink-muted'>
+                    <Td label={t('columns.nextCycle')} className='whitespace-nowrap text-ink-muted'>
                       {preOrder.nextCycleAt ? formatDate(preOrder.nextCycleAt) : '—'}
                     </Td>
                     <Td align='right'>
-                      <ButtonLink href={href} variant='ghost' size='sm'>
-                        {needsAnswer ? t('approve') : t('details')}
-                        <Icon name='chevron-right' className='size-4' />
-                      </ButtonLink>
+                      <RowAction href={href}>{needsAnswer ? t('approve') : t('details')}</RowAction>
                     </Td>
                   </tr>
                 );

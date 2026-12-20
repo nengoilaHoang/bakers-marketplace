@@ -180,7 +180,7 @@ function SalesTab({
         ) : products.data.products.length === 0 ? (
           <EmptyState icon='cart' title={t('sales.productsEmpty')} />
         ) : (
-          <Table caption={t('sales.topProducts')}>
+          <Table caption={t('sales.topProducts')} stack>
             <thead>
               <tr>
                 <Th>{t('sales.columns.product')}</Th>
@@ -219,14 +219,16 @@ function SalesTab({
                       )}
                     </span>
                   </Td>
-                  <Td className='whitespace-nowrap'>
+                  <Td label={t('sales.columns.sold')} className='whitespace-nowrap'>
                     {product.quantity} {product.unit}
                   </Td>
-                  <Td className='whitespace-nowrap'>{product.orderCount}</Td>
-                  <Td className='font-medium whitespace-nowrap'>
+                  <Td label={t('sales.columns.orders')} className='whitespace-nowrap'>
+                    {product.orderCount}
+                  </Td>
+                  <Td label={t('sales.columns.gross')} className='font-medium whitespace-nowrap'>
                     {money(product.grossAmount)}
                   </Td>
-                  <Td className='whitespace-nowrap'>
+                  <Td label={t('sales.columns.net')} className='whitespace-nowrap'>
                     {money(product.netAmount)}
                   </Td>
                 </tr>
@@ -476,7 +478,7 @@ function RatingsTab({
 
   return (
     <>
-      <div className='grid gap-4 sm:grid-cols-2'>
+      <div className='grid grid-cols-2 gap-3 sm:gap-4'>
         <StatCard
           label={t('ratings.average')}
           value={`${data.averageRating === null ? '—' : format.number(data.averageRating)} / 5`}
@@ -490,7 +492,7 @@ function RatingsTab({
         />
       </div>
 
-      <div className='grid items-start gap-6 lg:grid-cols-2'>
+      <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-2'>
         <Panel
           title={t('ratings.distribution')}
           description={t('ratings.distributionDescription')}
@@ -524,11 +526,11 @@ function RatingsTab({
                     aria-pressed={isSelected}
                     onClick={() => toggle('product', key, productId)}
                     className={cn(
-                      'rounded-box hover:bg-surface-soft focus-visible:ring-accent flex w-full items-center justify-between gap-3 px-2 py-3 text-left transition-colors outline-none focus-visible:ring-2',
+                      'rounded-box hover:bg-surface-soft focus-visible:ring-accent flex w-full items-center justify-between gap-3 px-2 py-3 text-left transition-colors outline-none focus-visible:ring-2 max-sm:flex-col max-sm:items-start max-sm:gap-1',
                       isSelected && 'bg-surface-soft ring-ink ring-1',
                     )}
                   >
-                    <span className='text-body-sm text-ink min-w-0 truncate font-medium'>
+                    <span className='text-body-sm text-ink min-w-0 truncate font-medium max-sm:whitespace-normal'>
                       {product.productTitle}
                     </span>
                     <span className='text-body-sm text-ink-muted flex shrink-0 items-center gap-2'>
@@ -549,7 +551,8 @@ function RatingsTab({
       </div>
 
       <Panel title={t('ratings.all')} description={t('ratings.allDescription')}>
-        <div className='mb-4 flex flex-wrap items-center gap-3'>
+        {/* Điện thoại: các select xếp dọc, rộng đều nhau */}
+        <div className='mb-4 flex flex-wrap items-center gap-3 max-sm:flex-col max-sm:items-stretch'>
           <Select
             aria-label={t('ratings.filterStars')}
             value={stars ?? ''}
@@ -678,10 +681,12 @@ const VendorStatisticsPage: NextPageWithLayout = () => {
   return (
     <DashboardPage title={t('title')} description={t('description')}>
       <nav data-tour='stats-tabs' aria-label={t('tabsLabel')}>
-        <ul className='flex flex-wrap gap-2'>
+        {/* Điện thoại: ba tab chia đều một hàng */}
+        <ul className='grid grid-cols-3 gap-2 sm:flex sm:flex-wrap'>
           {TABS.map((item) => (
-            <li key={item}>
+            <li key={item} className='max-sm:grid'>
               <Chip
+                className='max-sm:justify-center max-sm:px-2 max-sm:whitespace-nowrap'
                 href={{
                   pathname: router.pathname,
                   query: { ...router.query, tab: item },

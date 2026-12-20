@@ -48,7 +48,7 @@ const AdminPostsPage: NextPageWithLayout = () => {
       title={t('posts.title')}
       description={t('posts.description')}
     >
-      <div className='flex flex-wrap items-center gap-3'>
+      <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center'>
         {isReady && (
           <KeywordSearch
             value={keyword ?? ''}
@@ -81,7 +81,7 @@ const AdminPostsPage: NextPageWithLayout = () => {
         <EmptyState icon='message' title={t(`posts.empty.${view}`)} />
       ) : (
         <>
-          <Table caption={t('posts.caption')}>
+          <Table caption={t('posts.caption')} stack>
             <thead>
               <tr>
                 <Th>{t('posts.columns.post')}</Th>
@@ -97,15 +97,15 @@ const AdminPostsPage: NextPageWithLayout = () => {
             <tbody>
               {data.data.map((post) => (
                 <tr key={post.id} className='hover:bg-surface-soft/60'>
-                  <Td className='max-w-80'>
+                  <Td className='lg:max-w-80'>
                     <Link
                       href={`/admin/posts/${post.id}`}
-                      className='block truncate font-medium text-ink hover:underline'
+                      className='block font-medium text-ink hover:underline lg:truncate'
                     >
                       {post.title}
                     </Link>
                   </Td>
-                  <Td className='whitespace-nowrap'>
+                  <Td label={t('posts.columns.author')} className='whitespace-nowrap'>
                     {post.author ? (
                       <Link href={`/admin/users/${post.author.id}`} className='hover:underline'>
                         {post.author.displayName}
@@ -114,25 +114,29 @@ const AdminPostsPage: NextPageWithLayout = () => {
                       <span className='text-ink-subtle'>{t('shared.deletedAccount')}</span>
                     )}
                   </Td>
-                  <Td>
+                  <Td label={t('posts.columns.status')}>
                     <PostStatusBadge status={post.status} />
                   </Td>
-                  <Td className='whitespace-nowrap'>
-                    <PendingCount count={post.pendingReportCount} />
-                    {post.reportCount > post.pendingReportCount && (
-                      <span className='ml-2 text-ink-muted'>
-                        {t('posts.reportTotal', { count: post.reportCount })}
-                      </span>
-                    )}
+                  <Td label={t('posts.columns.reports')} className='whitespace-nowrap'>
+                    <div>
+                      <PendingCount count={post.pendingReportCount} />
+                      {post.reportCount > post.pendingReportCount && (
+                        <span className='ml-2 text-ink-muted'>
+                          {t('posts.reportTotal', { count: post.reportCount })}
+                        </span>
+                      )}
+                    </div>
                   </Td>
-                  <Td className='whitespace-nowrap text-ink-muted'>
+                  <Td label={t('posts.columns.createdAt')} className='whitespace-nowrap text-ink-muted'>
                     {formatDate(post.createdAt)}
                   </Td>
                   <Td align='right'>
-                    <ButtonLink href={`/admin/posts/${post.id}`} variant='ghost' size='sm'>
-                      {t('posts.review')}
-                      <Icon name='chevron-right' className='size-4' />
-                    </ButtonLink>
+                    <div className='max-lg:flex max-lg:justify-end'>
+                      <ButtonLink href={`/admin/posts/${post.id}`} variant='ghost' size='sm' className='max-lg:h-10'>
+                        {t('posts.review')}
+                        <Icon name='chevron-right' className='size-4' />
+                      </ButtonLink>
+                    </div>
                   </Td>
                 </tr>
               ))}

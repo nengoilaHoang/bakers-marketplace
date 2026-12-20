@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import StockStatusBadge from '@/components/stock/StockStatusBadge';
 import Badge from '@/components/ui/Badge';
+import Button, { ButtonLink } from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
 import IconButton, { IconLink } from '@/components/ui/IconButton';
 import Table, { Td, Th } from '@/components/ui/Table';
@@ -20,9 +21,10 @@ type ProductTableProps = Readonly<{
 // Bảng sản phẩm của vendor: tên, giá, tồn kho, tag, bộ sưu tập.
 export default function ProductTable({ products, onDelete, deletingId }: ProductTableProps) {
   const t = useTranslations('vendor.productTable');
+  const tc = useTranslations('common.actions');
   const { formatMoney } = useFormat();
   return (
-    <Table caption={t('caption')}>
+    <Table caption={t('caption')} stack>
       <thead>
         <tr>
           <Th>{t('product')}</Th>
@@ -45,10 +47,10 @@ export default function ProductTable({ products, onDelete, deletingId }: Product
 
           return (
             <tr key={product.id} className='hover:bg-surface-soft/60'>
-              <Td className='min-w-56'>
+              <Td className='lg:min-w-48'>
                 <Link
                   href={`/vendors/products/${product.id}`}
-                  className='font-medium text-ink hover:underline'
+                  className='font-medium text-ink hover:underline max-lg:text-body max-lg:font-semibold'
                 >
                   {product.title}
                 </Link>
@@ -56,13 +58,13 @@ export default function ProductTable({ products, onDelete, deletingId }: Product
                   {product.slug} · {product.unit}
                 </p>
               </Td>
-              <Td align='right' className='whitespace-nowrap'>
+              <Td label={t('price')} align='right' className='whitespace-nowrap'>
                 {formatMoney(product.unitPrice, product.currency)}
               </Td>
-              <Td align='right' className='whitespace-nowrap text-ink-muted'>
+              <Td label={t('cost')} align='right' className='whitespace-nowrap text-ink-muted'>
                 {formatMoney(product.unitCost, product.currency)}
               </Td>
-              <Td align='right'>
+              <Td label={t('stock')} align='right'>
                 <div className='flex flex-col items-end gap-1'>
                   <span className='font-semibold whitespace-nowrap'>
                     {stock} <span className='font-normal text-ink-muted'>{product.unit}</span>
@@ -70,11 +72,11 @@ export default function ProductTable({ products, onDelete, deletingId }: Product
                   <StockStatusBadge status={status} />
                 </div>
               </Td>
-              <Td>
+              <Td label={t('tags')}>
                 {product.tags.length === 0 ? (
                   <span className='text-ink-subtle'>—</span>
                 ) : (
-                  <div className='flex flex-wrap gap-1'>
+                  <div className='flex flex-wrap gap-1 max-lg:justify-end'>
                     {product.tags.map((tag) => (
                       <Badge key={tag.id} tone='neutral'>
                         {tag.name}
@@ -83,14 +85,14 @@ export default function ProductTable({ products, onDelete, deletingId }: Product
                   </div>
                 )}
               </Td>
-              <Td className='text-ink-muted'>
+              <Td label={t('collections')} className='text-ink-muted'>
                 {product.collections.map((collection) => collection.name).join(', ') || (
                   <span className='text-ink-subtle'>—</span>
                 )}
               </Td>
               {onDelete && (
                 <Td align='right'>
-                  <div className='flex justify-end gap-1'>
+                  <div className='flex justify-end gap-1 max-lg:hidden'>
                     <IconLink
                       href={`/vendors/products/${product.id}/edit`}
                       label={t('edit', { title: product.title })}
@@ -108,6 +110,26 @@ export default function ProductTable({ products, onDelete, deletingId }: Product
                     >
                       <Icon name='trash' className='size-4 text-danger' />
                     </IconButton>
+                  </div>
+                  {/* Điện thoại (hàng thành thẻ): hai nút có chữ, chia đôi bề ngang cho dễ bấm */}
+                  <div className='grid grid-cols-2 gap-2 pt-1 lg:hidden'>
+                    <ButtonLink
+                      href={`/vendors/products/${product.id}/edit`}
+                      variant='outline'
+                      aria-label={t('edit', { title: product.title })}
+                    >
+                      <Icon name='edit' className='size-4' />
+                      {tc('edit')}
+                    </ButtonLink>
+                    <Button
+                      variant='danger'
+                      aria-label={t('delete', { title: product.title })}
+                      disabled={deletingId === product.id}
+                      onClick={() => onDelete(product)}
+                    >
+                      <Icon name='trash' className='size-4' />
+                      {tc('delete')}
+                    </Button>
                   </div>
                 </Td>
               )}
