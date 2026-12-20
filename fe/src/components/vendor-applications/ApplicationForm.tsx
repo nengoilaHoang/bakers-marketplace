@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
-import GoogleOAuthButton from '@/components/authen/GoogleOAuthButton';
 import FileSelect from '@/components/recipe/form/FileSelect';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
@@ -374,11 +373,6 @@ export default function ApplicationForm({
     setSubmitError(null);
   }
 
-  // Sang Google thì rời trang: giữ phần chữ đã nhập để điền lại khi quay về
-  function saveDraft() {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(values));
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -566,18 +560,6 @@ export default function ApplicationForm({
                   }
                 />
               </Field>
-            </div>
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
-              <span className='text-body-sm text-ink-subtle'>
-                {t('or')}
-              </span>
-              <GoogleOAuthButton
-                flow='register'
-                purpose='vendor'
-                action={t('googleAction')}
-                onBeforeRedirect={saveDraft}
-                onError={setSubmitError}
-              />
             </div>
           </>
         )}
