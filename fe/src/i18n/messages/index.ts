@@ -6,7 +6,6 @@ import viCommunity from './vi/community.json';
 import viVendor from './vi/vendor.json';
 import viVendorHelp from './vi/vendorHelp.json';
 import viAdmin from './vi/admin.json';
-import viMascot from './vi/mascot.json';
 import viStorefront from './vi/storefront.json';
 import enCommon from './en/common.json';
 import enAuth from './en/auth.json';
@@ -15,7 +14,6 @@ import enCommunity from './en/community.json';
 import enVendor from './en/vendor.json';
 import enVendorHelp from './en/vendorHelp.json';
 import enAdmin from './en/admin.json';
-import enMascot from './en/mascot.json';
 import enStorefront from './en/storefront.json';
 
 import type { Locale } from '../config';
@@ -28,7 +26,6 @@ const vi = {
   vendor: viVendor,
   vendorHelp: viVendorHelp,
   admin: viAdmin,
-  mascot: viMascot,
   storefront: viStorefront,
 };
 
@@ -43,7 +40,6 @@ const en: Messages = {
   vendor: enVendor as Messages['vendor'],
   vendorHelp: enVendorHelp as Messages['vendorHelp'],
   admin: enAdmin as Messages['admin'],
-  mascot: enMascot as Messages['mascot'],
   storefront: enStorefront as Messages['storefront'],
 };
 

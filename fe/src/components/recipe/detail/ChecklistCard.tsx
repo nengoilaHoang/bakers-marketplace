@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
+import { useState, type ReactNode } from 'react';
 
 import Checkbox from '@/components/ui/Checkbox';
+import Modal from '@/components/ui/Modal';
 import { cn } from '@/lib/cn';
 
 type ChecklistItem =
@@ -26,6 +28,7 @@ type ChecklistCardProps = Readonly<{
 }>;
 
 // Thẻ danh sách có ô tick: nguyên liệu, dụng cụ. Tick thì dòng đó gạch ngang và mờ đi.
+// Bấm vào ảnh nhỏ của một dòng thì mở ảnh lớn trong hộp thoại.
 export default function ChecklistCard({
   title,
   items,
@@ -35,6 +38,9 @@ export default function ChecklistCard({
   onToggle,
   columns = false,
 }: ChecklistCardProps) {
+  const t = useTranslations('community.recipeDetail.prep');
+  const [zoomed, setZoomed] = useState<{ src: string; label: string } | null>(null);
+
   return (
     <section className='flex flex-col gap-4 rounded-card bg-card p-5 shadow-rest sm:p-6'>
       <div className='flex items-center justify-between gap-4'>
@@ -71,12 +77,15 @@ export default function ChecklistCard({
                   onChange={(event) => onToggle?.(event.target.checked)}
                 />
                 {imageUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={imageUrl}
-                    alt={label}
-                    className='size-9 shrink-0 rounded-control object-cover'
-                  />
+                  <button
+                    type='button'
+                    aria-label={t('zoomImage', { label })}
+                    onClick={() => setZoomed({ src: imageUrl, label })}
+                    className='shrink-0 cursor-zoom-in rounded-control outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none'
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imageUrl} alt='' className='size-9 rounded-control object-cover' />
+                  </button>
                 )}
               </li>
             );
@@ -84,6 +93,12 @@ export default function ChecklistCard({
         </ul>
       )}
       {footer}
+      <Modal open={zoomed !== null} onClose={() => setZoomed(null)} title={zoomed?.label ?? ''} size='content'>
+        {zoomed && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={zoomed.src} alt={zoomed.label} className='max-h-[70dvh] w-full rounded-media object-contain' />
+        )}
+      </Modal>
     </section>
   );
 }

@@ -134,8 +134,6 @@ export default function OrderDetailPage() {
     <>
       <PageTitle title={order ? t('titleWithNumber', { number: order.orderNumber }) : t('title')} />
 
-      {/* Đơn bị huỷ / từ chối / quá hạn: Kiến góc màn hình giữ im lặng. */}
-      {order && QUIET_STATUSES.includes(order.currentStatus) && <span hidden data-mascot-quiet='' />}
       <Container size='content' className='pt-6 pb-20'>
         <Breadcrumb
           className='-ml-2'

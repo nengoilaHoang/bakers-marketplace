@@ -432,7 +432,8 @@
       "ingredients": "Nguyên liệu",
       "noIngredients": "Chưa có nguyên liệu.",
       "tools": "Dụng cụ",
-      "noTools": "Chưa có dụng cụ."
+      "noTools": "Chưa có dụng cụ.",
+      "zoomImage": "Xem ảnh lớn: {label}"
     },
     "facts": {
       "portion": "Khẩu phần",

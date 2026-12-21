@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
-import MascotRestore from '@/components/mascot/MascotRestore';
 import Icon from '@/components/ui/Icon';
 import Logo from '@/components/ui/Logo';
 import { BRAND } from '@/lib/brand';
@@ -66,7 +65,6 @@ export default function SiteFooterB() {
             <Icon name='copyright' className='size-3.5' />
             {t('copyright', { year: new Date().getFullYear(), name: BRAND.name })}
           </span>
-          <MascotRestore />
         </div>
       </div>
     </footer>

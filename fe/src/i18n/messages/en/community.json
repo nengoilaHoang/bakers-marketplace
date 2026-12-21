@@ -432,7 +432,8 @@
       "ingredients": "Ingredients",
       "noIngredients": "No ingredients yet.",
       "tools": "Tools",
-      "noTools": "No tools yet."
+      "noTools": "No tools yet.",
+      "zoomImage": "View larger image: {label}"
     },
     "facts": {
       "portion": "Servings",
