@@ -5,7 +5,7 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://backend:4000/api}
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY fe/package*.json ./
-RUN npm ci
+RUN npm ci --foreground-scripts
 COPY fe/ .
 COPY shared/vendor-knowledge ./shared/vendor-knowledge
 EXPOSE 3000
