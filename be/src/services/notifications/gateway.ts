@@ -1,9 +1,10 @@
-import type { Server } from 'node:http';
-import jwt from 'jsonwebtoken';
-import { WebSocketServer, WebSocket } from 'ws';
-import { z } from 'zod';
 import redis from '#/redis.js';
 import jwtService from '#/services/authen/jwt.service.js';
+import { getFrontendUrl } from '#/utils/fe-url.js';
+import jwt from 'jsonwebtoken';
+import type { Server } from 'node:http';
+import { WebSocket, WebSocketServer } from 'ws';
+import { z } from 'zod';
 import { channel } from './delivery.js';
 import { findItem, inboxSnapshot, unreadCount } from './inbox.js';
 
@@ -39,10 +40,7 @@ function send(socket: WebSocket, data: unknown) {
 
 export function startGateway(server: Server) {
   const origins = new Set(
-    (
-      process.env.NOTIFICATION_WS_ORIGINS ||
-      'http://localhost:3000,http://127.0.0.1:3000'
-    )
+    (process.env.NOTIFICATION_WS_ORIGINS || getFrontendUrl())
       .split(',')
       .map((x) => x.trim()),
   );

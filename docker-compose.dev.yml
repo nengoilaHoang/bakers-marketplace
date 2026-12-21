@@ -74,19 +74,21 @@ services:
       - path: ./be/.env.development
         required: true
     environment:
+      FE_URL: https://bakers-hub.duckdns.org
       VENDORS_CF_SIGNING_PRIVATE_KEY: /run/secrets/vendors_cf_signing_private_key
       VENDORS_CF_SIGNING_PUBLIC_KEY: /run/secrets/vendors_cf_signing_public_key
     volumes:
-      - ./private_key.pem:/run/secrets/vendors_cf_signing_private_key:ro,Z
-      - ./public_key.pem:/run/secrets/vendors_cf_signing_public_key:ro,Z
       - ./shared/vendor-knowledge:/app/shared/vendor-knowledge:ro,z
+    secrets:
+      - vendors_cf_signing_private_key
+      - vendors_cf_signing_public_key
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
       ai:
-        condition: service_started
+        condition: service_healthy
     command:
       [
         "sh",
@@ -164,6 +166,12 @@ services:
 volumes:
   pg_data:
   redis_data:
+
+secrets:
+  vendors_cf_signing_private_key:
+    file: ./private_key.pem
+  vendors_cf_signing_public_key:
+    file: ./public_key.pem
 
 networks:
   bakers_network:

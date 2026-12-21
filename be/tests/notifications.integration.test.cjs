@@ -141,7 +141,9 @@ test('authenticated follow, preferences, WebSocket delivery, read state and idem
     ),
   ).toHaveLength(7);
   expect(
-    config.some((x) => x.type.startsWith('vendor.') || x.type.startsWith('admin.')),
+    config.some(
+      (x) => x.type.startsWith('vendor.') || x.type.startsWith('admin.'),
+    ),
   ).toBe(false);
   expect(
     config.find((x) => x.type === 'recipe.comment.created').available,
@@ -275,24 +277,60 @@ test('post, likes, replies, recipe first publication, rating, visibility and cur
 });
 
 test('fanout advances past an entirely opted-out batch and excludes late followers', async () => {
-  const author = randomUUID(), post = randomUUID();
-  const followers = Array.from({length:102}, () => randomUUID()).sort();
+  const author = randomUUID(),
+    post = randomUUID();
+  const followers = Array.from({ length: 102 }, () => randomUUID()).sort();
   await db.query('BEGIN');
   try {
-    await db.query(`INSERT INTO users(id,email,displayname)
-      SELECT id,id::text||'@example.test','Test' FROM unnest($1::uuid[]) AS id`, [[author,...followers]]);
-    await db.query(`INSERT INTO user_follows(follower_id,following_id,created_at)
-      SELECT id,$2,now()-interval '1 day' FROM unnest($1::uuid[]) AS id`, [followers,author]);
-    await db.query('UPDATE user_follows SET created_at=now()+interval \'1 day\' WHERE follower_id=$1',[followers[101]]);
-    await db.query(`INSERT INTO notification_preferences(user_id,type_key,channel,enabled)
-      SELECT id,'following.post.published','in_app',false FROM unnest($1::uuid[]) AS id`,[followers.slice(0,100)]);
+    await db.query(
+      `INSERT INTO users(id,email,displayname)
+      SELECT id,id::text||'@example.test','Test' FROM unnest($1::uuid[]) AS id`,
+      [[author, ...followers]],
+    );
+    await db.query(
+      `INSERT INTO user_follows(follower_id,following_id,created_at)
+      SELECT id,$2,now()-interval '1 day' FROM unnest($1::uuid[]) AS id`,
+      [followers, author],
+    );
+    await db.query(
+      "UPDATE user_follows SET created_at=now()+interval '1 day' WHERE follower_id=$1",
+      [followers[101]],
+    );
+    await db.query(
+      `INSERT INTO notification_preferences(user_id,type_key,channel,enabled)
+      SELECT id,'following.post.published','in_app',false FROM unnest($1::uuid[]) AS id`,
+      [followers.slice(0, 100)],
+    );
     // Fixture setup: the follow notifications themselves have already been processed.
-    await db.query("UPDATE notification_events SET status='DONE' WHERE target_id=$1 AND type_key='user.followed'",[author]);
-    await db.query("INSERT INTO posts(id,author_id,title,content) VALUES($1,$2,'Fanout','Test')",[post,author]);
+    await db.query(
+      "UPDATE notification_events SET status='DONE' WHERE target_id=$1 AND type_key='user.followed'",
+      [author],
+    );
+    await db.query(
+      "INSERT INTO posts(id,author_id,title,content) VALUES($1,$2,'Fanout','Test')",
+      [post, author],
+    );
     await db.query('COMMIT');
-  } catch(error) { await db.query('ROLLBACK'); throw error; }
-  await waitFor(async () => (await db.query("SELECT id FROM notification_events WHERE target_id=$1 AND status='DONE'",[post])).rowCount);
-  expect((await db.query('SELECT user_id FROM notifications WHERE target_id=$1',[post])).rows).toEqual([{user_id:followers[100]}]);
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
+  }
+  await waitFor(
+    async () =>
+      (
+        await db.query(
+          "SELECT id FROM notification_events WHERE target_id=$1 AND status='DONE'",
+          [post],
+        )
+      ).rowCount,
+  );
+  expect(
+    (
+      await db.query('SELECT user_id FROM notifications WHERE target_id=$1', [
+        post,
+      ])
+    ).rows,
+  ).toEqual([{ user_id: followers[100] }]);
 });
 
 test('transaction rollback, first-publication snapshot, direct inbox rows and worker replay', async () => {
@@ -301,9 +339,10 @@ test('transaction rollback, first-publication snapshot, direct inbox rows and wo
   await api('Binh', '/users/' + a + '/follow', 'POST', {});
   if (socket) socket.terminate();
   socket = new WebSocket(base.replace('http', 'ws') + '/ws/notifications', {
-    origin, headers: { cookie: 'accessToken=' + sessions.Binh.token },
+    origin,
+    headers: { cookie: 'accessToken=' + sessions.Binh.token },
   });
-  socket.on('message', data => frames.push(JSON.parse(data.toString())));
+  socket.on('message', (data) => frames.push(JSON.parse(data.toString())));
   await once(socket, 'open');
   await db.query('BEGIN');
   const rollbackId = randomUUID();
@@ -346,19 +385,31 @@ test('transaction rollback, first-publication snapshot, direct inbox rows and wo
         f.item.id === inserted.rows[0].id,
     ),
   );
-  const event = await waitFor(async () => (
-    await db.query(
-      "SELECT id FROM notification_events WHERE target_id=$1 AND status='DONE'",
-      [attached.data.id],
-    )
-  ).rows[0]);
-  const eligibility = await db.query(`SELECT e.type_key,e.actor_id,e.fanout_cursor,
+  const event = await waitFor(
+    async () =>
+      (
+        await db.query(
+          "SELECT id FROM notification_events WHERE target_id=$1 AND status='DONE'",
+          [attached.data.id],
+        )
+      ).rows[0],
+  );
+  const eligibility = await db.query(
+    `SELECT e.type_key,e.actor_id,e.fanout_cursor,
     f.follower_id, f.created_at <= e.occurred_at AS eligible_time,
     (SELECT count(*)::int FROM notifications n WHERE n.event_id=e.id) AS copies
-    FROM notification_events e LEFT JOIN user_follows f ON e.actor_id=f.following_id WHERE e.id=$1`, [event.id]);
-  expect(eligibility.rows).toContainEqual(expect.objectContaining({
-    type_key:'following.post.published',actor_id:a,follower_id:b,eligible_time:true,copies:1
-  }));
+    FROM notification_events e LEFT JOIN user_follows f ON e.actor_id=f.following_id WHERE e.id=$1`,
+    [event.id],
+  );
+  expect(eligibility.rows).toContainEqual(
+    expect.objectContaining({
+      type_key: 'following.post.published',
+      actor_id: a,
+      follower_id: b,
+      eligible_time: true,
+      copies: 1,
+    }),
+  );
   await db.query(
     "UPDATE notification_events SET status='PROCESSING',locked_until=now()-interval '1 minute',lock_token=gen_random_uuid(),fanout_cursor=NULL WHERE id=$1",
     [event.id],

@@ -26,7 +26,7 @@ app.use(cookieParser());
 
 app.use(
   cors({
-    origin: 'http://localhost:3000',
+    origin: getFrontendUrl(),
     credentials: true,
   }),
 );
@@ -47,6 +47,7 @@ morgan.token('time', () => {
 app.use(morgan('[RES] :time | :method | :url | :status | :response-time ms'));
 
 import db from '#/db/index.js';
+import { getFrontendUrl } from './utils/fe-url.js';
 app.get('/health', async (req: Request, res: Response) => {
   const checkHealth: boolean = await db.checkConnection();
   if (checkHealth) {
