@@ -30,6 +30,7 @@ import {
   recipeDetailToFormValues,
 } from '@/utils/recipeMutation';
 import { isVideoFile, MAX_VIDEO_BYTES, MEDIA_ACCEPT } from '@/utils/media';
+import { blockNonNumericKeys } from '@/utils/numericInput';
 
 type RecipeFormProps = {
   initialRecipe?: RecipeDetail;
@@ -406,6 +407,7 @@ export default function RecipeForm({
                     type='number'
                     min='1'
                     step='1'
+                    onKeyDown={blockNonNumericKeys}
                     tone='accent'
                     size='sm'
                     value={portion}
@@ -548,6 +550,7 @@ export default function RecipeForm({
                       type='number'
                       min='0'
                       step='0.001'
+                      onKeyDown={(event) => blockNonNumericKeys(event, { decimal: true })}
                       tone='accent'
                       size='sm'
                       value={ingredient.amount}
@@ -662,6 +665,7 @@ export default function RecipeForm({
                         type='number'
                         min='0'
                         step='0.001'
+                        onKeyDown={(event) => blockNonNumericKeys(event, { decimal: true })}
                         tone='accent'
                         size='sm'
                         value={tool.amount}

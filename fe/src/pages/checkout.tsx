@@ -38,6 +38,7 @@ import {
 } from '@/services/payments';
 import { createPreOrder, type RecurrenceFrequency } from '@/services/preOrders';
 import { useFormat } from '@/utils/format';
+import { onlyPhoneChars } from '@/utils/numericInput';
 import { loadWards, VN_PROVINCES, type VnWard } from '@/utils/vnAddress';
 
 // Địa chỉ lần đặt trước, để điền sẵn lần sau (chỉ lưu trên trình duyệt này).
@@ -387,7 +388,15 @@ function CheckoutForm({
                 : undefined
           }
           aria-invalid={Boolean(errors[field.name])}
-          onChange={(event) => setField(field.name, event.target.value)}
+          onChange={(event) =>
+            setField(
+              field.name,
+              // Số điện thoại chỉ nhận chữ số (và dấu + ở đầu)
+              field.name === 'phone'
+                ? onlyPhoneChars(event.target.value)
+                : event.target.value,
+            )
+          }
         />
       </Field>
     );

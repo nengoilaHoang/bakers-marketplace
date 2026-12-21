@@ -20,6 +20,7 @@ import type { NextPageWithLayout } from '@/pages/_app';
 import { productApi } from '@/services/products';
 import type { Product } from '@/types/product';
 import type { StockAlertType } from '@/types/stock';
+import { blockNonNumericKeys } from '@/utils/numericInput';
 import {
   STOCK_ALERT_TYPES,
   getStockStatus,
@@ -303,6 +304,7 @@ const StockDetailPage: NextPageWithLayout = () => {
                 id='adjust-amount'
                 type='number'
                 min={0}
+                onKeyDown={blockNonNumericKeys}
                 size='sm'
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
@@ -348,6 +350,7 @@ const StockDetailPage: NextPageWithLayout = () => {
                 <Input
                   type='number'
                   min={0}
+                  onKeyDown={blockNonNumericKeys}
                   size='sm'
                   value={thresholds[alertType].value}
                   disabled={!thresholds[alertType].enabled}

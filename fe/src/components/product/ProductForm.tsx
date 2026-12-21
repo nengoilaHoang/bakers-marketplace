@@ -18,6 +18,7 @@ import Input, { MoneyInput, Textarea } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import type { Collection } from '@/types/collection';
 import type { Image } from '@/types/files';
+import { blockNonNumericKeys } from '@/utils/numericInput';
 import { toSlug } from '@/utils/slug';
 
 export type ProductFormValues = {
@@ -305,6 +306,7 @@ export default function ProductForm({
               min={0}
               step={1}
               inputMode='numeric'
+              onKeyDown={blockNonNumericKeys}
               value={values.initialStock}
               onChange={(event) => update('initialStock', event.target.value)}
               placeholder='0'
