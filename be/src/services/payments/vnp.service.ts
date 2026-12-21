@@ -1,10 +1,13 @@
 import paymentDao, { type PaymentDao } from '#/daos/payment/payments.dao.js';
+import { getFrontendUrl } from '#/utils/fe-url.js';
 import crypto from 'node:crypto';
 
 const VNP_TMN_CODE = process.env.VNP_TMN_CODE!;
 const VNP_HASH_SECRET = process.env.VNP_HASH_SECRET!;
 const VNP_URL = process.env.VNP_URL!;
-const VNP_RETURN_URL = process.env.VNP_RETURN_URL!;
+const VNP_RETURN_URL =
+  process.env.VNP_RETURN_URL?.trim() ||
+  `${getFrontendUrl()}/payments/vnpay/return`;
 
 const ALLOWED_VNPAY_METHODS = {
   QR_CODE: 'VNPAYQR',
