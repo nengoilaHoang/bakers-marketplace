@@ -57,7 +57,7 @@ Mở http://localhost:3000. Muốn làm lại từ đầu thì chạy lại `npm
    ✅ Bên phải ghi **Mỗi kỳ (2 món)**, tạm tính **134.000đ** + phí giao **30.000đ**, **Số kỳ: 2**, **Dự kiến cả đợt 328.000đ**.
 6. **Chọn phương thức thanh toán**.
    ✅ Có hộp xanh *"Đặt định kỳ trừ tiền tự động mỗi kỳ, nên cần chọn một thẻ quốc tế đã lưu…"*.
-7. Bấm **Gửi đặt định kỳ** khi chưa chọn thẻ (hoặc chọn **Thẻ nội địa (VNPAY)**).
+7. Bấm **Gửi đặt định kỳ** khi chưa chọn thẻ (hoặc chọn **Thẻ ATM / Ngân hàng nội địa (VNPAY)** hay **Mã QR (VNPAY-QR)**).
    ✅ Báo *"Đặt định kỳ cần một thẻ đã lưu để trừ tiền mỗi kỳ…"*, chưa gửi.
 8. **Chọn phương thức thanh toán** → **Thẻ quốc tế** → **+ Thêm thẻ quốc tế mới** → nhập thẻ test → **Lưu thẻ** (đã có thẻ thì chọn luôn) → **Gửi đặt định kỳ**.
    ✅ Sang trang yêu cầu `DK-...`:

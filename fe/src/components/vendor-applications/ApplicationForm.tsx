@@ -19,6 +19,7 @@ import {
   type VendorSignupResult,
 } from '@/services/vendorApplications';
 import type { CompanyEntityType, VendorBusinessType } from '@/types/user';
+import { onlyDigits, onlyPhoneChars } from '@/utils/numericInput';
 
 import { ENTITY_TYPES } from './ApplicationStatus';
 
@@ -416,6 +417,8 @@ export default function ApplicationForm({
       placeholder?: string;
       maxLength?: number;
       inputMode?: 'numeric' | 'tel' | 'email' | 'url';
+      // Ô chỉ nhận số: gõ hay dán chữ vào đều bị bỏ
+      filter?: (value: string) => string;
       full?: boolean;
       required?: boolean;
     } = {},
@@ -436,7 +439,14 @@ export default function ApplicationForm({
           maxLength={options.maxLength ?? 255}
           inputMode={options.inputMode}
           aria-invalid={Boolean(errors[field])}
-          onChange={(event) => setField(field, event.target.value)}
+          onChange={(event) =>
+            setField(
+              field,
+              options.filter
+                ? options.filter(event.target.value)
+                : event.target.value,
+            )
+          }
         />
       </Field>
     );
@@ -624,6 +634,7 @@ export default function ApplicationForm({
             placeholder: t('fields.taxCodePlaceholder'),
             maxLength: 13,
             inputMode: 'numeric',
+            filter: onlyDigits,
           })}
         </div>
       </Section>
@@ -635,6 +646,7 @@ export default function ApplicationForm({
               placeholder: t('fields.citizenIdPlaceholder'),
               maxLength: 12,
               inputMode: 'numeric',
+              filter: onlyDigits,
               full: true,
             })}
             {fileField(
@@ -691,6 +703,7 @@ export default function ApplicationForm({
               placeholder: t('fields.yearPlaceholder', { year: CURRENT_YEAR - 3 }),
               maxLength: 4,
               inputMode: 'numeric',
+              filter: onlyDigits,
             })}
             {textField('businessWebsiteUrl', t('fields.website'), {
               placeholder: 'https://...',
@@ -745,6 +758,7 @@ export default function ApplicationForm({
             placeholder: t('fields.businessPhonePlaceholder'),
             maxLength: 15,
             inputMode: 'tel',
+            filter: onlyPhoneChars,
           })}
           {textField('businessAddress', t('fields.businessAddress'), {
             maxLength: 500,

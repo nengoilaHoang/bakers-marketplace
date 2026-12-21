@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api';
 import { createRecipeRating, deleteRecipeRating, getRecipeRatings, updateRecipeRating } from '@/services/recipes';
 import type { RecipeRatingsPage, RecipeRatingSummary } from '@/types/recipe';
 import { useFormat } from '@/utils/format';
+import { blockNonNumericKeys } from '@/utils/numericInput';
 
 import { expressionForScore } from './ratingMood';
 
@@ -249,6 +250,7 @@ export default function RecipeRatings({ recipeId, ownerId, onSummaryChange }: {
                   <Field label={t('form.score')} htmlFor={`recipe-rating-score-${recipeId}`}>
                     <div className='w-40'>
                       <Input id={`recipe-rating-score-${recipeId}`} type='number' min={1} max={5} step={1} required
+                        onKeyDown={blockNonNumericKeys}
                         value={rating || ''} disabled={busy}
                         onChange={(event) => setDraft({ key: requestKey, rating: event.target.valueAsNumber || 0, comment })} />
                     </div>

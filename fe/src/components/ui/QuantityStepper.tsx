@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/cn';
+import { blockNonNumericKeys } from '@/utils/numericInput';
 
 import Icon from './Icon';
 
@@ -62,6 +63,7 @@ export default function QuantityStepper({
       <input
         type='number'
         inputMode='numeric'
+        onKeyDown={blockNonNumericKeys}
         aria-label={t('label', { label })}
         min={min}
         max={max}

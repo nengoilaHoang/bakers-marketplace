@@ -25,6 +25,7 @@ import type { NextPageWithLayout } from '@/pages/_app';
 import { productApi } from '@/services/products';
 import type { Product } from '@/types/product';
 import type { StockStatus } from '@/types/stock';
+import { blockNonNumericKeys } from '@/utils/numericInput';
 import {
   STOCK_ALERT_TYPES,
   STOCK_STATUSES as STATUSES,
@@ -101,6 +102,7 @@ function QuickAdjust({
         <Input
           type='number'
           min={1}
+          onKeyDown={blockNonNumericKeys}
           size='sm'
           value={amount}
           onChange={(event) => setAmount(event.target.value)}

@@ -1,5 +1,6 @@
 import { BACKGROUND_COLOR_TOKENS } from '@/types/layout-component';
 import { HeroBannerOverlay } from '@/types/layout-component/commerce-component';
+import { blockNonNumericKeys } from '@/utils/numericInput';
 import { useTranslations } from 'next-intl';
 import { SectionId } from '../../ComponentInspector';
 import ConfigInput from '../ConfigInput';
@@ -98,6 +99,7 @@ const HeroOverlaySection = ({
                     type='number'
                     min={0}
                     max={100}
+                    onKeyDown={blockNonNumericKeys}
                     value={opacityValue}
                     onChange={(e) =>
                       handleOpacityChange(Number(e.target.value))

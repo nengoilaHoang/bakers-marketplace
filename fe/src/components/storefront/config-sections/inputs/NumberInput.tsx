@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { blockNonNumericKeys } from '@/utils/numericInput';
 import { useEffect, useState } from 'react';
 
 export type NumberInputProps = {
@@ -62,6 +63,9 @@ const NumberInput = ({
         onClick={() => onOpenChange?.(true)}
         onFocus={() => setIsFocused(true)}
         onChange={handleChange}
+        onKeyDown={(event) =>
+          blockNonNumericKeys(event, { decimal: step % 1 !== 0, negative: min < 0 })
+        }
         onBlur={handleBlur}
         className={cn(
           'peer not-even:min-w-0 w-full',
