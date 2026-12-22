@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { postLoginDestination } from '@/lib/roleHome';
 import { normalLogin } from '@/services/users';
+import type { GetServerSideProps } from 'next';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -31,7 +32,11 @@ const EXPRESSIONS = {
   success: 'happy',
 } as const;
 
-export default function LoginPage() {
+type LoginPageProps = {
+  googleClientId: string | null;
+};
+
+export default function LoginPage({ googleClientId }: LoginPageProps) {
   const t = useTranslations('auth');
   const getErrorMessage = useErrorMessage();
   const router = useRouter();
@@ -94,7 +99,12 @@ export default function LoginPage() {
       description={t('login.description')}
       mascot={mascot}
       social={
-        <GoogleOAuthButton flow='login' action={t('login.submit')} onError={setError} />
+        <GoogleOAuthButton
+          flow='login'
+          action={t('login.submit')}
+          clientId={googleClientId}
+          onError={setError}
+        />
       }
     >
       <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
@@ -164,3 +174,9 @@ export default function LoginPage() {
     </AuthShell>
   );
 }
+
+export const getServerSideProps: GetServerSideProps<LoginPageProps> = async () => ({
+  props: {
+    googleClientId: process.env.NEXT_GOOGLE_CLIENT_ID?.trim() || null,
+  },
+});
