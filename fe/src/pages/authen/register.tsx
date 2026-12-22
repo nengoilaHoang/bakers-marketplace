@@ -1,3 +1,4 @@
+import type { GetServerSideProps } from 'next';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
@@ -23,7 +24,11 @@ import request, { ApiError } from '@/lib/api';
 
 const LINK_CLASSES = AUTH_LINK;
 
-export default function RegisterPage() {
+type RegisterPageProps = {
+  googleClientId: string | null;
+};
+
+export default function RegisterPage({ googleClientId }: RegisterPageProps) {
   const t = useTranslations('auth');
   const getErrorMessage = useErrorMessage();
   const [form, setForm] = useState({
@@ -114,7 +119,14 @@ export default function RegisterPage() {
       title={t('register.title')}
       mascot={mascot}
       description={t('register.description')}
-      social={<GoogleOAuthButton flow='register' action={t('register.socialAction')} onError={setError} />}
+      social={
+        <GoogleOAuthButton
+          flow='register'
+          action={t('register.socialAction')}
+          clientId={googleClientId}
+          onError={setError}
+        />
+      }
     >
       <form onSubmit={handleSubmit} className='flex flex-col gap-4' {...watch.handlers}>
         <Field label={t('fields.displayName')} htmlFor='register-name' size='sm'>
@@ -203,3 +215,9 @@ export default function RegisterPage() {
     </AuthShell>
   );
 }
+
+export const getServerSideProps: GetServerSideProps<RegisterPageProps> = async () => ({
+  props: {
+    googleClientId: process.env.NEXT_GOOGLE_CLIENT_ID?.trim() || null,
+  },
+});

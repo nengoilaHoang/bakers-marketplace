@@ -63,6 +63,8 @@ jobs:
           tags: nengoilahoang/bakers-marketplace-fe:latest
           build-args: |
             NEXT_PUBLIC_API_URL=http://backend:4000/api
+            NEXT_GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
+            NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ vars.PUBLIC_STRIPE_PUBLISHABLE_KEY }}
 
   # JOB 2: Deploy lên Server qua SSH
   deploy-to-server:

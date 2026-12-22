@@ -31,8 +31,9 @@ export function getGoogleOAuthRedirectUri(flow: GoogleOAuthFlow): string {
 export function startGoogleOAuth(
 	flow: GoogleOAuthFlow,
 	purpose?: GoogleOAuthPurpose,
+	clientIdOverride?: string | null,
 ): void {
-	const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+	const clientId = clientIdOverride?.trim();
 
 	if (!clientId) {
 		// Câu báo lỗi do GoogleOAuthButton dịch theo mã này.

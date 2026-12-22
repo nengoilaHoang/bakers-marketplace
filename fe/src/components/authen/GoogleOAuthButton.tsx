@@ -14,6 +14,7 @@ type GoogleOAuthButtonProps = {
 	action: string;
 	flow: GoogleOAuthFlow;
 	purpose?: GoogleOAuthPurpose;
+	clientId?: string | null;
 	onError: (message: string) => void;
 	// Chạy ngay trước khi rời trang sang Google (ví dụ lưu nháp form).
 	onBeforeRedirect?: () => void;
@@ -23,6 +24,7 @@ export default function GoogleOAuthButton({
 	action,
 	flow,
 	purpose,
+	clientId,
 	onError,
 	onBeforeRedirect,
 }: GoogleOAuthButtonProps) {
@@ -31,7 +33,7 @@ export default function GoogleOAuthButton({
 	const handleClick = () => {
 		try {
 			onBeforeRedirect?.();
-			startGoogleOAuth(flow, purpose);
+			startGoogleOAuth(flow, purpose, clientId);
 		} catch (error) {
 			if (error instanceof Error && error.message === GOOGLE_OAUTH_NOT_CONFIGURED) {
 				onError(t('notConfigured'));

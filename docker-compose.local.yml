@@ -63,7 +63,12 @@ services:
     build:
       context: .
       dockerfile: be/Dockerfile
-      target: base # GIỮ LẠI DEV DEPENDENCIES
+      target: base
+      args:
+        NODE_ENV: development
+        NEXT_PUBLIC_API_URL: http://backend:4000/api
+        NEXT_GOOGLE_CLIENT_ID: ${NEXT_GOOGLE_CLIENT_ID:-}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
     restart: always
     networks:
       - bakers_network
