@@ -20,11 +20,11 @@ const STEP_IMAGE_SIZES = '(min-width: 1280px) 1220px, 100vw';
 type ViewMode = 'all' | 'single';
 
 const VIEW_MODES: { value: ViewMode; icon: IconName }[] = [
-  { value: 'all', icon: 'list' },
   { value: 'single', icon: 'gallery' },
+  { value: 'all', icon: 'list' },
 ];
 
-// Kiểu xem người dùng chọn được nhớ trên trình duyệt (chỉ là tiện ích, đọc/ghi lỗi thì bỏ qua).
+// Mặc định xem từng bước; kiểu xem người dùng chọn được nhớ trên trình duyệt (chỉ là tiện ích, đọc/ghi lỗi thì bỏ qua).
 const VIEW_MODE_KEY = 'recipe-steps-view';
 
 // Giữ trong bộ nhớ để vẫn đổi được kiểu xem khi trình duyệt chặn localStorage.
@@ -35,9 +35,9 @@ function readViewMode(): ViewMode {
   if (currentViewMode) return currentViewMode;
   try {
     const saved = window.localStorage.getItem(VIEW_MODE_KEY);
-    currentViewMode = saved === 'single' ? 'single' : 'all';
+    currentViewMode = saved === 'all' ? 'all' : 'single';
   } catch {
-    currentViewMode = 'all';
+    currentViewMode = 'single';
   }
   return currentViewMode;
 }
@@ -109,7 +109,7 @@ function ViewModeSwitch({ value, onChange }: { value: ViewMode; onChange: (mode:
         <m.span
           className='block h-full w-1/2 rounded-full bg-card shadow-rest'
           initial={false}
-          animate={{ x: value === 'single' ? '100%' : '0%' }}
+          animate={{ x: value === 'all' ? '100%' : '0%' }}
           transition={SPRINGS.snappy}
         />
       </span>
@@ -300,8 +300,8 @@ type RecipeStepsProps = Readonly<{ steps: RecipeStep[] }>;
 // Phần "Cách thực hiện": người xem tự chọn xem hết các bước hoặc từng bước một.
 export default function RecipeSteps({ steps }: RecipeStepsProps) {
   const t = useTranslations('community.recipeDetail.steps');
-  // Server luôn render "Tất cả bước"; trên trình duyệt đọc kiểu đã chọn lần trước.
-  const mode = useSyncExternalStore(subscribeViewMode, readViewMode, () => 'all' as ViewMode);
+  // Server luôn render "Từng bước"; trên trình duyệt đọc kiểu đã chọn lần trước.
+  const mode = useSyncExternalStore(subscribeViewMode, readViewMode, () => 'single' as ViewMode);
 
   return (
     <div className='rounded-card bg-card p-5 shadow-rest sm:p-7'>
