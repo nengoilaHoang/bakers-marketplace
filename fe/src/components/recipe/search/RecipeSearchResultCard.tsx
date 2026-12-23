@@ -25,7 +25,7 @@ function MatchRow({
   const ratio = total === 0 ? 1 : matched / total;
 
   return (
-    <div className='rounded-box bg-surface-soft/50 px-3 py-2.5'>
+    <div className='min-w-0 rounded-box bg-surface-soft/50 px-3 py-2.5'>
       <div className='flex items-center justify-between gap-3 text-caption'>
         <span className='font-medium text-ink'>{label}</span>
         <span className={cn('inline-flex shrink-0 items-center gap-1 font-medium whitespace-nowrap', isComplete ? 'text-success-strong' : 'text-warning-strong')}>
@@ -43,7 +43,7 @@ function MatchRow({
         />
       </div>
       {missing.length > 0 && (
-        <p className='mt-2 truncate text-micro text-ink-muted'>
+        <p className='mt-2 line-clamp-2 text-micro text-ink-muted' title={missing.join(', ')}>
           {t('missing', { items: missing.join(', ') })}
         </p>
       )}
@@ -78,7 +78,7 @@ export default function RecipeSearchResultCard({
           )}
         >
           <Icon name={isComplete ? 'check' : 'repeat'} className='size-3.5' />
-          {isComplete ? t('complete') : t('flexible')}
+          {t(result.matchMode)}
         </span>
       </div>
 
@@ -103,7 +103,8 @@ export default function RecipeSearchResultCard({
           {result.description || t('noDescription')}
         </p>
 
-        <div className='mt-auto grid gap-2 pt-1'>
+        {/* grid-cols-1 = minmax(0,1fr): không để dòng "Thiếu: …" dài đẩy khung tràn ra ngoài thẻ */}
+        <div className='mt-auto grid grid-cols-1 gap-2 pt-1'>
           <MatchRow label={t('ingredients')} {...result.ingredientMatch} />
           <MatchRow label={t('tools')} {...result.toolMatch} />
         </div>

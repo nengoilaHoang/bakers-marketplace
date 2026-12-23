@@ -432,7 +432,8 @@
       "ingredients": "Nguyên liệu",
       "noIngredients": "Chưa có nguyên liệu.",
       "tools": "Dụng cụ",
-      "noTools": "Chưa có dụng cụ."
+      "noTools": "Chưa có dụng cụ.",
+      "zoomImage": "Xem ảnh lớn: {label}"
     },
     "facts": {
       "portion": "Khẩu phần",
@@ -562,6 +563,7 @@
       "missing": "Thiếu: {items}",
       "imageAlt": "Ảnh món {title}",
       "complete": "Khớp đầy đủ",
+      "partial": "Khớp một phần",
       "flexible": "Khớp linh hoạt",
       "servings": "{count} phần",
       "noDescription": "Công thức này chưa có mô tả.",
@@ -612,6 +614,12 @@
           "summary": "Đủ mọi thứ để bắt đầu",
           "explanation": "Toàn bộ dụng cụ và nguyên liệu của công thức phải nằm trong hai danh sách bạn chọn. Bạn có thể chọn nhiều hơn những gì công thức cần.",
           "example": "Ví dụ: bạn có bột mì, trứng, sữa và bơ; công thức chỉ cần bột mì, trứng và sữa vẫn phù hợp, miễn là bạn cũng có đủ dụng cụ."
+        },
+        "partial": {
+          "title": "Khớp một phần",
+          "summary": "Có ít nhất một thứ bạn chọn",
+          "explanation": "Hiện mọi công thức có dùng ít nhất một dụng cụ và ít nhất một nguyên liệu trong số bạn chọn (nhóm nào không chọn thì không xét). Công thức dùng nhiều thứ bạn chọn hơn được xếp lên trước, phần còn thiếu ghi trên từng thẻ. Mục \"… khác\" không tính ở chế độ này.",
+          "example": "Ví dụ: chỉ chọn Lò nướng sẽ ra mọi công thức có dùng lò nướng. Chọn thêm Đường thì ra các công thức dùng cả lò nướng và đường."
         },
         "flexible": {
           "title": "Khớp linh hoạt",

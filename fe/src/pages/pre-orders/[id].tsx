@@ -279,8 +279,6 @@ export default function PreOrderDetailPage() {
     <>
       <PageTitle title={title} />
 
-      {/* Bị từ chối / đã huỷ / hết hạn: Kiến góc màn hình giữ im lặng. */}
-      {isQuiet && <span hidden data-mascot-quiet='' />}
       <Container size='content' className='pt-6 pb-20'>
         <Breadcrumb
           className='-ml-2'

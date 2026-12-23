@@ -62,11 +62,9 @@ export default function PostDetailPage() {
     tone: 'success' | 'danger';
     text: string;
   } | null>(null);
-  // Chỉ phục vụ hiệu ứng: tim nảy / dấu lưu rơi, và cho Kiến góc im lặng khi mở khung báo cáo.
+  // Chỉ phục vụ hiệu ứng: tim nảy / dấu lưu rơi.
   const likePulse = usePulse();
   const savePulse = usePulse();
-  // Bài đang mở khung báo cáo (theo id: chuyển sang bài khác thì tự hết im lặng).
-  const [reportOpenFor, setReportOpenFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!router.isReady || !id) return;
@@ -487,7 +485,7 @@ export default function PostDetailPage() {
                     </div>
                   )}
                 </div>
-                <div className='mt-8 max-w-3xl text-body wrap-break-word whitespace-pre-line text-ink'>
+                <div className='mt-8 max-w-3xl text-body-lg wrap-break-word whitespace-pre-line text-ink'>
                   {stripRecipeToken(post.content)}
                 </div>
 
@@ -621,15 +619,12 @@ export default function PostDetailPage() {
               {!isOwner && currentUser && (
                 <details
                   key={id}
-                  onToggle={(event) => setReportOpenFor(event.currentTarget.open ? (id ?? null) : null)}
                   className='mt-6 rounded-card px-5 py-3 open:bg-card open:shadow-rest'
                 >
                   <summary className='flex w-fit cursor-pointer list-none items-center gap-2 rounded-control text-body-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent'>
                     <Icon name='flag' className='size-4' />
                     {t('report.title')}
                   </summary>
-                  {/* Đang báo cáo vi phạm: Kiến ở góc im lặng. */}
-                  {reportOpenFor != null && reportOpenFor === id && <span hidden data-mascot-quiet='' />}
                   <form
                     onSubmit={handleReportSubmit}
                     className='mt-4 flex flex-col gap-3 sm:flex-row'

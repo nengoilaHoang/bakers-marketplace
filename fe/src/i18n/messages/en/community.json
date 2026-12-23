@@ -432,7 +432,8 @@
       "ingredients": "Ingredients",
       "noIngredients": "No ingredients yet.",
       "tools": "Tools",
-      "noTools": "No tools yet."
+      "noTools": "No tools yet.",
+      "zoomImage": "View larger image: {label}"
     },
     "facts": {
       "portion": "Servings",
@@ -562,6 +563,7 @@
       "missing": "Missing: {items}",
       "imageAlt": "Photo of {title}",
       "complete": "Full match",
+      "partial": "Partial match",
       "flexible": "Flexible match",
       "servings": "{count, plural, one {# serving} other {# servings}}",
       "noDescription": "This recipe has no description yet.",
@@ -612,6 +614,12 @@
           "summary": "Everything you need to start",
           "explanation": "All of the recipe's tools and ingredients must be in the two lists you pick. You can pick more than the recipe needs.",
           "example": "For example: you have flour, eggs, milk and butter; a recipe that only needs flour, eggs and milk still matches, as long as you also have all the tools."
+        },
+        "partial": {
+          "title": "Partial match",
+          "summary": "Uses at least one thing you picked",
+          "explanation": "Shows every recipe that uses at least one of the tools and at least one of the ingredients you picked (a group you leave empty is not checked). Recipes that use more of your picks come first, and each card lists what is missing. \"Other …\" is not counted in this mode.",
+          "example": "For example: picking only Oven shows every recipe that uses an oven. Add Sugar and you get the recipes that use both an oven and sugar."
         },
         "flexible": {
           "title": "Flexible match",

@@ -69,8 +69,14 @@ export type StorefrontTypography = {
 };
 
 export type StorefrontFeature = {
+  /** Text tile (used when the feature has no image) */
   html: string;
   surface: Surface;
+  /** Photo tile: a picture with the title and text laid over it */
+  image?: string;
+  alt?: string;
+  title?: string;
+  text?: string;
   /** Bento only */
   colSpan?: number;
   rowSpan?: number;
@@ -115,6 +121,38 @@ export type StorefrontSeed = {
   };
   collectionIntro: string;
   about: string;
+
+  // Optional sections. A shop that fills them gets a full page with pictures; leaving them out
+  // keeps the short page (used by the base seed's extra pages).
+  /** Thin strip above the home banner */
+  announcement?: string;
+  /** Home: a picture next to a story panel */
+  story?: StorefrontPhoto & { html: string; label: string; url: string };
+  /** Home: a second product row with small square cards */
+  secondFeed?: {
+    eyebrow: string;
+    title: string;
+    preset: 'best_sellers' | 'new_arrivals';
+  };
+  /** Home and About: short promises of the shop */
+  perks?: Array<{ title: string; text: string }>;
+  /** Home: the last banner before the footer */
+  closing?: StorefrontPhoto & { label: string };
+  /** Collection page banner */
+  collectionHero?: StorefrontPhoto;
+  /** About page banner */
+  aboutHero?: StorefrontPhoto & { eyebrow: string };
+  /** About page: a row of pictures */
+  gallery?: StorefrontPhoto[];
+  /** About page: how to reach the shop */
+  contact?: string;
+};
+
+export type StorefrontPhoto = {
+  image: string;
+  alt: string;
+  title: string;
+  subtitle: string;
 };
 
 export type Trx = Knex.Transaction;
@@ -220,18 +258,164 @@ export async function richText(
   return insertComponent(trx, 'leaf', 'RICH_TEXT', name, config);
 }
 
-async function productCard(trx: Trx, seed: StorefrontSeed, name: string) {
+const PAD_LG = { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' };
+const AUTO_ROWS = {
+  desktop: { mode: 'auto', minHeightPx: 0 },
+  tablet: { mode: 'auto', minHeightPx: 0 },
+  mobile: { mode: 'auto', minHeightPx: 0 },
+};
+
+/** A picture with its title laid over the bottom, as a hero banner (the editor's image block). */
+async function photoCard(
+  trx: Trx,
+  name: string,
+  photo: StorefrontPhoto,
+  imageUrl: (key: string) => string,
+  o: {
+    aspect: { desktop: string; tablet: string; mobile: string };
+    radius: number;
+    size?: 'compact' | 'medium' | 'large' | 'impact';
+    position?: Position;
+    overlay?: { type: 'solid' | 'gradient'; color: string; opacity: number };
+    eyebrow?: string;
+    cta?: { label: string; url: string };
+  },
+) {
+  const position = o.position ?? 'bottom-left';
+  const [row, column] = position.split('-') as [
+    'top' | 'middle' | 'bottom',
+    'left' | 'center' | 'right',
+  ];
+  // Text at the bottom: the button sits in the other bottom corner (on phones, at the top)
+  const ctaPosition = (
+    row === 'bottom' ? `bottom-${column === 'right' ? 'left' : 'right'}` : `bottom-${column}`
+  ) as Position;
+  const ctaMobile = (row === 'bottom' ? `top-${column}` : ctaPosition) as Position;
+  const config = HeroBannerConfigSchema.parse({
+    h: 'auto',
+    w: 'full',
+    alignSelfX: 'stretch',
+    alignSelfY: 'top',
+    padding: { top: 'md', bottom: 'md', left: 'md', right: 'md' },
+    surfaceTheme: {},
+    borderRadius: o.radius,
+    aspect: o.aspect,
+    fit: 'cover',
+    mediaType: 'image',
+    desktopMediaUrl: imageUrl(photo.image),
+    mobileMediaUrl: null,
+    altText: photo.alt,
+    ...(o.eyebrow
+      ? { eyebrow: text(o.eyebrow, 'colorAccent', 'semibold', column) }
+      : {}),
+    title: text(photo.title, '#ffffff', 'bold', column),
+    subtitle: text(photo.subtitle, '#ffffff', 'normal', column),
+    contentPosition: { desktop: position, tablet: position, mobile: position },
+    contentSize: o.size ?? 'compact',
+    overlay: o.overlay ?? { type: 'gradient', color: '#18181b', opacity: 75 },
+    ...(o.cta
+      ? {
+          primaryCta: {
+            label: o.cta.label,
+            url: o.cta.url,
+            style: 'solid',
+            surfaceTheme: { backgroundColor: 'colorPrimary' },
+            padding: { top: 'sm', bottom: 'sm', left: 'lg', right: 'lg' },
+            border: 'none',
+            borderRadius: 'md',
+            size: { desktop: 'md', tablet: 'md', mobile: 'sm' },
+            target: '_self',
+          },
+          ctaPosition: {
+            desktop: ctaPosition,
+            tablet: ctaPosition,
+            mobile: ctaMobile,
+          },
+        }
+      : {}),
+  });
+  return insertComponent(trx, 'commerce', 'HERO_BANNER', name, config);
+}
+
+/** Cards of the same kind side by side: n per row on desktop, 2 on tablet, 1 on phones. */
+async function rowOf(trx: Trx, name: string, childIds: string[], perRow: number) {
+  const tabletCols = Math.min(2, perRow);
+  const id = await insertComponent(
+    trx,
+    'composite',
+    'GRID',
+    name,
+    grid(name, {
+      layout: 'UNIFORM',
+      padding: { top: 'none', bottom: 'none', left: 'lg', right: 'lg' },
+      cols: { desktop: perRow, tablet: tabletCols, mobile: 1 },
+      rows: {
+        desktop: Math.ceil(childIds.length / perRow),
+        tablet: Math.ceil(childIds.length / tabletCols),
+        mobile: childIds.length,
+      },
+      rowHeight: AUTO_ROWS,
+      gap: { desktop: 20, tablet: 16, mobile: 12 },
+    }),
+  );
+  await placeChildren(trx, id, childIds);
+  return id;
+}
+
+/** Short promises of the shop as small tiles in one row. */
+async function perkTiles(trx: Trx, seed: StorefrontSeed) {
+  const ids: string[] = [];
+  for (const [index, perk] of (seed.perks ?? []).entries()) {
+    ids.push(
+      await richText(
+        trx,
+        `Cam kết ${index + 1}`,
+        `<h4>${perk.title}</h4><p>${perk.text}</p>`,
+        {
+          h: 'full',
+          alignSelfY: 'stretch',
+          surfaceTheme: { backgroundColor: 'colorSurface' },
+          borderRadius: 16,
+          padding: { top: 'md', bottom: 'md', left: 'lg', right: 'lg' },
+        },
+      ),
+    );
+  }
+  return rowOf(trx, 'Cam kết của tiệm', ids, ids.length);
+}
+
+const sectionTitle = (
+  trx: Trx,
+  name: string,
+  eyebrow: string,
+  title: string,
+  align: 'left' | 'center' = 'left',
+) =>
+  richText(
+    trx,
+    name,
+    `<p style="text-align: ${align};"><strong>${eyebrow}</strong></p><h2 style="text-align: ${align};">${title}</h2>`,
+    { padding: { top: 'md', bottom: 'none', left: 'lg', right: 'lg' } },
+  );
+
+async function productCard(
+  trx: Trx,
+  seed: StorefrontSeed,
+  name: string,
+  variant: 'default' | 'mini' = 'default',
+) {
+  const isMini = variant === 'mini';
   const config = ProductCardConfigSchema.parse({
     h: 'auto',
     w: 'full',
     alignSelfX: 'stretch',
     alignSelfY: 'top',
     padding: { top: 'sm', bottom: 'md', left: 'sm', right: 'sm' },
-    surfaceTheme: seed.card.surface,
+    surfaceTheme: isMini ? {} : seed.card.surface,
     borderRadius: seed.card.radius,
     thumbnail: {
       url: '{{product.media.0.url}}',
-      ratio: seed.card.ratio,
+      ratio: isMini ? '1:1' : seed.card.ratio,
       fit: 'cover',
     },
     content: {
@@ -279,8 +463,14 @@ async function collectionGrid(
     | { type: 'pagination'; pageSize: number }
     | { type: 'infinite_scroll' },
   cols = { desktop: 4, tablet: 3, mobile: 2 },
+  variant: 'default' | 'mini' = 'default',
 ) {
-  const templateId = await productCard(trx, seed, `${name} · thẻ sản phẩm`);
+  const templateId = await productCard(
+    trx,
+    seed,
+    `${name} · thẻ sản phẩm`,
+    variant,
+  );
   const config = CollectionGridConfigSchema.parse({
     h: 'auto',
     w: 'full',
@@ -430,10 +620,37 @@ export async function seedHomePage(
     padding: { top: 'lg', bottom: 'sm', left: 'lg', right: 'lg' },
   });
 
-  // Feature cards: a bento mosaic or an even row
-  const isBento = seed.featureLayout === 'BENTO';
+  // Feature cards: photo tiles when every feature has a picture, else a bento mosaic or an even row
+  const isPhotoRow =
+    seed.features.length > 0 && seed.features.every((feature) => feature.image);
+  const isBento = !isPhotoRow && seed.featureLayout === 'BENTO';
   const featureIds: string[] = [];
   for (const [index, feature] of seed.features.entries()) {
+    if (isPhotoRow) {
+      const perRow = seed.features.length;
+      featureIds.push(
+        await photoCard(
+          trx,
+          `Điểm nổi bật ${index + 1}`,
+          {
+            image: feature.image as string,
+            alt: feature.alt ?? feature.title ?? '',
+            title: feature.title ?? '',
+            subtitle: feature.text ?? '',
+          },
+          imageUrl,
+          {
+            aspect: {
+              desktop: perRow >= 4 ? '4:5' : '4:3',
+              tablet: '4:3',
+              mobile: '16:9',
+            },
+            radius: Math.max(8, seed.card.radius),
+          },
+        ),
+      );
+      continue;
+    }
     featureIds.push(
       await richText(trx, `Điểm nổi bật ${index + 1}`, feature.html, {
         h: 'full',
@@ -447,7 +664,9 @@ export async function seedHomePage(
       }),
     );
   }
-  const featuresGridId = await insertComponent(
+  const featuresGridId = isPhotoRow
+    ? await rowOf(trx, 'Khối điểm nổi bật', featureIds, featureIds.length)
+    : await insertComponent(
     trx,
     'composite',
     'GRID',
@@ -513,7 +732,9 @@ export async function seedHomePage(
       })()
     : undefined;
 
-  await placeChildren(trx, featuresGridId, featureIds, bentoSlots);
+  if (!isPhotoRow) {
+    await placeChildren(trx, featuresGridId, featureIds, bentoSlots);
+  }
 
   const feedTitleId = await richText(
     trx,
@@ -532,6 +753,82 @@ export async function seedHomePage(
   );
 
   const children = [heroId, introId, featuresGridId, feedTitleId, feedId];
+
+  if (seed.announcement) {
+    children.unshift(
+      await richText(
+        trx,
+        'Dải thông báo',
+        `<p style="text-align: center;">${seed.announcement}</p>`,
+        {
+          surfaceTheme: { backgroundColor: 'colorSecondary' },
+          padding: { top: 'sm', bottom: 'sm', left: 'md', right: 'md' },
+        },
+      ),
+    );
+  }
+
+  // A picture next to a story panel
+  if (seed.story) {
+    const storyPhoto = await photoCard(
+      trx,
+      'Ảnh câu chuyện',
+      seed.story,
+      imageUrl,
+      {
+        aspect: { desktop: '3:2', tablet: '4:3', mobile: '4:3' },
+        radius: 24,
+        size: 'medium',
+        cta: { label: seed.story.label, url: seed.story.url },
+      },
+    );
+    const storyText = await richText(trx, 'Câu chuyện', seed.story.html, {
+      h: 'full',
+      surfaceTheme: { backgroundColor: 'colorSurface' },
+      borderRadius: 24,
+      padding: PAD_LG,
+    });
+    children.push(await rowOf(trx, 'Khối câu chuyện', [storyPhoto, storyText], 2));
+  }
+
+  if (seed.secondFeed) {
+    children.push(
+      await sectionTitle(
+        trx,
+        'Tiêu đề hàng thứ hai',
+        seed.secondFeed.eyebrow,
+        seed.secondFeed.title,
+        'center',
+      ),
+      await collectionGrid(
+        trx,
+        seed,
+        'Sản phẩm hàng thứ hai',
+        { type: 'preset', preset: seed.secondFeed.preset },
+        { type: 'pagination', pageSize: 6 },
+        { desktop: 6, tablet: 3, mobile: 2 },
+        'mini',
+      ),
+    );
+  }
+
+  if (seed.perks?.length) {
+    children.push(await perkTiles(trx, seed));
+  }
+
+  if (seed.closing) {
+    children.push(
+      await photoCard(trx, 'Banner cuối trang', seed.closing, imageUrl, {
+        aspect: { desktop: '21:9', tablet: '16:9', mobile: '4:5' },
+        radius: 0,
+        size: 'large',
+        position: 'middle-center',
+        overlay: { type: 'solid', color: '#18181b', opacity: 50 },
+        cta: { label: seed.closing.label, url: '/products' },
+      }),
+    );
+  }
+
   const rootId = await insertComponent(
     trx,
     'composite',
@@ -546,7 +843,8 @@ export async function seedHomePage(
         tablet: children.length,
         mobile: children.length,
       },
-      gap: { desktop: 24, tablet: 20, mobile: 16 },
+      rowHeight: AUTO_ROWS,
+      gap: { desktop: 32, tablet: 24, mobile: 16 },
     }),
   );
   await placeChildren(trx, rootId, children);
@@ -557,7 +855,18 @@ export async function seedCollectionPage(
   trx: Trx,
   releaseId: string,
   seed: StorefrontSeed,
+  imageUrl?: (key: string) => string,
 ) {
+  const bannerId =
+    seed.collectionHero && imageUrl
+      ? await photoCard(trx, 'Banner danh mục', seed.collectionHero, imageUrl, {
+          aspect: { desktop: '3:1', tablet: '21:9', mobile: '16:9' },
+          radius: 16,
+          size: 'medium',
+          position: 'middle-center',
+          overlay: { type: 'solid', color: '#18181b', opacity: 50 },
+        })
+      : null;
   const introId = await richText(
     trx,
     'Giới thiệu danh mục',
@@ -584,11 +893,20 @@ export async function seedCollectionPage(
       layout: 'UNIFORM',
       padding: { top: 'md', bottom: 'lg', left: 'md', right: 'md' },
       cols: { desktop: 1, tablet: 1, mobile: 1 },
-      rows: { desktop: 2, tablet: 2, mobile: 2 },
+      rows: {
+        desktop: bannerId ? 3 : 2,
+        tablet: bannerId ? 3 : 2,
+        mobile: bannerId ? 3 : 2,
+      },
+      rowHeight: AUTO_ROWS,
       gap: { desktop: 24, tablet: 20, mobile: 16 },
     }),
   );
-  await placeChildren(trx, rootId, [introId, gridId]);
+  await placeChildren(
+    trx,
+    rootId,
+    bannerId ? [bannerId, introId, gridId] : [introId, gridId],
+  );
   await insertPage(
     trx,
     releaseId,
@@ -720,12 +1038,52 @@ export async function seedAboutPage(
   trx: Trx,
   releaseId: string,
   seed: StorefrontSeed,
+  imageUrl?: (key: string) => string,
 ) {
-  const aboutId = await richText(trx, 'Về chúng tôi', seed.about, {
-    w: 'lg',
-    alignSelfX: 'center',
-    padding: { top: 'lg', bottom: 'lg', left: 'lg', right: 'lg' },
-  });
+  const children: string[] = [];
+  if (seed.aboutHero && imageUrl) {
+    children.push(
+      await photoCard(trx, 'Banner giới thiệu', seed.aboutHero, imageUrl, {
+        aspect: { desktop: '21:9', tablet: '16:9', mobile: '4:5' },
+        radius: 0,
+        size: 'large',
+        eyebrow: seed.aboutHero.eyebrow,
+      }),
+    );
+  }
+  children.push(
+    await richText(trx, 'Về chúng tôi', seed.about, {
+      w: 'lg',
+      alignSelfX: 'center',
+      padding: PAD_LG,
+    }),
+  );
+  if (seed.gallery?.length && imageUrl) {
+    const photoIds: string[] = [];
+    for (const [index, photo] of seed.gallery.entries()) {
+      photoIds.push(
+        await photoCard(trx, `Ảnh tiệm ${index + 1}`, photo, imageUrl, {
+          aspect: { desktop: '4:5', tablet: '4:3', mobile: '4:3' },
+          radius: Math.max(8, seed.card.radius),
+        }),
+      );
+    }
+    children.push(await rowOf(trx, 'Ảnh của tiệm', photoIds, photoIds.length));
+  }
+  if (seed.perks?.length) {
+    children.push(await perkTiles(trx, seed));
+  }
+  if (seed.contact) {
+    children.push(
+      await richText(trx, 'Liên hệ', seed.contact, {
+        w: 'md',
+        alignSelfX: 'center',
+        surfaceTheme: { backgroundColor: 'colorAccent' },
+        borderRadius: 24,
+        padding: PAD_LG,
+      }),
+    );
+  }
   const rootId = await insertComponent(
     trx,
     'composite',
@@ -733,13 +1091,23 @@ export async function seedAboutPage(
     'Trang giới thiệu',
     grid('Trang giới thiệu', {
       layout: 'UNIFORM',
-      padding: { top: 'lg', bottom: 'lg', left: 'md', right: 'md' },
+      padding: {
+        top: seed.aboutHero ? 'none' : 'lg',
+        bottom: 'lg',
+        left: 'none',
+        right: 'none',
+      },
       cols: { desktop: 1, tablet: 1, mobile: 1 },
-      rows: { desktop: 1, tablet: 1, mobile: 1 },
-      gap: { desktop: 0, tablet: 0, mobile: 0 },
+      rows: {
+        desktop: children.length,
+        tablet: children.length,
+        mobile: children.length,
+      },
+      rowHeight: AUTO_ROWS,
+      gap: { desktop: 32, tablet: 24, mobile: 16 },
     }),
   );
-  await placeChildren(trx, rootId, [aboutId]);
+  await placeChildren(trx, rootId, children);
   await insertPage(trx, releaseId, 'ABOUT_US', 'Về chúng tôi', 'about', rootId);
 }
 
@@ -768,8 +1136,8 @@ export async function seedStorefront(
 
   await seedThemeSettings(trx, release.id, seed);
   await seedHomePage(trx, release.id, seed, imageUrl);
-  await seedCollectionPage(trx, release.id, seed);
+  await seedCollectionPage(trx, release.id, seed, imageUrl);
   await seedProductPage(trx, release.id, seed);
-  await seedAboutPage(trx, release.id, seed);
+  await seedAboutPage(trx, release.id, seed, imageUrl);
   return { storefrontId: storefront.id, releaseId: release.id };
 }

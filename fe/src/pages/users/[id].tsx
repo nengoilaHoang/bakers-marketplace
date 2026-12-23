@@ -346,8 +346,6 @@ export default function UserProfilePage() {
         className='pt-10 pb-16'
         aria-busy={!profile && !loadError}
       >
-        {/* Báo cáo người dùng là thao tác nghiêm túc: Kiến ở góc im lặng khi khung báo cáo mở. */}
-        {isReportOpen && <span hidden data-mascot-quiet='' />}
         {loadError && (
           <div>
             <Alert tone='danger'>{t(`errors.${loadError}`)}</Alert>

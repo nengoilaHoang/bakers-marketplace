@@ -308,6 +308,8 @@
     "loadFailed": "Couldn't load the product.",
     "inStock": "In stock",
     "outOfStock": "Out of stock",
+    "outOfStockNotice": "This item is out of stock, so it can’t be added to your cart right now. Check back later or browse the shop’s other items.",
+    "allInCartNotice": "You already have all the remaining stock of this item in your cart.",
     "expiration": "Best before: {date}",
     "ratingOutOfFive": "{rating} / 5",
     "quantity": "Quantity",

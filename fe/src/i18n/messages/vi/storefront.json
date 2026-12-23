@@ -308,6 +308,8 @@
     "loadFailed": "Không thể tải thông tin sản phẩm.",
     "inStock": "Còn hàng",
     "outOfStock": "Hết hàng",
+    "outOfStockNotice": "Món này đang tạm hết hàng nên chưa thêm vào giỏ được. Bạn quay lại sau hoặc xem các món khác của tiệm nhé.",
+    "allInCartNotice": "Bạn đã cho hết số hàng còn lại của món này vào giỏ.",
     "expiration": "Hạn sử dụng: {date}",
     "ratingOutOfFive": "{rating} / 5",
     "quantity": "Số lượng",

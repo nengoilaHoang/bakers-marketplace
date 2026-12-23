@@ -2,7 +2,6 @@ import Head from 'next/head';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
-import CornerMascot from '@/components/mascot/CornerMascot';
 import MotionProvider from '@/components/mascot/MotionProvider';
 import ThemeRoot from '@/components/ui/ThemeRoot';
 import { BRAND } from '@/lib/brand';
@@ -44,13 +43,11 @@ export default function SiteShell({ title, children, activeHref, hideFooter = fa
 
         <SiteHeaderB activeHref={activeHref} />
 
-        {/* Điện thoại: chừa đáy để nội dung cuối trang cuộn lên khỏi Kiến góc màn hình */}
-        <main id='main-content' className={cn('flex min-h-0 flex-1 flex-col max-sm:pb-16', mainClassName)}>
+        <main id='main-content' className={cn('flex min-h-0 flex-1 flex-col', mainClassName)}>
           {children}
         </main>
 
         {!hideFooter && <SiteFooterB />}
-        <CornerMascot />
       </ThemeRoot>
     </MotionProvider>
   );

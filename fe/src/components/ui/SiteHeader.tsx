@@ -109,17 +109,8 @@ export default function SiteHeader({ activeHref }: SiteHeaderProps) {
         </ul>
       </nav>
 
-      {/* Hàng 2: tìm theo nguyên liệu · tìm kiếm · tạo mới */}
-      <div className='flex flex-col gap-2 border-b border-line px-3 py-2 lg:h-9.5 lg:flex-row lg:items-center lg:justify-between lg:px-4 lg:py-0'>
-        <p className='text-caption font-light text-ink'>
-          {t('ingredientPrompt')}{' '}
-          <Link
-            href='/recipes'
-            className='rounded-control font-medium outline-none hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
-          >
-            {t('ingredientLink')}
-          </Link>
-        </p>
+      {/* Hàng 2: tìm kiếm · tạo mới */}
+      <div className='flex flex-col gap-2 border-b border-line px-3 py-2 lg:h-9.5 lg:flex-row lg:items-center lg:justify-end lg:px-4 lg:py-0'>
         <div className='flex items-center gap-3'>
           <SearchBar
             formClassName='flex-1 lg:w-58 lg:flex-none'

@@ -2,6 +2,7 @@ import request, { ApiError } from '@/lib/api';
 import { AUTH_ROUTES, isPublicRoute } from '@/proxy';
 import { getSession } from '@/services/users';
 import { User } from '@/types/user';
+import { clearSavedShippingAddresses } from '@/utils/shippingAddressStorage';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AuthenticationContext from './AuthenticationContext';
@@ -92,6 +93,7 @@ const AuthenticationProvider = ({
     } catch (err) {
       console.error('Logout request failed:', err);
     } finally {
+      clearSavedShippingAddresses();
       setAccount(null);
       void router.replace({
         pathname: '/authen/login',

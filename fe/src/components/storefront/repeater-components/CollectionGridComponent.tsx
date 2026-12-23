@@ -48,6 +48,16 @@ const CollectionGridComponent = ({
   const isPagination = config.layout === 'pagination';
 
   const [page, setPage] = useState(1);
+  // Trang đang hiện trước khi bấm đổi trang: giữ sản phẩm của nó trên màn hình trong lúc
+  // tải trang mới, để lưới không trống rồi co lại làm trình duyệt nhảy lên đầu trang.
+  const [previousPage, setPreviousPage] = useState(1);
+  const goToPage = useCallback(
+    (nextPage: number) => {
+      setPreviousPage(page);
+      setPage(nextPage);
+    },
+    [page],
+  );
   const [cursorsByPage, setCursorsByPage] = useState<Map<number, string>>(
     () => new Map([[1, '']]),
   );
@@ -93,10 +103,11 @@ const CollectionGridComponent = ({
 
   const displayedProducts = useMemo(() => {
     if (isPagination) {
-      return productsByPage.get(page) ?? [];
+      return productsByPage.get(page) ?? productsByPage.get(previousPage) ?? [];
     }
     return Array.from(productsByPage.values()).flat();
-  }, [isPagination, page, productsByPage]);
+  }, [isPagination, page, previousPage, productsByPage]);
+  const isShowingPreviousPage = isPagination && !productsByPage.has(page);
 
   const desktopCols = config.cols.desktop;
   const tabletCols = config.cols?.tablet ?? desktopCols;
@@ -159,10 +170,11 @@ const CollectionGridComponent = ({
         sourceParentId={component.id}
         mode={mode}
         page={page}
-        setPage={setPage}
+        setPage={goToPage}
         items={displayedProducts}
         hasNextPage={hasNextPage}
         isLoading={isLoading}
+        isStale={isShowingPreviousPage}
         gridStyle={gridStyle}
       />
     ) : (
@@ -268,6 +280,7 @@ type CollectionGridModeProps = {
 };
 
 const PaginationCollectionGridComponent = ({
+  isStale,
   templateComponent,
   sourceParentId,
   mode,
@@ -277,7 +290,7 @@ const PaginationCollectionGridComponent = ({
   hasNextPage,
   isLoading,
   gridStyle,
-}: CollectionGridModeProps) => {
+}: CollectionGridModeProps & { isStale: boolean }) => {
   const t = useTranslations('storefront.render');
   const isEditor = mode === NodeRendererMode.Editor;
 
@@ -296,13 +309,21 @@ const PaginationCollectionGridComponent = ({
 
   return (
     <>
-      <ProductGridItems
-        templateComponent={templateComponent}
-        sourceParentId={sourceParentId}
-        mode={mode}
-        items={items}
-        gridStyle={gridStyle}
-      />
+      <div
+        aria-busy={isStale}
+        className={cn(
+          'transition-opacity duration-200 motion-reduce:transition-none',
+          isStale && 'opacity-50',
+        )}
+      >
+        <ProductGridItems
+          templateComponent={templateComponent}
+          sourceParentId={sourceParentId}
+          mode={mode}
+          items={items}
+          gridStyle={gridStyle}
+        />
+      </div>
 
       {(page > 1 || hasNextPage) && (
         <div

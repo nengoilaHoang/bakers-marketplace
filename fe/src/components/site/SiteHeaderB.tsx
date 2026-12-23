@@ -27,21 +27,6 @@ type SiteHeaderBProps = Readonly<{
   activeHref?: string;
 }>;
 
-function IngredientLink({ className }: { className?: string }) {
-  const t = useTranslations('common.siteHeader');
-  return (
-    <p className={cn('text-caption text-ink-muted', className)}>
-      {t('ingredientPrompt')}{' '}
-      <Link
-        href='/recipes'
-        className='rounded-control font-semibold text-primary-strong outline-none hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent'
-      >
-        {t('ingredientLink')}
-      </Link>
-    </p>
-  );
-}
-
 // Header khu người dùng theo hướng B: nền thẻ trắng, dính trên cùng, nav dạng viên thuốc.
 // Giữ đủ chức năng của ui/SiteHeader (header cũ vẫn dùng cho trang mockup).
 export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
@@ -160,7 +145,7 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
           </div>
         </nav>
 
-        {/* Hàng tìm kiếm trên mobile/tablet (và màn lg–xl: chỉ còn ô tìm, nút Tạo + gợi ý nguyên liệu đã có ở trên) */}
+        {/* Hàng tìm kiếm trên mobile/tablet (và màn lg–xl: chỉ còn ô tìm, nút Tạo đã có ở trên) */}
         <div className='flex flex-col gap-1.5 border-t border-line px-3 py-2 sm:px-6 lg:mx-auto lg:w-full lg:max-w-page xl:hidden'>
           <div className='flex items-center gap-2'>
             {search('site-search-mobile', 'flex-1')}
@@ -168,14 +153,8 @@ export default function SiteHeaderB({ activeHref }: SiteHeaderBProps) {
               <CreateMenu />
             </div>
           </div>
-          <IngredientLink className='px-1 lg:hidden' />
         </div>
       </header>
-
-      {/* Gợi ý tìm theo nguyên liệu (desktop): dải mỏng dưới header, cuộn đi theo trang */}
-      <div className='hidden border-b border-line bg-card lg:block'>
-        <IngredientLink className='mx-auto flex h-9 max-w-page items-center gap-1 px-6' />
-      </div>
     </>
   );
 }

@@ -152,7 +152,7 @@ export default function RecipeDetailView({ recipe, actions }: RecipeDetailViewPr
         <RecipeFacts recipe={recipe} summary={shownSummary} t={t} />
       </div>
 
-      <section className='mt-12 max-w-3xl'>
+      <section className='mt-12'>
         <h2 className='font-heading text-h2 font-semibold text-ink'>{t('overview')}</h2>
         <p className='mt-3 text-body wrap-break-word whitespace-pre-wrap text-ink-muted'>
           {recipe.description?.trim() || t('noDescription')}

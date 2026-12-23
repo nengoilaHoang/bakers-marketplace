@@ -4,12 +4,17 @@ import recipeSearchEngineDAO, {
 import recipeIngredientsService from '#/services/recipes/recipe-ingredients.service.js';
 import recipeToolsService from '#/services/recipes/recipe-tools.service.js';
 
-export type RecipeSearchMatchMode = 'complete' | 'flexible';
+// complete: có đủ mọi thứ công thức cần.
+// partial: công thức dùng ít nhất một thứ đã chọn (mỗi nhóm đã chọn), xếp công thức dùng nhiều thứ đã chọn lên trước.
+// flexible: công thức cần thêm tối đa 2 dụng cụ và 2 nguyên liệu ngoài những thứ đã chọn.
+export type RecipeSearchMatchMode = 'complete' | 'partial' | 'flexible';
 
 export type RecipeRequirementMatch = {
   matched: number;
   total: number;
   missing: string[];
+  // Số mục người dùng chọn (không tính "khác") có trong công thức; dùng cho chế độ partial.
+  selectedFound: number;
 };
 
 export type RecipeSearchResult = RecipeSearchCandidate & {
@@ -63,8 +68,12 @@ const INGREDIENT_FILTERS: readonly FilterDefinition[] = [
 class RecipeSearchEngineService {
   private readonly recipeSearchEngineDAO = recipeSearchEngineDAO;
 
-  public async search(query: string): Promise<RecipeSearchCandidate[]> {
-    return this.recipeSearchEngineDAO.search(query);
+  // Đang lọc theo dụng cụ / nguyên liệu thì xét mọi công thức, không chỉ 30 công thức mới nhất.
+  public async search(
+    query: string,
+    hasFilters = false,
+  ): Promise<RecipeSearchCandidate[]> {
+    return this.recipeSearchEngineDAO.search(query, { unlimited: hasFilters });
   }
 
   public async filterByTools<T extends RecipeSearchCandidate>(
@@ -134,15 +143,34 @@ class RecipeSearchEngineService {
         toolMatch: RecipeRequirementMatch;
       }
     >,
+    mode: RecipeSearchMatchMode = 'complete',
   ): RecipeSearchResult[] {
-    return recipes.map((recipe) => ({
+    const results = recipes.map((recipe) => ({
       ...recipe,
       matchMode:
         recipe.ingredientMatch.missing.length === 0 &&
         recipe.toolMatch.missing.length === 0
-          ? 'complete'
-          : 'flexible',
+          ? ('complete' as const)
+          : mode,
     }));
+
+    if (mode !== 'partial') return results;
+
+    // Khớp một phần: công thức dùng nhiều thứ đã chọn lên trước, rồi tới công thức thiếu ít hơn.
+    // Array.sort giữ nguyên thứ tự cũ (độ liên quan / mới nhất) khi hai công thức ngang nhau.
+    return results.sort(
+      (first, second) =>
+        this.selectedFound(second) - this.selectedFound(first) ||
+        this.missingCount(first) - this.missingCount(second),
+    );
+  }
+
+  private selectedFound(recipe: RecipeSearchResult): number {
+    return recipe.toolMatch.selectedFound + recipe.ingredientMatch.selectedFound;
+  }
+
+  private missingCount(recipe: RecipeSearchResult): number {
+    return recipe.toolMatch.missing.length + recipe.ingredientMatch.missing.length;
   }
 
   private getRequirementMatch(
@@ -158,6 +186,7 @@ class RecipeSearchEngineService {
         matched: requirements.length,
         total: requirements.length,
         missing: [],
+        selectedFound: 0,
       };
     }
 
@@ -165,11 +194,17 @@ class RecipeSearchEngineService {
       (requirement) =>
         !this.hasRequirement(requirement, selectedFilters, definitions),
     );
+    const selectedFound = this.namedFilters(selectedFilters).filter((filter) =>
+      requirements.some((requirement) =>
+        this.hasRequirement(requirement, [filter], definitions),
+      ),
+    ).length;
 
     return {
       matched: requirements.length - missing.length,
       total: requirements.length,
       missing,
+      selectedFound,
     };
   }
 
@@ -178,7 +213,9 @@ class RecipeSearchEngineService {
     selectedFilters: string[],
     definitions: readonly FilterDefinition[],
   ): boolean {
-    const normalizedRequirement = this.normalize(requirement);
+    const normalizedRequirement = this.withoutNegations(
+      this.normalize(requirement),
+    );
     const requirementCategories = definitions.filter((definition) =>
       definition.aliases.some((alias) =>
         this.includesPhrase(normalizedRequirement, alias),
@@ -206,6 +243,13 @@ class RecipeSearchEngineService {
     });
   }
 
+  // Bỏ "khác" và "all": chế độ partial chỉ xét những mục người dùng chọn đích danh.
+  private namedFilters(selectedFilters: string[]): string[] {
+    return selectedFilters.filter(
+      (filter) => !['other', 'all'].includes(filter.toLowerCase()),
+    );
+  }
+
   private matchesMode(
     match: RecipeRequirementMatch,
     selectedFilters: string[],
@@ -216,6 +260,14 @@ class RecipeSearchEngineService {
       selectedFilters.some((filter) => filter.toLowerCase() === 'all')
     ) {
       return true;
+    }
+
+    if (mode === 'partial') {
+      // Nhóm chỉ chọn "… khác" thì không lọc; còn lại công thức phải dùng ít nhất một mục đã chọn.
+      return (
+        this.namedFilters(selectedFilters).length === 0 ||
+        match.selectedFound > 0
+      );
     }
 
     const allowedMissingItems = mode === 'flexible' ? 2 : 0;
@@ -244,6 +296,16 @@ class RecipeSearchEngineService {
     }
 
     return ` ${value} `.includes(` ${normalizedPhrase} `);
+  }
+
+  // "Sữa tươi không đường", "sugar-free milk": từ đi sau "không" / trước "free" là thứ KHÔNG có,
+  // nên bỏ đi trước khi so, để sữa không đường không bị tính là có đường.
+  private withoutNegations(normalizedValue: string): string {
+    return normalizedValue
+      .replace(/\bkhong \S+/g, ' ')
+      .replace(/\S+ free\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   private normalize(value: string): string {

@@ -17,11 +17,15 @@ class RecipeSearchEngineDAO {
   private readonly searchTableName = 'recipe_search';
   private db = db;
 
-  public async search(query: string): Promise<RecipeSearchCandidate[]> {
+  // unlimited: đang lọc theo dụng cụ / nguyên liệu thì lấy mọi công thức để lọc, không chỉ 30 công thức mới nhất.
+  public async search(
+    query: string,
+    { unlimited = false }: { unlimited?: boolean } = {},
+  ): Promise<RecipeSearchCandidate[]> {
     const normalizedQuery = query.trim();
     //Empty Query Case
     if (!normalizedQuery) {
-      const data = await this.db.instance<RecipeSearchRow>(
+      const builder = this.db.instance<RecipeSearchRow>(
         `${this.recipesTableName} as r`,
       )
         .select('r.*', 'cover_file.url as coverImgUrl')
@@ -30,8 +34,8 @@ class RecipeSearchEngineDAO {
         .where('r.isPublic', true)
         .andWhere('r.isSnapshot', false)
         .orderBy('r.createdAt', 'desc')
-        .orderBy('r.id', 'desc')
-        .limit(30);
+        .orderBy('r.id', 'desc');
+      const data = unlimited ? await builder : await builder.limit(30);
 
       return data.map((recipe) => this.toSearchCandidate(recipe));
     }
