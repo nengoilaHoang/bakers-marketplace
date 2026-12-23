@@ -183,6 +183,7 @@
 | `ing-baking-soda` | [Baking soda and vinegar.jpg](https://commons.wikimedia.org/wiki/File:Baking_soda_and_vinegar.jpg) | katerha | CC BY 2.0 |
 | `ing-banana` | [Bunch of bananas on sale.jpg](https://commons.wikimedia.org/wiki/File:Bunch_of_bananas_on_sale.jpg) | Wilfredo Rodríguez (Wilfredor) | CC0 |
 | `ing-banana-leaf` | [Banana-leaf-1.JPG](https://commons.wikimedia.org/wiki/File:Banana-leaf-1.JPG) | Ted Garvin | CC BY-SA 2.5 |
+| `ing-beeswax` | [6 beeswax blocks](https://www.flickr.com/photos/16176711@N02/53206505174) | conall.. | CC BY 2.0 |
 | `ing-biscuits` | [McVitie's chocolate digestive biscuit.jpg](https://commons.wikimedia.org/wiki/File:McVitie%27s_chocolate_digestive_biscuit.jpg) | Jolly Janner | Public domain |
 | `ing-black-pepper` | [4 color mix of peppercorns.jpg](https://commons.wikimedia.org/wiki/File:4_color_mix_of_peppercorns.jpg) | Ragesoss | CC BY-SA 3.0 |
 | `ing-blueberry` | [Blueberries.jpg](https://commons.wikimedia.org/wiki/File:Blueberries.jpg) | The original Uploader was Oven Fresh at English Wikipedia | Public domain |
@@ -236,6 +237,7 @@
 | `ing-pandan` | [Chottola.jpg](https://commons.wikimedia.org/wiki/File:Chottola.jpg) | Zuhairali | CC BY-SA 3.0 |
 | `ing-passion-fruit` | [Passion fruits - whole and halved.jpg](https://commons.wikimedia.org/wiki/File:Passion_fruits_-_whole_and_halved.jpg) | Ivar Leidus | CC BY-SA 4.0 |
 | `ing-peanut` | [Seaweed flavored crispy peanuts.jpg](https://commons.wikimedia.org/wiki/File:Seaweed_flavored_crispy_peanuts.jpg) | Fumikas Sagisavas | CC0 |
+| `ing-peanut-butter` | [Peanut butter glass 3.jpg](https://commons.wikimedia.org/wiki/File:Peanut_butter_glass_3.jpg) | Shisma | CC BY 4.0 |
 | `ing-pork-floss` | [Fish floss.JPG](https://commons.wikimedia.org/wiki/File:Fish_floss.JPG) | Destron Commander | Public domain |
 | `ing-powdered-sugar` | [Making beignets 2.jpg](https://commons.wikimedia.org/wiki/File:Making_beignets_2.jpg) | Theopolisme | CC BY-SA 3.0 |
 | `ing-puff-pastry` | [Pate feuilletee 2.jpg](https://commons.wikimedia.org/wiki/File:Pate_feuilletee_2.jpg) | Popo le Chien | CC BY-SA 3.0 |
@@ -255,6 +257,7 @@
 | `ing-sugar` | [Italian round "illy" sugar caddy.jpg](https://commons.wikimedia.org/wiki/File:Italian_round_%22illy%22_sugar_caddy.jpg) | ItzANormalFioko | CC BY-SA 4.0 |
 | `ing-sweet-potato` | [Gungoguma (roasted sweet potatoes) 2.jpg](https://commons.wikimedia.org/wiki/File:Gungoguma_(roasted_sweet_potatoes)_2.jpg) | 국립국어원 | CC BY-SA 2.0 kr |
 | `ing-tapioca-starch` | [HK food 木薯粉 Pondan brand Tapioca Starch November 2022 Px3 01.jpg](https://commons.wikimedia.org/wiki/File:HK_food_%E6%9C%A8%E8%96%AF%E7%B2%89_Pondan_brand_Tapioca_Starch_November_2022_Px3_01.jpg) | MoRntashamL GOLD | CC BY-SA 4.0 |
+| `ing-thyme` | [Fresh Thyme](https://www.flickr.com/photos/58545726@N02/6121426994) | cookbookman17 | CC BY 2.0 |
 | `ing-vanilla` | [Homemade Vanilla Extract (4107750384).jpg](https://commons.wikimedia.org/wiki/File:Homemade_Vanilla_Extract_(4107750384).jpg) | Veganbaking.net from USA | CC BY-SA 2.0 |
 | `ing-vegetable-oil` | [2022-05-30 21 06 43 A bottle of Wesson vegetable oil in the Mountainville section of Ewing Township, Mercer County, New Jersey.jpg](https://commons.wikimedia.org/wiki/File:2022-05-30_21_06_43_A_bottle_of_Wesson_vegetable_oil_in_the_Mountainville_section_of_Ewing_Township,_Mercer_County,_New_Jersey.jpg) | Famartin | CC BY-SA 4.0 |
 | `ing-walnut` | [Walnuts - whole and open with halved kernel.jpg](https://commons.wikimedia.org/wiki/File:Walnuts_-_whole_and_open_with_halved_kernel.jpg) | Ivar Leidus | CC BY-SA 4.0 |
@@ -271,14 +274,21 @@
 |---|---|---|---|
 | `tool-baking-tray` | [Baking Sheet Clip (5175179909).jpg](https://commons.wikimedia.org/wiki/File:Baking_Sheet_Clip_(5175179909).jpg) | Veganbaking.net from USA | CC BY-SA 2.0 |
 | `tool-blender` | [Vitamix Blender.jpg](https://commons.wikimedia.org/wiki/File:Vitamix_Blender.jpg) | Didriks | CC BY 2.0 |
+| `tool-bread-knife` | [A great bread knife from Toledo](https://www.flickr.com/photos/71753172@N00/337573883) | joebeone | CC BY 2.0 |
+| `tool-canele-mold` | [Canele mold family](https://www.flickr.com/photos/70757891@N00/6392782331) | grongar | CC BY 2.0 |
 | `tool-chiffon-pan` | [Bundt cake pan.jpg](https://commons.wikimedia.org/wiki/File:Bundt_cake_pan.jpg) | No machine-readable author provided. Dbenbenn assumed (based on copyright claims). | CC BY-SA 3.0 |
+| `tool-cling-film` | [DDR Frischhaltefolie (Ansicht 2).jpg](https://commons.wikimedia.org/wiki/File:DDR_Frischhaltefolie_(Ansicht_2).jpg) | Huluvu424242 | CC BY-SA 4.0 |
 | `tool-cookie-cutter` | [Backform Plätzchen.jpg](https://commons.wikimedia.org/wiki/File:Backform_Pl%C3%A4tzchen.jpg) | NoX | CC BY-SA 3.0 |
 | `tool-cooling-rack` | [Double choc chip cookies on the cooling rack (9505795812).jpg](https://commons.wikimedia.org/wiki/File:Double_choc_chip_cookies_on_the_cooling_rack_(9505795812).jpg) | Ruth Hartnup from Vancouver, Canada | CC BY 2.0 |
+| `tool-fork` | [Cutlery basket holding forks and spoons ready for dining at a cozy restaurant.jpg](https://commons.wikimedia.org/wiki/File:Cutlery_basket_holding_forks_and_spoons_ready_for_dining_at_a_cozy_restaurant.jpg) | Shixart1985 | CC BY 2.0 |
 | `tool-glass-cups` | [Cranachan (4332953688).jpg](https://commons.wikimedia.org/wiki/File:Cranachan_(4332953688).jpg) | Saskia van de Nieuwenhof from Edinburgh, United Kingdom | CC BY-SA 2.0 |
 | `tool-hand-mixer` | [Mixer.jpg](https://commons.wikimedia.org/wiki/File:Mixer.jpg) | Không rõ | CC BY-SA 2.5 |
+| `tool-kitchen-scissors` | [OXO Kitchen Scissors.jpg](https://commons.wikimedia.org/wiki/File:OXO_Kitchen_Scissors.jpg) | TaurusEmerald | CC BY-SA 4.0 |
 | `tool-knife` | [Kitchen Knife 06 Tablespoon.JPG](https://commons.wikimedia.org/wiki/File:Kitchen_Knife_06_Tablespoon.JPG) | Ligfebow | CC BY-SA 3.0 |
+| `tool-ladle` | [Ladle, copy](https://www.flickr.com/photos/36390568@N07/6850860139) | The Swedish History Museum, Stockholm | CC BY 2.0 |
 | `tool-loaf-pan` | [Loaf pans.JPG](https://commons.wikimedia.org/wiki/File:Loaf_pans.JPG) | May be Предположительно Nleamy | Public domain |
 | `tool-measuring-cups` | [MeasuringCups2.JPG](https://commons.wikimedia.org/wiki/File:MeasuringCups2.JPG) | Vicki Nunn | Public domain |
+| `tool-measuring-jug` | [Measuring Jug - Tin, circa 1950s](https://collections.museumsvictoria.com.au/items/1997839) | Photographer: Karen Fisher | CC BY 4.0 |
 | `tool-mixing-bowl` | [Masoncash cane mixing bowl.jpg](https://commons.wikimedia.org/wiki/File:Masoncash_cane_mixing_bowl.jpg) | RLiverpool2021 | CC BY-SA 4.0 |
 | `tool-mooncake-mold` | [Vietnam Grilled moon cake.JPG](https://commons.wikimedia.org/wiki/File:Vietnam_Grilled_moon_cake.JPG) | Binh Giang | Public domain |
 | `tool-mousse-ring` | [Lemon mousse-Sri Lanka.jpg](https://commons.wikimedia.org/wiki/File:Lemon_mousse-Sri_Lanka.jpg) | Ji-Elle | CC BY-SA 3.0 |
@@ -289,6 +299,7 @@
 | `tool-parchment` | [Leivinarkki.jpg](https://commons.wikimedia.org/wiki/File:Leivinarkki.jpg) | Teemu Korhonen | Public domain |
 | `tool-pastry-brush` | [Brave Rifles Trooper cooks for holiday DFAC meal 151125-A-VH746-023.jpg](https://commons.wikimedia.org/wiki/File:Brave_Rifles_Trooper_cooks_for_holiday_DFAC_meal_151125-A-VH746-023.jpg) | Staff Sgt. Tomora Clark | Public domain |
 | `tool-piping-bag` | [Plastic pastry bag.JPG](https://commons.wikimedia.org/wiki/File:Plastic_pastry_bag.JPG) | No machine-readable author provided. Polyparadigm~commonswiki assumed (based on copyright claims). | CC BY-SA 3.0 |
+| `tool-plate` | [Savonia spoons.JPG](https://commons.wikimedia.org/wiki/File:Savonia_spoons.JPG) | MKFI | Public domain |
 | `tool-proofing-basket` | [M0354 57-6-107 1.jpg](https://commons.wikimedia.org/wiki/File:M0354_57-6-107_1.jpg) | BERNARDOT Claude-Henry | CC BY-SA 3.0 |
 | `tool-ramekin` | [Two ramekins.jpg](https://commons.wikimedia.org/wiki/File:Two_ramekins.jpg) | Không rõ | Attribution |
 | `tool-rolling-pin` | [A hybrid rolling pin design by Rolling Wonder.jpg](https://commons.wikimedia.org/wiki/File:A_hybrid_rolling_pin_design_by_Rolling_Wonder.jpg) | Deemozz | CC BY-SA 4.0 |
@@ -303,6 +314,7 @@
 | `tool-steamer` | [Bamboo steamer-top oblique-fs PNr°0727.jpg](https://commons.wikimedia.org/wiki/File:Bamboo_steamer-top_oblique-fs_PNr%C2%B00727.jpg) | D-Kuru | CC BY-SA 4.0 |
 | `tool-tart-pan` | [Chocolate Pecan Tarts on baking sheet in detail.jpg](https://commons.wikimedia.org/wiki/File:Chocolate_Pecan_Tarts_on_baking_sheet_in_detail.jpg) | Whitney | CC BY 2.0 |
 | `tool-thermometer` | [Candy thermometer 001.jpg](https://commons.wikimedia.org/wiki/File:Candy_thermometer_001.jpg) | Dvortygirl from Santa Clara, California | CC BY-SA 2.0 |
+| `tool-tongs` | [Cucina 036.jpg](https://commons.wikimedia.org/wiki/File:Cucina_036.jpg) | Kagor | CC BY-SA 3.0 |
 | `tool-torch` | [Butane torch.jpg](https://commons.wikimedia.org/wiki/File:Butane_torch.jpg) | Hustvedt | CC BY-SA 3.0 |
 | `tool-turntable` | [Cake Stand MET DP236713.jpg](https://commons.wikimedia.org/wiki/File:Cake_Stand_MET_DP236713.jpg) | Creator:Bakewell, Pears and Company | CC0 |
 | `tool-waffle-maker` | [Un appareil électrique à gaufres en France en décembre 2021.jpg](https://commons.wikimedia.org/wiki/File:Un_appareil_%C3%A9lectrique_%C3%A0_gaufres_en_France_en_d%C3%A9cembre_2021.jpg) | Benoît Prieur | CC0 |

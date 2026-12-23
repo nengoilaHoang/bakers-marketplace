@@ -178,6 +178,9 @@ export const INGREDIENT_IMAGES = {
   'sourdough-starter': ['sourdough starter', 'levain jar'],
   'banana-leaf': ['banana leaves', 'banana leaf'],
   'black-pepper': ['black pepper', 'peppercorns'],
+  'beeswax': ['beeswax', 'beeswax blocks'],
+  'thyme': ['thyme herb', 'fresh thyme'],
+  'peanut-butter': ['peanut butter', 'peanut butter jar'],
 } as const;
 
 /** Tool pictures. File: tool-<key>.jpg */
@@ -220,6 +223,15 @@ export const TOOL_IMAGES = {
   'waffle-maker': ['waffle maker', 'waffle iron'],
   'proofing-basket': ['banneton', 'proofing basket'],
   'mousse-ring': ['mousse ring', 'cake ring mold'],
+  'canele-mold': ['canele mold', 'canele mould copper'],
+  'measuring-jug': ['measuring jug', 'measuring cup glass'],
+  'cling-film': ['cling film', 'plastic wrap roll'],
+  'bread-knife': ['bread knife', 'serrated knife'],
+  'ladle': ['ladle', 'soup ladle'],
+  'kitchen-scissors': ['kitchen scissors', 'kitchen shears'],
+  'tongs': ['kitchen tongs', 'tongs'],
+  'plate': ['empty plate', 'deep plate'],
+  'fork': ['fork', 'stainless steel fork'],
 } as const;
 
 export type StepImageKey = keyof typeof STEP_IMAGES;

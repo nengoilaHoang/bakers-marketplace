@@ -1448,7 +1448,7 @@ export async function seed(knex: Knex): Promise<void> {
 }
 
 /** Copies a recipe as the read-only snapshot a post shows (same as seed.ts). */
-async function createRecipeSnapshot(trx: Knex.Transaction, recipeId: string): Promise<string> {
+export async function createRecipeSnapshot(trx: Knex.Transaction, recipeId: string): Promise<string> {
   const result = await trx.raw(
     `INSERT INTO recipes (cover_img_id, user_id, title, description, portion, is_public, is_snapshot, created_at, updated_at)
       SELECT cover_img_id, user_id, title, description, portion, TRUE, TRUE, created_at, updated_at

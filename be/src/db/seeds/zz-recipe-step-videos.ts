@@ -6,9 +6,10 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { appendRecipeToken, RECIPE_TOKEN_SQL_PATTERN } from '../../utils/post-content.js';
 import { VIDEO_RECIPES } from '../seed-data/recipe-step-videos.js';
+import { createRecipeSnapshot } from './z-community-data.js';
 
-const AUTHOR_EMAIL = 'thaovy@example.com'; // Phạm Thảo Vy
 const CONTENT_TYPE = 'video/mp4';
 
 const recipes = VIDEO_RECIPES.map((recipe) => {
@@ -22,12 +23,15 @@ const recipes = VIDEO_RECIPES.map((recipe) => {
     legacyCoverId: id('01'),
     coverImgId: id('08'),
     tags: recipe.tags.map((name, i) => ({ id: id('02', i), name })),
-    ingredients: recipe.ingredients.map(([name, amount, unit], i) => ({ id: id('03', i), name, amount, unit })),
-    tools: recipe.tools.map(([name, amount], i) => ({ id: id('04', i), name, amount })),
+    ingredients: recipe.ingredients.map(([name, amount, unit, image], i) => ({
+      id: id('03', i), name, amount, unit, image: `ing-${image}`,
+    })),
+    tools: recipe.tools.map(([name, amount, image], i) => ({ id: id('04', i), name, amount, image: `tool-${image}` })),
     steps: recipe.steps.map((step, i) => ({
       ...step, id: id('05', i), stepOrder: i + 1, coverImgId: id('06', i),
     })),
     notes: recipe.notes.map((content, i) => ({ id: id('07', i), noteOrder: i + 1, content })),
+    postId: id('09'),
   };
 });
 
@@ -144,7 +148,29 @@ async function saveVideos(trx: Knex.Transaction, files: Awaited<ReturnType<typeo
   await trx('images').whereIn('id', ids).del();
 }
 
-async function saveRecipe(trx: Knex.Transaction, recipe: typeof recipes[number], userId: string) {
+// Ảnh nguyên liệu/dụng cụ dùng chung bộ ảnh seed trên S3 (community/seed/ing-*.jpg, tool-*.jpg, 400×400).
+async function saveItemImages(trx: Knex.Transaction): Promise<Map<string, string>> {
+  const base = `${(process.env.CLOUDFRONT_DOMAIN ?? 'https://d3194pidmwuk3g.cloudfront.net').replace(/\/+$/, '')}/community/seed`;
+  const names = [...new Set(recipes.flatMap((recipe) => [...recipe.ingredients, ...recipe.tools].map((item) => item.image)))];
+  const urls = new Map(names.map((name) => [`${base}/${name}.jpg`, name]));
+  const ids = new Map<string, string>();
+  for (const row of await trx('files').select('id', 'url').whereIn('url', [...urls.keys()])) {
+    ids.set(urls.get(row.url)!, row.id);
+  }
+  for (const name of names.filter((item) => !ids.has(item))) {
+    const [file] = await trx('files').insert({
+      displayName: name, originalName: `${name}.jpg`, url: `${base}/${name}.jpg`,
+      contentType: 'image/jpeg', extName: 'jpg',
+    }).returning(['id']);
+    await trx('images').insert({ id: file.id, width: 400, height: 400 });
+    ids.set(name, file.id);
+  }
+  return ids;
+}
+
+async function saveRecipe(
+  trx: Knex.Transaction, recipe: typeof recipes[number], userId: string, images: Map<string, string>,
+) {
   const { id, title, description, portion, coverImgId, legacyCoverId } = recipe;
   const matches = await trx('recipes').where({ id })
     .orWhere((query) => query.where({ isSnapshot: false })
@@ -162,9 +188,10 @@ async function saveRecipe(trx: Knex.Transaction, recipe: typeof recipes[number],
     await trx('recipes').where({ id, isSnapshot: false }).update({ userId, coverImgId });
   }
 
+  const withImage = <T extends { image: string }>({ image, ...item }: T) => ({ ...item, coverImgId: images.get(image)! });
   const relations = {
-    recipe_ingredients: recipe.ingredients,
-    recipe_tools: recipe.tools,
+    recipe_ingredients: recipe.ingredients.map(withImage),
+    recipe_tools: recipe.tools.map(withImage),
     recipe_tags: recipe.tags,
     recipe_notes: recipe.notes,
     recipe_steps: recipe.steps.map(({ id, stepOrder, description, coverImgId }) => ({
@@ -181,6 +208,13 @@ async function saveRecipe(trx: Knex.Transaction, recipe: typeof recipes[number],
     if (missing.length) {
       await trx(table).insert(missing.map((row) => ({ ...row, recipeId: id })));
     }
+    if (table === 'recipe_ingredients' || table === 'recipe_tools') {
+      // Dòng cũ chưa có ảnh thì gắn ảnh vào.
+      for (const row of existing.filter((item) => !item.coverImgId)) {
+        const coverImgId = (rows as Array<{ id: string; coverImgId?: string }>).find((item) => item.id === row.id)?.coverImgId;
+        if (coverImgId) await trx(table).where({ id: row.id }).update({ coverImgId });
+      }
+    }
     if (table !== 'recipe_steps') continue;
     for (const row of existing) {
       const step = recipe.steps.find((item) => item.id === row.id);
@@ -196,17 +230,127 @@ async function saveRecipe(trx: Knex.Transaction, recipe: typeof recipes[number],
   }
 }
 
-// Chạy sau seed.ts để có tài khoản Phạm Thảo Vy. Không giữ transaction trong lúc tải S3.
+const MINUTE = 60_000;
+const POST_TABLES = ['post_comments', 'post_likes', 'post_saves'] as const;
+
+/**
+ * Giờ đăng cho các bài video để bảng tin diễn đàn xen kẽ: bài video, bài cũ có ảnh (gắn công thức),
+ * bài video, ... Bài cũ không ảnh nào mới hơn thì lùi về sau, cùng bình luận/lượt thích/lượt lưu.
+ */
+async function planPostTimes(trx: Knex.Transaction, count: number): Promise<Date[]> {
+  const now = Date.now();
+  const old: Array<{ id: string; createdAt: Date; hasImage: boolean }> = await trx('posts')
+    .select('id', 'createdAt', trx.raw('content ~ ? AS has_image', [RECIPE_TOKEN_SQL_PATTERN]))
+    .whereNotIn('id', recipes.map((recipe) => recipe.postId))
+    .andWhere({ status: 'VISIBLE' })
+    .orderBy('createdAt', 'desc')
+    .orderBy('id', 'desc')
+    .limit(100);
+  const pictured = old.filter((post) => post.hasImage).slice(0, count - 1);
+  if (pictured.length < count - 1) {
+    return Array.from({ length: count }, (_, i) => new Date(now - (i + 1) * 30 * MINUTE));
+  }
+
+  const last = pictured[pictured.length - 1].createdAt.getTime();
+  const intruders = old.filter((post) => !post.hasImage && post.createdAt.getTime() > last);
+  for (const [i, post] of intruders.entries()) {
+    const shift = `${post.createdAt.getTime() - (last - (i + 2) * 15 * MINUTE)} milliseconds`;
+    await trx('posts').where({ id: post.id }).update({
+      createdAt: trx.raw('created_at - ?::interval', [shift]),
+      updatedAt: trx.raw('updated_at - ?::interval', [shift]),
+    });
+    for (const table of POST_TABLES) {
+      await trx(table).where({ postId: post.id }).update({ createdAt: trx.raw('created_at - ?::interval', [shift]) });
+    }
+  }
+
+  // Bài video thứ k nằm giữa bài có ảnh thứ k-1 và k; bài cuối ngay dưới bài có ảnh cuối.
+  const anchors = [now, ...pictured.map((post) => post.createdAt.getTime())];
+  return Array.from({ length: count }, (_, i) =>
+    new Date(i < pictured.length ? (anchors[i] + anchors[i + 1]) / 2 : last - 5 * MINUTE));
+}
+
+// Mỗi công thức có một bài chia sẻ của chính tác giả, kèm bình luận, lượt thích và lượt lưu.
+async function savePost(
+  trx: Knex.Transaction, recipe: typeof recipes[number], authorId: string, community: string[], at: Date,
+) {
+  const { postId, post } = recipe;
+  const snapshotId = await createRecipeSnapshot(trx, recipe.id);
+  await trx('posts').insert({
+    id: postId,
+    authorId,
+    title: post.title,
+    content: appendRecipeToken(post.content, snapshotId),
+    createdAt: at,
+    updatedAt: at,
+  });
+  await trx('post_tags').insert(post.tags.map((name) => ({ postId, name })));
+
+  // Người tương tác lấy xoay vòng theo bài để mỗi lần seed ra cùng một kết quả.
+  const offset = post.feedOrder * 7;
+  const others = community.filter((id) => id !== authorId);
+  const pickUsers = (count: number, skip = 0) =>
+    Array.from({ length: Math.min(count, others.length) }, (_, i) => others[(offset + skip + i) % others.length]);
+  // Mọi tương tác rơi vào khoảng từ lúc đăng tới giờ.
+  const after = (fraction: number) => new Date(at.getTime() + (Date.now() - at.getTime()) * fraction);
+
+  // Bình luận theo thứ tự, trả lời đến sau bình luận của nó.
+  const entries = post.comments.map((entry) => (typeof entry === 'string' ? [entry, []] as const : entry));
+  const slots = entries.reduce((total, [, replies]) => total + 1 + replies.length, 0);
+  let slot = 0;
+  const nextTime = () => after(++slot / (slots + 1));
+  for (const [index, [content, replies]] of entries.entries()) {
+    const [comment] = await trx('post_comments')
+      .insert({ postId, userId: pickUsers(1, index)[0], content, createdAt: nextTime() })
+      .returning(['id']);
+    for (const [replyIndex, reply] of replies.entries()) {
+      const byAuthor = reply.startsWith('@author:');
+      await trx('post_comments').insert({
+        postId,
+        userId: byAuthor ? authorId : pickUsers(1, entries.length + index + replyIndex)[0],
+        parentCommentId: comment.id,
+        content: byAuthor ? reply.slice('@author:'.length).trim() : reply,
+        createdAt: nextTime(),
+      });
+    }
+  }
+
+  const likers = pickUsers(12 + (offset % 9), 3);
+  await trx('post_likes').insert(likers.map((userId, i) => ({ postId, userId, createdAt: after((i + 1) / (likers.length + 1)) })));
+  const savers = pickUsers(3 + (offset % 4), 20);
+  await trx('post_saves').insert(savers.map((userId, i) => ({ postId, userId, createdAt: after((i + 1) / (savers.length + 1)) })));
+}
+
+// Chạy sau seed.ts và z-community-data.ts để có tài khoản tác giả. Không giữ transaction trong lúc tải S3.
 export async function seed(knex: Knex): Promise<void> {
   if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') return;
-  const author = await knex('users').select('id').where({ email: AUTHOR_EMAIL }).first();
-  if (!author) throw new Error(`Chưa có tài khoản seed ${AUTHOR_EMAIL}.`);
+  const emails = [...new Set(recipes.map((recipe) => recipe.authorEmail))];
+  const authors = new Map<string, string>(
+    (await knex('users').select('id', 'email').whereIn('email', emails)).map((user) => [user.email, user.id]),
+  );
+  const missing = emails.filter((email) => !authors.has(email));
+  if (missing.length) throw new Error(`Chưa có tài khoản seed ${missing.join(', ')}.`);
+  const community: string[] = (await knex('users').select('id')
+    .whereIn('role', ['CUSTOMER', 'BAKER']).andWhere({ status: 'ACTIVE' }).orderBy('email'))
+    .map((user) => user.id);
 
   const files = await prepareVideos();
   await knex.transaction(async (trx) => {
     await trx.raw("SELECT pg_advisory_xact_lock(hashtext('20261217000000_add_recipe_step_videos'))");
     await trx.raw("SELECT set_config('notifications.muted', 'on', true)");
     await saveVideos(trx, files);
-    for (const recipe of recipes) await saveRecipe(trx, recipe, author.id);
+    const images = await saveItemImages(trx);
+    for (const recipe of recipes) await saveRecipe(trx, recipe, authors.get(recipe.authorEmail)!, images);
+
+    // Bài đã có (seed chạy lại mà không xoá dữ liệu) thì giữ nguyên.
+    const existing = new Set((await trx('posts').whereIn('id', recipes.map((recipe) => recipe.postId)).select('id'))
+      .map((post) => post.id));
+    const pending = recipes.filter((recipe) => !existing.has(recipe.postId))
+      .sort((a, b) => a.post.feedOrder - b.post.feedOrder);
+    if (pending.length === 0) return;
+    const times = await planPostTimes(trx, pending.length);
+    for (const [i, recipe] of pending.entries()) {
+      await savePost(trx, recipe, authors.get(recipe.authorEmail)!, community, times[i]);
+    }
   });
 }
