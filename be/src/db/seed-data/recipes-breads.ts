@@ -1052,7 +1052,7 @@ export const BREAD_RECIPE_DATA: RecipeData[] = [
     ],
     tools: [
       ['Rổ ủ bột tròn (banneton)', 1, 'proofing-basket'],
-      ['Nồi gang có nắp (dutch oven)', 1, 'saucepan'],
+      ['Nồi gang có nắp', 1, 'saucepan'],
       ['Cân điện tử', 1, 'scale'],
       ['Tô trộn lớn', 1, 'mixing-bowl'],
       ['Dụng cụ cắt bột', 1, 'scraper'],

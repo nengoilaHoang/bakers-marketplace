@@ -26,10 +26,12 @@ export type RecipeSearchResult = RecipeSearchCandidate & {
 type FilterDefinition = {
   value: string;
   aliases: readonly string[];
+  // Cụm từ chứa alias nhưng là thứ khác, bỏ đi trước khi dò (ví dụ "dutch oven" là nồi gang, không phải lò nướng).
+  excludes?: readonly string[];
 };
 
 const TOOL_FILTERS: readonly FilterDefinition[] = [
-  { value: 'oven', aliases: ['lo nuong', 'oven'] },
+  { value: 'oven', aliases: ['lo nuong', 'oven'], excludes: ['dutch oven'] },
   {
     value: 'mixer',
     aliases: ['may danh trung', 'electric mixer', 'hand mixer', 'mixer'],
@@ -216,11 +218,13 @@ class RecipeSearchEngineService {
     const normalizedRequirement = this.withoutNegations(
       this.normalize(requirement),
     );
-    const requirementCategories = definitions.filter((definition) =>
-      definition.aliases.some((alias) =>
-        this.includesPhrase(normalizedRequirement, alias),
-      ),
-    );
+    const requirementCategories = definitions.filter((definition) => {
+      const text = (definition.excludes ?? []).reduce(
+        (value, phrase) => this.removePhrase(value, phrase),
+        normalizedRequirement,
+      );
+      return definition.aliases.some((alias) => this.includesPhrase(text, alias));
+    });
 
     return selectedFilters.some((selectedFilter) => {
       const normalizedFilter = this.normalize(selectedFilter);
@@ -296,6 +300,16 @@ class RecipeSearchEngineService {
     }
 
     return ` ${value} `.includes(` ${normalizedPhrase} `);
+  }
+
+  private removePhrase(value: string, phrase: string): string {
+    const normalizedPhrase = this.normalize(phrase);
+    if (!normalizedPhrase) return value;
+    return ` ${value} `
+      .split(` ${normalizedPhrase} `)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   // "Sữa tươi không đường", "sugar-free milk": từ đi sau "không" / trước "free" là thứ KHÔNG có,
