@@ -51,7 +51,8 @@ const toolOptionsFor = (t: T): FilterOption[] =>
 const ingredientOptionsFor = (t: T): FilterOption[] =>
   INGREDIENT_VALUES.map((value) => ({ value, label: t(`ingredients.${value}`) }));
 
-const MATCH_MODES: RecipeSearchMatchMode[] = ['complete', 'partial', 'flexible'];
+// Khớp một phần đứng đầu và là mặc định.
+const MATCH_MODES: RecipeSearchMatchMode[] = ['partial', 'complete', 'flexible'];
 
 function matchModeText(value: RecipeSearchMatchMode, t: T) {
   return {
@@ -71,7 +72,7 @@ export default function RecipeSearchPanel({
   initialQuery = '',
   initialTools = [],
   initialIngredients = [],
-  initialMatchMode = 'complete',
+  initialMatchMode = 'partial',
 }: RecipeSearchPanelProps) {
   const t = useTranslations('community.recipeSearch.panel');
   const toolOptions = toolOptionsFor(t);
@@ -87,7 +88,7 @@ export default function RecipeSearchPanel({
   const [openDropdown, setOpenDropdown] = useState<'tools' | 'ingredients' | null>(null);
   const [helpMode, setHelpMode] = useState<RecipeSearchMatchMode | null>(null);
   const help = matchModes.find((mode) => mode.value === helpMode);
-  const hasFilters = tools.length > 0 || ingredients.length > 0 || matchMode !== 'complete';
+  const hasFilters = tools.length > 0 || ingredients.length > 0 || matchMode !== 'partial';
   const changeToolsOpen = useCallback((open: boolean) => {
     setOpenDropdown((current) => open ? 'tools' : current === 'tools' ? null : current);
   }, []);
@@ -146,7 +147,7 @@ export default function RecipeSearchPanel({
         <button
           type='button'
           disabled={!hasFilters}
-          onClick={() => { setTools([]); setIngredients([]); setMatchMode('complete'); setOpenDropdown(null); setHelpMode(null); }}
+          onClick={() => { setTools([]); setIngredients([]); setMatchMode('partial'); setOpenDropdown(null); setHelpMode(null); }}
           className='-my-2 inline-flex min-h-10 items-center rounded-full px-3 text-caption font-medium text-ink underline decoration-accent decoration-2 underline-offset-4 outline-none transition-colors hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default disabled:text-ink-subtle disabled:no-underline disabled:hover:bg-transparent'
         >
           {t('clearFilters')}

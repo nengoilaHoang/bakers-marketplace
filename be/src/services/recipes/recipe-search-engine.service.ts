@@ -143,7 +143,7 @@ class RecipeSearchEngineService {
         toolMatch: RecipeRequirementMatch;
       }
     >,
-    mode: RecipeSearchMatchMode = 'complete',
+    mode: RecipeSearchMatchMode = 'partial',
   ): RecipeSearchResult[] {
     const results = recipes.map((recipe) => ({
       ...recipe,
