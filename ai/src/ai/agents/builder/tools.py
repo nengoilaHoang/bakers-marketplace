@@ -181,7 +181,7 @@ def propose_update_component_patch(
     bp: DeviceBreakpoint | None = None,
 ) -> dict:
     """Propose updating a single property path on an existing layout component.
-    Only pass `bp` for responsive props (e.g. cols, gap, rowHeight, textAlign, aspect, colSpan, rowSpan).
+    Only pass `bp` for responsive props (e.g. cols, gap, rowHeight, textAlign, aspect, colSpan, rowSpan, contentPosition, ctaPosition).
     Leave `bp` unset (None) for non-responsive fields like config.content.body, config.label, config.url, or config.altText.
     """
     patch = UpdateComponentPatch(

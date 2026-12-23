@@ -582,9 +582,19 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         isRequired: false,
         defaultValue:
           '{"desktop":"middle-center","tablet":"middle-center","mobile":"middle-center"}',
-        enumOptions: [],
+        enumOptions: [
+          'top-left',
+          'top-center',
+          'top-right',
+          'middle-left',
+          'middle-center',
+          'middle-right',
+          'bottom-left',
+          'bottom-center',
+          'bottom-right',
+        ],
         description:
-          'Responsive 9-point placement (top-left .. bottom-right) for text content.',
+          'Responsive 9-point placement string for text content. Always update with bp (desktop/tablet/mobile) and one of the 9 position strings (e.g. middle-right).',
       },
       {
         key: 'contentSize',
@@ -617,9 +627,19 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         dataType: 'OBJECT',
         isRequired: false,
         defaultValue: null,
-        enumOptions: [],
+        enumOptions: [
+          'top-left',
+          'top-center',
+          'top-right',
+          'middle-left',
+          'middle-center',
+          'middle-right',
+          'bottom-left',
+          'bottom-center',
+          'bottom-right',
+        ],
         description:
-          'Optional responsive 9-point placement for CTA buttons.',
+          'Optional responsive 9-point placement string for CTA buttons. Always update config.ctaPosition with bp (desktop/tablet/mobile) and a position string like middle-right or bottom-right (not an object, and not alignSelfX).',
       },
       {
         key: 'posterMediaUrl',
@@ -935,7 +955,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticleSeed[] = [
       },
       {
         content:
-          'Keep hero eyebrow short (2–4 words), title punchy (3–7 words), and subtitle concise (1 sentence). If both primaryCta and secondaryCta are enabled, set ctaPosition to a clear area (e.g. bottom-center when contentPosition is middle-center) so buttons never overlap text.',
+          'Keep hero eyebrow short (2–4 words), title punchy (3–7 words), and subtitle concise (1 sentence). If both primaryCta and secondaryCta are enabled, set config.ctaPosition with bp (desktop/tablet/mobile) to one of the 9-point strings (top-left, top-center, top-right, middle-left, middle-center, middle-right, bottom-left, bottom-center, bottom-right) so buttons sit where requested (e.g. middle-right or bottom-right) and never overlap text.',
         metadata: { section: 'hero-copy-and-ctas' },
       },
     ],
