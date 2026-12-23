@@ -66,6 +66,7 @@ export default function RecipeSearchResultCard({
           <CoverMedia
             src={result.coverImgUrl}
             alt={t('imageAlt', { title: result.title })}
+            autoPlay
             className='size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'
           />
         ) : (
