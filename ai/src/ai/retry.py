@@ -11,7 +11,7 @@ import random
 import re
 import time
 from collections.abc import Awaitable, Callable
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
 from langchain_core.messages import AIMessage, ToolMessage
@@ -120,6 +120,7 @@ async def call_with_retry(
     started = time.monotonic()
     attempt = 0
     empty_attempts = 0
+    result: T | None = None
     while True:
         attempt += 1
         error: BaseException | None = None
@@ -154,7 +155,7 @@ async def call_with_retry(
             logger.error(
                 "[Retry] %s still empty after %d attempts (%.0fs)", label, attempt, elapsed
             )
-            return result
+            return cast(T, result)
 
         logger.warning(
             "[Retry] %s %s; retrying in %.1fs (attempt %d/%d)",

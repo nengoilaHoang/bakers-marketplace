@@ -78,6 +78,17 @@ COMPONENT_CATEGORY_MAP = {
     "PRODUCT_DETAILS": "COMMERCE",
 }
 VALID_COLLECTION_DATA_SOURCE_TYPES = {"route", "preset", "collection", "query"}
+VALID_BANNER_POSITIONS = {
+    "top-left",
+    "top-center",
+    "top-right",
+    "middle-left",
+    "middle-center",
+    "middle-right",
+    "bottom-left",
+    "bottom-center",
+    "bottom-right",
+}
 VALID_COLOR_PALETTE_KEYS = {
     "colorBackground",
     "colorSurface",
@@ -855,6 +866,18 @@ def validate_and_apply_patch(
             if not isinstance(value, int) or value < 1:
                 return False, [
                     f"{pathname} must be a positive integer (got {value!r})."
+                ]
+        if pathname in {"config.contentPosition", "config.ctaPosition"}:
+            if not bp:
+                return False, [
+                    f"'{pathname}' is a responsive 9-point placement prop. "
+                    "Pass bp ('desktop', 'tablet', or 'mobile') and a string value "
+                    f"from {sorted(VALID_BANNER_POSITIONS)} (e.g. 'middle-right' or 'bottom-right')."
+                ]
+            if value not in VALID_BANNER_POSITIONS:
+                return False, [
+                    f"Invalid {pathname} value: {value!r}. "
+                    f"Use one of {sorted(VALID_BANNER_POSITIONS)}."
                 ]
         if (
             pathname == "config.surfaceTheme.backgroundColor"
