@@ -21,6 +21,7 @@ from langgraph.runtime import Runtime
 from pydantic import SecretStr
 
 from ai.config import settings
+from ai.retry import ModelCallRetryMiddleware
 from ai.schemas import HistoryMessage
 
 logger = logging.getLogger(__name__)
@@ -53,7 +54,9 @@ def create_configured_agent(
     with_summarization: bool = True,
     extra_middleware: list[AgentMiddleware] | None = None,
 ):
-    middleware = list(extra_middleware or [])
+    # Retry a busy / empty Gemini answer before anything else sees it.
+    middleware: list[AgentMiddleware] = [ModelCallRetryMiddleware(label="agent model call")]
+    middleware.extend(extra_middleware or [])
     if with_summarization:
         middleware.append(
             SummarizationMiddleware(
@@ -119,9 +122,16 @@ def build_planner_llm(api_key: str | None = None) -> ChatGoogleGenerativeAI:
     )
 
 
+# Internal traces ("[Plan] …", "[Thinking] …") must not reach the model as chat turns:
+# it starts copying them into its replies.
+_INTERNAL_PREFIXES = ("[Plan]", "[VendorPlan]", "[Thinking]")
+
+
 def to_lc_messages(history: list[HistoryMessage]) -> list:
     msgs = []
     for m in history:
+        if m.sender == "ASSISTANT" and m.content.lstrip().startswith(_INTERNAL_PREFIXES):
+            continue
         if m.sender == "USER" and m.content:
             msgs.append(HumanMessage(content=m.content))
         elif (

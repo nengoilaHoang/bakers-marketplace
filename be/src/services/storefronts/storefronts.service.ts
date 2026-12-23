@@ -137,15 +137,19 @@ export class StorefrontService {
     if (!parsed.success) {
       throw new UnprocessableEntityError(parsed.error.issues[0].message);
     }
-    const { domain, logoFile } = parsed.data;
+    const { name, domain, logoFile } = parsed.data;
     const domainConflict = 'Tên miền này đã được sử dụng.';
+    const nameConflict = 'Tên thương hiệu này đã có tiệm khác dùng.';
     try {
       return await withTransaction(async (trx) => {
+        if (name && (await this.storefrontDao.nameUsedByAnotherBrand(name, vendorId, trx))) {
+          throw new ConflictError(nameConflict);
+        }
         if (domain && (await this.storefrontDao.domainUsedByAnotherBrand(domain, vendorId, trx))) {
           throw new ConflictError(domainConflict);
         }
-        // Reserve the domain and lock the vendor's brand before uploading a logo.
-        const updated = await this.storefrontDao.updateVendorBrand(vendorId, { domain }, trx);
+        // Reserve the name and domain and lock the vendor's brand before uploading a logo.
+        const updated = await this.storefrontDao.updateVendorBrand(vendorId, { name, domain }, trx);
         if (!updated) throw new NotFoundError('Tài khoản chưa có thương hiệu.');
         if (logoFile) {
           const filename = `${randomUUID()}.${logoFile.type.slice('image/'.length)}`;
@@ -159,6 +163,9 @@ export class StorefrontService {
       const pgError = err as { code?: string; constraint?: string };
       if (pgError.code === '23505' && pgError.constraint === 'brands_domain_unique') {
         throw new ConflictError(domainConflict);
+      }
+      if (pgError.code === '23505' && pgError.constraint === 'brands_name_unique') {
+        throw new ConflictError(nameConflict);
       }
       throw err;
     }

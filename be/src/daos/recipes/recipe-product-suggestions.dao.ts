@@ -134,7 +134,7 @@ class RecipeProductSuggestionDAO {
 					coalesce(max(s.stock), 0) > 0 AS in_stock,
 					CASE
 						WHEN coalesce(max(pr.rating_count), 0) > 0 AND max(pr.avg_rating) >= 4.0 THEN 2
-						WHEN coalesce(max(pr.rating_count), 0) > 0 AND max(pr.avg_rating) < 3.0 THEN -1
+						WHEN coalesce(max(pr.rating_count), 0) >= 3 AND max(pr.avg_rating) < 3.0 THEN -1
 						WHEN max(p.created_at) >= now() - interval '30 days'
 							OR max(coalesce(v.registered_at, b.created_at)) >= now() - interval '30 days' THEN 1
 						ELSE 0

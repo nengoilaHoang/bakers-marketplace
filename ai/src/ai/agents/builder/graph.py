@@ -24,6 +24,7 @@ from .agent import (
     SYSTEM_PROMPT,
 )
 from .tools import PATCH_TOOL_NAMES, create_tools
+from ...retry import ModelCallRetryMiddleware, call_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -190,6 +191,7 @@ RESPONDER_QA_PROMPT = """You are a helpful storefront design assistant.
 
 ## Instructions
 - Answer the user's question concisely in plain natural language in the **same language as the user**, using the storefront context below.
+- **No change was made in this turn.** Never say or imply that you changed, moved, updated or deleted anything. If the user asked for a change, say you could not apply it this time and ask them to describe it more specifically (which block, which page, what should change).
 - Supported actions you can mention if asked: editing theme settings, inserting/updating/moving/deleting components, creating pages, updating page name/slug, and deleting non-HOME pages (only `HOME` cannot be deleted).
 - **Forbidden in output:** Never include tool names, function syntax, JSON, UUIDs, or code blocks.
 
@@ -225,6 +227,14 @@ class AgentGraphState(TypedDict):
     errors: list[str]
     retries: int
     final_reply: str
+
+
+_LEAKED_PLAN_RE = re.compile(r"^\s*\[Plan\]\s*(\[\{.*?\}\])?\s*", re.S)
+
+
+def _strip_leaked_plan(text: str) -> str:
+    """Drop a "[Plan] [{...}]" trace the model copied in front of its reply."""
+    return _LEAKED_PLAN_RE.sub("", text, count=1).strip()
 
 
 def extract_text_content(content: Any) -> str:
@@ -1223,7 +1233,8 @@ def build_graph(api_key: str | None = None, vendor_id: str | None = None):
                 tool_description=(
                     "Create the ordered list of atomic storefront editing steps."
                 ),
-            )
+            ),
+            ModelCallRetryMiddleware(label="builder planner"),
         ],
     )
 
@@ -1492,13 +1503,13 @@ def build_graph(api_key: str | None = None, vendor_id: str | None = None):
             )
             system_text = RESPONDER_QA_PROMPT.format(ctx_json=ctx_json)
 
-        reply = await llm.ainvoke(
-            [
-                SystemMessage(content=system_text),
-                *state["history"],
-            ]
+        messages = [SystemMessage(content=system_text), *state["history"]]
+        reply = await call_with_retry(
+            lambda: llm.ainvoke(messages),
+            label="builder reply",
+            is_empty=lambda r: not extract_text_content(r.content).strip(),
         )
-        text = extract_text_content(reply.content).strip()
+        text = _strip_leaked_plan(extract_text_content(reply.content).strip())
         if "propose_" in text or not text:
             text = (
                 " ".join(

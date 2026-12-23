@@ -1,7 +1,6 @@
 import asyncio
 import copy
 import logging
-import re
 from contextlib import asynccontextmanager
 from typing import Annotated, cast
 
@@ -14,6 +13,12 @@ from .agent import build_embeddings, to_lc_messages
 from .agents.builder.graph import build_graph
 from .agents.dashboard.agent import run_vendor_chat
 from .db import close_pool, open_pool
+from .retry import (
+    MODEL_BUSY_MESSAGE,
+    ModelUnavailableError,
+    call_with_retry,
+    is_retryable_model_error,
+)
 from .schemas import (
     ChatRequest,
     ChatResponse,
@@ -71,23 +76,26 @@ async def chat(
     api_key = authorization.split(" ")[1] if authorization else None
     graph = build_graph(api_key, vendor_id=payload.vendor_id)
 
-    result = await run_cancellable(
-        request,
-        graph.ainvoke(
-            {
-                "history": to_lc_messages(payload.messages),
-                "working_layout": copy.deepcopy(payload.context or {}),
-                "plan": [],
-                "step_index": 0,
-                "step_patches": [],
-                "verified_patches": [],
-                "generated_messages": [],
-                "errors": [],
-                "retries": 0,
-                "final_reply": "",
-            }
-        ),
-    )
+    try:
+        result = await run_cancellable(
+            request,
+            graph.ainvoke(
+                {
+                    "history": to_lc_messages(payload.messages),
+                    "working_layout": copy.deepcopy(payload.context or {}),
+                    "plan": [],
+                    "step_index": 0,
+                    "step_patches": [],
+                    "verified_patches": [],
+                    "generated_messages": [],
+                    "errors": [],
+                    "retries": 0,
+                    "final_reply": "",
+                }
+            ),
+        )
+    except ModelUnavailableError:
+        return _model_busy_response()
 
     out: list[GeneratedMessage] = []
     for raw in result["generated_messages"]:
@@ -115,27 +123,26 @@ async def vendor_chat(
     authorization: Annotated[str | None, Header()] = None,
 ):
     api_key = authorization.split(" ")[1] if authorization else None
-    messages = await run_cancellable(request, run_vendor_chat(payload, api_key=api_key))
+    try:
+        messages = await run_cancellable(
+            request, run_vendor_chat(payload, api_key=api_key)
+        )
+    except ModelUnavailableError:
+        return _model_busy_response()
     return ChatResponse(messages=messages)
 
 
+def _model_busy_response() -> ChatResponse:
+    """Gemini stayed busy after every retry: answer with a friendly message, not a 500."""
+    return ChatResponse(
+        messages=[GeneratedMessage(sender="ASSISTANT", content=MODEL_BUSY_MESSAGE)]
+    )
+
+
 _EMBED_CHUNK_SIZE = 50
-_EMBED_MAX_RATE_LIMIT_RETRIES = 30
-_RETRY_IN_RE = re.compile(r"Please retry in (\d+(?:\.\d+)?)s")
-_RETRY_DELAY_RE = re.compile(r"'retryDelay':\s*'(\d+)s'")
-
-
-def _is_rate_limit_error(exc: Exception) -> bool:
-    msg = str(exc)
-    return "429" in msg or "RESOURCE_EXHAUSTED" in msg
-
-
-def _parse_retry_delay_seconds(exc: Exception, default: float = 45.0) -> float:
-    msg = str(exc)
-    match = _RETRY_IN_RE.search(msg) or _RETRY_DELAY_RE.search(msg)
-    if not match:
-        return default
-    return max(1.0, float(match.group(1)) + 2.0)
+# Seeding embeds hundreds of texts: wait out quota windows for as long as it takes.
+_EMBED_MAX_ATTEMPTS = 30
+_EMBED_MAX_TOTAL_SECONDS = 30 * 60
 
 
 @app.post("/embed", response_model=EmbedResponse)
@@ -148,28 +155,13 @@ async def embed(req: EmbedRequest):
 
     for start in range(0, len(req.texts), _EMBED_CHUNK_SIZE):
         chunk = req.texts[start : start + _EMBED_CHUNK_SIZE]
-        attempt = 0
-        while True:
-            try:
-                chunk_vectors = await request_embeddings.aembed_documents(chunk)
-                vectors.extend(chunk_vectors)
-                break
-            except Exception as exc:
-                if (
-                    not _is_rate_limit_error(exc)
-                    or attempt >= _EMBED_MAX_RATE_LIMIT_RETRIES
-                ):
-                    raise
-                attempt += 1
-                delay = _parse_retry_delay_seconds(exc)
-                logger.warning(
-                    "Embedding rate-limited (429); retrying chunk %d-%d in %.1fs (attempt %d/%d)",
-                    start,
-                    start + len(chunk),
-                    delay,
-                    attempt,
-                    _EMBED_MAX_RATE_LIMIT_RETRIES,
-                )
-                await asyncio.sleep(delay)
+        chunk_vectors = await call_with_retry(
+            lambda chunk=chunk: request_embeddings.aembed_documents(chunk),
+            label=f"embedding chunk {start}-{start + len(chunk)}",
+            retry_on=is_retryable_model_error,
+            max_attempts=_EMBED_MAX_ATTEMPTS,
+            max_total_seconds=_EMBED_MAX_TOTAL_SECONDS,
+        )
+        vectors.extend(chunk_vectors)
 
     return EmbedResponse(embeddings=vectors)

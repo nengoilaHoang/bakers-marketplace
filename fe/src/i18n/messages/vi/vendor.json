@@ -681,6 +681,8 @@
     "logoInvalid": "Hãy chọn ảnh PNG, JPG hoặc WebP có dung lượng tối đa 5 MB.",
     "choose": "Chọn ảnh",
     "chooseAnother": "Chọn ảnh khác",
+    "name": "Tên thương hiệu",
+    "nameHelp": "Tên tiệm hiện trên trang Cửa hàng, sản phẩm và đơn hàng. Không trùng với tiệm khác.",
     "domain": "Tên miền cửa hàng",
     "domainHelp": "Địa chỉ cửa hàng có dạng <strong>{path}</strong>.",
     "domainChangeWarning": "Khi lưu, các liên kết dùng tên miền cũ sẽ hết hiệu lực.",

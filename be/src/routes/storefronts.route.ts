@@ -30,7 +30,7 @@ router.patch(
   handleSingleUpload('logoFile', {
     storage: DEFAULT_MEMORY_STORAGE,
     filter: availableFilters.IMAGE_ONLY,
-    limits: { fileSize: MAX_BRAND_LOGO_BYTES, files: 1, fields: 1 },
+    limits: { fileSize: MAX_BRAND_LOGO_BYTES, files: 1, fields: 2 },
   }),
   processMultiform,
   storefrontController.updateMyBrand,

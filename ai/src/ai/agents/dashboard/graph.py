@@ -21,6 +21,7 @@ from ..builder.graph import (
 )
 from .agent import VENDOR_SYSTEM_PROMPT
 from .tools import create_vendor_tools
+from ...retry import ModelCallRetryMiddleware, call_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +80,8 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
                 tool_description=(
                     "Create the ordered list of atomic store-assistant steps."
                 ),
-            )
+            ),
+            ModelCallRetryMiddleware(label="vendor planner"),
         ],
     )
     step_agent = create_configured_agent(
@@ -255,11 +257,11 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
                 "If the user supplied raw IDs or asked about another store, refuse politely."
             )
 
-        reply = await llm.ainvoke(
-            [
-                SystemMessage(content=system_text),
-                *state["history"],
-            ]
+        messages = [SystemMessage(content=system_text), *state["history"]]
+        reply = await call_with_retry(
+            lambda: llm.ainvoke(messages),
+            label="vendor reply",
+            is_empty=lambda r: not extract_text_content(r.content).strip(),
         )
         thinking = extract_thinking_content(reply.content).strip()
         reasoning_trace: list[dict[str, Any]] = []
@@ -274,19 +276,11 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
             )
         text = extract_text_content(reply.content).strip()
         if not text:
-            if state["step_summaries"]:
-                text = "\n".join(state["step_summaries"])
-            else:
-                retry_reply = await llm.ainvoke(
-                    [
-                        SystemMessage(content=system_text),
-                        *state["history"],
-                    ]
-                )
-                text = (
-                    extract_text_content(retry_reply.content).strip()
-                    or "Xin lỗi, mình chưa thể trả lời câu hỏi này lúc này. Bạn thử hỏi cụ thể hơn nhé!"
-                )
+            # call_with_retry already asked again; fall back to the findings or an apology.
+            text = (
+                "\n".join(state["step_summaries"])
+                or "Xin lỗi, mình chưa thể trả lời câu hỏi này lúc này. Bạn thử hỏi cụ thể hơn nhé!"
+            )
         return {
             "final_reply": text,
             "generated_messages": [

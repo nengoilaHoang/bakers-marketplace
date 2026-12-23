@@ -40,7 +40,7 @@ export class StorefrontDao {
 
   public updateVendorBrand = async (
     vendorId: string,
-    changes: { domain?: string; logo?: string },
+    changes: { name?: string; domain?: string; logo?: string },
     trx: Knex.Transaction,
   ) => {
     return trx('brands').where({ vendorId }).update({
@@ -90,6 +90,20 @@ export class StorefrontDao {
     await trx('color_palettes').insert({ id: created.id, ...release.colorPalette });
     await trx('typography').insert({ id: created.id, ...release.typography });
     return created.id;
+  };
+
+  /** Brand names are unique, case ignored (same rule as vendor applications). */
+  public nameUsedByAnotherBrand = async (
+    name: string,
+    vendorId: string,
+    trx: Knex.Transaction,
+  ) => {
+    const match = await trx('brands')
+      .select('id')
+      .whereRaw('lower(name) = lower(?)', [name])
+      .whereRaw('vendor_id IS DISTINCT FROM ?', [vendorId])
+      .first();
+    return Boolean(match);
   };
 
   public domainUsedByAnotherBrand = async (

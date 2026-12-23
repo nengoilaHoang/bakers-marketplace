@@ -67,14 +67,16 @@ export async function getMyBrand(signal: AbortSignal) {
   return data;
 }
 
-export async function updateMyBrand(domain?: string, logoFile?: File) {
+// Chỉ gửi những gì đổi: name / domain undefined thì giữ nguyên.
+export async function updateMyBrand(changes: { name?: string; domain?: string }, logoFile?: File) {
   let body: FormData | string;
   if (logoFile) {
     body = new FormData();
     body.append('logoFile', logoFile);
-    if (domain !== undefined) body.append('domain', JSON.stringify(domain));
+    if (changes.name !== undefined) body.append('name', JSON.stringify(changes.name));
+    if (changes.domain !== undefined) body.append('domain', JSON.stringify(changes.domain));
   } else {
-    body = JSON.stringify({ domain });
+    body = JSON.stringify(changes);
   }
   const { data } = await request<{ data: VendorBrandSettings }>('/storefronts/mine/brand', {
     method: 'PATCH',
