@@ -16,6 +16,10 @@
     "levelBar": {
       "ariaLabel": "Stock level"
     },
+    "lineChart": {
+      "ariaLabel": "Stock level line graph",
+      "empty": "No stock history yet."
+    },
     "loadError": "Couldn't load stock. Please try again."
   },
   "nav": {

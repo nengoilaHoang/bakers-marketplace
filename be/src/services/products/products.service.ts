@@ -388,6 +388,15 @@ class ProductService {
     return this.productDAO.getByVendorId(vendorId);
   }
 
+  public async getStockHistory(
+    vendorId: string,
+    productId: string,
+    days = 45,
+  ) {
+    await this.assertProductOwner(vendorId, productId);
+    return this.productDAO.getStockHistory(productId, days);
+  }
+
   public async updateStock(
     vendorId: string,
     productId: string,

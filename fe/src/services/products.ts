@@ -141,6 +141,22 @@ export async function removeProductNote(
   });
 }
 
+export type StockHistoryPoint = {
+  id: string;
+  stock: number;
+  delta: number;
+  recordedAt: string;
+};
+
+export async function getProductStockHistory(
+  id: string,
+  days = 45,
+): Promise<{ data: StockHistoryPoint[] }> {
+  return request<{ data: StockHistoryPoint[] }>(
+    `/products/${id}/stock/history?days=${days}`,
+  );
+}
+
 export async function updateProductStock(
   id: string,
   stock: number,
@@ -217,6 +233,7 @@ export const productApi = {
   removeTag: removeProductTag,
   addNote: addProductNote,
   removeNote: removeProductNote,
+  getStockHistory: getProductStockHistory,
   updateStock: updateProductStock,
   adjustStock: adjustProductStock,
   setAlert: setProductStockAlert,

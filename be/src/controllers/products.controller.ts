@@ -323,6 +323,26 @@ class ProductController {
     },
   );
 
+  public getStockHistory = asyncHandler(
+    async (
+      req: AuthenticatedRequest<IdParams>,
+      res: Response,
+    ): Promise<void> => {
+      const rawDays = Number(req.query.days);
+      const days =
+        Number.isInteger(rawDays) && rawDays > 0
+          ? Math.min(rawDays, 365)
+          : 45;
+      const history = await this.productService.getStockHistory(
+        req.user.id,
+        req.params.id,
+        days,
+      );
+
+      res.status(200).json({ data: history });
+    },
+  );
+
   public updateStock = asyncHandler(
     async (
       req: AuthenticatedRequest<IdParams>,

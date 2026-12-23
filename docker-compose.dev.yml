@@ -8,6 +8,8 @@ services:
       - path: ./be/.env.${ENV:-development}
         required: true
     environment:
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
       POSTGRES_USER: ${DB_USER:-bakers_admin}
       POSTGRES_PASSWORD: ${DB_PASS:-secretpassword}
       POSTGRES_DB: ${DB_NAME:-bakers_marketplace}
@@ -74,6 +76,7 @@ services:
       - path: ./be/.env.development
         required: true
     environment:
+      TZ: Asia/Ho_Chi_Minh
       FE_URL: https://bakers-hub.duckdns.org
       VENDORS_CF_SIGNING_PRIVATE_KEY: /run/secrets/vendors_cf_signing_private_key
       VENDORS_CF_SIGNING_PUBLIC_KEY: /run/secrets/vendors_cf_signing_public_key
@@ -117,6 +120,7 @@ services:
     dns_search:
       - .
     environment:
+      TZ: Asia/Ho_Chi_Minh
       NEXT_PUBLIC_API_URL: http://backend:4000/api
     env_file:
       - path: ./fe/.env.development
@@ -145,6 +149,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      TZ: Asia/Ho_Chi_Minh
       EMBED_PROVIDER: gemini
     env_file:
       - path: ./ai/.env.development
