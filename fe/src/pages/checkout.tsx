@@ -28,6 +28,10 @@ import {
   type CartItem,
 } from '@/hooks/useCart';
 import useAuth from '@/hooks/user/useAuthContext';
+import {
+  removeLegacyShippingAddress,
+  shippingAddressKey,
+} from '@/utils/shippingAddressStorage';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { placeOrder, type ShippingAddress } from '@/services/orders';
@@ -42,7 +46,6 @@ import { onlyPhoneChars } from '@/utils/numericInput';
 import { loadWards, VN_PROVINCES, type VnWard } from '@/utils/vnAddress';
 
 // Địa chỉ lần đặt trước, để điền sẵn lần sau (chỉ lưu trên trình duyệt này).
-const ADDRESS_STORAGE_KEY = 'bakers-shipping-address';
 const PHONE_PATTERN = /^(0|\+84)\d{9,10}$/;
 // Ngày bắt đầu đặt định kỳ: từ hôm nay tới 60 ngày sau (BE kiểm tra lại).
 const PRE_ORDER_MAX_START_DAYS = 60;
@@ -61,7 +64,10 @@ const TEXT_FIELDS: {
   name: 'recipientName' | 'phone' | 'streetAddress';
 }[] = [{ name: 'recipientName' }, { name: 'phone' }, { name: 'streetAddress' }];
 
-function loadSavedAddress(fallbackName: string): ShippingAddress {
+function loadSavedAddress(
+  accountId: string,
+  fallbackName: string,
+): ShippingAddress {
   const empty = {
     recipientName: fallbackName,
     phone: '',
@@ -71,7 +77,8 @@ function loadSavedAddress(fallbackName: string): ShippingAddress {
   };
 
   try {
-    const raw = window.localStorage.getItem(ADDRESS_STORAGE_KEY);
+    removeLegacyShippingAddress();
+    const raw = window.localStorage.getItem(shippingAddressKey(accountId));
     const saved = raw
       ? { ...empty, ...(JSON.parse(raw) as ShippingAddress), note: '' }
       : empty;
@@ -163,9 +170,11 @@ function CheckoutSteps({ step }: Readonly<{ step: number }>) {
 // Chỉ dựng khi giỏ có món được chọn (tức là đã ở trình duyệt), nên đọc localStorage lúc khởi tạo được.
 // `items` là các món được tick trong giỏ; món không chọn vẫn nằm lại trong giỏ.
 function CheckoutForm({
+  accountId,
   items,
   subtotal,
 }: Readonly<{
+  accountId: string;
   items: CartItem[];
   subtotal: number;
 }>) {
@@ -175,7 +184,7 @@ function CheckoutForm({
   const router = useRouter();
   const { account } = useAuth();
   const [address, setAddress] = useState<ShippingAddress>(() =>
-    loadSavedAddress(''),
+    loadSavedAddress(accountId, ''),
   );
   // Phiên đăng nhập có thể tải xong sau form: chưa nhập tên người nhận thì lấy tên tài khoản.
   const [isNameEdited, setIsNameEdited] = useState(false);
@@ -335,7 +344,7 @@ function CheckoutForm({
       try {
         // Ghi chú chỉ dành cho đơn này, không lưu để điền sẵn.
         window.localStorage.setItem(
-          ADDRESS_STORAGE_KEY,
+          shippingAddressKey(accountId),
           JSON.stringify({ ...shippingAddress, note: undefined }),
         );
       } catch {
@@ -800,6 +809,7 @@ function CheckoutForm({
 export default function CheckoutPage() {
   const t = useTranslations('shop.checkout');
   const { selectedItems, selectedSubtotal } = useCart();
+  const { account } = useAuth();
 
   return (
     <>
@@ -825,7 +835,15 @@ export default function CheckoutPage() {
             </div>
           </section>
         ) : (
-          <CheckoutForm items={selectedItems} subtotal={selectedSubtotal} />
+          // Chờ phiên đăng nhập để đọc đúng địa chỉ đã lưu của tài khoản này.
+          account && (
+            <CheckoutForm
+              key={account.id}
+              accountId={account.id}
+              items={selectedItems}
+              subtotal={selectedSubtotal}
+            />
+          )
         )}
       </Container>
     </>
