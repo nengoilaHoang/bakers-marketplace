@@ -112,6 +112,16 @@ class RecipeProductSuggestionDAO {
 			recipe_tag_slugs AS (
 				SELECT ${slugOf('name')} AS tag FROM recipe_tags WHERE recipe_id = :recipeId
 			),
+			product_ratings AS (
+				SELECT oi.product_id,
+					count(r.id)::int AS rating_count,
+					avg(r.rating)::numeric AS avg_rating
+				FROM order_items oi
+				JOIN order_ratings orat ON orat.order_item_id = oi.id
+				JOIN ratings r ON r.id = orat.id
+				WHERE oi.product_id IS NOT NULL
+				GROUP BY oi.product_id
+			),
 			scored AS (
 				SELECT m.product_id,
 					(array_agg(m.kind ORDER BY m.points DESC, m.name))[1] AS kind,
@@ -121,19 +131,45 @@ class RecipeProductSuggestionDAO {
 						SELECT count(*) FROM product_tag_slugs t JOIN recipe_tag_slugs r ON r.tag = t.tag
 						WHERE t.product_id = m.product_id
 					) AS score,
-					coalesce(max(s.stock), 0) > 0 AS in_stock
+					coalesce(max(s.stock), 0) > 0 AS in_stock,
+					CASE
+						WHEN coalesce(max(pr.rating_count), 0) > 0 AND max(pr.avg_rating) >= 4.0 THEN 2
+						WHEN coalesce(max(pr.rating_count), 0) > 0 AND max(pr.avg_rating) < 3.0 THEN -1
+						WHEN max(p.created_at) >= now() - interval '30 days'
+							OR max(coalesce(v.registered_at, b.created_at)) >= now() - interval '30 days' THEN 1
+						ELSE 0
+					END AS quality_tier,
+					(
+						CASE
+							WHEN coalesce(max(pr.rating_count), 0) > 0 AND max(pr.avg_rating) >= 4.0
+								THEN (max(pr.avg_rating) * ln(max(pr.rating_count) + 1))::numeric
+							ELSE 0
+						END +
+						CASE WHEN max(p.created_at) >= now() - interval '30 days' THEN 1.5 ELSE 0 END +
+						CASE WHEN max(coalesce(v.registered_at, b.created_at)) >= now() - interval '30 days' THEN 1.5 ELSE 0 END
+					) AS boost_score
 				FROM all_matches m
+				JOIN products p ON p.id = m.product_id
+				LEFT JOIN brands b ON b.id = p.brand_id
+				LEFT JOIN vendors v ON v.id = p.vendor_id
+				LEFT JOIN product_ratings pr ON pr.product_id = m.product_id
 				LEFT JOIN product_stocks s ON s.id = m.product_id
 				GROUP BY m.product_id
 			),
 			ranked AS (
 				SELECT *,
-					row_number() OVER (PARTITION BY kind, main_item ORDER BY in_stock DESC, score DESC, product_id) AS turn
+					row_number() OVER (
+						PARTITION BY kind, main_item
+						ORDER BY in_stock DESC, quality_tier DESC, (score + boost_score) DESC, product_id
+					) AS turn
 				FROM scored
 			),
 			picked AS (
 				SELECT *,
-					row_number() OVER (PARTITION BY kind ORDER BY in_stock DESC, turn, score DESC, product_id) AS position
+					row_number() OVER (
+						PARTITION BY kind
+						ORDER BY in_stock DESC, quality_tier DESC, turn, (score + boost_score) DESC, product_id
+					) AS position
 				FROM ranked
 			)
 			SELECT product_id, kind, matched_items, score::int AS score

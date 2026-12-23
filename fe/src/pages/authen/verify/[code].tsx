@@ -7,7 +7,9 @@ import StatusMascot from '@/components/authen/StatusMascot';
 import { celebrate } from '@/components/mascot/celebrate';
 import Button, { ButtonLink } from '@/components/ui/Button';
 import { useErrorMessage } from '@/hooks/useErrorMessage';
+import useAuth from '@/hooks/user/useAuthContext';
 import request, { ApiError } from '@/lib/api';
+import { getSession } from '@/services/users';
 
 // Câu dưới tiêu đề: key dịch, hoặc lỗi từ API (dịch lúc render để đổi ngôn ngữ vẫn đúng).
 type Message =
@@ -18,6 +20,7 @@ export default function VerifyEmailPage() {
   const t = useTranslations('auth.verify');
   const getErrorMessage = useErrorMessage();
   const router = useRouter();
+  const { setAccount } = useAuth();
   const requestedCode = useRef<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -50,6 +53,11 @@ export default function VerifyEmailPage() {
         signal: controller.signal,
       })
         .then(() => {
+          // Server đã đăng nhập sẵn (đặt cookie), nhưng header vẫn giữ phiên "chưa đăng nhập"
+          // đọc lúc mở trang: đọc lại phiên để hiện đúng tài khoản mà không cần tải lại trang.
+          void getSession()
+            .then(setAccount)
+            .catch(() => undefined);
           void celebrate('email-verified');
           setStatus('success');
           setMessage({ key: 'success' });
@@ -72,7 +80,7 @@ export default function VerifyEmailPage() {
       window.clearTimeout(requestTimer);
       controller.abort('cleanup');
     };
-  }, [attempt, router.isReady, router.query.code]);
+  }, [attempt, router.isReady, router.query.code, setAccount]);
 
   return (
     <AuthShell

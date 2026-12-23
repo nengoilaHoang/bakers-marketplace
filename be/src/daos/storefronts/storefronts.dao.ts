@@ -17,6 +17,16 @@ import { Knex } from 'knex';
 import z from 'zod';
 import { getReleasesQueryBuilder } from './queryBuiler.js';
 
+export type PublicShop = {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  storefrontDomain: string | null;
+  city: string | null;
+  productCount: number;
+  previewImageUrls: string[];
+};
+
 export class StorefrontDao {
   constructor(private readonly knex: Knex) {}
 
@@ -239,6 +249,54 @@ export class StorefrontDao {
 
     const hydratedData = await hydrateLayoutMediaUrls(rawData, filesDao);
     return StorefrontReleaseSchema.parse(hydratedData);
+  };
+
+  /**
+   * Shops for the public shop list: brand, logo, city (last part of the business address),
+   * product count and up to 3 product pictures. `query` matches the shop name, accents ignored.
+   * Shops of banned vendors are left out.
+   */
+  public listPublicShops = async (query?: string): Promise<PublicShop[]> => {
+    const builder = this.knex('brands as b')
+      .join('users as u', 'u.id', 'b.vendorId')
+      .leftJoin('files as logo_file', 'logo_file.id', 'b.logo')
+      .leftJoin('vendor_contact_infos as c', 'c.id', 'b.vendorId')
+      .whereNot('u.status', 'BANNED')
+      .select(
+        'b.id',
+        'b.name',
+        'logo_file.url as logoUrl',
+        this.knex.raw(
+          'CASE WHEN EXISTS (SELECT 1 FROM storefronts s JOIN storefront_releases r ON r.storefront_id = s.id AND r.is_active WHERE s.brand_id = b.id) THEN b.domain END AS storefront_domain',
+        ),
+        this.knex.raw(
+          "NULLIF(trim(regexp_replace(c.business_address, '^.*,', '')), '') AS city",
+        ),
+        this.knex.raw(
+          '(SELECT count(*)::int FROM products p WHERE p.brand_id = b.id) AS product_count',
+        ),
+        this.knex.raw(`ARRAY(
+          SELECT f.url FROM products p
+          JOIN LATERAL (
+            SELECT pi.image_id FROM product_images pi
+            WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1
+          ) first_image ON true
+          JOIN files f ON f.id = first_image.image_id
+          WHERE p.brand_id = b.id
+          ORDER BY p.created_at DESC, p.id DESC
+          LIMIT 3
+        ) AS preview_image_urls`),
+      )
+      .orderBy('b.name', 'asc')
+      .limit(100);
+
+    if (query) {
+      // Escape LIKE wildcards so "50%" searches for the text itself
+      const pattern = `%${query.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+      builder.whereRaw('unaccent(b.name) ILIKE unaccent(?)', [pattern]);
+    }
+
+    return builder;
   };
 
   public getStorefrontPage = async (domain: string, slug?: string) => {

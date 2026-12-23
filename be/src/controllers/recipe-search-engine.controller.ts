@@ -37,7 +37,8 @@ function readQueryList(value: unknown): string[] {
 
 function readMatchMode(value: unknown): RecipeSearchMatchMode {
   const mode = readQueryString(value);
-  return mode === 'partial' || mode === 'flexible' ? mode : 'complete';
+  // Mặc định: khớp một phần.
+  return mode === 'complete' || mode === 'flexible' ? mode : 'partial';
 }
 
 class RecipeSearchEngineController {
