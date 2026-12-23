@@ -32,6 +32,14 @@ export class StorefrontController {
     },
   );
 
+  public listPublicShops = asyncHandler(
+    async (req: Request<unknown, unknown, unknown, { q?: unknown }>, res: Response) => {
+      const query = typeof req.query.q === 'string' ? req.query.q : undefined;
+      const data = await this.storefrontService.listPublicShops(query);
+      return res.status(200).json({ data });
+    },
+  );
+
   public getNavPages = asyncHandler(
     async (req: Request<{ domain: string }>, res: Response) => {
       const { domain } = req.params;

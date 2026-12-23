@@ -14,6 +14,7 @@ import { MAX_BRAND_LOGO_BYTES } from '#/models/storefronts/brands.model.js';
 
 const router = e.Router();
 
+router.get('/', storefrontController.listPublicShops); // Public shop list, ?q= searches by name
 router.get(
   '/domain/:domain/pages/:slug',
   storefrontController.getPublicStorefrontPage,

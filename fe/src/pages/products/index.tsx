@@ -1,134 +1,127 @@
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 
 import AppLayout from '@/components/layout/AppLayout';
 import { KIEN_BASKET, ShopEmpty } from '@/components/orders/kienShop';
+import ShopCard, { ShopCardSkeleton } from '@/components/shop/ShopCard';
 import Button from '@/components/ui/Button';
 import Container from '@/components/ui/Container';
 import { ErrorState } from '@/components/ui/ErrorState';
 import PageTitle from '@/components/ui/PageTitle';
-import ProductCard, { ProductCardSkeleton } from '@/components/ui/ProductCard';
+import SearchBar from '@/components/ui/SearchBar';
 import { useApiData } from '@/hooks/useApiData';
-import { errorMessage } from '@/lib/api';
-import { getProducts, type PaginatedProducts, type Product } from '@/services/products';
-import { productImageUrl } from '@/utils/shop';
+import { getShops } from '@/services/shops';
 
-const GRID_CLASSES = 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 lg:gap-6';
-const PAGE_SIZE = 20;
+const GRID_CLASSES = 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4';
+// Gõ xong một nhịp mới tìm, để không gọi API sau từng chữ.
+const SEARCH_DELAY_MS = 300;
 
-/** Pages loaded with "Tải thêm", tied to the first page they continue (a reload starts over). */
-type MorePages = { base: PaginatedProducts; items: Product[]; nextCursor: string | null };
+// Trang Cửa hàng: danh sách các tiệm trên sàn, tìm theo tên tiệm. Từ khoá nằm trên URL (?q=)
+// để tải lại hay gửi link vẫn giữ kết quả.
+export default function ShopsPage() {
+  const t = useTranslations('shop.shops');
+  const router = useRouter();
+  const query = router.isReady && typeof router.query.q === 'string' ? router.query.q.trim() : '';
+  const [text, setText] = useState<string | null>(null);
+  const shownText = text ?? query;
 
-export default function ProductsPage() {
-  const t = useTranslations('shop.products');
-  const { data: firstPage, error, reload } = useApiData(
-    (signal) =>
-      getProducts(undefined, undefined, PAGE_SIZE, 1, undefined, signal).then(
-        (response) => response.data,
-      ),
-    'products',
+  const { data: shops, error, reload } = useApiData(
+    (signal) => getShops(query, signal),
+    `shops:${query}`,
+    router.isReady,
   );
-  const [more, setMore] = useState<MorePages | null>(null);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [moreError, setMoreError] = useState<string | null>(null);
 
-  const extra = more && more.base === firstPage ? more : null;
-  const products = firstPage ? [...firstPage.items, ...(extra?.items ?? [])] : null;
-  const nextCursor = extra ? extra.nextCursor : (firstPage?.nextCursor ?? null);
+  // Đẩy từ khoá đang gõ lên URL sau một nhịp ngắn; URL đổi thì danh sách tải lại.
+  useEffect(() => {
+    if (text === null) return;
+    const next = text.trim();
+    if (next === query) return;
+    const timer = window.setTimeout(() => {
+      void router.replace(
+        { pathname: router.pathname, query: next ? { q: next } : {} },
+        undefined,
+        { shallow: true, scroll: false },
+      );
+    }, SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [text, query, router]);
 
-  async function loadMore() {
-    if (!firstPage || !nextCursor || isLoadingMore) return;
-    setIsLoadingMore(true);
-    setMoreError(null);
-    try {
-      const { data } = await getProducts(undefined, undefined, PAGE_SIZE, 1, nextCursor);
-      setMore({
-        base: firstPage,
-        items: [...(extra?.items ?? []), ...data.items],
-        nextCursor: data.nextCursor,
-      });
-    } catch (requestError) {
-      setMoreError(errorMessage(requestError, t('loadMoreErrorMessage')));
-    } finally {
-      setIsLoadingMore(false);
-    }
+  function search(value: string) {
+    setText(value);
+    void router.replace(
+      { pathname: router.pathname, query: value ? { q: value } : {} },
+      undefined,
+      { shallow: true, scroll: false },
+    );
   }
 
   return (
     <>
-      <PageTitle
-        title={t('title')}
-        description={t('metaDescription')}
-      />
+      <PageTitle title={t('title')} description={t('metaDescription')} />
 
       <Container className='pt-10 pb-20 sm:pt-14'>
-        <header className='flex flex-col gap-2 border-b border-line pb-6 sm:pb-8'>
-          <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
-          <p className='max-w-2xl text-body text-ink-muted'>
-            {t('intro')}
-          </p>
+        <header className='flex flex-col gap-5 border-b border-line pb-6 sm:pb-8 lg:flex-row lg:items-end lg:justify-between'>
+          <div className='flex flex-col gap-2'>
+            <h1 className='font-heading text-h1 font-semibold text-primary-deep'>{t('title')}</h1>
+            <p className='max-w-2xl text-body text-ink-muted'>{t('intro')}</p>
+          </div>
+          <SearchBar
+            id='shop-search'
+            variant='pill'
+            placeholder={t('searchPlaceholder')}
+            value={shownText}
+            onChange={(event) => setText(event.target.value)}
+            onSearch={search}
+            formClassName='w-full lg:w-80 lg:shrink-0'
+          />
         </header>
 
-        <div className='mt-8 sm:mt-10'>
+        <div className='mt-8 sm:mt-10' aria-live='polite'>
           {error ? (
             <ErrorState title={t('loadError')} message={error} onRetry={reload} />
-          ) : !products ? (
+          ) : !shops ? (
             <ul aria-label={t('loading')} className={GRID_CLASSES}>
               {Array.from({ length: 8 }, (_, index) => (
                 <li key={index}>
-                  <ProductCardSkeleton />
+                  <ShopCardSkeleton />
                 </li>
               ))}
             </ul>
-          ) : products.length === 0 ? (
-            <ShopEmpty
-              title={t('empty.title')}
-              description={t('empty.description')}
-              kien={{ holding: KIEN_BASKET, expression: 'surprised' }}
-            />
+          ) : shops.length === 0 ? (
+            query ? (
+              <ShopEmpty
+                title={t('noResults.title', { query })}
+                description={t('noResults.description')}
+                kien={{ holding: KIEN_BASKET, expression: 'surprised' }}
+                action={
+                  <Button variant='outline' onClick={() => search('')}>
+                    {t('noResults.action')}
+                  </Button>
+                }
+              />
+            ) : (
+              <ShopEmpty
+                title={t('empty.title')}
+                description={t('empty.description')}
+                kien={{ holding: KIEN_BASKET, expression: 'surprised' }}
+              />
+            )
           ) : (
-            <ul className={GRID_CLASSES}>
-              {products.map((product) => (
-                <li key={product.id}>
-                  <ProductCard
-                    className='h-full'
-                    product={{
-                      title: product.title,
-                      href: `/products/${product.slug}`,
-                      imageUrl: productImageUrl(product),
-                      unitPrice: product.unitPrice,
-                      currency: product.currency,
-                      unit: product.unit,
-                      stock: product.stock?.stock ?? null,
-                      description: product.description,
-                      brandName: product.brand?.name,
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {products && products.length > 0 && (
-            <div className='mt-12 flex flex-col items-center gap-4 text-center' aria-live='polite'>
-              {moreError && (
-                <ErrorState
-                  title={t('loadMoreError')}
-                  message={moreError}
-                  onRetry={() => void loadMore()}
-                  compact
-                />
-              )}
-              {nextCursor ? (
-                <Button variant='outline' disabled={isLoadingMore} onClick={() => void loadMore()}>
-                  {isLoadingMore ? t('loadingMore') : t('loadMore')}
-                </Button>
-              ) : (
-                <p className='text-body-sm text-ink-muted'>
-                  {t('end', { count: products.length })}
+            <>
+              {query && (
+                <p className='mb-5 text-body-sm text-ink-muted'>
+                  {t('resultCount', { count: shops.length, query })}
                 </p>
               )}
-            </div>
+              <ul className={GRID_CLASSES}>
+                {shops.map((shop) => (
+                  <li key={shop.id}>
+                    <ShopCard className='h-full' shop={shop} />
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
       </Container>
@@ -136,6 +129,6 @@ export default function ProductsPage() {
   );
 }
 
-ProductsPage.getLayout = function getLayout(page: React.ReactElement) {
+ShopsPage.getLayout = function getLayout(page: React.ReactElement) {
   return <AppLayout>{page}</AppLayout>;
 };

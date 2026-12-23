@@ -525,21 +525,29 @@
     "cancelled": "Bạn đã hủy thanh toán VNPAY.",
     "failed": "Thanh toán VNPAY không thành công (mã lỗi: {code})."
   },
-  "products": {
+  "shops": {
     "title": "Cửa hàng",
-    "metaDescription": "Bánh ngọt và đồ nướng từ các tiệm bánh trên Bakers Marketplace.",
-    "intro": "Bánh ngọt và đồ nướng từ các tiệm bánh. Bỏ vào giỏ món của nhiều tiệm và đặt một lần.",
-    "loadError": "Không thể tải sản phẩm",
-    "loading": "Đang tải sản phẩm",
+    "metaDescription": "Các tiệm nguyên liệu và dụng cụ làm bánh trên Bakers Marketplace.",
+    "intro": "Các tiệm nguyên liệu và dụng cụ làm bánh trên sàn. Vào trang của từng tiệm để xem hàng và đặt mua.",
+    "searchPlaceholder": "Tìm cửa hàng",
+    "loadError": "Không thể tải danh sách cửa hàng",
+    "loading": "Đang tải cửa hàng",
+    "resultCount": "Tìm thấy {count} cửa hàng cho “{query}”.",
     "empty": {
-      "title": "Chưa có sản phẩm nào",
-      "description": "Các tiệm bánh chưa đăng bán sản phẩm. Quay lại sau nhé!"
+      "title": "Chưa có cửa hàng nào",
+      "description": "Sàn chưa có tiệm nào mở bán. Quay lại sau nhé!"
     },
-    "loadMoreError": "Không thể tải thêm sản phẩm",
-    "loadMoreErrorMessage": "Không thể tải thêm sản phẩm. Vui lòng thử lại.",
-    "loadingMore": "Đang tải…",
-    "loadMore": "Tải thêm sản phẩm",
-    "end": "Bạn đã xem hết {count} sản phẩm."
+    "noResults": {
+      "title": "Không tìm thấy cửa hàng “{query}”",
+      "description": "Thử gõ tên khác, hoặc xem tất cả cửa hàng.",
+      "action": "Xem tất cả cửa hàng"
+    },
+    "card": {
+      "logoAlt": "Logo {name}",
+      "productCount": "{count} sản phẩm",
+      "visit": "Xem cửa hàng",
+      "noStorefront": "Tiệm chưa mở trang cửa hàng"
+    }
   },
   "productDetail": {
     "title": "Sản phẩm",
@@ -549,7 +557,7 @@
     "notFound": {
       "title": "Không tìm thấy sản phẩm",
       "description": "Sản phẩm này không tồn tại hoặc đã ngừng bán.",
-      "action": "Xem sản phẩm khác"
+      "action": "Xem các cửa hàng"
     },
     "imageAlt": "Ảnh {title}",
     "visitStorefront": "Xem cửa hàng",

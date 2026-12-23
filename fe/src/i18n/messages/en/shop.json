@@ -525,21 +525,29 @@
     "cancelled": "You cancelled the VNPAY payment.",
     "failed": "VNPAY payment failed (error code: {code})."
   },
-  "products": {
-    "title": "Marketplace",
-    "metaDescription": "Pastries and baked goods from the shops on Bakers Marketplace.",
-    "intro": "Pastries and baked goods from local shops. Add items from several shops to your cart and order them all at once.",
-    "loadError": "Couldn't load products",
-    "loading": "Loading products",
+  "shops": {
+    "title": "Shops",
+    "metaDescription": "Baking ingredient and tool shops on Bakers Marketplace.",
+    "intro": "Baking ingredient and tool shops on the marketplace. Open a shop's page to browse and order.",
+    "searchPlaceholder": "Search shops",
+    "loadError": "Couldn't load shops",
+    "loading": "Loading shops",
+    "resultCount": "{count, plural, one {# shop} other {# shops}} found for “{query}”.",
     "empty": {
-      "title": "No products yet",
-      "description": "The shops haven't listed any products yet. Check back later."
+      "title": "No shops yet",
+      "description": "No shop is selling on the marketplace yet. Check back later."
     },
-    "loadMoreError": "Couldn't load more products",
-    "loadMoreErrorMessage": "Couldn't load more products. Please try again.",
-    "loadingMore": "Loading…",
-    "loadMore": "Load more products",
-    "end": "You've seen all {count, plural, one {# product} other {# products}}."
+    "noResults": {
+      "title": "No shops match “{query}”",
+      "description": "Try another name, or see every shop.",
+      "action": "See all shops"
+    },
+    "card": {
+      "logoAlt": "{name} logo",
+      "productCount": "{count, plural, one {# product} other {# products}}",
+      "visit": "Visit shop",
+      "noStorefront": "This shop has no storefront yet"
+    }
   },
   "productDetail": {
     "title": "Product",
@@ -549,7 +557,7 @@
     "notFound": {
       "title": "Product not found",
       "description": "This product doesn't exist or is no longer sold.",
-      "action": "Browse other products"
+      "action": "Browse shops"
     },
     "imageAlt": "Photo of {title}",
     "visitStorefront": "Visit storefront",

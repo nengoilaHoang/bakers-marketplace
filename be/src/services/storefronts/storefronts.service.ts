@@ -72,6 +72,12 @@ export class StorefrontService {
     };
   };
 
+  /** Public shop list, optionally searched by shop name. */
+  public listPublicShops = async (query?: string) => {
+    const trimmed = query?.trim().slice(0, 100);
+    return this.storefrontDao.listPublicShops(trimmed || undefined);
+  };
+
   public getNavPages = async (domain: string) => {
     return await this.pageLayoutDao.getNavPages(domain);
   };
