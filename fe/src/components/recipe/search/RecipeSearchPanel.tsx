@@ -51,7 +51,7 @@ const toolOptionsFor = (t: T): FilterOption[] =>
 const ingredientOptionsFor = (t: T): FilterOption[] =>
   INGREDIENT_VALUES.map((value) => ({ value, label: t(`ingredients.${value}`) }));
 
-const MATCH_MODES: RecipeSearchMatchMode[] = ['complete', 'flexible'];
+const MATCH_MODES: RecipeSearchMatchMode[] = ['complete', 'partial', 'flexible'];
 
 function matchModeText(value: RecipeSearchMatchMode, t: T) {
   return {

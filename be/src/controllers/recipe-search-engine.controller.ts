@@ -36,9 +36,8 @@ function readQueryList(value: unknown): string[] {
 }
 
 function readMatchMode(value: unknown): RecipeSearchMatchMode {
-  return readQueryString(value) === 'flexible'
-    ? 'flexible'
-    : 'complete';
+  const mode = readQueryString(value);
+  return mode === 'partial' || mode === 'flexible' ? mode : 'complete';
 }
 
 class RecipeSearchEngineController {
@@ -57,7 +56,10 @@ class RecipeSearchEngineController {
         req.query.matchMode ?? req.query.mode,
       );
 
-      const candidates = await this.recipeSearchEngineService.search(query);
+      const candidates = await this.recipeSearchEngineService.search(
+        query,
+        selectedTools.length > 0 || selectedIngredients.length > 0,
+      );
       const recipesWithToolMatch =
         await this.recipeSearchEngineService.filterByTools(
           candidates,
@@ -74,6 +76,7 @@ class RecipeSearchEngineController {
       res.status(200).json({
         data: this.recipeSearchEngineService.toSearchResults(
           recipesWithMatches,
+          mode,
         ),
       });
     },

@@ -84,7 +84,7 @@ export type RecipeDetail = Recipe & {
   recipeTags: RecipeTag[];
 };
 
-export type RecipeSearchMatchMode = 'complete' | 'flexible';
+export type RecipeSearchMatchMode = 'complete' | 'partial' | 'flexible';
 
 export type RecipeRequirementMatch = {
   matched: number;

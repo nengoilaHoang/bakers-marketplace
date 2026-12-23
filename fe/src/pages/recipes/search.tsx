@@ -51,7 +51,7 @@ export default function RecipeSearchPage() {
   const selectedIngredients = readQueryList(router.query.ingredients);
   const matchModeValue = readQueryValue(router.query.matchMode);
   const matchMode: RecipeSearchMatchMode =
-    matchModeValue === 'flexible' ? 'flexible' : 'complete';
+    matchModeValue === 'partial' || matchModeValue === 'flexible' ? matchModeValue : 'complete';
   const { results, isLoading, error, retry } = useRecipeSearch({
     query: queryText,
     tools: selectedTools,

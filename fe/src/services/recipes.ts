@@ -118,7 +118,7 @@ function isRecipeRequirementMatch(
 function isRecipeSearchMatchMode(
   value: unknown,
 ): value is RecipeSearchMatchMode {
-  return value === 'complete' || value === 'flexible';
+  return value === 'complete' || value === 'partial' || value === 'flexible';
 }
 
 function isRecipeSearchResult(value: unknown): value is RecipeSearchResult {
