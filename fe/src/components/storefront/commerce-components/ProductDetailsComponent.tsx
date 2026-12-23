@@ -508,14 +508,21 @@ const ProductDetailsContentBlock = ({
         )}
       </div>
 
-      {content.stock.show && (
-        <p className='text-caption text-ink-muted'>
-          {stockCount > 0 ? t('inStock') : t('outOfStock')}
-          {content.stock.showExactCount && stockCount > 0
-            ? ` (${stockCount} ${product.unit})`
-            : ''}
-        </p>
-      )}
+      {content.stock.show &&
+        (stockCount > 0 ? (
+          <p className='inline-flex items-center gap-1.5 text-caption font-medium text-success-strong'>
+            <Icon name='circle-check' className='size-4 shrink-0' />
+            {t('inStock')}
+            {content.stock.showExactCount
+              ? ` (${stockCount} ${product.unit})`
+              : ''}
+          </p>
+        ) : (
+          <p className='inline-flex w-fit items-center gap-1.5 rounded-full border border-danger-border bg-danger-soft px-3 py-1 text-caption font-semibold text-danger-strong'>
+            <Icon name='circle-alert' className='size-4 shrink-0' />
+            {t('outOfStock')}
+          </p>
+        ))}
 
       {content.expirationDate.show && expirationLabel && (
         <p className={expirationAlignClass} style={expirationStyle}>
@@ -532,7 +539,7 @@ const ProductDetailsContentBlock = ({
       {content.notes.show && product.notes.length > 0 && (
         <div className='border-t border-line pt-3'>
           {content.notes.layout === 'accordion' ? (
-            <details className='group'>
+            <details open className='group'>
               <summary
                 style={notesStyle}
                 className={`cursor-pointer font-medium ${notesAlignClass}`.trim()}
@@ -613,6 +620,10 @@ const ProductDetailsActions = ({
   const [added, setAdded] = useState(false);
   const isActiveMode = mode === NodeRendererMode.Active;
   const isEditMode = mode === NodeRendererMode.Editor;
+  // Trang thật: hết hàng, hoặc khách đã cho hết số còn lại vào giỏ -> không cho chọn số lượng nữa.
+  const isSoldOut = isActiveMode && stockCount <= 0;
+  const isAllInCart = isActiveMode && !isSoldOut && canAdd <= 0;
+  const cannotAdd = isSoldOut || isAllInCart;
 
   useEffect(() => {
     if (!added) return;
@@ -634,7 +645,22 @@ const ProductDetailsActions = ({
 
   return (
     <div className='flex flex-col gap-3 border-t border-line pt-4'>
-      {actions.showQuantitySelector && (
+      {cannotAdd && (
+        <p
+          role='status'
+          className={cn(
+            'flex items-start gap-2 rounded-media border px-3 py-2.5 text-caption',
+            isSoldOut
+              ? 'border-danger-border bg-danger-soft text-danger-strong'
+              : 'border-warning-border bg-warning-soft text-warning-strong',
+          )}
+        >
+          <Icon name='circle-alert' className='mt-0.5 size-4 shrink-0' />
+          {isSoldOut ? t('outOfStockNotice') : t('allInCartNotice')}
+        </p>
+      )}
+
+      {actions.showQuantitySelector && !cannotAdd && (
         <div className='flex items-center gap-3'>
           <span className='text-caption text-ink-muted'>{t('quantity')}</span>
           <div className='inline-flex items-center rounded-media border border-line'>
@@ -661,7 +687,7 @@ const ProductDetailsActions = ({
         </div>
       )}
 
-      {actions.itemNote.show && (
+      {actions.itemNote.show && !cannotAdd && (
         <input
           type='text'
           value={note}
@@ -674,9 +700,13 @@ const ProductDetailsActions = ({
 
       <div className='flex flex-wrap gap-3'>
         <ButtonBase
-          config={actions.addToCartButton}
+          config={
+            isSoldOut
+              ? { ...actions.addToCartButton, label: t('outOfStock') }
+              : actions.addToCartButton
+          }
           mode={mode}
-          disabled={isEditMode || (isActiveMode && canAdd <= 0)}
+          disabled={isEditMode || cannotAdd}
           onClick={handleAddToCart}
         />
 
