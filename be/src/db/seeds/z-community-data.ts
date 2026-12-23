@@ -9,8 +9,8 @@ import { COMMUNITY_POST_DATA } from '../seed-data/posts-community.js';
 import { NEW_VENDOR_DATA } from '../seed-data/vendors.js';
 import { MEMBERS } from '../seed-data/users.js';
 import { NEW_VENDORS } from '../seed-data/catalog.js';
-import { HOASEN_ABOUT, STOREFRONT_THEMES, SUNRISE_EXTRA_PAGES } from '../seed-data/storefront-themes.js';
-import { seedAboutPage, seedCollectionPage, seedProductPage, seedStorefront } from '../seed-data/storefronts.js';
+import { HOASEN_ABOUT, STOREFRONT_THEMES, SUNRISE_EXTRA_PAGES, SUNRISE_THEME } from '../seed-data/storefront-themes.js';
+import { seedAboutPage, seedCollectionPage, seedHomePage, seedProductPage, seedStorefront } from '../seed-data/storefronts.js';
 import { seedHoaSenStorefront } from '../seed-data/storefront-hoasen.js';
 import { vendorCollections } from '../seed-data/collections.js';
 import type { CommentData, PostData, RecipeData, Review } from '../seed-data/types.js';
@@ -391,7 +391,7 @@ export async function seed(knex: Knex): Promise<void> {
       }
     }
 
-    // Base seed stores: Sunrise only had a home page, Hoa Sen had no about page
+    // Base seed stores: Sunrise only had an English text-only home page, Hoa Sen had no about page
     const baseReleases: Array<{ id: string; domain: string }> = await trx('storefront_releases as sr')
       .join('storefronts as s', 's.id', 'sr.storefrontId')
       .join('brands as b', 'b.id', 's.brandId')
@@ -400,9 +400,18 @@ export async function seed(knex: Knex): Promise<void> {
       .select('sr.id', 'b.domain');
     for (const release of baseReleases) {
       if (release.domain === 'sunrise-patisserie.vn') {
-        await seedCollectionPage(trx, release.id, SUNRISE_EXTRA_PAGES);
-        await seedProductPage(trx, release.id, SUNRISE_EXTRA_PAGES);
-        await seedAboutPage(trx, release.id, SUNRISE_EXTRA_PAGES);
+        // Replace the base home page with a full Vietnamese one, in the same colours and fonts
+        const imageUrl = (key: string) => `${SEED_IMAGE_BASE}/${key}.jpg`;
+        await trx('page_layouts').where({ storefrontReleaseId: release.id, type: 'HOME' }).del();
+        await trx('color_palettes').where('id', release.id).update({
+          colorSurface: SUNRISE_THEME.palette.surface,
+          colorAccent: SUNRISE_THEME.palette.accent,
+          colorAccentForeground: SUNRISE_THEME.palette.accentForeground,
+        });
+        await seedHomePage(trx, release.id, SUNRISE_THEME, imageUrl);
+        await seedCollectionPage(trx, release.id, SUNRISE_THEME, imageUrl);
+        await seedProductPage(trx, release.id, SUNRISE_THEME);
+        await seedAboutPage(trx, release.id, SUNRISE_THEME, imageUrl);
       } else {
         await seedAboutPage(trx, release.id, { ...SUNRISE_EXTRA_PAGES, about: HOASEN_ABOUT });
         // Showcase store: a live "Mùa Trung Thu 2026" release and a "Tết 2027" draft on top
