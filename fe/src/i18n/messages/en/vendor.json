@@ -681,6 +681,8 @@
     "logoInvalid": "Choose a PNG, JPG or WebP image up to 5 MB.",
     "choose": "Choose image",
     "chooseAnother": "Choose another image",
+    "name": "Brand name",
+    "nameHelp": "Your shop name on the Shops page, products and orders. It can't match another shop's name.",
     "domain": "Storefront domain",
     "domainHelp": "Your storefront address will be <strong>{path}</strong>.",
     "domainChangeWarning": "Once saved, links using the old domain will stop working.",

@@ -19,6 +19,7 @@ function BrandForm({ initial }: Readonly<{ initial: VendorBrandSettings }>) {
   const t = useTranslations('vendor.brand');
   const tc = useTranslations('common');
   const [brand, setBrand] = useState(initial);
+  const [name, setName] = useState(initial.name);
   const [domain, setDomain] = useState(initial.domain ?? '');
   const [logo, setLogo] = useState<File>();
   const [preview, setPreview] = useState('');
@@ -27,6 +28,9 @@ function BrandForm({ initial }: Readonly<{ initial: VendorBrandSettings }>) {
   const [saved, setSaved] = useState(false);
   const normalizedDomain = domain.trim().toLowerCase();
   const domainChanged = domain.trim() !== (brand.domain ?? '');
+  const trimmedName = name.trim();
+  const nameChanged = trimmedName !== brand.name;
+  const hasChanges = Boolean(logo) || domainChanged || nameChanged;
   const logoUrl = preview || brand.logoUrl;
 
   useEffect(
@@ -56,16 +60,20 @@ function BrandForm({ initial }: Readonly<{ initial: VendorBrandSettings }>) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || (!logo && !domainChanged)) return;
+    if (saving || !hasChanges) return;
     setSaving(true);
     setError('');
     setSaved(false);
     try {
       const updated = await updateMyBrand(
-        domainChanged ? normalizedDomain : undefined,
+        {
+          name: nameChanged ? trimmedName : undefined,
+          domain: domainChanged ? normalizedDomain : undefined,
+        },
         logo,
       );
       setBrand(updated);
+      setName(updated.name);
       setDomain(updated.domain ?? '');
       setLogo(undefined);
       setPreview('');
@@ -124,6 +132,28 @@ function BrandForm({ initial }: Readonly<{ initial: VendorBrandSettings }>) {
             </label>
           </div>
         </div>
+        <div className='space-y-2 border-t border-line pt-5'>
+          <label htmlFor='brand-name' className='block font-semibold'>
+            {t('name')}
+          </label>
+          <Input
+            id='brand-name'
+            name='name'
+            value={name}
+            required
+            minLength={3}
+            maxLength={100}
+            aria-describedby='name-help'
+            onChange={(event) => {
+              setName(event.target.value);
+              setSaved(false);
+              setError('');
+            }}
+          />
+          <p id='name-help' className='text-body-sm text-ink-muted'>
+            {t('nameHelp')}
+          </p>
+        </div>
         <div
           data-tour='brand-domain'
           className='space-y-2 border-t border-line pt-5'
@@ -161,7 +191,7 @@ function BrandForm({ initial }: Readonly<{ initial: VendorBrandSettings }>) {
       </fieldset>
       {error && <Alert tone='danger'>{error}</Alert>}
       {saved && <Alert tone='success'>{t('saved')}</Alert>}
-      <Button type='submit' disabled={saving || (!logo && !domainChanged)}>
+      <Button type='submit' disabled={saving || !hasChanges}>
         {saving ? tc('states.saving') : tc('actions.saveChanges')}
       </Button>
     </form>
