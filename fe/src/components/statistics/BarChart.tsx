@@ -125,11 +125,24 @@ export default function BarChart({
             key={bar.key}
             title={bar.label}
             className={cn(
-              'min-w-0 flex-1 text-center text-micro text-ink-muted',
-              !isTimeSeries && 'truncate',
+              'min-w-0 flex-1 text-micro text-ink-muted',
+              isTimeSeries
+                ? cn(
+                    'flex',
+                    index === 0 ? 'justify-start' : 'justify-center',
+                  )
+                : 'truncate text-center',
             )}
           >
-            {index % labelEvery === 0 ? bar.label : ''}
+            {index % labelEvery === 0 ? (
+              isTimeSeries ? (
+                <span className='whitespace-nowrap'>{bar.label}</span>
+              ) : (
+                bar.label
+              )
+            ) : (
+              ''
+            )}
           </span>
         ))}
       </div>
