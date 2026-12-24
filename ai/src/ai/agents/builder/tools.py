@@ -43,7 +43,10 @@ def propose_theme_patch(
     color_palette: dict[str, str] | None = None,
     typography: dict[str, str | int | float] | None = None,
 ) -> dict:
-    """Propose changes to the storefront theme color palette and/or typography."""
+    """Propose changes to the **global storefront** theme color palette and/or typography.
+    ONLY use this when the user wants to change the entire store's theme/palette.
+    Do NOT use this to recolor a single component/block/cell—use `propose_update_component_patch` on `config.surfaceTheme` with an existing token or a direct hex color instead.
+    """
     patch = UpdateThemeSettingsPatch(
         summary=summary,
         payload=UpdateThemeSettingsPayload(
