@@ -323,7 +323,7 @@ async function savePost(
 
 // Chạy sau seed.ts và z-community-data.ts để có tài khoản tác giả. Không giữ transaction trong lúc tải S3.
 export async function seed(knex: Knex): Promise<void> {
-  if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') return;
+  if (process.env.NODE_ENV === 'test') return;
   const emails = [...new Set(recipes.map((recipe) => recipe.authorEmail))];
   const authors = new Map<string, string>(
     (await knex('users').select('id', 'email').whereIn('email', emails)).map((user) => [user.email, user.id]),
