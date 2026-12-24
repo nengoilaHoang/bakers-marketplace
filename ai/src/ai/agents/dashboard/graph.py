@@ -153,7 +153,8 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
                     f"Overall plan: {json.dumps(plan_texts, ensure_ascii=False)}\n"
                     f"{completed_block}"
                     f"Execute ONLY step {state['step_index'] + 1}/{len(todos)}: {current_step}\n"
-                    "Call the appropriate tool(s) for this step, then summarize the result of this step concisely."
+                    "Call the appropriate tool(s) for this step, then summarize the result of this step concisely.\n"
+                    "IMPORTANT: Do NOT call `render_chart` during a data-fetching step if a later step in the plan is dedicated to rendering the chart, and NEVER call `render_chart` again if an earlier step already rendered that chart."
                 )
             ),
             *state["history"],
@@ -213,8 +214,18 @@ def build_vendor_graph(vendor_id: str, api_key: str | None = None):
                         "tool_result": parsed,
                     }
                 )
-                if msg.name != "render_chart":
-                    step_notes.append(f"{msg.name}: {raw_text[:1200]}")
+                if msg.name == "render_chart":
+                    chart_title = (
+                        parsed.get("title") if isinstance(parsed, dict) else ""
+                    )
+                    chart_kind = (
+                        parsed.get("kind") if isinstance(parsed, dict) else ""
+                    )
+                    step_notes.append(
+                        f"render_chart: ALREADY RENDERED {chart_kind} chart '{chart_title}'"
+                    )
+                else:
+                    step_notes.append(f"{msg.name}: {raw_text[:8000]}")
 
         summary_line = f"Step {state['step_index'] + 1} ({current_step}): " + (
             " | ".join(step_notes) if step_notes else "completed"

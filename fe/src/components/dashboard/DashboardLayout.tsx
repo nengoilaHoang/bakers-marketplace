@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 
 import ErrorBoundary from '@/components/error/ErrorBoundary';
 
+import SiteLayout from '@/components/ui/SiteLayout';
 import { DashboardNavProvider } from './DashboardNavContext';
 import DashboardSidebar, { type DashboardNavItem } from './DashboardSidebar';
-import SiteLayout from '@/components/ui/SiteLayout';
 
 type DashboardLayoutProps = Readonly<{
   // Header của khu, thường là <DashboardHeader />.
@@ -37,7 +37,12 @@ export default function DashboardLayout({
         hideFooter
         className={className}
       >
-        <div className='flex min-h-0 w-full flex-1 flex-col lg:flex-row'>
+        <div
+          data-dashboard-lock-scroll={
+            className?.includes('overflow-hidden') ? '' : undefined
+          }
+          className='flex min-h-0 w-full flex-1 flex-col lg:flex-row'
+        >
           <DashboardSidebar items={nav} label={navLabel} />
           <div className='min-h-0 flex-1 overflow-y-auto'>
             <ErrorBoundary>{children}</ErrorBoundary>

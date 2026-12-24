@@ -350,6 +350,11 @@
     -ms-overflow-style: none; /* IE / Edge */
   }
 
+  /* Lock root scroll when a fixed-height dashboard shell handles its own inner scroll */
+  html:has([data-dashboard-lock-scroll]) {
+    overflow: hidden;
+  }
+
   html:has([data-storefront-view])::-webkit-scrollbar {
     display: none; /* Chrome, Safari, Opera */
   }

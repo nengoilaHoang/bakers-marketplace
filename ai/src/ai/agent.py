@@ -61,7 +61,7 @@ def create_configured_agent(
         middleware.append(
             SummarizationMiddleware(
                 model=llm,
-                trigger=[("messages", 20), ("tokens", 5000)],
+                trigger=[("messages", 20), ("tokens", 20000)],
                 summary_prompt=SUMMARY_PROMPT,
             )
         )
