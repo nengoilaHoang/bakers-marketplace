@@ -1,10 +1,10 @@
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
-import StockLevelBar from '@/components/stock/StockLevelBar';
+import { LineChart, type LineChartPoint } from '@/components/statistics/LineChart';
 import StockStatusBadge from '@/components/stock/StockStatusBadge';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
@@ -58,6 +58,7 @@ function toThresholdForm(product: Product): ThresholdForm {
 const StockDetailPage: NextPageWithLayout = () => {
   const t = useTranslations('vendor.stocks.detail');
   const ts = useTranslations('vendor.stock');
+  const locale = useLocale();
   const router = useRouter();
   const productId =
     typeof router.query.productId === 'string'
@@ -66,6 +67,7 @@ const StockDetailPage: NextPageWithLayout = () => {
   const { account } = useAuth();
 
   const [product, setProduct] = useState<Product | null>(null);
+  const [stockHistory, setStockHistory] = useState<LineChartPoint[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [mode, setMode] = useState<AdjustMode>('add');
@@ -80,14 +82,26 @@ const StockDetailPage: NextPageWithLayout = () => {
     if (!productId) return;
 
     try {
-      const response = await productApi.getById(productId);
+      const [response, historyRes] = await Promise.all([
+        productApi.getById(productId),
+        productApi.getStockHistory(productId).catch(() => ({ data: [] })),
+      ]);
       setProduct(response.data);
       setThresholds(toThresholdForm(response.data));
+      setStockHistory(
+        historyRes.data.map((point) => ({
+          label: new Date(point.recordedAt).toLocaleDateString(locale, {
+            month: 'short',
+            day: 'numeric',
+          }),
+          value: point.stock,
+        })),
+      );
       setLoadError(null);
     } catch (error) {
       setLoadError((error as Error).message);
     }
-  }, [productId]);
+  }, [locale, productId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -232,6 +246,28 @@ const StockDetailPage: NextPageWithLayout = () => {
   const alerts = product.stock?.alerts ?? [];
   const status = getStockStatus(stock, alerts);
   const isOwner = account?.id === product.vendorId;
+  const alertColors: Record<StockAlertType, string> = {
+    MINIMUM: 'var(--color-danger)',
+    REORDER: 'var(--color-warning-strong)',
+    MAXIMUM: 'var(--color-info-strong)',
+  };
+  const chartThresholds = alerts.map((alert) => ({
+    value: alert.threshold,
+    label: ts(`alert.${alert.alertType}`),
+    color: alertColors[alert.alertType],
+  }));
+  const chartData: LineChartPoint[] =
+    stockHistory.length > 0
+      ? stockHistory
+      : [
+          {
+            label: new Date().toLocaleDateString(locale, {
+              month: 'short',
+              day: 'numeric',
+            }),
+            value: stock,
+          },
+        ];
 
   return (
     <DashboardPage
@@ -266,11 +302,13 @@ const StockDetailPage: NextPageWithLayout = () => {
           <span className='text-display font-semibold text-ink'>{stock}</span>{' '}
           <span className='text-lead text-ink-muted'>{product.unit}</span>
         </p>
-        <StockLevelBar
-          stock={stock}
-          unit={product.unit}
-          alerts={alerts}
-          status={status}
+        <LineChart
+          data={chartData}
+          ariaLabel={ts('lineChart.ariaLabel')}
+          emptyMessage={ts('lineChart.empty')}
+          thresholds={chartThresholds}
+          formatValue={(value) => `${value} ${product.unit}`}
+          formatAxisValue={(value) => String(value)}
         />
       </Panel>
 

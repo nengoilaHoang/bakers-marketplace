@@ -16,6 +16,10 @@
     "levelBar": {
       "ariaLabel": "Mức tồn kho"
     },
+    "lineChart": {
+      "ariaLabel": "Biểu đồ mức tồn kho",
+      "empty": "Chưa có lịch sử tồn kho."
+    },
     "loadError": "Không thể tải tồn kho. Vui lòng thử lại."
   },
   "nav": {

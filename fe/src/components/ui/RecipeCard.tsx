@@ -63,6 +63,7 @@ export default function RecipeCard({
           <CoverMedia
             src={recipe.coverImgUrl}
             alt={t('imageAlt', { title: recipe.title })}
+            autoPlay
             loading='lazy'
             className='size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'
           />

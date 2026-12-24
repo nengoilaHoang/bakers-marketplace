@@ -770,6 +770,24 @@ class ProductDAO {
     return updated > 0;
   }
 
+  public async getStockHistory(
+    productId: string,
+    days = 45,
+  ): Promise<
+    Array<{ id: string; stock: number; delta: number; recordedAt: Date }>
+  > {
+    const rows = await this.db
+      .instance('product_stock_histories')
+      .select('id', 'stock', 'delta', 'recordedAt')
+      .where('productId', productId)
+      .andWhereRaw("recorded_date >= CURRENT_DATE - (? * INTERVAL '1 day')", [
+        days - 1,
+      ])
+      .orderBy('recordedDate', 'asc');
+
+    return rows;
+  }
+
   public async setAlert(
     productId: string,
     alertType: StockAlertRow['alertType'],

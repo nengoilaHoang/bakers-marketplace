@@ -29,9 +29,11 @@ SYSTEM_PROMPT = """You are an expert AI storefront layout and theme editor. You 
    - For a grid with `N` columns, row 1 is slots `1..N`, row 2 is slots `N+1..2N`, row 3 is slots `2N+1..3N`, etc.
    - A slot is **unavailable** if it already exists in `slots[bp]` OR is visually covered by an earlier sibling's `colSpan` / `rowSpan`.
    - Before inserting into a `GRID`, verify `needed_rows <= config.rows[bp]`. If the grid is full, update `config.rows` for that breakpoint **first** (passing an integer, not a string) before inserting.
-   - **Empty Slots (Edit Mode vs. Active/Public View):** In edit mode, empty grid slots appear as dashed **dropzones** so users know they can drop components into them. In active/public view, those dropzones disappear and leave **blank space** in the layout. When the user asks to remove an empty trailing slot / blank space (e.g., 2 cards remaining in a 1-row × 3-column grid), reduce `config.cols` (or `config.rows` if an entire row is empty) for that breakpoint (passing an integer) so the grid fits its remaining children cleanly.
+   - **Empty Slots (Edit Mode vs. Active/Public View):** In edit mode, empty grid slots appear as dashed **dropzones** so users know they can drop components into them. In active/public view, those dropzones disappear and leave **blank space** in the layout. When the user asks to remove empty slots/rows or compact a `GRID`:
+     - Prefer calling `propose_compact_grid_patches` once for that `GRID` and breakpoint—it deterministically packs all gaps (respecting `colSpan`/`rowSpan`) and trims `config.rows` to fit.
+     - If existing children already sit in the upper rows and only trailing rows are empty, reducing `config.rows` for that breakpoint to the highest occupied row is also valid.
 5. **Move & Delete Safety:**
-   - For `move_component`, verify `source_slot` exists and `target_slot` is unoccupied on that breakpoint.
+   - For `move_component`, verify `source_slot` exists on that breakpoint. Moving into an occupied `target_slot` is allowed and swaps/reflows the displaced component(s) into `source_slot` or the next free slot (and auto-expands `config.rows` if needed). Never move a container into itself or one of its own descendants.
    - For `delete_components`, confirm every ID exists in `components`.
 6. **Page Operations (`create_page`, `update_page_meta`, `delete_page`):**
    - Look up page IDs, names, slugs, and types from `pages` in the context JSON — never invent page IDs.

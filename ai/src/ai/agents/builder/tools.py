@@ -33,6 +33,7 @@ PATCH_TOOL_NAMES = {
     "propose_update_component_patch",
     "propose_move_component_patch",
     "propose_delete_components_patch",
+    "propose_compact_grid_patches",
 }
 
 
@@ -233,6 +234,23 @@ def propose_delete_components_patch(
     return patch.model_dump(exclude_none=True)
 
 
+@tool
+def propose_compact_grid_patches(
+    summary: str,
+    page_id: str,
+    grid_id: str,
+    breakpoint: DeviceBreakpoint,
+) -> dict:
+    """Deterministically pack all children in a GRID component to eliminate empty gaps between slots and trim trailing empty rows for the given breakpoint."""
+    return {
+        "op": "_compact_grid",
+        "summary": summary,
+        "page_id": page_id,
+        "grid_id": grid_id,
+        "breakpoint": breakpoint,
+    }
+
+
 def create_tools(
     embeddings: Embeddings,
     vendor_id: str | None = None,
@@ -294,4 +312,5 @@ def create_tools(
         propose_update_component_patch,
         propose_move_component_patch,
         propose_delete_components_patch,
+        propose_compact_grid_patches,
     ]

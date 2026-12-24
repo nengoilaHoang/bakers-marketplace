@@ -1,14 +1,14 @@
 import { FlattenComponent } from '@/utils/flattenLayout';
 import { getBaseLayoutClassesAndStyle } from '@/utils/layoutClasses';
 import {
-    Draggable,
-    DragOperation,
-    Droppable,
-    Modifier,
+	Draggable,
+	DragOperation,
+	Droppable,
+	Modifier,
 } from '@dnd-kit/abstract';
 import type { Coordinates } from '@dnd-kit/geometry';
 import { useDraggable } from '@dnd-kit/react';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import useStorefrontCanvasContext from './useStorefrontCanvasContext';
 import useStorefrontLayoutContext from './useStorefrontLayoutContext';
 
@@ -37,6 +37,8 @@ export class GrabOffsetModifier extends Modifier {
   }
 }
 
+const COMPONENT_MODIFIERS = [GrabOffsetModifier];
+
 const useLayoutComponent = ({
   component,
   sourceParentId,
@@ -61,8 +63,13 @@ const useLayoutComponent = ({
   const isDefaultFocusTarget = selectedComponentId === null && isRoot;
   const tabIndex = isSelected || isDefaultFocusTarget ? 0 : -1;
 
-  const { ref, handleRef, isDragging, isDropping } = useDraggable({
-    id: component.id,
+  const {
+    ref: draggableRef,
+    handleRef,
+    isDragging,
+    isDropping,
+  } = useDraggable({
+    id: `${component.id}:${sourceParentId ?? ''}:${sourceSlot ?? 0}`,
     type: component.componentCategory,
     disabled: isPreview || isRoot || isResizing, // disabled when isPreview to allow the parent div to be draggable
     data: {
@@ -71,8 +78,30 @@ const useLayoutComponent = ({
       sourceSlot,
       isPreview,
     },
-    modifiers: [GrabOffsetModifier],
+    modifiers: COMPONENT_MODIFIERS,
   });
+
+  const cleanupPointerRef = useRef<(() => void) | null>(null);
+  const ref = useCallback(
+    (node: HTMLElement | null) => {
+      cleanupPointerRef.current?.();
+      cleanupPointerRef.current = null;
+      draggableRef(node);
+
+      // @dnd-kit PointerSensor binds native `pointerdown` on each draggable DOM node,
+      // so attach `stopPropagation` directly when the ref attaches.
+      if (node && !isPreview && !isRoot) {
+        const stopBubble = (e: PointerEvent) => {
+          e.stopPropagation();
+        };
+        node.addEventListener('pointerdown', stopBubble);
+        cleanupPointerRef.current = () => {
+          node.removeEventListener('pointerdown', stopBubble);
+        };
+      }
+    },
+    [draggableRef, isPreview, isRoot],
+  );
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {

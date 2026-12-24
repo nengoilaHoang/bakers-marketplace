@@ -25,6 +25,7 @@ from .agent import (
 )
 from .tools import PATCH_TOOL_NAMES, create_tools
 from ...retry import ModelCallRetryMiddleware, call_with_retry
+from ...schemas import MoveComponentPatch, UpdateComponentPatch
 
 logger = logging.getLogger(__name__)
 
@@ -161,7 +162,7 @@ PLANNER_PROMPT = """You are the task planner for a storefront builder AI agent.
 1. **No edits needed:** For questions, greetings, or explanations, do NOT call `write_todos`. Reply directly without calling any tool.
 2. **Atomic steps:** When edits are needed, call `write_todos` once with 1 to {max_steps} small, ordered, atomic items. Mark the first item `"in_progress"` and all remaining items `"pending"`.
 3. **Full GRID inserts:** If inserting into a full `GRID`, make item 1 increase `config.rows` (or `config.cols`) for the target breakpoint, and item 2 insert the component.
-4. **Removing empty trailing GRID slots:** Trailing empty slots render as dashed dropzones in edit mode and blank space in public view. To remove them, first move remaining child components to close any gaps, then reduce `config.cols` (e.g., 2 cards in a 1x3 grid -> `cols: 2`) or `config.rows` (for an entire empty row).
+4. **Removing empty GRID slots / compacting gaps:** Trailing empty slots render as dashed dropzones in edit mode and blank space in public view. Use each `GRID`'s `gridMap` (`rowsView` and `emptySlots`) to see which slots are actually `[EMPTY]` vs. covered by a `colSpan`/`rowSpan`. When the user asks to remove empty slots/rows or compact a `GRID`, plan a **single** step to compact that `GRID` (the executor will call `propose_compact_grid_patches`, which deterministically packs gaps and trims `config.rows`). If existing children already pack the upper rows and only trailing rows are `[EMPTY]`, reducing `config.rows` alone also works.
 5. **Deleting all pages:** Plan `delete_page` items for every page where `type != "HOME"` and leave `HOME` untouched. Never refuse the entire request just because `HOME` cannot be deleted.
 6. **Creating pages:** Check `pages` in the context first: pick an appropriate standard `type` (`HOME`, `ABOUT_US`, `SEARCH`, `COLLECTION`, `COLLECTION_LIST`, `PRODUCT`) if that type is not already in `pages` and matches the request; otherwise use `CUSTOM`. If the user also asks to add or edit components on the new page, plan `create_page` as step 1, then split adding/editing components into small atomic steps (after step 1, the active page context automatically switches to the new page's root).
 7. **Scope & ID Security:** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, do NOT call `write_todos` so the request is ignored/refused.
@@ -180,7 +181,7 @@ Execute **ONLY** step {step_num} of {total_steps}:
 1. **Tool calls:** Call the matching `propose_*_patch` tool(s) using exact component/page IDs from the context below.
 2. **No duplicates:** Never repeat an already completed patch. If this step is already satisfied by a completed patch, call no tools.
 3. **1-indexed slots:** Grid and composite slots start at `1` (never `0`).
-4. **Grid spans:** Ensure `colSpan` fits within `cols` and `colSpan`/`rowSpan` do not overlap occupied slots.
+4. **Grid spans & compacting:** Ensure `colSpan` fits within `cols` and `colSpan`/`rowSpan` do not overlap occupied slots; never move a component into a slot already covered by another child's `colSpan`/`rowSpan` unless you intend to swap/displace it. To remove gaps and/or trim trailing empty rows on a `GRID`, call `propose_compact_grid_patches` in a single call instead of chaining manual `propose_move_component_patch` calls.
 5. **Non-responsive paths:** Do NOT pass `bp` when updating `config.content.body`, `config.label`, `config.url`, or `config.altText`.
 6. **Component formats:** For `RICH_TEXT`, `config.content` must be `{{"body": "...", "format": "html"}}`. For `surfaceTheme`, use valid theme tokens or `#RGB`/`#RRGGBB`/`#RRGGBBAA` hex colors.
 {error_block}
@@ -329,8 +330,67 @@ def _extract_summary_text(config: dict) -> dict:
     return summary
 
 
+def _build_grid_map(
+    comp: dict[str, Any],
+    raw_components: dict[str, Any],
+    bp: str,
+) -> dict[str, Any] | None:
+    if comp.get("componentType") != "GRID":
+        return None
+    cfg = comp.get("config") or {}
+    cols = _get_bp_int(cfg, "cols", bp) or 1
+    rows = _get_bp_int(cfg, "rows", bp) or 1
+    bp_slots = (comp.get("slots") or {}).get(bp) or {}
+    if cols < 1 or rows < 1:
+        return None
+
+    grid: dict[int, str] = {}
+    for slot_key, cid in bp_slots.items():
+        try:
+            start = int(slot_key)
+        except (TypeError, ValueError):
+            continue
+        if start < 1:
+            continue
+        child = raw_components.get(cid)
+        child_cfg = child.get("config") if isinstance(child, dict) else None
+        cs = min(_get_span(child_cfg, "colSpan", bp), cols)
+        rs = _get_span(child_cfg, "rowSpan", bp)
+        child_name = (
+            (child.get("name") if isinstance(child, dict) else None) or cid
+        )
+        for cell in _get_cells_for_item(start, cs, rs, cols):
+            grid[cell] = child_name
+
+    visual_rows = max(rows, max(((c - 1) // cols + 1 for c in grid), default=1))
+    row_lines: list[str] = []
+    empty_slots: list[int] = []
+    for r in range(visual_rows):
+        cells_str: list[str] = []
+        for c in range(cols):
+            slot_num = r * cols + c + 1
+            occupant = grid.get(slot_num)
+            if occupant:
+                cells_str.append(f"{slot_num}:{occupant}")
+            else:
+                cells_str.append(f"{slot_num}:[EMPTY]")
+                empty_slots.append(slot_num)
+        row_lines.append(" | ".join(cells_str))
+
+    return {
+        "bp": bp,
+        "cols": cols,
+        "rows": rows,
+        "rowsView": row_lines,
+        "emptySlots": empty_slots,
+    }
+
+
 def compact_context(context: dict) -> dict:
     selected_id = context.get("selectedComponentId")
+    active_bp = context.get("breakpoint") or "desktop"
+    if active_bp == "fluid":
+        active_bp = "desktop"
     raw_components = context.get("components")
     components: list[dict] = []
 
@@ -338,18 +398,20 @@ def compact_context(context: dict) -> dict:
         for cid, comp in raw_components.items():
             if not isinstance(comp, dict):
                 continue
+            grid_map = _build_grid_map(comp, raw_components, active_bp)
             if cid == selected_id:
-                components.append(
-                    {
-                        "id": cid,
-                        "selected": True,
-                        "name": comp.get("name"),
-                        "category": comp.get("componentCategory"),
-                        "type": comp.get("componentType"),
-                        "slots": comp.get("slots"),
-                        "config": comp.get("config"),
-                    }
-                )
+                selected_entry: dict = {
+                    "id": cid,
+                    "selected": True,
+                    "name": comp.get("name"),
+                    "category": comp.get("componentCategory"),
+                    "type": comp.get("componentType"),
+                    "slots": comp.get("slots"),
+                    "config": comp.get("config"),
+                }
+                if grid_map is not None:
+                    selected_entry["gridMap"] = grid_map
+                components.append(selected_entry)
                 continue
             entry: dict = {
                 "id": cid,
@@ -359,6 +421,8 @@ def compact_context(context: dict) -> dict:
             }
             if isinstance(comp.get("slots"), dict):
                 entry["slots"] = comp["slots"]
+            if grid_map is not None:
+                entry["gridMap"] = grid_map
             if isinstance(comp.get("config"), dict):
                 entry.update(_extract_summary_text(comp["config"]))
             components.append(entry)
@@ -552,6 +616,133 @@ def _get_bp_int(cfg: Any, key: str, bp: str) -> int | None:
         if isinstance(val, int):
             return val
     return None
+
+
+def _get_cells_for_item(
+    start_slot: int,
+    col_span: int,
+    row_span: int,
+    cols: int,
+) -> list[int]:
+    if start_slot < 1 or cols < 1:
+        return []
+    start_idx = start_slot - 1
+    start_row = start_idx // cols
+    start_col = start_idx % cols
+    clamped_cs = min(col_span, cols)
+    return [
+        r * cols + c + 1
+        for r in range(start_row, start_row + row_span)
+        for c in range(start_col, start_col + clamped_cs)
+    ]
+
+
+def _clamp_slot_to_cols(target_slot: int, col_span: int, cols: int) -> int:
+    safe_slot = max(1, target_slot)
+    start_idx = safe_slot - 1
+    row = start_idx // cols
+    col = start_idx % cols
+    max_col = max(0, cols - min(col_span, cols))
+    return row * cols + min(col, max_col) + 1
+
+
+def _can_place_at(
+    start_slot: int,
+    col_span: int,
+    row_span: int,
+    cols: int,
+    occupied: set[int],
+    is_grid: bool,
+) -> bool:
+    if start_slot < 1:
+        return False
+    if not is_grid:
+        return start_slot not in occupied
+    clamped_cs = min(col_span, cols)
+    if ((start_slot - 1) % cols) + clamped_cs > cols:
+        return False
+    return all(
+        cell not in occupied
+        for cell in _get_cells_for_item(start_slot, clamped_cs, row_span, cols)
+    )
+
+
+def _find_free_slot(
+    occupied: set[int],
+    col_span: int,
+    row_span: int,
+    cols: int,
+    is_grid: bool,
+    preferred_slot: int | None = None,
+) -> int:
+    if preferred_slot is not None and _can_place_at(
+        preferred_slot, col_span, row_span, cols, occupied, is_grid
+    ):
+        return preferred_slot
+    candidate = 1
+    while not _can_place_at(candidate, col_span, row_span, cols, occupied, is_grid):
+        candidate += 1
+    return candidate
+
+
+def _is_self_or_descendant(
+    root_id: str,
+    candidate_id: str,
+    components: dict[str, Any],
+    bp: str,
+) -> bool:
+    stack = [root_id]
+    seen: set[str] = set()
+    while stack:
+        current_id = stack.pop()
+        if current_id == candidate_id:
+            return True
+        if current_id in seen:
+            continue
+        seen.add(current_id)
+        node = components.get(current_id)
+        if not isinstance(node, dict):
+            continue
+        if node.get("componentCategory") == "COMPOSITE":
+            bp_slots = (node.get("slots") or {}).get(bp) or {}
+            stack.extend(bp_slots.values())
+        elif node.get("componentCategory") == "REPEATER" and node.get("itemTemplate"):
+            stack.append(node["itemTemplate"])
+    return False
+
+
+def _ensure_grid_rows(
+    parent: dict[str, Any],
+    bp_slots: dict[str, str],
+    components: dict[str, Any],
+    bp: str,
+) -> None:
+    if parent.get("componentType") != "GRID":
+        return
+    cfg = parent.get("config")
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("rows"), dict):
+        return
+    current_rows = cfg["rows"].get(bp)
+    cols = _get_bp_int(cfg, "cols", bp) or 1
+    if not isinstance(current_rows, int) or cols < 1:
+        return
+    max_needed = current_rows
+    for slot_key, cid in bp_slots.items():
+        try:
+            start = int(slot_key)
+        except (TypeError, ValueError):
+            continue
+        if start < 1:
+            continue
+        child = components.get(cid)
+        rs = _get_span(
+            child.get("config") if isinstance(child, dict) else None, "rowSpan", bp
+        )
+        end_row = ((start - 1) // cols) + rs
+        if end_row > max_needed:
+            max_needed = end_row
+    if max_needed > current_rows:
+        cfg["rows"][bp] = max_needed
 
 
 def _compute_occupied_cells(
@@ -867,6 +1058,22 @@ def validate_and_apply_patch(
                 return False, [
                     f"{pathname} must be a positive integer (got {value!r})."
                 ]
+            if (
+                pathname == "config.rows"
+                and bp
+                and target.get("componentType") == "GRID"
+            ):
+                bp_slots = (target.get("slots") or {}).get(bp) or {}
+                cols = _get_bp_int(target.get("config"), "cols", bp) or 1
+                occupied = _compute_occupied_cells(bp_slots, components, cols, bp)
+                if occupied and cols > 0:
+                    max_occupied_row = max((cell - 1) // cols for cell in occupied) + 1
+                    if value < max_occupied_row:
+                        return False, [
+                            f"Cannot reduce config.rows to {value} on '{bp}': "
+                            f"occupied cells reach row {max_occupied_row}. "
+                            f"Set config.rows to at least {max_occupied_row}."
+                        ]
         if pathname in {"config.contentPosition", "config.ctaPosition"}:
             if not bp:
                 return False, [
@@ -944,10 +1151,17 @@ def validate_and_apply_patch(
     if op == "move_component":
         bp = patch.get("breakpoint") or "desktop"
         src_parent_id = patch.get("source_parent_id") or patch.get("sourceParentId")
-        src_slot = str(patch.get("source_slot", patch.get("sourceSlot", "")))
+        src_slot_raw = patch.get("source_slot", patch.get("sourceSlot", ""))
         dst_parent_id = patch.get("target_parent_id") or patch.get("targetParentId")
-        dst_slot = str(patch.get("target_slot", patch.get("targetSlot", "")))
+        dst_slot_raw = patch.get("target_slot", patch.get("targetSlot", ""))
 
+        try:
+            src_slot_int = int(src_slot_raw)
+            dst_slot_int = int(dst_slot_raw)
+        except (TypeError, ValueError):
+            return False, ["source_slot and target_slot must be valid integers."]
+
+        src_slot = str(src_slot_int)
         src_parent = components.get(src_parent_id)
         dst_parent = components.get(dst_parent_id)
         if not isinstance(src_parent, dict):
@@ -961,15 +1175,119 @@ def validate_and_apply_patch(
             return False, [
                 f"Source slot {src_slot} on '{src_parent.get('name') or src_parent_id}' ({bp}) is empty."
             ]
-        if (src_parent_id != dst_parent_id or src_slot != dst_slot) and (
-            dst_slot in dst_slots
-        ):
+
+        moved_id = src_slots[src_slot]
+        if _is_self_or_descendant(moved_id, dst_parent_id, components, bp):
             return False, [
-                f"Target slot {dst_slot} on '{dst_parent.get('name') or dst_parent_id}' ({bp}) is already occupied."
+                f"Cannot move '{moved_id}' into itself or one of its own descendants."
             ]
 
-        moved_id = src_slots.pop(src_slot)
-        dst_slots[dst_slot] = moved_id
+        is_src_grid = src_parent.get("componentType") == "GRID"
+        is_bento_src = (
+            is_src_grid
+            and isinstance(src_parent.get("config"), dict)
+            and src_parent["config"].get("layout") == "BENTO"
+        )
+        is_dst_grid = dst_parent.get("componentType") == "GRID"
+        is_bento_dst = (
+            is_dst_grid
+            and isinstance(dst_parent.get("config"), dict)
+            and dst_parent["config"].get("layout") == "BENTO"
+        )
+
+        src_cols = (_get_bp_int(src_parent.get("config"), "cols", bp) or 1) if is_src_grid else 1
+        dst_cols = (_get_bp_int(dst_parent.get("config"), "cols", bp) or 1) if is_dst_grid else 1
+
+        moved_comp = components.get(moved_id) if isinstance(components.get(moved_id), dict) else {}
+        moved_cfg = moved_comp.get("config") if isinstance(moved_comp, dict) else None
+        moved_cs = min(_get_span(moved_cfg, "colSpan", bp), dst_cols) if is_bento_dst else 1
+        moved_rs = _get_span(moved_cfg, "rowSpan", bp) if is_bento_dst else 1
+
+        effective_dst_slot = (
+            _clamp_slot_to_cols(dst_slot_int, moved_cs, dst_cols)
+            if is_bento_dst
+            else max(1, dst_slot_int)
+        )
+        if src_parent_id == dst_parent_id and effective_dst_slot == src_slot_int:
+            return True, []
+
+        # Collect any existing children in dst_parent covered by moved_id's footprint
+        covered: list[tuple[str, str, int, int]] = []
+        if is_bento_dst:
+            target_cells = set(
+                _get_cells_for_item(effective_dst_slot, moved_cs, moved_rs, dst_cols)
+            )
+            for k, cid in list(dst_slots.items()):
+                if cid == moved_id:
+                    continue
+                try:
+                    c_start = int(k)
+                except (TypeError, ValueError):
+                    continue
+                c_comp = components.get(cid)
+                c_cfg = c_comp.get("config") if isinstance(c_comp, dict) else None
+                c_cs = min(_get_span(c_cfg, "colSpan", bp), dst_cols)
+                c_rs = _get_span(c_cfg, "rowSpan", bp)
+                if any(
+                    cell in target_cells
+                    for cell in _get_cells_for_item(c_start, c_cs, c_rs, dst_cols)
+                ):
+                    covered.append((k, cid, c_cs, c_rs))
+            covered.sort(key=lambda entry: int(entry[0]))
+        else:
+            eff_key = str(effective_dst_slot)
+            if eff_key in dst_slots and dst_slots[eff_key] != moved_id:
+                covered.append((eff_key, dst_slots[eff_key], 1, 1))
+
+        if src_parent_id != dst_parent_id:
+            for _, cid, _, _ in covered:
+                if _is_self_or_descendant(cid, src_parent_id, components, bp):
+                    return False, [
+                        f"Cannot swap displaced component '{cid}' into '{src_parent_id}' (cycle)."
+                    ]
+
+        src_slots.pop(src_slot, None)
+        for k, _, _, _ in covered:
+            dst_slots.pop(k, None)
+        dst_slots[str(effective_dst_slot)] = moved_id
+
+        if src_parent_id == dst_parent_id:
+            occupied = _compute_occupied_cells(
+                dst_slots, components, dst_cols if is_bento_dst else 0, bp
+            )
+            for _, cid, c_cs, c_rs in covered:
+                dest_slot = _find_free_slot(
+                    occupied, c_cs, c_rs, dst_cols, is_bento_dst, src_slot_int
+                )
+                dst_slots[str(dest_slot)] = cid
+                if is_bento_dst:
+                    occupied.update(_get_cells_for_item(dest_slot, c_cs, c_rs, dst_cols))
+                else:
+                    occupied.add(dest_slot)
+            if is_bento_dst:
+                _ensure_grid_rows(dst_parent, dst_slots, components, bp)
+        else:
+            src_occupied = _compute_occupied_cells(
+                src_slots, components, src_cols if is_src_grid else 0, bp
+            )
+            for _, cid, _, _ in covered:
+                c_comp = components.get(cid)
+                c_cfg = c_comp.get("config") if isinstance(c_comp, dict) else None
+                c_cs = min(_get_span(c_cfg, "colSpan", bp), src_cols) if is_src_grid else 1
+                c_rs = _get_span(c_cfg, "rowSpan", bp) if is_src_grid else 1
+                dest_slot = _find_free_slot(
+                    src_occupied, c_cs, c_rs, src_cols, is_src_grid, src_slot_int
+                )
+                src_slots[str(dest_slot)] = cid
+                if is_src_grid:
+                    src_occupied.update(_get_cells_for_item(dest_slot, c_cs, c_rs, src_cols))
+                else:
+                    src_occupied.add(dest_slot)
+            if is_bento_dst:
+                _ensure_grid_rows(dst_parent, dst_slots, components, bp)
+            if is_bento_src:
+                _ensure_grid_rows(src_parent, src_slots, components, bp)
+
         return True, []
 
     if op == "delete_components":
@@ -1233,8 +1551,141 @@ def validate_and_apply_patch(
             ]
         return True, []
 
+    if op == "_compact_grid_error":
+        return False, [patch.get("error") or "Invalid compact_grid request."]
+
     # Theme ops are validated by be/ Zod schema
     return True, []
+
+
+def _expand_compact_grid_patches(
+    layout: dict[str, Any],
+    request: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Expand a `_compact_grid` macro into deterministic `move_component` and `update_component` patches."""
+    grid_id = request.get("grid_id") or request.get("gridId") or ""
+    page_id = request.get("page_id") or request.get("pageId") or ""
+    bp = request.get("breakpoint") or "desktop"
+    summary = (request.get("summary") or "Compact grid layout").strip()
+
+    candidate = copy.deepcopy(layout)
+    components = candidate.get("components") or {}
+    grid = components.get(grid_id)
+    if not isinstance(grid, dict) or grid.get("componentType") != "GRID":
+        return [
+            {
+                "op": "_compact_grid_error",
+                "error": f"Component '{grid_id}' is not a valid GRID component.",
+            }
+        ]
+
+    grid_name = grid.get("name") or grid_id
+    cfg = grid.get("config") if isinstance(grid.get("config"), dict) else {}
+    cols = _get_bp_int(cfg, "cols", bp) or 1
+    is_bento = cfg.get("layout") == "BENTO"
+    slots_dict = (grid.get("slots") or {}).get(bp) or {}
+
+    ordered_items: list[tuple[int, str]] = []
+    for k, cid in slots_dict.items():
+        try:
+            ordered_items.append((int(k), cid))
+        except (TypeError, ValueError):
+            continue
+    ordered_items.sort(key=lambda pair: pair[0])
+
+    # Compute ideal top-left packed target slot for every child in order
+    target_occupied: set[int] = set()
+    target_slots: dict[str, int] = {}
+    item_spans: dict[str, tuple[int, int]] = {}
+    for _, cid in ordered_items:
+        c_comp = components.get(cid) if isinstance(components.get(cid), dict) else {}
+        c_cfg = c_comp.get("config") if isinstance(c_comp, dict) else None
+        cs = min(_get_span(c_cfg, "colSpan", bp), cols) if is_bento else 1
+        rs = _get_span(c_cfg, "rowSpan", bp) if is_bento else 1
+        item_spans[cid] = (cs, rs)
+        slot = _find_free_slot(target_occupied, cs, rs, cols, is_bento)
+        target_slots[cid] = slot
+        if is_bento:
+            target_occupied.update(_get_cells_for_item(slot, cs, rs, cols))
+        else:
+            target_occupied.add(slot)
+
+    patches: list[dict[str, Any]] = []
+    max_iters = len(ordered_items) * 3 + 5
+    for _ in range(max_iters):
+        cur_slots = ((components.get(grid_id) or {}).get("slots") or {}).get(bp) or {}
+        cur_pos: dict[str, int] = {}
+        cur_cells: dict[str, set[int]] = {}
+        for k, cid in cur_slots.items():
+            try:
+                s_int = int(k)
+            except (TypeError, ValueError):
+                continue
+            cur_pos[cid] = s_int
+            cs, rs = item_spans.get(cid, (1, 1))
+            cur_cells[cid] = (
+                set(_get_cells_for_item(s_int, cs, rs, cols)) if is_bento else {s_int}
+            )
+
+        mismatched = [cid for _, cid in ordered_items if cur_pos.get(cid) != target_slots[cid]]
+        if not mismatched:
+            break
+
+        # Prefer moving an item whose target cells are currently free to avoid unnecessary swaps
+        chosen_cid = mismatched[0]
+        for cid in mismatched:
+            cs, rs = item_spans.get(cid, (1, 1))
+            dst_cells = (
+                set(_get_cells_for_item(target_slots[cid], cs, rs, cols))
+                if is_bento
+                else {target_slots[cid]}
+            )
+            occupied_by_others = set().union(
+                *(cells for other_id, cells in cur_cells.items() if other_id != cid)
+            )
+            if not (dst_cells & occupied_by_others):
+                chosen_cid = cid
+                break
+
+        c_comp = components.get(chosen_cid) if isinstance(components.get(chosen_cid), dict) else {}
+        c_name = c_comp.get("name") or chosen_cid
+        move_patch = MoveComponentPatch(
+            summary=f"Move '{c_name}' from slot {cur_pos[chosen_cid]} to slot {target_slots[chosen_cid]} in '{grid_name}' ({bp})",
+            page_id=page_id,
+            breakpoint=bp,
+            source_parent_id=grid_id,
+            source_slot=cur_pos[chosen_cid],
+            target_parent_id=grid_id,
+            target_slot=target_slots[chosen_cid],
+        ).model_dump(exclude_none=True)
+
+        ok, errs = validate_and_apply_patch(candidate, move_patch)
+        if not ok:
+            return [{"op": "_compact_grid_error", "error": "; ".join(errs)}]
+        patches.append(move_patch)
+
+    final_slots = ((components.get(grid_id) or {}).get("slots") or {}).get(bp) or {}
+    final_occupied = _compute_occupied_cells(final_slots, components, cols, bp)
+    needed_rows = (
+        max((cell - 1) // cols for cell in final_occupied) + 1
+        if final_occupied and cols > 0
+        else 1
+    )
+    current_rows = _get_bp_int(
+        (components.get(grid_id) or {}).get("config"), "rows", bp
+    )
+    if current_rows != needed_rows:
+        row_patch = UpdateComponentPatch(
+            summary=f"{summary} (set rows={needed_rows} on {bp})",
+            page_id=page_id,
+            target_component_id=grid_id,
+            pathname="config.rows",
+            value=needed_rows,
+            bp=bp,
+        ).model_dump(exclude_none=True)
+        patches.append(row_patch)
+
+    return patches
 
 
 @lru_cache(maxsize=32)
@@ -1403,7 +1854,15 @@ def build_graph(api_key: str | None = None, vendor_id: str | None = None):
                     else None
                 )
                 if patch is not None:
-                    step_patches.append(patch)
+                    if patch.get("op") == "_compact_grid":
+                        sim_layout = copy.deepcopy(state["working_layout"])
+                        for prev_patch in step_patches:
+                            validate_and_apply_patch(sim_layout, prev_patch)
+                        step_patches.extend(
+                            _expand_compact_grid_patches(sim_layout, patch)
+                        )
+                    else:
+                        step_patches.append(patch)
                 else:
                     # Only log non-patch tool calls here; verified patches are
                     # appended in verify_node so failed retries never reach FE.

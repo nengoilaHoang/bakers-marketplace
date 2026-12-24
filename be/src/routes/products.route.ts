@@ -64,6 +64,7 @@ router.patch('/:id/tags/:tagId', productController.updateTag);
 router.delete('/:id/tags/:name', productController.removeTag);
 
 // stock
+router.get('/:id/stock/history', ...vendorOnly, productController.getStockHistory);
 router.patch('/:id/stock', ...vendorOnly, productController.updateStock);
 router.post('/:id/stock/adjust', ...vendorOnly, productController.adjustStock);
 router.put('/:id/stock/alerts', ...vendorOnly, productController.setAlert);

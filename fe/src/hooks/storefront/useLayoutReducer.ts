@@ -1,3 +1,15 @@
+import {
+  buildOccupiedSet,
+  clampSlotToCols,
+  type CoveredEntry,
+  ensureGridRows,
+  findFreeSlot,
+  getCellsForItem,
+  getCoveredEntries,
+  getSpan,
+  isReferencedInOtherBreakpoint,
+  normalizeMovedConfig,
+} from './layoutGridHelpers';
 import { DeviceBreakpoint } from '@/types/canvas';
 import { PageLayoutType } from '@/types/page-layout';
 import {
@@ -88,11 +100,6 @@ export type LayoutState = {
   newComponents: Set<string>; // Created in FE, not yet in DB
   dirtyComponents: Set<string>; // Existing DB components modified in FE
   removedComponents: Set<string>; // Existing DB components deleted in FE
-  // unplacedComponents: {
-  //   desktop: Set<string>;
-  //   tablet: Set<string>;
-  //   mobile: Set<string>;
-  // };
 };
 
 export type LayoutStateWithRevision = LayoutState & {
@@ -511,6 +518,74 @@ const layoutReducer = (
         return state;
       }
 
+      const isSourceGrid = sourceParent.componentType === 'GRID';
+      const isBentoSourceParent =
+        isSourceGrid && sourceParent.config.layout === 'BENTO';
+      const isTargetGrid = targetParent.componentType === 'GRID';
+      const isBentoTargetParent =
+        isTargetGrid && targetParent.config.layout === 'BENTO';
+
+      const sourceCols = isSourceGrid
+        ? (sourceParent.config.cols?.[breakpoint] ?? 1)
+        : 1;
+      const targetCols = isTargetGrid
+        ? (targetParent.config.cols?.[breakpoint] ?? 1)
+        : 1;
+
+      const draggedComponent = components[draggedComponentId];
+      const draggedColSpan = isBentoTargetParent
+        ? Math.min(
+            getSpan(draggedComponent.config, 'colSpan', breakpoint),
+            targetCols,
+          )
+        : 1;
+      const draggedRowSpan = isBentoTargetParent
+        ? getSpan(draggedComponent.config, 'rowSpan', breakpoint)
+        : 1;
+
+      const effectiveTargetSlot = isBentoTargetParent
+        ? clampSlotToCols(targetSlot, draggedColSpan, targetCols)
+        : targetSlot;
+
+      // Clamping a drop at the right edge could collapse back onto sourceSlot
+      if (
+        sourceParentId === targetParentId &&
+        effectiveTargetSlot === sourceSlot
+      ) {
+        return state;
+      }
+
+      const targetBpSlots = targetParent.slots?.[breakpoint] ?? {};
+
+      // Find every item overlapping the dragged footprint (ignore self)
+      const coveredItems: CoveredEntry[] = isBentoTargetParent
+        ? getCoveredEntries(
+            targetBpSlots,
+            new Set(
+              getCellsForItem(
+                effectiveTargetSlot,
+                draggedColSpan,
+                draggedRowSpan,
+                targetCols,
+              ),
+            ),
+            targetCols,
+            components,
+            breakpoint,
+            draggedComponentId,
+          )
+        : targetBpSlots[effectiveTargetSlot] &&
+            targetBpSlots[effectiveTargetSlot] !== draggedComponentId
+          ? [
+              {
+                id: targetBpSlots[effectiveTargetSlot],
+                slot: effectiveTargetSlot,
+                colSpan: 1,
+                rowSpan: 1,
+              },
+            ]
+          : [];
+
       const isSelfOrDescendant = (
         rootId: string,
         candidateId: string,
@@ -545,39 +620,86 @@ const layoutReducer = (
         return state;
       }
 
-      // If the occupant is an ancestor of the source parent, that
-      // would also create a cycle.
-      const occupantId = targetParent.slots?.[breakpoint]?.[targetSlot];
+      // Must cycle-check every covered item when moving them back to sourceParent
       if (
-        occupantId &&
-        isSelfOrDescendant(occupantId, sourceParentId, breakpoint)
-      )
+        targetParentId !== sourceParentId &&
+        coveredItems.some((item) =>
+          isSelfOrDescendant(item.id, sourceParentId, breakpoint),
+        )
+      ) {
         return state;
+      }
 
       // Mark component as dirty
       const nextDirtyComponents = new Set(dirtyComponents);
-      if (!newComponents.has(targetParentId)) {
-        nextDirtyComponents.add(targetParentId);
-      }
+      const markDirty = (id: string) => {
+        if (!newComponents.has(id)) nextDirtyComponents.add(id);
+      };
 
-      // 1. Moving in the same container
+      // 1. Moving within the SAME container (swap single item or reflow all covered items)
       if (targetParentId === sourceParentId) {
-        const nextBreakpointSlots = { ...sourceParent.slots[breakpoint] };
+        const nextBreakpointSlots: Record<number, string> = {
+          ...sourceParent.slots[breakpoint],
+        };
 
-        // Swap if there is an occupant
-        if (occupantId) {
-          nextBreakpointSlots[sourceSlot] = occupantId;
-        } else {
-          delete nextBreakpointSlots[sourceSlot];
+        delete nextBreakpointSlots[sourceSlot];
+        for (const covered of coveredItems) {
+          delete nextBreakpointSlots[covered.slot];
         }
-        nextBreakpointSlots[targetSlot] = draggedComponentId;
+        nextBreakpointSlots[effectiveTargetSlot] = draggedComponentId;
+
+        // Build occupied set AFTER placing draggedComponentId at its new footprint
+        const occupied = buildOccupiedSet(
+          nextBreakpointSlots,
+          targetCols,
+          components,
+          breakpoint,
+          isBentoTargetParent,
+          new Set(),
+        );
+
+        for (const covered of coveredItems) {
+          const destSlot = findFreeSlot(
+            occupied,
+            covered.colSpan,
+            covered.rowSpan,
+            targetCols,
+            isBentoTargetParent,
+            sourceSlot, // Prefer sourceSlot first so 1-for-1 drops behave like swaps
+          );
+          nextBreakpointSlots[destSlot] = covered.id;
+          if (isBentoTargetParent) {
+            for (const cell of getCellsForItem(
+              destSlot,
+              covered.colSpan,
+              covered.rowSpan,
+              targetCols,
+            )) {
+              occupied.add(cell);
+            }
+          } else {
+            occupied.add(destSlot);
+          }
+        }
+
+        markDirty(sourceParentId);
+
+        const nextParentConfig = isBentoTargetParent
+          ? ensureGridRows(
+              sourceParent,
+              nextBreakpointSlots,
+              components,
+              breakpoint,
+            )
+          : sourceParent.config;
 
         return {
           ...state,
           components: {
-            ...state.components,
+            ...components,
             [sourceParentId]: {
               ...sourceParent,
+              config: nextParentConfig,
               slots: {
                 desktop: sourceParent.slots.desktop ?? {},
                 mobile: sourceParent.slots.mobile ?? {},
@@ -590,157 +712,154 @@ const layoutReducer = (
         };
       }
 
-      // 2. Moving to another container
-      const newSourceSlots = { ...sourceParent.slots[breakpoint] };
-      const newTargetSlots = { ...targetParent.slots?.[breakpoint] };
+      // 2. Moving to ANOTHER container (move all covered items back to sourceParent)
+      const newSourceSlots: Record<number, string> = {
+        ...sourceParent.slots[breakpoint],
+      };
+      const newTargetSlots: Record<number, string> = { ...targetBpSlots };
 
-      if (occupantId) {
-        newSourceSlots[sourceSlot] = occupantId;
-      } else {
-        delete newSourceSlots[sourceSlot];
+      delete newSourceSlots[sourceSlot];
+      for (const covered of coveredItems) {
+        delete newTargetSlots[covered.slot];
       }
-      newTargetSlots[targetSlot] = draggedComponentId;
+      newTargetSlots[effectiveTargetSlot] = draggedComponentId;
 
-      const newSourceChildren = sourceParent.children.filter(
-        (childId) => childId !== draggedComponentId,
+      const sourceOccupied = buildOccupiedSet(
+        newSourceSlots,
+        sourceCols,
+        components,
+        breakpoint,
+        isSourceGrid,
+        new Set(),
       );
-      const newTargetChildren = [
-        ...(targetParent.children || []),
-        draggedComponentId,
-      ];
 
-      // Mark both parents as dirty if they are not new components
-      if (!newComponents.has(targetParentId)) {
-        nextDirtyComponents.add(sourceParentId);
+      const nextComponents: Record<string, FlattenComponent> = {
+        ...components,
+        [draggedComponentId]: normalizeMovedConfig(
+          draggedComponent,
+          isBentoTargetParent,
+        ),
+      };
+
+      markDirty(sourceParentId);
+      markDirty(targetParentId);
+      markDirty(draggedComponentId);
+
+      const movedBackIds: string[] = [];
+      for (const covered of coveredItems) {
+        const item = components[covered.id];
+        const cs = isSourceGrid
+          ? Math.min(getSpan(item?.config, 'colSpan', breakpoint), sourceCols)
+          : 1;
+        const rs = isSourceGrid
+          ? getSpan(item?.config, 'rowSpan', breakpoint)
+          : 1;
+
+        const destSlot = findFreeSlot(
+          sourceOccupied,
+          cs,
+          rs,
+          sourceCols,
+          isSourceGrid,
+          sourceSlot,
+        );
+        newSourceSlots[destSlot] = covered.id;
+        movedBackIds.push(covered.id);
+
+        if (isSourceGrid) {
+          for (const cell of getCellsForItem(destSlot, cs, rs, sourceCols)) {
+            sourceOccupied.add(cell);
+          }
+        } else {
+          sourceOccupied.add(destSlot);
+        }
+
+        if (item) {
+          nextComponents[covered.id] = normalizeMovedConfig(
+            item,
+            isBentoSourceParent,
+          );
+          markDirty(covered.id);
+        }
       }
-      if (!newComponents.has(sourceParentId)) {
-        nextDirtyComponents.add(targetParentId);
-      }
 
-      // Mark the dragged component as dirty if it is not a new component
-      if (!newComponents.has(draggedComponentId)) {
-        nextDirtyComponents.add(draggedComponentId);
-      }
+      // Keep parent.children accurate (only remove if absent on all other breakpoints)
+      const coveredIdSet = new Set(movedBackIds);
+      const newSourceChildren = Array.from(
+        new Set([
+          ...sourceParent.children.filter(
+            (cid) =>
+              cid !== draggedComponentId ||
+              isReferencedInOtherBreakpoint(
+                sourceParent.slots,
+                cid,
+                breakpoint,
+              ),
+          ),
+          ...movedBackIds,
+        ]),
+      );
+      const newTargetChildren = Array.from(
+        new Set([
+          ...(targetParent.children ?? []).filter(
+            (cid) =>
+              !coveredIdSet.has(cid) ||
+              isReferencedInOtherBreakpoint(
+                targetParent.slots,
+                cid,
+                breakpoint,
+              ),
+          ),
+          draggedComponentId,
+        ]),
+      );
 
-      // If the target parent is a Bento grid, we need to update the children's config too
-      const isBentoTargetParent =
-        targetParent.componentType === 'GRID' &&
-        targetParent.config.layout === 'BENTO';
+      nextComponents[sourceParentId] = {
+        ...sourceParent,
+        config: ensureGridRows(
+          sourceParent,
+          newSourceSlots,
+          nextComponents,
+          breakpoint,
+        ),
+        children: newSourceChildren,
+        slots: {
+          desktop: sourceParent.slots.desktop,
+          mobile: sourceParent.slots.mobile,
+          tablet: sourceParent.slots.tablet,
+          [breakpoint]: newSourceSlots,
+        },
+      };
 
-      const draggedComponent = components[draggedComponentId];
-
-      let nextDraggedHeightConfig = {};
-      if ('h' in draggedComponent.config) {
-        nextDraggedHeightConfig = {
-          h:
-            isBentoTargetParent && draggedComponent.config.h === 'auto'
-              ? 'full'
-              : draggedComponent.config.h,
-        };
-      }
-      const nextDraggedComponent = {
-        ...draggedComponent,
-        config: isBentoTargetParent
+      nextComponents[targetParentId] = {
+        ...targetParent,
+        config: ensureGridRows(
+          targetParent,
+          newTargetSlots,
+          nextComponents,
+          breakpoint,
+        ),
+        children: newTargetChildren,
+        slots: targetParent.slots
           ? {
-              ...draggedComponent.config,
-              ...nextDraggedHeightConfig,
-              w:
-                draggedComponent.config.w === 'auto'
-                  ? 'full'
-                  : draggedComponent.config.w,
+              desktop: targetParent.slots.desktop,
+              mobile: targetParent.slots.mobile,
+              tablet: targetParent.slots.tablet,
+              [breakpoint]: newTargetSlots,
             }
           : {
-              ...draggedComponent.config,
-              colSpan: undefined,
-              rowSpan: undefined,
+              desktop: newTargetSlots,
+              mobile: undefined,
+              tablet: undefined,
+              [breakpoint]: newTargetSlots,
             },
-      } as FlattenComponent;
+      };
 
-      let nextComponents = {
-        ...components,
-        [draggedComponentId]: nextDraggedComponent,
-        [sourceParentId]: {
-          ...sourceParent,
-          children: newSourceChildren,
-          slots: {
-            desktop: sourceParent.slots.desktop,
-            mobile: sourceParent.slots.mobile,
-            tablet: sourceParent.slots.tablet,
-            [breakpoint]: newSourceSlots,
-          },
-        },
-        [targetParentId]: {
-          ...targetParent,
-          children: newTargetChildren,
-          slots: targetParent.slots
-            ? {
-                desktop: targetParent.slots.desktop,
-                mobile: targetParent.slots.mobile,
-                tablet: targetParent.slots.tablet,
-                [breakpoint]: newTargetSlots,
-              }
-            : {
-                desktop: newTargetSlots,
-                mobile: undefined,
-                tablet: undefined,
-                [breakpoint]: newTargetSlots,
-              },
-        },
-      } as Record<string, FlattenComponent>;
-
-      if (!occupantId)
-        return {
-          ...state,
-          components: nextComponents,
-          dirtyComponents: nextDirtyComponents,
-        };
-      else {
-        // Mark the occupant as dirty if it is not a new component
-        if (!newComponents.has(occupantId)) {
-          nextDirtyComponents.add(occupantId);
-        }
-
-        // If the source parent is a Bento grid, we need to update the occupant's config too
-        const isBentoSourceParent =
-          sourceParent.componentType === 'GRID' &&
-          sourceParent.config.layout === 'BENTO';
-        const occupant = components[occupantId];
-        let nextOccupantHeightConfig = {};
-        if ('h' in occupant.config) {
-          nextOccupantHeightConfig = {
-            h:
-              isBentoSourceParent && occupant.config.h === 'auto'
-                ? 'full'
-                : occupant.config.h,
-          };
-        }
-
-        const nextOccupant = {
-          ...occupant,
-          config: isBentoSourceParent
-            ? {
-                ...occupant.config,
-                ...nextOccupantHeightConfig,
-                w: occupant.config.w === 'auto' ? 'full' : occupant.config.w,
-              }
-            : {
-                ...occupant.config,
-                colSpan: undefined,
-                rowSpan: undefined,
-              },
-        } as FlattenComponent;
-
-        nextComponents = {
-          ...nextComponents,
-          [occupantId]: nextOccupant,
-        };
-
-        return {
-          ...state,
-          components: nextComponents,
-          dirtyComponents: nextDirtyComponents,
-        };
-      }
+      return {
+        ...state,
+        components: nextComponents,
+        dirtyComponents: nextDirtyComponents,
+      };
     }
     case 'REMOVE_COMPONENT': {
       const { parentId, targetComponentId } = action.payload;

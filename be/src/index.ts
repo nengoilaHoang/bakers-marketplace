@@ -1,6 +1,7 @@
 import { errorMiddleware } from '#/middlewares/error.middleware.js';
 import orderExpiryService from '#/services/orders/order-expiry.service.js';
 import preOrderSchedulerService from '#/services/pre-orders/pre-order-scheduler.service.js';
+import stockHistorySchedulerService from '#/services/products/stock-history-scheduler.service.js';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { Request, Response } from 'express';
@@ -85,11 +86,14 @@ try {
   orderExpiryService.start();
   // Expires, starts and completes pre-orders; creates each cycle's order when its day comes
   preOrderSchedulerService.start();
+  // Records a daily stock snapshot at 00:00 for products without sales or edits that day
+  stockHistorySchedulerService.start();
 
   const stopGateway = startGateway(server);
   const stopDelivery = startDelivery();
 
   const shutdown = async () => {
+    stockHistorySchedulerService.stop();
     stopDelivery();
     await stopGateway();
     server.close(async () => {
