@@ -8,7 +8,12 @@ import { StorefrontRelease } from '@/types/storefront';
 import { buildThemeStyle } from '@/utils/buildThemeStyle';
 import { NewFlattenComponent } from '@/utils/flattenLayout';
 import { PointerActivationConstraints } from '@dnd-kit/dom';
-import { DragDropProvider, DragOverlay, PointerSensor } from '@dnd-kit/react';
+import {
+  DragDropProvider,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+} from '@dnd-kit/react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
@@ -32,6 +37,15 @@ type StorefrontEditorProps = {
 };
 
 // components/storefront/StorefrontEditor.tsx
+const EDITOR_SENSORS = [
+  PointerSensor.configure({
+    activationConstraints: [
+      new PointerActivationConstraints.Distance({ value: 8 }),
+    ],
+  }),
+  KeyboardSensor,
+];
+
 const DndContainer = ({ children }: { children: React.ReactNode }) => {
   const tLibrary = useTranslations('storefront.library');
   const { moveComponent, addNewComponent: addComponent } =
@@ -136,14 +150,7 @@ const DndContainer = ({ children }: { children: React.ReactNode }) => {
           );
         }
       }}
-      sensors={(defaults) => [
-        ...defaults.filter((sensor) => sensor !== PointerSensor),
-        PointerSensor.configure({
-          activationConstraints: [
-            new PointerActivationConstraints.Distance({ value: 8 }),
-          ],
-        }),
-      ]}
+      sensors={EDITOR_SENSORS}
     >
       {children}
       {/* This is just a hacky way to allow an overlay to appear when dragging a new component from the library.
