@@ -144,6 +144,8 @@ export async function removeProductNote(
 export type StockHistoryPoint = {
   id: string;
   stock: number;
+  reservedStock: number;
+  availableStock: number;
   delta: number;
   recordedAt: string;
 };

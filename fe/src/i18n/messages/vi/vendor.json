@@ -20,6 +20,9 @@
       "ariaLabel": "Biểu đồ mức tồn kho",
       "empty": "Chưa có lịch sử tồn kho."
     },
+    "total": "Tổng tồn kho",
+    "available": "Tồn khả dụng",
+    "reserved": "Đã đặt trước",
     "loadError": "Không thể tải tồn kho. Vui lòng thử lại."
   },
   "nav": {
@@ -334,6 +337,12 @@
       "caption": "Tồn kho theo sản phẩm",
       "product": "Sản phẩm",
       "stock": "Tồn kho",
+      "totalPill": "Tổng: {value} {unit}",
+      "availablePill": "Còn trống: {value}",
+      "reservedPill": "Đặt trước: {value}",
+      "reserved": "Đặt trước: {reserved} · Còn trống: {available}",
+      "insufficientPreOrderBadge": "Thiếu {shortage} cho đặt định kỳ",
+      "insufficientPreOrderAlert": "Có {count} sản phẩm đang thiếu tồn kho so với lượng đã nhận cho các kỳ đặt định kỳ sắp tới.",
       "status": "Trạng thái",
       "quickAdjust": "Điều chỉnh nhanh",
       "details": "Chi tiết"
@@ -346,6 +355,23 @@
       "viewProduct": "Xem sản phẩm",
       "notOwner": "Sản phẩm này không thuộc cửa hàng của bạn nên không thể điều chỉnh.",
       "level": "Mức tồn kho",
+      "cards": {
+        "total": "Tổng tồn kho",
+        "totalHint": "Số lượng đang có tại tiệm",
+        "available": "Tồn khả dụng",
+        "availablePct": "{pct}% sẵn sàng bán",
+        "availableShort": "Thiếu {shortage} {unit}",
+        "reserved": "Đã đặt trước",
+        "reservedPct": "{pct}% dành cho đơn định kỳ",
+        "reservedOrders": "Đơn đặt trước",
+        "reservedOrdersHint": "{count, plural, =0 {Chưa có đơn định kỳ} other {# đơn định kỳ đang mở}}"
+      },
+      "totalPill": "Tổng tồn: {value} {unit}",
+      "availablePill": "Còn trống: {value} {unit}",
+      "reservedPill": "Đặt trước: {value} {unit}",
+      "reservedSummary": "Đặt trước cho đơn định kỳ: {reserved} {unit} · Còn trống: {available} {unit}",
+      "reservedThreshold": "Đặt trước",
+      "insufficientPreOrder": "Tồn kho hiện tại đang thiếu {shortage} {unit} so với lượng đã nhận cho các kỳ đặt định kỳ sắp tới ({reserved} {unit}).",
       "adjust": {
         "title": "Điều chỉnh tồn kho",
         "description": "Nhập thêm khi có hàng về, xuất bớt khi bán hoặc hỏng, đặt số mới sau khi kiểm kê.",
@@ -402,7 +428,8 @@
       "approve": "Duyệt",
       "deletedAccount": "Tài khoản đã xoá",
       "items": "{count} món",
-      "deadline": "Hạn duyệt: {time}"
+      "deadline": "Hạn duyệt: {time}",
+      "lowStock": "Thiếu hàng"
     },
     "detail": {
       "breadcrumb": "Đơn hàng",
@@ -486,7 +513,8 @@
       "approve": "Duyệt",
       "deletedAccount": "Tài khoản đã xoá",
       "items": "{count} món",
-      "deadline": "Hạn duyệt: {time}"
+      "deadline": "Hạn duyệt: {time}",
+      "lowStock": "Thiếu hàng"
     },
     "detail": {
       "breadcrumb": "Đặt định kỳ",
@@ -499,7 +527,13 @@
       "items": {
         "title": "Món của tiệm mỗi kỳ ({count})",
         "otherVendors": "Yêu cầu còn {count} món của tiệm khác, tiệm khác tự duyệt phần của họ.",
-        "subtotal": "Tiền phần của tiệm mỗi kỳ"
+        "subtotal": "Tiền phần của tiệm mỗi kỳ",
+        "stockAvailable": "Còn trống: {available} (tồn {stock}, đặt trước {reserved})",
+        "stockUnavailable": "Sản phẩm không còn tồn tại",
+        "stockCycleShort": "Không đủ cho 1 kỳ (cần {need}, còn trống {available})",
+        "stockTotalShort": "Cần nhập thêm sau (còn trống {available}, tổng cần {total} cho {cycles} kỳ)",
+        "warningCycle": "Một số món hiện không đủ tồn kho khả dụng cho ngay cả kỳ giao tiếp theo.",
+        "warningTotal": "Tồn kho hiện đủ cho kỳ tới, nhưng tiệm sẽ cần nhập thêm hàng để đáp ứng đủ các kỳ còn lại."
       },
       "schedule": {
         "title": "Lịch giao",

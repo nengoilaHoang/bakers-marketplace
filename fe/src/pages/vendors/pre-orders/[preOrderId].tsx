@@ -103,6 +103,28 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
   }
 
   const canAnswer = data.currentStatus === 'PENDING' && data.myStatus === 'PENDING';
+  const trackStock = ['PENDING', 'APPROVED', 'ACTIVE'].includes(data.currentStatus);
+  const remainingCycles =
+    data.currentStatus === 'PENDING'
+      ? data.cycleCount
+      : data.cycles.filter((c) => c.currentStatus === 'SCHEDULED').length;
+  const activeItems = data.items.filter(
+    (item) => item.status === 'PENDING' || item.status === 'APPROVED',
+  );
+  const hasCycleShortage =
+    trackStock &&
+    activeItems.some((item) => {
+      const avail = (item.currentStock ?? 0) - item.reservedPreOrderStock;
+      return avail < item.quantity;
+    });
+  const hasTotalShortage =
+    trackStock &&
+    !hasCycleShortage &&
+    remainingCycles > 1 &&
+    activeItems.some((item) => {
+      const avail = (item.currentStock ?? 0) - item.reservedPreOrderStock;
+      return avail < item.quantity * remainingCycles;
+    });
 
   return (
     <DashboardPage
@@ -121,6 +143,12 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
     >
       {notice && <Alert tone='success'>{notice}</Alert>}
       {actionError !== null && <ApiErrorAlert error={actionError} />}
+      {hasCycleShortage && (
+        <Alert tone='warning'>{t('items.warningCycle')}</Alert>
+      )}
+      {hasTotalShortage && (
+        <Alert tone='info'>{t('items.warningTotal')}</Alert>
+      )}
 
       <div className='grid items-start gap-6 lg:grid-cols-3'>
         <div className='flex flex-col gap-6 lg:col-span-2'>
@@ -134,14 +162,64 @@ const VendorPreOrderDetailPage: NextPageWithLayout = () => {
             actions={<StatusBadge style={VENDOR_PART_STATUS[data.myStatus]} />}
           >
             <ul className='flex flex-col divide-y divide-line'>
-              {data.items.map((item) => (
-                <OrderItemRow
-                  key={item.id}
-                  item={item}
-                  currency={data.currency}
-                  showDecision={data.currentStatus === 'PENDING'}
-                />
-              ))}
+              {data.items.map((item) => {
+                const showStock =
+                  trackStock &&
+                  (item.status === 'PENDING' || item.status === 'APPROVED');
+                const available =
+                  (item.currentStock ?? 0) - item.reservedPreOrderStock;
+                const totalNeeded = item.quantity * remainingCycles;
+                const cycleShort = available < item.quantity;
+                const totalShort =
+                  !cycleShort && remainingCycles > 1 && available < totalNeeded;
+
+                return (
+                  <OrderItemRow
+                    key={item.id}
+                    item={item}
+                    currency={data.currency}
+                    showDecision={data.currentStatus === 'PENDING'}
+                    footer={
+                      showStock ? (
+                        <div className='flex flex-col gap-0.5 text-caption'>
+                          {item.currentStock === null ? (
+                            <span className='text-danger'>
+                              {t('items.stockUnavailable')}
+                            </span>
+                          ) : (
+                            <>
+                              <span className='text-ink-muted'>
+                                {t('items.stockAvailable', {
+                                  available,
+                                  stock: item.currentStock,
+                                  reserved: item.reservedPreOrderStock,
+                                })}
+                              </span>
+                              {cycleShort && (
+                                <span className='font-medium text-danger'>
+                                  {t('items.stockCycleShort', {
+                                    need: item.quantity,
+                                    available,
+                                  })}
+                                </span>
+                              )}
+                              {totalShort && (
+                                <span className='text-warning-strong'>
+                                  {t('items.stockTotalShort', {
+                                    available,
+                                    total: totalNeeded,
+                                    cycles: remainingCycles,
+                                  })}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      ) : undefined
+                    }
+                  />
+                );
+              })}
             </ul>
             <p className='mt-4 flex justify-between border-t border-line pt-4 text-body-sm'>
               <span className='text-ink-muted'>{t('items.subtotal')}</span>

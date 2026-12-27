@@ -8,6 +8,8 @@ type StockRow = {
 type HistoryInsertRow = {
   product_id: string;
   stock: number;
+  reserved_stock: number;
+  available_stock: number;
   delta: number;
   recorded_date: string;
   recorded_at: Date;
@@ -37,6 +39,7 @@ function createRng(seed: number): () => number {
 function buildProductTimeline(
   productId: string,
   finalStock: number,
+  currentReserved: number,
   nowMs: number,
 ): HistoryInsertRow[] {
   const rand = createRng(hashString(productId));
@@ -76,10 +79,13 @@ function buildProductTimeline(
     const recordedDate = recordedAt.toISOString().slice(0, 10);
     const stock = stocks[i];
     const delta = i === 0 ? stock : stock - stocks[i - 1];
+    const reservedStock = daysAgo === 0 ? currentReserved : 0;
 
     rows.push({
       product_id: productId,
       stock,
+      reserved_stock: reservedStock,
+      available_stock: stock - reservedStock,
       delta,
       recorded_date: recordedDate,
       recorded_at: recordedAt,
@@ -96,9 +102,36 @@ export async function seed(knex: Knex): Promise<void> {
   const productStocks = await knex<StockRow>('product_stocks').select('id', 'stock');
   if (productStocks.length === 0) return;
 
+  const reservedRows = await knex
+    .raw<{ rows: Array<{ productId: string; reservedStock: number }> }>(`
+      SELECT
+        i.product_id,
+        COALESCE(SUM(i.quantity * c.remaining_cycles), 0)::int AS reserved_stock
+      FROM pre_order_items i
+      JOIN pre_order_requests r ON r.id = i.pre_order_request_id
+      JOIN (
+        SELECT pre_order_request_id, COUNT(*)::int AS remaining_cycles
+        FROM pre_order_cycles
+        WHERE current_status = 'SCHEDULED'
+        GROUP BY pre_order_request_id
+      ) c ON c.pre_order_request_id = r.id
+      WHERE i.status = 'APPROVED'
+        AND r.current_status IN ('APPROVED', 'ACTIVE')
+      GROUP BY i.product_id
+    `)
+    .then((res) => res.rows);
+  const reservedById = new Map(
+    reservedRows.map((r) => [r.productId, Number(r.reservedStock ?? 0)]),
+  );
+
   const nowMs = Date.now();
   const allRows: HistoryInsertRow[] = productStocks.flatMap((row) =>
-    buildProductTimeline(row.id, Number(row.stock ?? 0), nowMs),
+    buildProductTimeline(
+      row.id,
+      Number(row.stock ?? 0),
+      reservedById.get(row.id) ?? 0,
+      nowMs,
+    ),
   );
 
   await knex.transaction(async (trx) => {

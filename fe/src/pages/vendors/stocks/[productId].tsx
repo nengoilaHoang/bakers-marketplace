@@ -2,9 +2,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
+import DashboardPage from '@/components/dashboard/DashboardPage';
+import Panel, { PanelSkeleton } from '@/components/dashboard/Panel';
 import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
-import { LineChart, type LineChartPoint } from '@/components/statistics/LineChart';
+import { LineChart, LineChartLine } from '@/components/statistics/LineChart';
 import StockStatusBadge from '@/components/stock/StockStatusBadge';
 import Alert from '@/components/ui/Alert';
 import Button, { ButtonLink } from '@/components/ui/Button';
@@ -13,8 +15,6 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import Field from '@/components/ui/Field';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
-import Panel, { PanelSkeleton } from '@/components/dashboard/Panel';
-import DashboardPage from '@/components/dashboard/DashboardPage';
 import useAuth from '@/hooks/user/useAuthContext';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { productApi } from '@/services/products';
@@ -67,7 +67,11 @@ const StockDetailPage: NextPageWithLayout = () => {
   const { account } = useAuth();
 
   const [product, setProduct] = useState<Product | null>(null);
-  const [stockHistory, setStockHistory] = useState<LineChartPoint[]>([]);
+  const [totalStockHistory, setTotalStockHistory] = useState<LineChartLine>();
+  const [availableStockHistory, setAvailableStockHistory] =
+    useState<LineChartLine>();
+  const [reservedStockHistory, setReservedStockHistory] =
+    useState<LineChartLine>();
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [mode, setMode] = useState<AdjustMode>('add');
@@ -88,20 +92,53 @@ const StockDetailPage: NextPageWithLayout = () => {
       ]);
       setProduct(response.data);
       setThresholds(toThresholdForm(response.data));
-      setStockHistory(
-        historyRes.data.map((point) => ({
-          label: new Date(point.recordedAt).toLocaleDateString(locale, {
+      setTotalStockHistory(() => {
+        const totalStockPoints = historyRes.data.map((point) => ({
+          date: new Date(point.recordedAt).toLocaleDateString(locale, {
             month: 'short',
             day: 'numeric',
           }),
           value: point.stock,
-        })),
-      );
+        }));
+        return {
+          legend: ts('total'),
+          color: 'var(--color-info-500)',
+          points: totalStockPoints,
+        };
+      });
+      setAvailableStockHistory(() => {
+        const availableStockPoints = historyRes.data.map((point) => ({
+          date: new Date(point.recordedAt).toLocaleDateString(locale, {
+            month: 'short',
+            day: 'numeric',
+          }),
+          value: point.availableStock,
+        }));
+        return {
+          legend: ts('available'),
+          color: 'var(--color-success-500)',
+          points: availableStockPoints,
+        };
+      });
+      setReservedStockHistory(() => {
+        const reservedStockPoints = historyRes.data.map((point) => ({
+          date: new Date(point.recordedAt).toLocaleDateString(locale, {
+            month: 'short',
+            day: 'numeric',
+          }),
+          value: point.reservedStock,
+        }));
+        return {
+          legend: ts('reserved'),
+          color: 'var(--color-warning-500)',
+          points: reservedStockPoints,
+        };
+      });
       setLoadError(null);
     } catch (error) {
       setLoadError((error as Error).message);
     }
-  }, [locale, productId]);
+  }, [locale, productId, ts]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -119,7 +156,8 @@ const StockDetailPage: NextPageWithLayout = () => {
     if (!isValid) {
       setAdjustMessage({
         ok: false,
-        text: mode === 'set' ? t('adjust.invalidSet') : t('adjust.invalidDelta'),
+        text:
+          mode === 'set' ? t('adjust.invalidSet') : t('adjust.invalidDelta'),
       });
       return;
     }
@@ -223,7 +261,11 @@ const StockDetailPage: NextPageWithLayout = () => {
 
   if (loadError) {
     return (
-      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb} size='narrow'>
+      <DashboardPage
+        title={t('breadcrumb')}
+        breadcrumb={breadcrumb}
+        size='narrow'
+      >
         <ErrorState
           title={t('loadError')}
           message={loadError}
@@ -235,7 +277,11 @@ const StockDetailPage: NextPageWithLayout = () => {
 
   if (!product || !thresholds) {
     return (
-      <DashboardPage title={t('breadcrumb')} breadcrumb={breadcrumb} size='narrow'>
+      <DashboardPage
+        title={t('breadcrumb')}
+        breadcrumb={breadcrumb}
+        size='narrow'
+      >
         <PanelSkeleton />
         <PanelSkeleton />
       </DashboardPage>
@@ -243,6 +289,9 @@ const StockDetailPage: NextPageWithLayout = () => {
   }
 
   const stock = product.stock?.stock ?? 0;
+  const reserved = product.stock?.reservedPreOrderStock ?? 0;
+  const reservedOrders = product.stock?.reservedPreOrderCount ?? 0;
+  const available = stock - reserved;
   const alerts = product.stock?.alerts ?? [];
   const status = getStockStatus(stock, alerts);
   const isOwner = account?.id === product.vendorId;
@@ -256,18 +305,11 @@ const StockDetailPage: NextPageWithLayout = () => {
     label: ts(`alert.${alert.alertType}`),
     color: alertColors[alert.alertType],
   }));
-  const chartData: LineChartPoint[] =
-    stockHistory.length > 0
-      ? stockHistory
-      : [
-          {
-            label: new Date().toLocaleDateString(locale, {
-              month: 'short',
-              day: 'numeric',
-            }),
-            value: stock,
-          },
-        ];
+  const chartData: LineChartLine[] = [
+    totalStockHistory,
+    availableStockHistory,
+    reservedStockHistory,
+  ].filter((line): line is LineChartLine => Boolean(line));
 
   return (
     <DashboardPage
@@ -290,18 +332,119 @@ const StockDetailPage: NextPageWithLayout = () => {
         </ButtonLink>
       }
     >
-      {!isOwner && (
-        <Alert tone='warning'>
-          {t('notOwner')}
-        </Alert>
-      )}
+      {!isOwner && <Alert tone='warning'>{t('notOwner')}</Alert>}
 
       {/* ---------- Track Stock Levels ---------- */}
       <Panel title={t('level')}>
-        <p className='mb-4'>
-          <span className='text-display font-semibold text-ink'>{stock}</span>{' '}
-          <span className='text-lead text-ink-muted'>{product.unit}</span>
-        </p>
+        {(() => {
+          const reservedPct =
+            stock > 0
+              ? Math.round((reserved / stock) * 1000) / 10
+              : reserved > 0
+                ? 100
+                : 0;
+          const availablePct =
+            stock > 0
+              ? Math.max(0, Math.round((available / stock) * 1000) / 10)
+              : 0;
+
+          return (
+            <div className='mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+              <div className='border-line bg-surface rounded-box border px-4 py-3.5'>
+                <div className='text-body-sm text-ink-muted flex items-center gap-2'>
+                  <span
+                    className='bg-info-500 size-2.5 rounded-full'
+                    aria-hidden
+                  />
+                  <span>{t('cards.total')}</span>
+                </div>
+                <p className='text-heading text-ink mt-1.5 font-semibold'>
+                  {stock}{' '}
+                  <span className='text-body-sm text-ink-muted font-normal'>
+                    {product.unit}
+                  </span>
+                </p>
+                <p className='text-caption text-ink-muted mt-1'>
+                  {t('cards.totalHint')}
+                </p>
+              </div>
+
+              <div className='border-line bg-surface rounded-box border px-4 py-3.5'>
+                <div className='text-body-sm text-ink-muted flex items-center gap-2'>
+                  <span
+                    className={
+                      available < 0
+                        ? 'bg-danger-500 size-2.5 rounded-full'
+                        : 'bg-success-500 size-2.5 rounded-full'
+                    }
+                    aria-hidden
+                  />
+                  <span>{t('cards.available')}</span>
+                </div>
+                <p
+                  className={
+                    available < 0
+                      ? 'text-heading text-danger mt-1.5 font-semibold'
+                      : 'text-heading text-ink mt-1.5 font-semibold'
+                  }
+                >
+                  {available}{' '}
+                  <span className='text-body-sm text-ink-muted font-normal'>
+                    {product.unit}
+                  </span>
+                </p>
+                <p className='text-caption text-ink-muted mt-1'>
+                  {available < 0
+                    ? t('cards.availableShort', {
+                        shortage: Math.abs(available),
+                        unit: product.unit,
+                      })
+                    : t('cards.availablePct', { pct: availablePct })}
+                </p>
+              </div>
+
+              <div className='border-line bg-surface rounded-box border px-4 py-3.5'>
+                <div className='text-body-sm text-ink-muted flex items-center gap-2'>
+                  <span
+                    className='bg-warning-500 size-2.5 rounded-full'
+                    aria-hidden
+                  />
+                  <span>{t('cards.reserved')}</span>
+                </div>
+                <p className='text-heading text-ink mt-1.5 font-semibold'>
+                  {reserved}{' '}
+                  <span className='text-body-sm text-ink-muted font-normal'>
+                    {product.unit}
+                  </span>
+                </p>
+                <p className='text-caption text-ink-muted mt-1'>
+                  {t('cards.reservedPct', { pct: reservedPct })}
+                </p>
+              </div>
+
+              <div className='border-line bg-surface rounded-box border px-4 py-3.5'>
+                <div className='text-body-sm text-ink-muted'>
+                  <span>{t('cards.reservedOrders')}</span>
+                </div>
+                <p className='text-heading text-ink mt-1.5 font-semibold'>
+                  {reservedOrders}
+                </p>
+                <p className='text-caption text-ink-muted mt-1'>
+                  {t('cards.reservedOrdersHint', { count: reservedOrders })}
+                </p>
+              </div>
+            </div>
+          );
+        })()}
+        {available < 0 && (
+          <Alert tone='warning' className='mb-4'>
+            {t('insufficientPreOrder', {
+              shortage: Math.abs(available),
+              reserved,
+              unit: product.unit,
+            })}
+          </Alert>
+        )}
         <LineChart
           data={chartData}
           ariaLabel={ts('lineChart.ariaLabel')}
@@ -395,7 +538,9 @@ const StockDetailPage: NextPageWithLayout = () => {
                   onChange={(event) =>
                     updateThreshold(alertType, { value: event.target.value })
                   }
-                  aria-label={t('alerts.valueLabel', { label: ts(`alert.${alertType}`) })}
+                  aria-label={t('alerts.valueLabel', {
+                    label: ts(`alert.${alertType}`),
+                  })}
                 />
               </div>
               <span className='text-body-sm text-ink-muted'>

@@ -2,6 +2,7 @@ import type { Knex } from 'knex';
 
 import orderDAO, { type NewOrderItem } from '#/daos/orders/orders.dao.js';
 import shipmentDAO from '#/daos/orders/shipments.dao.js';
+import stockHistorySchedulerService from '#/services/products/stock-history-scheduler.service.js';
 import preOrderDAO from '#/daos/pre-orders/pre-orders.dao.js';
 import db from '#/db/index.js';
 import {
@@ -278,6 +279,7 @@ class PreOrderSchedulerService {
       }
 
       await preOrderDAO.setCycleOrder(cycle.cycleId, orderId, trx);
+      await stockHistorySchedulerService.refreshForRequest(cycle.requestId, trx);
 
       // A first cycle reached before the start-date step ran (e.g. approved after the start)
       if (cycle.requestStatus === 'APPROVED') {

@@ -19,6 +19,7 @@ import type {
 	StockAlertRow,
 } from '#/models/products/products.model.js';
 import { BrandRow } from '#/models/storefronts/brands.model.js';
+import preOrdersDao from '../pre-orders/pre-orders.dao.js';
 
 type ProductImageJoinRow = Image & { productId: string };
 type StockRow = { id: string; stock: number; createdAt: Date };
@@ -774,11 +775,25 @@ class ProductDAO {
     productId: string,
     days = 45,
   ): Promise<
-    Array<{ id: string; stock: number; delta: number; recordedAt: Date }>
+    Array<{
+      id: string;
+      stock: number;
+      reservedStock: number;
+      availableStock: number;
+      delta: number;
+      recordedAt: Date;
+    }>
   > {
     const rows = await this.db
       .instance('product_stock_histories')
-      .select('id', 'stock', 'delta', 'recordedAt')
+      .select(
+        'id',
+        'stock',
+        'reservedStock',
+        'availableStock',
+        'delta',
+        'recordedAt',
+      )
       .where('productId', productId)
       .andWhereRaw("recorded_date >= CURRENT_DATE - (? * INTERVAL '1 day')", [
         days - 1,
@@ -976,10 +991,10 @@ class ProductDAO {
     return this.groupBy(rows, 'productId');
   }
 
-  private async loadStocks(
+  public async loadStocks(
     productIds: string[],
   ): Promise<Map<string, ProductStock>> {
-    const [stocks, alerts] = await Promise.all([
+    const [stocks, alerts, reservedStocks] = await Promise.all([
       this.db
         .instance<StockRow>('product_stocks')
         .select('*')
@@ -989,9 +1004,20 @@ class ProductDAO {
         .instance<StockAlertRow>('stock_alerts')
         .select('*')
         .whereIn('productStockId', productIds),
+
+      preOrdersDao.getReservedPreOrderStock(productIds),
     ]);
 
     const alertsByStock = this.groupBy(alerts, 'productStockId');
+    const reservedMap = reservedStocks.reduce<
+      Record<string, { stock: number; count: number }>
+    >((acc, cur) => {
+      acc[cur.productId] = {
+        stock: cur.reservedStock,
+        count: cur.reservedOrderCount,
+      };
+      return acc;
+    }, {});
 
     return new Map(
       stocks.map((stock) => [
@@ -999,6 +1025,8 @@ class ProductDAO {
         {
           ...stock,
           alerts: alertsByStock.get(stock.id) ?? [],
+          reservedPreOrderStock: reservedMap[stock.id]?.stock ?? 0,
+          reservedPreOrderCount: reservedMap[stock.id]?.count ?? 0,
         },
       ]),
     );

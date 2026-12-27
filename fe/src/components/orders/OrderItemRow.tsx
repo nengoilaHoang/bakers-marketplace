@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import Button from '@/components/ui/Button';
 import CoverImage from '@/components/ui/CoverImage';
@@ -20,6 +21,8 @@ type OrderItemRowProps = Readonly<{
   onRate?: () => void;
   // Link tên món sang trang sản phẩm (phía người mua).
   linkToProduct?: boolean;
+  // Nội dung bổ sung dưới dòng sản phẩm (ví dụ: cảnh báo tồn kho đặt định kỳ).
+  footer?: ReactNode;
 }>;
 
 // Một món trong đơn: ảnh, tên, giá × số lượng, thành tiền, ghi chú, trạng thái tiệm duyệt, đánh giá.
@@ -29,6 +32,7 @@ export default function OrderItemRow({
   showDecision = false,
   onRate,
   linkToProduct = false,
+  footer,
 }: OrderItemRowProps) {
   const t = useTranslations('shop.orderItem');
   const { formatDate, formatMoney } = useFormat();
@@ -82,6 +86,7 @@ export default function OrderItemRow({
         )}
 
         {item.note && <p className='text-body-sm font-light text-ink-muted'>{t('note', { note: item.note })}</p>}
+        {footer}
 
         {item.rating ? (
           <div className='flex flex-col gap-1 rounded-control bg-highlight-soft px-4 py-3'>

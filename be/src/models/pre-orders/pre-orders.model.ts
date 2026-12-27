@@ -162,13 +162,16 @@ export type VendorPreOrderListItem = PreOrderSummary & {
   customer: ReportPerson | null;
   myStatus: OrderItemStatus;
   myItemCount: number;
-  // This vendor's items still in the request, for one cycle
   mySubtotal: number;
+  hasStockWarning: boolean;
 };
 
 export type VendorPreOrderDetail = VendorPreOrderListItem & {
   shippingAddress: ShippingAddress;
-  items: OrderItemView[];
+  items: (OrderItemView & {
+    currentStock: number | null;
+    reservedPreOrderStock: number;
+  })[];
   otherVendorItemCount: number;
   cycles: PreOrderCycleView[];
   statusHistory: PreOrderStatusHistoryView[];

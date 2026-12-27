@@ -7,6 +7,7 @@ import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
 import { StatusBadge, VENDOR_PART_STATUS } from '@/components/orders/OrderStatus';
 import { preOrderCode, PreOrderStatusBadge, useDescribeSchedule } from '@/components/pre-orders/PreOrderStatus';
+import Badge from '@/components/ui/Badge';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import Pagination from '@/components/ui/Pagination';
@@ -129,6 +130,9 @@ const VendorPreOrdersPage: NextPageWithLayout = () => {
                         <span className='flex items-center gap-2 max-lg:justify-end'>
                           <StatusBadge style={VENDOR_PART_STATUS[preOrder.myStatus]} />
                           <span className='text-ink-muted'>{t('items', { count: preOrder.myItemCount })}</span>
+                          {preOrder.hasStockWarning && (
+                            <Badge tone='warning'>{t('lowStock')}</Badge>
+                          )}
                         </span>
                         {needsAnswer && preOrder.approvalDeadline && (
                           <p className='mt-1 text-ink-muted'>

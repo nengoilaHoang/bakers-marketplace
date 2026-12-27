@@ -2,8 +2,14 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 export type LineChartPoint = {
-  label: string;
+  date: string;
   value: number;
+};
+
+export type LineChartLine = {
+  legend: string;
+  color?: string;
+  points: LineChartPoint[];
 };
 
 export type LineChartThreshold = {
@@ -13,15 +19,15 @@ export type LineChartThreshold = {
 };
 
 export interface LineChartProps {
-  data: LineChartPoint[];
+  data: LineChartLine[];
   height?: number;
   strokeColor?: string;
-  threshold?: LineChartThreshold;
   thresholds?: LineChartThreshold[];
   ariaLabel?: string;
   emptyMessage?: string;
   formatValue: (value: number) => string;
   formatAxisValue?: (value: number) => string;
+  formatDate?: (date: number | string) => string;
 }
 
 const VIEWBOX_WIDTH = 640;
@@ -30,79 +36,152 @@ const TICK_COUNT = 4;
 
 const getYAxisScale = (maxVal: number) => {
   const safeMax = Math.max(maxVal, 1);
-  const roughStep = safeMax / TICK_COUNT;
+  const roughStep = Math.max(safeMax / TICK_COUNT, 1);
   const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
   const step = Math.max(1, Math.ceil(roughStep / magnitude) * magnitude);
   return { step, yMax: step * TICK_COUNT };
+};
+
+const getYAxisBounds = (minVal: number, maxVal: number) => {
+  if (minVal >= 0) {
+    const { step, yMax } = getYAxisScale(maxVal);
+    return {
+      yMin: 0,
+      yMax,
+      yTicks: Array.from({ length: TICK_COUNT + 1 }, (_, i) => i * step),
+    };
+  }
+  const { step } = getYAxisScale(maxVal - minVal);
+  const minTick = Math.floor(minVal / step);
+  const maxTick = Math.max(0, Math.ceil(maxVal / step));
+  const yMin = minTick * step;
+  const yMax = Math.max(yMin + step, maxTick * step);
+  const tickCount = Math.round((yMax - yMin) / step);
+  return {
+    yMin,
+    yMax,
+    yTicks: Array.from({ length: tickCount + 1 }, (_, i) => yMin + i * step),
+  };
 };
 
 export const LineChart = ({
   data,
   height = 260,
   strokeColor = 'var(--color-primary)',
-  threshold,
   thresholds,
   ariaLabel,
   emptyMessage,
   formatValue,
   formatAxisValue,
+  formatDate = (d) => String(d),
 }: LineChartProps) => {
   const t = useTranslations('vendor.stock.lineChart');
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const activeThresholds = useMemo(
-    () => thresholds ?? (threshold ? [threshold] : []),
-    [threshold, thresholds],
-  );
+  const activeThresholds = useMemo(() => thresholds ?? [], [thresholds]);
 
   const chart = useMemo(() => {
     const innerWidth = VIEWBOX_WIDTH - PADDING.left - PADDING.right;
-    const innerHeight = height - PADDING.top - PADDING.bottom;
+    const innerHeight = Math.max(height - PADDING.top - PADDING.bottom, 1);
 
-    const maxData = Math.max(
+    const allPoints = data.flatMap((line) => line.points);
+    const minData = Math.min(
       0,
-      ...data.map((item) => item.value),
+      ...allPoints.map((pt) => pt.value),
       ...activeThresholds.map((item) => item.value),
     );
-    const { step, yMax } = getYAxisScale(maxData);
-    const yTicks = Array.from({ length: TICK_COUNT + 1 }, (_, i) => i * step);
+    const maxData = Math.max(
+      0,
+      ...allPoints.map((pt) => pt.value),
+      ...activeThresholds.map((item) => item.value),
+    );
+    const { yMin, yMax, yTicks } = getYAxisBounds(minData, maxData);
 
-    const xFor = (i: number) =>
-      data.length <= 1
+    const maxPointCount = Math.max(
+      0,
+      ...data.map((line) => line.points.length),
+    );
+    const labelStride = Math.max(1, Math.ceil(maxPointCount / 6));
+
+    const xFor = (i: number, count: number) =>
+      count <= 1
         ? PADDING.left + innerWidth / 2
-        : PADDING.left + (i / (data.length - 1)) * innerWidth;
+        : PADDING.left + (i / (count - 1)) * innerWidth;
 
     const yFor = (val: number) =>
-      PADDING.top + innerHeight - (Math.max(0, val) / yMax) * innerHeight;
+      PADDING.top + innerHeight - ((val - yMin) / (yMax - yMin)) * innerHeight;
+    const zeroY = yFor(0);
 
-    const points = data.map((item, i) => ({
-      ...item,
-      x: xFor(i),
-      y: yFor(item.value),
-    }));
+    const lines = data.map((line, lineIdx) => {
+      const count = line.points.length;
+      const color = line.color ?? strokeColor;
+      const points = line.points.map((pt, i) => ({
+        x: xFor(i, count),
+        y: yFor(pt.value),
+        value: pt.value,
+        date: pt.date,
+      }));
 
-    const linePath = points
-      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
-      .join(' ');
+      const linePath = points
+        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
+        .join(' ');
 
-    const areaPath =
-      points.length > 1
-        ? `${linePath} L ${points[points.length - 1].x} ${PADDING.top + innerHeight} L ${points[0].x} ${PADDING.top + innerHeight} Z`
-        : '';
+      const areaPath =
+        points.length > 1
+          ? `${linePath} L ${points.at(-1)!.x} ${zeroY} L ${points[0]!.x} ${zeroY} Z`
+          : '';
 
-    const labelStride = Math.max(1, Math.ceil(data.length / 6));
+      return {
+        key: `${line.legend}-${lineIdx}`,
+        legend: line.legend,
+        color,
+        points,
+        linePath,
+        areaPath,
+      };
+    });
+
+    const xTicks = Array.from({ length: maxPointCount }, (_, i) => {
+      const referenceLine =
+        lines.find((l) => l.points.length === maxPointCount) ?? lines[0];
+      const pt = referenceLine?.points[i];
+      if (!pt) return null;
+      return {
+        index: i,
+        x: pt.x,
+        label: formatDate(pt.date),
+      };
+    }).filter((tick): tick is NonNullable<typeof tick> => tick !== null);
 
     return {
       innerHeight,
       yTicks,
       yFor,
-      points,
-      linePath,
-      areaPath,
+      xTicks,
       labelStride,
+      lines,
     };
-  }, [data, height, activeThresholds]);
+  }, [data, height, strokeColor, activeThresholds, formatDate]);
 
-  if (data.length === 0) {
+  const hovered = useMemo(() => {
+    if (hoveredIndex === null) return null;
+
+    const items = chart.lines.flatMap((line) => {
+      const pt = line.points[hoveredIndex];
+      return pt ? [{ point: pt, label: line.legend, color: line.color }] : [];
+    });
+
+    if (items.length === 0) return null;
+
+    const anchor = items[0]!.point;
+    return {
+      x: anchor.x,
+      y: anchor.y,
+      dateLabel: formatDate(anchor.date),
+      items,
+    };
+  }, [hoveredIndex, chart, formatDate]);
+
+  if (data.length === 0 || chart.lines.every((l) => l.points.length === 0)) {
     return (
       <div
         style={{
@@ -118,8 +197,6 @@ export const LineChart = ({
       </div>
     );
   }
-
-  const hovered = hoveredIndex !== null ? chart.points[hoveredIndex] : null;
 
   return (
     <div className='relative w-full'>
@@ -141,7 +218,7 @@ export const LineChart = ({
                 y1={y}
                 y2={y}
                 stroke='currentColor'
-                strokeOpacity={0.12}
+                strokeOpacity={tick === 0 ? 0.28 : 0.12}
               />
               <text
                 x={PADDING.left - 8}
@@ -157,6 +234,7 @@ export const LineChart = ({
           );
         })}
 
+        {/* Threshold lines */}
         {activeThresholds.map((item, idx) => {
           const y = chart.yFor(item.value);
           const color = item.color ?? 'var(--color-danger)';
@@ -190,83 +268,127 @@ export const LineChart = ({
         })}
 
         {/* Subtle fill under line */}
-        {chart.areaPath && (
-          <path d={chart.areaPath} fill={strokeColor} fillOpacity={0.08} />
+        {chart.lines.map(
+          (line) =>
+            line.areaPath && (
+              <path
+                key={`${line.key}-area`}
+                d={line.areaPath}
+                fill={line.color}
+                fillOpacity={0.08}
+              />
+            ),
         )}
 
         {/* Main line */}
-        {chart.points.length > 1 && (
-          <path
-            d={chart.linePath}
-            fill='none'
-            stroke={strokeColor}
-            strokeWidth={2}
-            strokeLinejoin='round'
-            strokeLinecap='round'
-          />
+        {chart.lines.map(
+          (line) =>
+            line.linePath && (
+              <path
+                key={`${line.key}-line`}
+                d={line.linePath}
+                fill='none'
+                stroke={line.color}
+                strokeWidth={2}
+                strokeLinejoin='round'
+                strokeLinecap='round'
+              />
+            ),
         )}
 
         {/* X-axis labels (thinned to avoid overlap) */}
-        {chart.points.map((p, i) => {
-          const isLast = i === chart.points.length - 1;
-          const lastX = chart.points[chart.points.length - 1]?.x ?? p.x;
+        {chart.xTicks.map((tick, idx) => {
+          const isFirst = idx === 0;
+          const isLast = idx === chart.xTicks.length - 1;
+          const lastX = chart.xTicks.at(-1)?.x ?? tick.x;
           const show =
-            isLast || (i % chart.labelStride === 0 && lastX - p.x >= 64);
+            isFirst ||
+            isLast ||
+            (tick.index % chart.labelStride === 0 && lastX - tick.x >= 64);
+
           if (!show) return null;
+
           return (
             <text
-              key={`${p.label}-${i}`}
-              x={p.x}
+              key={`x-${tick.index}`}
+              x={tick.x}
               y={height - 10}
-              textAnchor={i === 0 ? 'start' : isLast ? 'end' : 'middle'}
+              textAnchor={isFirst ? 'start' : isLast ? 'end' : 'middle'}
               fontSize={11}
               fill='currentColor'
               fillOpacity={0.65}
             >
-              {p.label}
+              {tick.label}
             </text>
           );
         })}
 
         {/* Data point markers + wider hover/focus hit targets */}
-        {chart.points.map((p, i) => {
-          const active = hoveredIndex === i;
-          return (
-            <g key={`pt-${i}`}>
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={active ? 5 : 3}
-                fill='#fff'
-                stroke={strokeColor}
-                strokeWidth={2}
-              />
-              <line
-                x1={p.x}
-                x2={p.x}
-                y1={p.y}
-                y2={height - PADDING.bottom}
-                stroke={strokeColor}
-                strokeOpacity={0.12}
-                strokeDasharray='5 4'
-                strokeWidth={1.5}
-              />
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={12}
-                fill='transparent'
-                tabIndex={0}
-                aria-label={`${p.label}: ${formatValue(p.value)}`}
-                onMouseEnter={() => setHoveredIndex(i)}
-                onMouseLeave={() => setHoveredIndex(null)}
-                onFocus={() => setHoveredIndex(i)}
-                onBlur={() => setHoveredIndex(null)}
-                className='cursor-pointer outline-none'
-              />
-            </g>
-          );
-        })}
+        {chart.lines.map((line, lineIdx) =>
+          line.points.map((p, i) => {
+            const active = hoveredIndex === i;
+            const highestPointY = Math.min(
+              ...chart.lines.flatMap((l) =>
+                l.points[i] ? [l.points[i]!.y] : [],
+              ),
+            );
+
+            return (
+              <g key={`${line.key}-pt-${i}`}>
+                {lineIdx === 0 && (
+                  <>
+                    <line
+                      x1={p.x}
+                      x2={p.x}
+                      y1={highestPointY}
+                      y2={height - PADDING.bottom}
+                      stroke={p.y === highestPointY ? line.color : strokeColor}
+                      strokeOpacity={active ? 0.35 : 0.12}
+                      strokeDasharray='5 4'
+                      strokeWidth={1.5}
+                      pointerEvents='none'
+                    />
+                    <line
+                      x1={p.x}
+                      x2={p.x}
+                      y1={highestPointY}
+                      y2={height - PADDING.bottom}
+                      stroke='transparent'
+                      strokeWidth={12}
+                      aria-label={`${line.legend} (${formatDate(p.date)}): ${formatValue(p.value)}`}
+                      onMouseEnter={() => setHoveredIndex(i)}
+                      onMouseLeave={() => setHoveredIndex(null)}
+                      onFocus={() => setHoveredIndex(i)}
+                      onBlur={() => setHoveredIndex(null)}
+                      className='cursor-pointer outline-none'
+                    />
+                  </>
+                )}
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={active ? 5 : 3}
+                  fill='#fff'
+                  stroke={line.color}
+                  strokeWidth={2}
+                />
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={12}
+                  fill='transparent'
+                  tabIndex={0}
+                  aria-label={`${line.legend} (${formatDate(p.date)}): ${formatValue(p.value)}`}
+                  onMouseEnter={() => setHoveredIndex(i)}
+                  onMouseLeave={() => setHoveredIndex(null)}
+                  onFocus={() => setHoveredIndex(i)}
+                  onBlur={() => setHoveredIndex(null)}
+                  className='cursor-pointer outline-none'
+                />
+              </g>
+            );
+          }),
+        )}
       </svg>
 
       {hovered && (
@@ -277,7 +399,12 @@ export const LineChart = ({
             top: `${(hovered.y / height) * 100}%`,
           }}
         >
-          <strong>{hovered.label}</strong>: {formatValue(hovered.value)}
+          <div className='opacity-75'>{hovered.dateLabel}</div>
+          {hovered.items.map((item, idx) => (
+            <div key={`${item.label}-${idx}`}>
+              <strong>{item.label}</strong>: {formatValue(item.point.value)}
+            </div>
+          ))}
         </div>
       )}
     </div>

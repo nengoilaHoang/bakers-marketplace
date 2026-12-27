@@ -56,6 +56,8 @@ export const StockAlertTableSchema = z.object({
 
 export const ProductStockSchema = ProductStockTableSchema.extend({
   alerts: z.array(StockAlertTableSchema).max(3).default([]),
+  reservedPreOrderStock: z.number().optional(),
+  reservedPreOrderCount: z.number().optional(),
 });
 
 export const ProductCollectionSummarySchema = z.object({
