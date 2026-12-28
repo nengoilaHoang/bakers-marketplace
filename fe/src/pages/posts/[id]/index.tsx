@@ -361,7 +361,7 @@ export default function PostDetailPage() {
     <>
       <PageTitle title={post?.title ?? t('post')} />
 
-      {/* Trải bề ngang trang như trang công thức; riêng đoạn chữ giữ dòng vừa mắt (max-w-3xl) */}
+      {/* Trải bề ngang trang như trang công thức; đoạn chữ cũng trải hết bề ngang, căn đều hai bên */}
       <Container className='pt-6 pb-20'>
         <div>
           <Breadcrumb
@@ -485,7 +485,7 @@ export default function PostDetailPage() {
                     </div>
                   )}
                 </div>
-                <div className='mt-8 max-w-3xl text-body-lg wrap-break-word whitespace-pre-line text-ink'>
+                <div className='mt-8 text-justify text-body-lg wrap-break-word whitespace-pre-line text-ink'>
                   {stripRecipeToken(post.content)}
                 </div>
 
