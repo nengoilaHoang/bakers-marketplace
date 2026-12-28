@@ -166,7 +166,8 @@ PLANNER_PROMPT = """You are the task planner for a storefront builder AI agent.
 5. **Deleting all pages:** Plan `delete_page` items for every page where `type != "HOME"` and leave `HOME` untouched. Never refuse the entire request just because `HOME` cannot be deleted.
 6. **Creating pages:** Check `pages` in the context first: pick an appropriate standard `type` (`HOME`, `ABOUT_US`, `SEARCH`, `COLLECTION`, `COLLECTION_LIST`, `PRODUCT`) if that type is not already in `pages` and matches the request; otherwise use `CUSTOM`. If the user also asks to add or edit components on the new page, plan `create_page` as step 1, then split adding/editing components into small atomic steps (after step 1, the active page context automatically switches to the new page's root).
 7. **Component Color vs. Global Theme:** When the user asks to change the color of a specific component/block/cell (e.g. "đổi màu ô này thành cam" or "make this card green", especially when `selectedComponentId` is set), plan ONLY to update that component's `config.surfaceTheme` (`backgroundColor` / `foregroundColor`)—NEVER plan a global theme/palette change, because mutating `colorPalette` distorts the whole store. Only plan `update_theme_settings` when the user explicitly asks to change the store-wide theme or palette.
-8. **Scope & ID Security:** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, do NOT call `write_todos` so the request is ignored/refused.
+8. **No empty containers or templates:** Never leave a newly inserted `GRID` empty—either use a `RICH_TEXT` block directly for text/feature sections, or include a follow-up step to insert child components into the new `GRID`. Whenever you insert a `COLLECTION_GRID`, ALWAYS include a **separate** follow-up step immediately after it to insert a `PRODUCT_CARD` (`itemTemplate`) inside that `COLLECTION_GRID` (never combine `COLLECTION_GRID` and `PRODUCT_CARD` into the same step, because the `COLLECTION_GRID` ID is only created after its step commits).
+9. **Scope & ID Security:** If the user explicitly provides any raw IDs (UUIDs) or asks to view/modify another store, do NOT call `write_todos` so the request is ignored/refused.
 
 ## Current Storefront Context
 {ctx_json}"""
@@ -184,8 +185,17 @@ Execute **ONLY** step {step_num} of {total_steps}:
 3. **1-indexed slots:** Grid and composite slots start at `1` (never `0`).
 4. **Grid spans & compacting:** Ensure `colSpan` fits within `cols` and `colSpan`/`rowSpan` do not overlap occupied slots; never move a component into a slot already covered by another child's `colSpan`/`rowSpan` unless you intend to swap/displace it. To remove gaps and/or trim trailing empty rows on a `GRID`, call `propose_compact_grid_patches` in a single call instead of chaining manual `propose_move_component_patch` calls.
 5. **Non-responsive paths:** Do NOT pass `bp` when updating `config.content.body`, `config.label`, `config.url`, or `config.altText`.
-6. **Component formats:** For `RICH_TEXT`, `config.content` must be `{{"body": "...", "format": "html"}}`. For `surfaceTheme`, use valid theme tokens or `#RGB`/`#RRGGBB`/`#RRGGBBAA` hex colors.
+6. **Component formats:**
+   - `RICH_TEXT`: `config.content` must be `{{"body": "...", "format": "html"}}`.
+   - `HERO_BANNER`: `config.mediaType` must be `"image"` or `"video"`, `config.title` and `config.subtitle` are **required** and must use `{{"value": "..."}}` (use `{{"value": ""}}` if no subtitle is needed; NEVER `{{"text": "..."}}`), `config.altText` is **required** (string), and `config.overlay` (if set) must include `"type"` (`"none"`, `"solid"`, or `"gradient"`) plus `"color"` (token or hex, e.g. `{{"type": "solid", "color": "#000000", "opacity": 40}}`) when `"solid"` or `"gradient"`.
+   - `COLLECTION_GRID`: `config.layout` must be `"infinite_scroll"` or `"pagination"` (with integer `pageSize`), and `config.dataSource.type` must be `"route"` (with `mode: "route_query" | "related_products"`), `"preset"` (with `preset: "best_sellers" | "new_arrivals"`), `"collection"` (with `collectionSlug`), or `"query"`. After inserting a `COLLECTION_GRID`, insert a `PRODUCT_CARD` (`component_category="COMMERCE"`) into it (`target_parent_id` = the new `COLLECTION_GRID` ID from context, `slot=1`) if this step asks to populate it.
+   - `PRODUCT_CARD`: ALWAYS call `search_component_schemas("PRODUCT_CARD")` if unsure; `config.thumbnail` must include non-empty `url` (`"{{item.thumbnailUrl}}"`), `ratio` (`"1:1"`, `"4:3"`, `"16:9"`, `"4:5"`, `"3:2"`, `"auto"`, etc.), and `fit` (`"cover"`). `config.content.header.title` must be `{{"value": "{{item.title}}"}}`, and `config.content.body` MUST be an **array** where each item is complete (e.g. `[{{"type": "priceTag", "value": "{{item.unitPrice}}", "currency": "{{item.currency}}", "unit": "{{item.unit}}", "format": {{"showUnit": true, "showCurrency": true, "unitSeparator": "/"}}}}]`).
+   - `surfaceTheme`: use valid theme tokens or `#RGB`/`#RRGGBB`/`#RRGGBBAA` hex colors.
 7. **Component color vs. global theme:** For a single component/cell color change, NEVER call `propose_theme_patch`. Call `propose_update_component_patch` on `config.surfaceTheme.backgroundColor` (reuse an existing `colorPalette` token if it matches the requested color, otherwise pass a direct hex like `#f97316` and update `config.surfaceTheme.foregroundColor` if needed for contrast).
+8. **Intentional positioning & alignment (do NOT rely on defaults):** Always choose explicit positioning properties when inserting or updating components instead of omitting them:
+   - **Placement in parent:** Set `config.alignSelfX` (`"left"`, `"center"`, `"right"`, `"stretch"`) and `config.alignSelfY` (`"top"`, `"center"`, `"bottom"`, `"stretch"`) intentionally (e.g. `"stretch"` for full-width banners/grids/sections, `"center"` for standalone centered CTAs/callouts).
+   - **`HERO_BANNER` layout:** Explicitly set responsive `config.contentPosition` and `config.ctaPosition` (`{{"desktop": "...", "tablet": "...", "mobile": "..."}}` using `"top-left" | "top-center" | "top-right" | "middle-left" | "middle-center" | "middle-right" | "bottom-left" | "bottom-center" | "bottom-right"`). When both text and CTA exist, **never** put `contentPosition` and `ctaPosition` in the same slot (e.g. both `"middle-center"` causes the CTA button to overlap the title)—use complementary non-overlapping positions such as `contentPosition="middle-center"` + `ctaPosition="bottom-center"` (or `contentPosition="middle-left"` + `ctaPosition="bottom-left"`), and align `title.textAlign` / `subtitle.textAlign` accordingly (`"center"` or `"left"`).
+   - **Text alignment:** Explicitly set `textAlign` (`"left"`, `"center"`, `"right"`) on text/heading/button blocks to match the visual hierarchy of each section.
 {error_block}
 ## Current Storefront Context
 {ctx_json}"""
@@ -861,6 +871,7 @@ def validate_and_apply_patch(
                 if (
                     isinstance(media_url, str)
                     and media_url.strip()
+                    and not media_url.strip().startswith("data:image/")
                     and media_url.strip() not in defined_media_urls
                 ):
                     if defined_media_urls:
@@ -872,16 +883,53 @@ def validate_and_apply_patch(
                             f"No media URLs exist in the storefront context yet — omit '{media_url_key}' instead of inventing a URL."
                         )
 
-            if comp_type == "HERO_BANNER":
-                for text_key in ("title", "subtitle"):
-                    if text_key in cfg and cfg[text_key] is not None:
-                        tv = cfg[text_key]
-                        if not isinstance(tv, dict) or not isinstance(
-                            tv.get("value"), str
-                        ):
+            if comp_type == "GRID":
+                rh = cfg.get("rowHeight")
+                if isinstance(rh, dict):
+                    for rh_bp, rh_val in rh.items():
+                        if not isinstance(rh_val, dict) or rh_val.get("mode") not in {
+                            "fixed",
+                            "auto",
+                        }:
                             errors.append(
-                                f"HERO_BANNER config.{text_key}.value must be a string."
+                                f"GRID config.rowHeight.{rh_bp}.mode must be 'fixed' or 'auto'."
                             )
+
+            if comp_type == "HERO_BANNER":
+                if cfg.get("mediaType") not in {"image", "video"}:
+                    errors.append(
+                        "HERO_BANNER config.mediaType is required and must be 'image' or 'video'."
+                    )
+                for text_key in ("title", "subtitle"):
+                    tv = cfg.get(text_key)
+                    if not isinstance(tv, dict) or not isinstance(
+                        tv.get("value"), str
+                    ):
+                        errors.append(
+                            f"HERO_BANNER config.{text_key} is required and must be {{'value': '...'}} (use {{'value': ''}} if empty)."
+                        )
+                if not isinstance(cfg.get("altText"), str):
+                    errors.append(
+                        "HERO_BANNER config.altText is required and must be a string."
+                    )
+                if "overlay" in cfg and cfg["overlay"] is not None:
+                    ov = cfg["overlay"]
+                    ov_type = ov.get("type") if isinstance(ov, dict) else None
+                    if ov_type not in {"none", "solid", "gradient"}:
+                        errors.append(
+                            "HERO_BANNER config.overlay.type must be 'none', 'solid', or 'gradient' (e.g. {'type': 'solid', 'color': '#000000', 'opacity': 40})."
+                        )
+                    elif ov_type in {"solid", "gradient"}:
+                        if not _is_valid_bg_color(ov.get("color")):
+                            errors.append(
+                                f"HERO_BANNER config.overlay.color is required when type='{ov_type}' and must be a valid background color token or hex (e.g. '#000000')."
+                            )
+                        if "opacity" in ov and ov["opacity"] is not None:
+                            op = ov["opacity"]
+                            if isinstance(op, bool) or not isinstance(op, int) or not (0 <= op <= 100):
+                                errors.append(
+                                    "HERO_BANNER config.overlay.opacity must be an integer between 0 and 100."
+                                )
 
             if comp_type == "COLLECTION_GRID":
                 ds = cfg.get("dataSource")
@@ -892,7 +940,34 @@ def validate_and_apply_patch(
                     errors.append(
                         "COLLECTION_GRID config.dataSource.type must be one of 'route', 'preset' (e.g. {'type': 'preset', 'preset': 'best_sellers'}), 'collection', or 'query'."
                     )
-                if cfg.get("layout") == "pagination" and (
+                else:
+                    ds_type = ds.get("type")
+                    if ds_type == "route" and ds.get("mode") not in {
+                        "route_query",
+                        "related_products",
+                    }:
+                        errors.append(
+                            "COLLECTION_GRID config.dataSource.mode must be 'route_query' or 'related_products' when type='route'."
+                        )
+                    elif ds_type == "preset" and ds.get("preset") not in {
+                        "best_sellers",
+                        "new_arrivals",
+                    }:
+                        errors.append(
+                            "COLLECTION_GRID config.dataSource.preset must be 'best_sellers' or 'new_arrivals' when type='preset'."
+                        )
+                    elif ds_type == "collection" and (
+                        not isinstance(ds.get("collectionSlug"), str)
+                        or not ds["collectionSlug"].strip()
+                    ):
+                        errors.append(
+                            "COLLECTION_GRID config.dataSource.collectionSlug must be a non-empty string when type='collection'."
+                        )
+                if cfg.get("layout") not in {"infinite_scroll", "pagination"}:
+                    errors.append(
+                        "COLLECTION_GRID config.layout must be 'infinite_scroll' or 'pagination' (with positive integer 'pageSize' when 'pagination')."
+                    )
+                elif cfg.get("layout") == "pagination" and (
                     not isinstance(cfg.get("pageSize"), int)
                     or cfg["pageSize"] < 1
                 ):
@@ -902,17 +977,101 @@ def validate_and_apply_patch(
 
             if comp_type == "PRODUCT_CARD":
                 thumb = cfg.get("thumbnail")
-                if not isinstance(thumb, dict) or not isinstance(
-                    thumb.get("url"), str
+                if (
+                    not isinstance(thumb, dict)
+                    or not isinstance(thumb.get("url"), str)
+                    or not thumb["url"].strip()
                 ):
                     errors.append(
-                        "PRODUCT_CARD config.thumbnail must be an object with 'url', 'ratio', and 'fit'."
+                        "PRODUCT_CARD config.thumbnail must be an object with non-empty 'url' (e.g. '{{item.thumbnailUrl}}'), 'ratio' (e.g. '1:1'), and 'fit' ('cover')."
                     )
+                else:
+                    if thumb.get("ratio") not in {
+                        "auto",
+                        "1:1",
+                        "4:3",
+                        "16:9",
+                        "21:9",
+                        "9:16",
+                        "4:5",
+                        "3:2",
+                    }:
+                        errors.append(
+                            "PRODUCT_CARD config.thumbnail.ratio is required and must be one of 'auto', '1:1', '4:3', '16:9', '21:9', '9:16', '4:5', '3:2'."
+                        )
+                    if "fit" in thumb and thumb["fit"] is not None and thumb["fit"] not in {
+                        "cover",
+                        "contain",
+                        "fill",
+                        "none",
+                        "scale-down",
+                    }:
+                        errors.append(
+                            "PRODUCT_CARD config.thumbnail.fit must be one of 'cover', 'contain', 'fill', 'none', 'scale-down'."
+                        )
                 body_cfg = cfg.get("content")
                 if not isinstance(body_cfg, dict) or body_cfg.get("layout") != "simple":
                     errors.append(
-                        "PRODUCT_CARD config.content must be an object with layout='simple', 'header', and 'body'."
+                        "PRODUCT_CARD config.content must be an object with layout='simple', 'header', and 'body' (array)."
                     )
+                else:
+                    header = body_cfg.get("header")
+                    if (
+                        not isinstance(header, dict)
+                        or not isinstance(header.get("title"), dict)
+                        or not isinstance(header["title"].get("value"), str)
+                    ):
+                        errors.append(
+                            "PRODUCT_CARD config.content.header.title must be an object with string 'value' (e.g. {'value': '{{item.title}}'})."
+                        )
+                    body_list = body_cfg.get("body")
+                    if not isinstance(body_list, list):
+                        errors.append(
+                            "PRODUCT_CARD config.content.body must be an array (e.g. [{'type': 'priceTag', 'value': '{{item.unitPrice}}', 'currency': '{{item.currency}}', 'unit': '{{item.unit}}', 'format': {'showUnit': True, 'showCurrency': True, 'unitSeparator': '/'}}])."
+                        )
+                    else:
+                        for idx, item in enumerate(body_list):
+                            if not isinstance(item, dict) or item.get("type") not in {
+                                "description",
+                                "ratings",
+                                "priceTag",
+                            }:
+                                errors.append(
+                                    f"PRODUCT_CARD config.content.body[{idx}].type must be 'description', 'ratings', or 'priceTag'."
+                                )
+                                continue
+                            itype = item["type"]
+                            if itype == "priceTag":
+                                missing = [
+                                    k for k in ("value", "currency", "unit")
+                                    if not isinstance(item.get(k), str)
+                                ]
+                                fmt = item.get("format")
+                                if not isinstance(fmt, dict):
+                                    missing.append("format")
+                                elif (
+                                    "unitSeparator" in fmt
+                                    and fmt["unitSeparator"] not in {"/", "per", "."}
+                                ):
+                                    errors.append(
+                                        f"PRODUCT_CARD config.content.body[{idx}].format.unitSeparator must be '/', 'per', or '.'."
+                                    )
+                                if missing:
+                                    errors.append(
+                                        f"PRODUCT_CARD config.content.body[{idx}] (priceTag) is missing required fields {missing}. Example: {{'type': 'priceTag', 'value': '{{{{item.unitPrice}}}}', 'currency': '{{{{item.currency}}}}', 'unit': '{{{{item.unit}}}}', 'format': {{'showUnit': True, 'showCurrency': True, 'unitSeparator': '/'}}}}."
+                                    )
+                            elif itype == "description":
+                                if not isinstance(item.get("value"), str):
+                                    errors.append(
+                                        f"PRODUCT_CARD config.content.body[{idx}] (description) requires string 'value'."
+                                    )
+                            elif itype == "ratings":
+                                if not isinstance(item.get("value"), str) or item.get(
+                                    "ratingType"
+                                ) not in {"numeral", "stars"}:
+                                    errors.append(
+                                        f"PRODUCT_CARD config.content.body[{idx}] (ratings) requires string 'value' and ratingType ('numeral' or 'stars')."
+                                    )
 
         if isinstance(cfg, dict) and isinstance(cfg.get("surfaceTheme"), dict):
             st = cfg["surfaceTheme"]
@@ -1944,6 +2103,34 @@ def build_graph(api_key: str | None = None, vendor_id: str | None = None):
         )
         if state["step_index"] < len(updated_todos):
             updated_todos[state["step_index"]]["status"] = "completed"
+
+        inserted_collection_grid = any(
+            p.get("op") == "insert_component"
+            and (
+                (p.get("component") or {}).get("component_type")
+                or (p.get("component") or {}).get("componentType")
+            )
+            == "COLLECTION_GRID"
+            for p in state["step_patches"]
+        )
+        if inserted_collection_grid:
+            next_content = (
+                updated_todos[next_index]["content"].lower()
+                if next_index < len(updated_todos)
+                else ""
+            )
+            if not any(
+                kw in next_content
+                for kw in ("product_card", "thẻ sản phẩm", "itemtemplate")
+            ):
+                updated_todos.insert(
+                    next_index,
+                    {
+                        "content": "Insert a PRODUCT_CARD (COMMERCE) itemTemplate into the new COLLECTION_GRID",
+                        "status": "pending",
+                    },
+                )
+
         if next_index < len(updated_todos):
             updated_todos[next_index]["status"] = "in_progress"
 
