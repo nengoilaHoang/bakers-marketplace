@@ -1,3 +1,4 @@
+import orderDAO from '#/daos/orders/orders.dao.js';
 import paymentProfileDao, {
 	PaymentProfileDao,
 } from '#/daos/payment/payment-profiles.dao.js';
@@ -20,10 +21,14 @@ import {
 	PaymentMethod,
 	PaymentStatus,
 } from '#/models/payments/payments.model.js';
-import { BadRequestError, NotFoundError } from '#/utils/http-errors.js';
+import {
+	BadRequestError,
+	InternalServerError,
+	NotFoundError,
+} from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 import type { Knex } from 'knex';
-import type Stripe from 'stripe';
+import Stripe from 'stripe';
 import stripeService, { StripeService } from './stripe.service.js';
 import vnpService, { type VNPService } from './vnp.service.js';
 
@@ -260,6 +265,22 @@ export class PaymentService {
           t,
         );
       } catch (error) {
+        const piId =
+          error instanceof Stripe.errors.StripeError &&
+          error.code === 'authentication_required'
+            ? (error.raw as { payment_intent?: { id?: string } } | undefined)
+                ?.payment_intent?.id
+            : undefined;
+        if (piId) {
+          return await this.paymentDao.updateStatus(
+            payment.id,
+            {
+              paymentStatus: 'PROCESSING',
+              transactionRef: piId,
+            },
+            t,
+          );
+        }
         await this.paymentDao.updateStatus(
           payment.id,
           {
@@ -270,6 +291,35 @@ export class PaymentService {
         throw error;
       }
     }, trx);
+  };
+
+  public getOrderPaymentClientSecret = async (
+    orderId: string,
+    customerId: string,
+  ): Promise<{ clientSecret: string | null; requiresAction: boolean }> => {
+    const owner = await orderDAO.getOwner(orderId);
+    if (!owner || owner.orderedBy !== customerId) {
+      throw new NotFoundError('Không tìm thấy đơn hàng.');
+    }
+
+    const payment = await this.paymentDao.getByOrderId(orderId);
+    if (
+      !payment ||
+      payment.paymentMethod !== 'INTERNATIONAL_CARD' ||
+      !payment.transactionRef ||
+      payment.paymentStatus === 'SUCCESSFUL'
+    ) {
+      return { clientSecret: null, requiresAction: false };
+    }
+
+    const pi = await this.stripeService.retrievePaymentIntent(
+      payment.transactionRef,
+    );
+    if (pi.status !== 'requires_action' || !pi.client_secret) {
+      return { clientSecret: null, requiresAction: false };
+    }
+
+    return { clientSecret: pi.client_secret, requiresAction: true };
   };
 
   public captureStripeOrderPayment = async (
@@ -312,6 +362,61 @@ export class PaymentService {
     });
   };
 
+  private ensurePaymentProfile = async (
+    customerId: string,
+    paymentProvider: 'STRIPE' | 'VNPAY',
+    trx?: Knex.Transaction,
+  ) => {
+    let [profile] = await this.paymentProfileDao.getByCustomerId(
+      customerId,
+      paymentProvider,
+      trx,
+    );
+
+    if (!profile) {
+      const user = await this.userDao.getById(customerId);
+      if (!user) {
+        throw new NotFoundError('Không tìm thấy khách hàng.');
+      }
+
+      const providerCustomerId =
+        paymentProvider === 'STRIPE'
+          ? (
+              await this.stripeService.createCustomer({
+                name: user.displayName,
+                email: user.email,
+              })
+            ).id
+          : customerId;
+
+      profile = await this.paymentProfileDao.createPaymentProfile(
+        {
+          customerId,
+          paymentProvider,
+          providerCustomerId,
+        },
+        trx,
+      );
+    }
+
+    return profile;
+  };
+
+  public createCardSetupIntent = async (
+    customerId: string,
+  ): Promise<{ clientSecret: string }> => {
+    const profile = await withTransaction((t) =>
+      this.ensurePaymentProfile(customerId, 'STRIPE', t),
+    );
+    const setupIntent = await this.stripeService.createSetupIntent(
+      profile.providerCustomerId,
+    );
+    if (!setupIntent.client_secret) {
+      throw new InternalServerError('Không thể tạo phiên xác thực thẻ.');
+    }
+    return { clientSecret: setupIntent.client_secret };
+  };
+
   public createPaymentMethod = async (
     payload: CreateSavedPaymentMethodInput,
     customerId: string,
@@ -319,42 +424,22 @@ export class PaymentService {
     const paymentProvider = this.resolveProvider(payload.methodType);
 
     return await withTransaction(async (t) => {
-      let [profile] = await this.paymentProfileDao.getByCustomerId(
+      const profile = await this.ensurePaymentProfile(
         customerId,
         paymentProvider,
         t,
       );
 
-      if (!profile) {
-        const user = await this.userDao.getById(customerId);
-        if (!user) {
-          throw new NotFoundError('Không tìm thấy khách hàng.');
-        }
-
-        const providerCustomerId =
-          paymentProvider === 'STRIPE'
-            ? (
-                await this.stripeService.createCustomer({
-                  name: user.displayName,
-                  email: user.email,
-                })
-              ).id
-            : customerId;
-
-        profile = await this.paymentProfileDao.createPaymentProfile(
-          {
-            customerId,
-            paymentProvider,
-            providerCustomerId,
-          },
-          t,
-        );
-      }
-
-      const stripeMethod = await this.stripeService.attachPaymentMethod(
+      const retrieved = await this.stripeService.retrievePaymentMethod(
         payload.providerMethodId,
-        profile.providerCustomerId,
       );
+      const stripeMethod =
+        retrieved.customer === profile.providerCustomerId
+          ? retrieved
+          : await this.stripeService.attachPaymentMethod(
+              payload.providerMethodId,
+              profile.providerCustomerId,
+            );
 
       if (!stripeMethod.card) {
         throw new BadRequestError(

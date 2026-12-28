@@ -1,6 +1,7 @@
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import {
+  createCardSetupIntent,
   createSavedPaymentMethod,
   getSavedPaymentMethods,
   type PaymentMethodType,
@@ -18,7 +19,9 @@ import {
 import { loadStripe } from '@stripe/stripe-js';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import PaymentMethodArt, { type PaymentArtKind } from './payment/PaymentMethodArt';
+import PaymentMethodArt, {
+  type PaymentArtKind,
+} from './payment/PaymentMethodArt';
 import Alert from './ui/Alert';
 import Button from './ui/Button';
 import Field from './ui/Field';
@@ -33,7 +36,10 @@ const stripePromise = loadStripe(
 // Ô nhập của Stripe nằm trong iframe nên không nhận class Tailwind: lấy màu từ token lúc chạy.
 function cssToken(name: string): string | undefined {
   if (typeof window === 'undefined') return undefined;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || undefined;
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim() ||
+    undefined
+  );
 }
 
 function stripeElementOptions() {
@@ -56,21 +62,28 @@ type MethodOptionProps = Readonly<{
 }>;
 
 // Một lựa chọn trong hộp "Chọn phương thức thanh toán": ảnh minh hoạ + tên + mô tả ngắn.
-function MethodOption({ kind, title, description, onClick }: MethodOptionProps) {
+function MethodOption({
+  kind,
+  title,
+  description,
+  onClick,
+}: MethodOptionProps) {
   return (
     <button
       type='button'
       onClick={onClick}
-      className='group flex w-full items-center gap-4 rounded-box border border-line bg-card p-3 text-left transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+      className='group rounded-box border-line bg-card hover:border-accent focus-visible:ring-accent flex w-full items-center gap-4 border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none'
     >
       <PaymentMethodArt kind={kind} />
       <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
-        <span className='text-body font-medium text-ink'>{title}</span>
-        <span className='text-caption font-light text-ink-muted'>{description}</span>
+        <span className='text-body text-ink font-medium'>{title}</span>
+        <span className='text-caption text-ink-muted font-light'>
+          {description}
+        </span>
       </span>
       <Icon
         name='chevron-right'
-        className='size-5 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5'
+        className='text-ink-subtle size-5 shrink-0 transition-transform group-hover:translate-x-0.5'
       />
     </button>
   );
@@ -112,20 +125,33 @@ const AddInternationalCardForm = ({
     setIsAddingCard(true);
 
     try {
-      const { error, paymentMethod } = await stripe.createPaymentMethod({
-        type: 'card',
-        card: cardNumberEl,
-        billing_details: { name: trimmedName },
-      });
+      const {
+        data: { clientSecret },
+      } = await createCardSetupIntent();
 
-      if (error || !paymentMethod) {
+      const { error, setupIntent } = await stripe.confirmCardSetup(
+        clientSecret,
+        {
+          payment_method: {
+            card: cardNumberEl,
+            billing_details: { name: trimmedName },
+          },
+        },
+      );
+
+      const providerMethodId =
+        typeof setupIntent?.payment_method === 'string'
+          ? setupIntent.payment_method
+          : setupIntent?.payment_method?.id;
+
+      if (error || !providerMethodId) {
         setAddCardError(error?.message ?? t('errors.verifyFailed'));
         return;
       }
 
       const res = await createSavedPaymentMethod({
         methodType: 'INTERNATIONAL_CARD',
-        providerMethodId: paymentMethod.id,
+        providerMethodId,
         cardHolderName: trimmedName,
         isDefault: isDefaultCard,
       });
@@ -133,9 +159,7 @@ const AddInternationalCardForm = ({
       onSuccess(res.data);
     } catch (error: unknown) {
       setAddCardError(
-        error instanceof ApiError
-          ? error.message
-          : t('errors.addFailed'),
+        error instanceof ApiError ? error.message : t('errors.addFailed'),
       );
     } finally {
       setIsAddingCard(false);
@@ -146,7 +170,12 @@ const AddInternationalCardForm = ({
     <div className='flex flex-col gap-4'>
       {addCardError && <Alert tone='danger'>{addCardError}</Alert>}
 
-      <Field label={t('form.holder')} htmlFor='card-holder-name' required size='sm'>
+      <Field
+        label={t('form.holder')}
+        htmlFor='card-holder-name'
+        required
+        size='sm'
+      >
         <Input
           id='card-holder-name'
           value={cardHolderName}
@@ -168,7 +197,12 @@ const AddInternationalCardForm = ({
       </Field>
 
       <div className='grid grid-cols-2 gap-3'>
-        <Field label={t('form.expiry')} htmlFor='card-expiry' required size='sm'>
+        <Field
+          label={t('form.expiry')}
+          htmlFor='card-expiry'
+          required
+          size='sm'
+        >
           <div className={cn(fieldClasses(), 'flex h-10 items-center')}>
             <CardExpiryElement
               id='card-expiry'
@@ -189,7 +223,7 @@ const AddInternationalCardForm = ({
         </Field>
       </div>
 
-      <label className='flex items-center gap-2 text-body-sm text-ink'>
+      <label className='text-body-sm text-ink flex items-center gap-2'>
         <input
           type='checkbox'
           checked={isDefaultCard}
@@ -279,11 +313,7 @@ const CardsDisplay = ({
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
-          setPaymentError(
-            error instanceof ApiError
-              ? error.message
-              : '',
-          );
+          setPaymentError(error instanceof ApiError ? error.message : '');
         })
         .finally(() => {
           if (!controller.signal.aborted) {
@@ -315,10 +345,10 @@ const CardsDisplay = ({
 
   return (
     <>
-      <fieldset className='flex flex-col gap-5 rounded-card bg-card px-5 py-6 shadow-rest sm:px-8'>
+      <fieldset className='rounded-card bg-card shadow-rest flex flex-col gap-5 px-5 py-6 sm:px-8'>
         <legend className='sr-only'>{t('title')}</legend>
         <div className='flex items-center justify-between gap-3'>
-          <h2 className='text-h4 font-semibold text-primary-deep'>
+          <h2 className='text-h4 text-primary-deep font-semibold'>
             {t('title')}
           </h2>
           {(selectedIcMethod ||
@@ -342,26 +372,26 @@ const CardsDisplay = ({
             {[0, 1].map((idx) => (
               <div
                 key={idx}
-                className='h-20 animate-pulse rounded-box border border-line bg-page'
+                className='rounded-box border-line bg-page h-20 animate-pulse border'
               />
             ))}
           </div>
         ) : selectedIcMethod ? (
-          <div className='flex items-center gap-4 rounded-box border border-primary bg-primary-tint px-4 py-3 shadow-rest'>
+          <div className='rounded-box border-primary bg-primary-tint shadow-rest flex items-center gap-4 border px-4 py-3'>
             <PaymentMethodArt kind='international' size='sm' />
             <span className='flex min-w-0 flex-col gap-0.5'>
-              <span className='flex items-center gap-2 font-mono text-body-sm font-medium text-ink'>
+              <span className='text-body-sm text-ink flex items-center gap-2 font-mono font-medium'>
                 {selectedIcMethod.maskedNumber}
                 {selectedIcMethod.isDefault && (
-                  <span className='rounded-tick bg-primary/10 px-1.5 py-0.5 font-body text-micro font-medium text-primary'>
+                  <span className='rounded-tick bg-primary/10 font-body text-micro text-primary px-1.5 py-0.5 font-medium'>
                     {t('default')}
                   </span>
                 )}
               </span>
-              <span className='truncate text-body-sm text-ink'>
+              <span className='text-body-sm text-ink truncate'>
                 {selectedIcMethod.cardHolderName}
               </span>
-              <span className='text-caption font-light text-ink-muted'>
+              <span className='text-caption text-ink-muted font-light'>
                 {t('cardSubtitle', {
                   network: selectedIcMethod.network,
                   expiry: `${String(selectedIcMethod.expiryMonth).padStart(2, '0')}/${String(selectedIcMethod.expiryYear).slice(-2)}`,
@@ -370,17 +400,17 @@ const CardsDisplay = ({
             </span>
           </div>
         ) : selectedMethodType === 'ATM' || selectedMethodType === 'QR_CODE' ? (
-          <div className='flex items-center gap-4 rounded-box border border-primary bg-primary-tint px-4 py-3 shadow-rest'>
+          <div className='rounded-box border-primary bg-primary-tint shadow-rest flex items-center gap-4 border px-4 py-3'>
             <PaymentMethodArt kind='domestic' size='sm' />
             <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
-              <span className='text-body-sm font-medium text-ink'>
+              <span className='text-body-sm text-ink font-medium'>
                 {t('viaVnpay')}
               </span>
-              <span className='text-caption font-light text-ink-muted'>
+              <span className='text-caption text-ink-muted font-light'>
                 {selectedMethodType === 'ATM' ? t('atmHint') : t('qrCodeHint')}
               </span>
             </span>
-            <span className='inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-micro font-medium text-on-primary'>
+            <span className='bg-primary text-micro text-on-primary inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-medium'>
               <Icon name='check' className='size-3.5' />
               {t('selected')}
             </span>
@@ -467,7 +497,7 @@ const CardsDisplay = ({
                         <label
                           key={method.id}
                           className={cn(
-                            'flex cursor-pointer items-start justify-between gap-3 rounded-box border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-accent',
+                            'rounded-box focus-within:ring-accent flex cursor-pointer items-start justify-between gap-3 border px-4 py-3 transition-colors focus-within:ring-2',
                             isSelected
                               ? 'border-primary bg-primary-tint shadow-rest'
                               : 'border-line bg-card hover:border-accent',
@@ -484,18 +514,18 @@ const CardsDisplay = ({
                             className='sr-only'
                           />
                           <span className='flex min-w-0 flex-col gap-0.5'>
-                            <span className='flex items-center gap-2 font-mono text-body-sm font-medium text-ink'>
+                            <span className='text-body-sm text-ink flex items-center gap-2 font-mono font-medium'>
                               {method.maskedNumber}
                               {method.isDefault && (
-                                <span className='rounded-tick bg-primary/10 px-1.5 py-0.5 font-body text-micro font-medium text-primary'>
+                                <span className='rounded-tick bg-primary/10 font-body text-micro text-primary px-1.5 py-0.5 font-medium'>
                                   {t('default')}
                                 </span>
                               )}
                             </span>
-                            <span className='truncate text-body-sm text-ink'>
+                            <span className='text-body-sm text-ink truncate'>
                               {method.cardHolderName}
                             </span>
-                            <span className='text-caption font-light text-ink-muted'>
+                            <span className='text-caption text-ink-muted font-light'>
                               {subtitle}
                             </span>
                           </span>
@@ -534,7 +564,10 @@ const CardsDisplay = ({
               )}
 
               {isAddInternationalPaymentOpen && (
-                <Elements stripe={stripePromise} options={{ locale: locale === 'en' ? 'en' : 'vi' }}>
+                <Elements
+                  stripe={stripePromise}
+                  options={{ locale: locale === 'en' ? 'en' : 'vi' }}
+                >
                   <AddInternationalCardForm
                     onCancel={() => setIsAddInternationalPaymentOpen(false)}
                     onSuccess={(createdCard) => {

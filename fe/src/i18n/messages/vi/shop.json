@@ -457,6 +457,11 @@
     },
     "placedAt": "Đặt lúc {time}",
     "cancel": "Huỷ đơn",
+    "paymentActionRequired": "Ngân hàng yêu cầu xác thực 3DS để hoàn tất thanh toán thẻ cho đơn hàng này.",
+    "verifyPayment": "Xác thực & thanh toán",
+    "verifyingPayment": "Đang xác thực...",
+    "paymentVerified": "Đã xác thực thanh toán! Trạng thái đơn sẽ cập nhật trong giây lát.",
+    "paymentVerifyFailed": "Không thể xác thực thanh toán thẻ. Vui lòng thử lại.",
     "reordering": "Đang thêm...",
     "reorderButton": "Đặt lại",
     "reorder": {

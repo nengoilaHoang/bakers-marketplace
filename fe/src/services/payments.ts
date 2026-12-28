@@ -42,6 +42,23 @@ export async function getSavedPaymentMethods(
   return request<{ data: SavedPaymentMethod[] }>('/payments', { signal });
 }
 
+export async function getOrderPaymentClientSecret(
+  orderId: string,
+  signal?: AbortSignal,
+): Promise<{ data: { clientSecret: string | null; requiresAction: boolean } }> {
+  return request<{
+    data: { clientSecret: string | null; requiresAction: boolean };
+  }>(`/payments/orders/${orderId}/client-secret`, { signal });
+}
+
+export async function createCardSetupIntent(): Promise<{
+  data: { clientSecret: string };
+}> {
+  return request<{ data: { clientSecret: string } }>('/payments/setup-intent', {
+    method: 'POST',
+  });
+}
+
 export async function createSavedPaymentMethod(
   payload: CreateSavedPaymentMethodInput,
 ): Promise<{ data: SavedPaymentMethod }> {

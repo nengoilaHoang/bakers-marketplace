@@ -457,6 +457,11 @@
     },
     "placedAt": "Placed {time}",
     "cancel": "Cancel order",
+    "paymentActionRequired": "Your bank requires 3D Secure verification to complete card payment for this order.",
+    "verifyPayment": "Verify & pay",
+    "verifyingPayment": "Verifying...",
+    "paymentVerified": "Payment verified! Your order status will update shortly.",
+    "paymentVerifyFailed": "Couldn't verify the card payment. Please try again.",
     "reordering": "Adding...",
     "reorderButton": "Order again",
     "reorder": {
