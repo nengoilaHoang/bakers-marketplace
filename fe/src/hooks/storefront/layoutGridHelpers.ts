@@ -1,7 +1,7 @@
 import { DeviceBreakpoint } from '@/types/canvas';
 import {
-	FlattenComponent,
-	FlattenCompositeComponent,
+  FlattenComponent,
+  FlattenCompositeComponent,
 } from '@/utils/flattenLayout';
 
 export type CoveredEntry = {
@@ -94,6 +94,7 @@ export const getCoveredEntries = (
   return covered.sort((a, b) => a.slot - b.slot);
 };
 
+// Find all occupied slots
 export const buildOccupiedSet = (
   bpSlots: Record<number, string>,
   cols: number,
@@ -125,6 +126,7 @@ export const buildOccupiedSet = (
   return occupied;
 };
 
+// Check if the cells wanting to fill are occupied
 export const canPlaceAt = (
   startSlot: number,
   colSpan: number,
@@ -143,6 +145,7 @@ export const canPlaceAt = (
   return cells.every((cell) => !occupied.has(cell));
 };
 
+// Find the next 'capable' slot that can fit the item
 export const findFreeSlot = (
   occupied: Set<number>,
   colSpan: number,
@@ -165,6 +168,7 @@ export const findFreeSlot = (
   return candidate;
 };
 
+// Expand the grid with rows as needed
 export const ensureGridRows = (
   parent: FlattenCompositeComponent,
   bpSlots: Record<number, string>,
@@ -214,8 +218,8 @@ export const normalizeMovedConfig = (
   intoBento: boolean,
 ): FlattenComponent => {
   if (intoBento) {
-    const rawColSpan = (component.config as Record<string, unknown>).colSpan;
-    const rawRowSpan = (component.config as Record<string, unknown>).rowSpan;
+    const rawColSpan = component.config.colSpan;
+    const rawRowSpan = component.config.rowSpan;
     const nextHeight =
       'h' in component.config
         ? { h: component.config.h === 'auto' ? 'full' : component.config.h }

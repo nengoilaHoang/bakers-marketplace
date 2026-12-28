@@ -13,9 +13,9 @@ import {
 import { DeviceBreakpoint } from '@/types/canvas';
 import { PageLayoutType } from '@/types/page-layout';
 import {
-	FlattenComponent,
-	FlattenCompositeComponent,
-	NewFlattenComponent,
+  FlattenComponent,
+  FlattenCompositeComponent,
+  NewFlattenComponent,
 } from '@/utils/flattenLayout';
 import { useReducer } from 'react';
 
