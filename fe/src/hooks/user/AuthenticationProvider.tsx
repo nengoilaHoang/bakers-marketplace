@@ -4,7 +4,7 @@ import { getSession } from '@/services/users';
 import { User } from '@/types/user';
 import { clearSavedShippingAddresses } from '@/utils/shippingAddressStorage';
 import { useRouter } from 'next/router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AuthenticationContext from './AuthenticationContext';
 
 const AuthenticationProvider = ({
@@ -13,17 +13,27 @@ const AuthenticationProvider = ({
   children: React.ReactNode;
 }) => {
   const router = useRouter();
-  const [account, setAccount] = useState<User | null>(null);
+  const [account, setAccountState] = useState<User | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(true);
 
+  // Tăng mỗi khi đăng nhập/đăng xuất/cập nhật tài khoản, để kết quả /session gọi từ trước đó
+  // (ví dụ 401 về muộn ở trang callback Google) không ghi đè tài khoản mới.
+  const accountVersion = useRef(0);
+
+  const setAccount = useCallback((user: User | null) => {
+    accountVersion.current += 1;
+    setAccountState(user);
+  }, []);
+
   const fetchSession = useCallback(async () => {
+    const version = accountVersion.current;
     try {
       const userData = await getSession();
-      setAccount(userData);
+      if (version === accountVersion.current) setAccountState(userData);
     } catch (error) {
+      if (version !== accountVersion.current) return;
       if (error instanceof ApiError && error.status === 401) {
-        setAccount(null);
-        return null;
+        setAccountState(null);
       }
     }
   }, []);
@@ -99,7 +109,7 @@ const AuthenticationProvider = ({
         pathname: '/authen/login',
       });
     }
-  }, [router]);
+  }, [router, setAccount]);
 
   const value = useMemo(
     () => ({
@@ -109,7 +119,7 @@ const AuthenticationProvider = ({
       isAuthenticated: Boolean(account),
       logout,
     }),
-    [isAuthenticating, logout, account],
+    [isAuthenticating, logout, account, setAccount],
   );
 
   return (

@@ -20,6 +20,9 @@
       "ariaLabel": "Stock level line graph",
       "empty": "No stock history yet."
     },
+    "total": "Total stock",
+    "available": "Available stock",
+    "reserved": "Reserved stock",
     "loadError": "Couldn't load stock. Please try again."
   },
   "nav": {
@@ -334,6 +337,12 @@
       "caption": "Stock by product",
       "product": "Product",
       "stock": "Stock",
+      "totalPill": "Total: {value} {unit}",
+      "availablePill": "Available: {value}",
+      "reservedPill": "Reserved: {value}",
+      "reserved": "Reserved: {reserved} · Avail: {available}",
+      "insufficientPreOrderBadge": "Short for recurring ({shortage})",
+      "insufficientPreOrderAlert": "{count, plural, one {# product has} other {# products have}} less stock on hand than committed to upcoming recurring orders.",
       "status": "Status",
       "quickAdjust": "Quick adjust",
       "details": "Details"
@@ -346,6 +355,23 @@
       "viewProduct": "View product",
       "notOwner": "This product isn't from your shop, so you can't adjust it.",
       "level": "Stock level",
+      "cards": {
+        "total": "Total stock",
+        "totalHint": "On-hand inventory",
+        "available": "Available stock",
+        "availablePct": "{pct}% ready to sell",
+        "availableShort": "Short by {shortage} {unit}",
+        "reserved": "Reserved stock",
+        "reservedPct": "{pct}% allocated to recurring orders",
+        "reservedOrders": "Reserved orders",
+        "reservedOrdersHint": "{count, plural, =0 {No active recurring orders} one {# recurring order} other {# recurring orders}}"
+      },
+      "totalPill": "Total: {value} {unit}",
+      "availablePill": "Available: {value} {unit}",
+      "reservedPill": "Reserved: {value} {unit}",
+      "reservedSummary": "Reserved for recurring orders: {reserved} {unit} · Available: {available} {unit}",
+      "reservedThreshold": "Reserved",
+      "insufficientPreOrder": "Current stock is {shortage} {unit} short of covering upcoming recurring orders ({reserved} {unit} committed).",
       "adjust": {
         "title": "Adjust stock",
         "description": "Restock when goods arrive, remove when sold or spoiled, or set a new count after a stocktake.",
@@ -402,7 +428,8 @@
       "approve": "Approve",
       "deletedAccount": "Deleted account",
       "items": "{count, plural, one {# item} other {# items}}",
-      "deadline": "Approval deadline: {time}"
+      "deadline": "Approval deadline: {time}",
+      "lowStock": "Low stock"
     },
     "detail": {
       "breadcrumb": "Orders",
@@ -486,7 +513,8 @@
       "approve": "Approve",
       "deletedAccount": "Deleted account",
       "items": "{count, plural, one {# item} other {# items}}",
-      "deadline": "Approval deadline: {time}"
+      "deadline": "Approval deadline: {time}",
+      "lowStock": "Low stock"
     },
     "detail": {
       "breadcrumb": "Recurring orders",
@@ -499,7 +527,13 @@
       "items": {
         "title": "Your items per delivery ({count})",
         "otherVendors": "This request also has {count, plural, one {# item} other {# items}} from other shops. They approve their own items.",
-        "subtotal": "Your subtotal per delivery"
+        "subtotal": "Your subtotal per delivery",
+        "stockAvailable": "Available: {available} (on hand {stock}, reserved {reserved})",
+        "stockUnavailable": "Product is no longer available",
+        "stockCycleShort": "Not enough for 1 delivery (need {need}, available {available})",
+        "stockTotalShort": "Needs restocking later ({available} available for {total} total across {cycles} deliveries)",
+        "warningCycle": "Some items do not have enough available stock for even the next delivery.",
+        "warningTotal": "Current stock covers a single delivery, but you will need to restock to fulfill all remaining deliveries."
       },
       "schedule": {
         "title": "Delivery schedule",

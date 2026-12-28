@@ -5,11 +5,12 @@ import shipmentDAO from '#/daos/orders/shipments.dao.js';
 import preOrderDAO from '#/daos/pre-orders/pre-orders.dao.js';
 import db from '#/db/index.js';
 import {
-    TEMP_DELIVERY_FEE,
-    type OrderStatus,
+	TEMP_DELIVERY_FEE,
+	type OrderStatus,
 } from '#/models/orders/orders.model.js';
 import type { PreOrderStatus } from '#/models/pre-orders/pre-orders.model.js';
 import paymentService from '#/services/payments/payments.service.js';
+import stockHistorySchedulerService from '#/services/products/stock-history-scheduler.service.js';
 import { calculateItemAmounts } from '#/utils/order-amounts.js';
 
 // How often requests and cycles are checked
@@ -278,6 +279,10 @@ class PreOrderSchedulerService {
       }
 
       await preOrderDAO.setCycleOrder(cycle.cycleId, orderId, trx);
+      await stockHistorySchedulerService.refreshForRequest(
+        cycle.requestId,
+        trx,
+      );
 
       // A first cycle reached before the start-date step ran (e.g. approved after the start)
       if (cycle.requestStatus === 'APPROVED') {
@@ -327,17 +332,47 @@ class PreOrderSchedulerService {
       data.paymentMethodId
     ) {
       try {
-        await paymentService.createPayment(
+        const payment = await paymentService.createPayment(
           data.issuerId,
           data.orderId,
           { amount: data.totalAmount, currency: data.currency },
           data.paymentMethod,
           data.paymentMethodId,
-          false,
+          true,
           undefined,
           undefined,
           false,
         );
+
+        if (payment.paymentStatus === 'PROCESSING') {
+          await db.instance.raw(
+            `SELECT queue_notification(
+              'payment.failed',
+              NULL,
+              'order',
+              o.id,
+              'payment',
+              ?::uuid,
+              ARRAY[?]::uuid[],
+              NULL,
+              jsonb_build_object(
+                'orderNumber', o.order_number,
+                'amount', ?::numeric,
+                'currency', ?::text,
+                'actionRequired', true
+              )
+            )
+            FROM orders o
+            WHERE o.id = ?`,
+            [
+              payment.id,
+              data.issuerId,
+              data.totalAmount,
+              data.currency,
+              data.orderId,
+            ],
+          );
+        }
       } catch (error) {
         console.error(`Cycle payment failed for order ${data.orderId}:`, error);
       }

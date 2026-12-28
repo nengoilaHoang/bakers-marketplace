@@ -22,6 +22,26 @@ class PaymentController {
     },
   );
 
+  public createSetupIntent = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const result = await this.paymentService.createCardSetupIntent(
+        req.user.id,
+      );
+      res.status(201).json({ data: result });
+    },
+  );
+
+  public getOrderPaymentClientSecret = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const orderId = String(req.params.orderId);
+      const result = await this.paymentService.getOrderPaymentClientSecret(
+        orderId,
+        req.user.id,
+      );
+      res.status(200).json({ data: result });
+    },
+  );
+
   public createPaymentMethod = asyncHandler(
     async (req: AuthenticatedRequest, res: Response): Promise<void> => {
       const input = CreateSavedPaymentMethodSchema.parse(req.body);

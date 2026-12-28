@@ -25,6 +25,8 @@ export type StockAlert = {
 export type ProductStock = {
 	id: string;
 	stock: number;
+	reservedPreOrderStock?: number;
+	reservedPreOrderCount?: number;
 	createdAt: string;
 	alerts: StockAlert[];
 };

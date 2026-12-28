@@ -11,6 +11,9 @@ export type Shop = {
   productCount: number;
   // Ảnh của tối đa 3 sản phẩm mới nhất.
   previewImageUrls: string[];
+  // Ngày tiệm mở trên sàn (ISO), và tiệm có mở trong 45 ngày gần đây không (BE tính).
+  openedAt: string | null;
+  isNew: boolean;
 };
 
 // q: tìm theo tên tiệm, không phân biệt dấu. Bỏ trống thì lấy mọi tiệm.

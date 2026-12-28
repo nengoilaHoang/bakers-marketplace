@@ -1,5 +1,6 @@
 import db from '#/db/index.js';
 import preOrderDAO from '#/daos/pre-orders/pre-orders.dao.js';
+import stockHistorySchedulerService from '#/services/products/stock-history-scheduler.service.js';
 import { ConflictError, NotFoundError } from '#/utils/http-errors.js';
 import type { Paginated } from '#/models/admin/admin.model.js';
 import type {
@@ -80,6 +81,10 @@ class VendorPreOrderService {
 
 			if (status === 'DECLINED') {
 				await this.preOrderDAO.cancelScheduledCycles(id, trx);
+			}
+
+			if (status === 'APPROVED') {
+				await stockHistorySchedulerService.refreshForRequest(id, trx);
 			}
 
 			const brands = (await this.preOrderDAO.getBrandNames(vendorId, id, trx)).join(', ');

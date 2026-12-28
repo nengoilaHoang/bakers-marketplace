@@ -15,6 +15,11 @@ router.use(authenMiddleware, validateRole(['ADMIN', 'BAKER', 'CUSTOMER']));
 
 router.get('/', paymentController.getSavedPaymentMethods);
 router.get('/fx-rate', paymentController.getFxRate);
+router.get(
+	'/orders/:orderId/client-secret',
+	paymentController.getOrderPaymentClientSecret,
+);
+router.post('/setup-intent', paymentController.createSetupIntent);
 router.post('/', paymentController.createPaymentMethod);
 
 export default router;

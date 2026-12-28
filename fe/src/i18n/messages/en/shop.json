@@ -262,6 +262,7 @@
     "qrCodeHint": "VNPAY-QR / banking app QR scan",
     "selected": "Selected",
     "choose": "Choose a payment method",
+    "notForRecurring": "Not available for recurring orders.",
     "methods": {
       "international": {
         "title": "International card (Visa, Mastercard)",
@@ -457,6 +458,11 @@
     },
     "placedAt": "Placed {time}",
     "cancel": "Cancel order",
+    "paymentActionRequired": "Your bank requires 3D Secure verification to complete card payment for this order.",
+    "verifyPayment": "Verify & pay",
+    "verifyingPayment": "Verifying...",
+    "paymentVerified": "Payment verified! Your order status will update shortly.",
+    "paymentVerifyFailed": "Couldn't verify the card payment. Please try again.",
     "reordering": "Adding...",
     "reorderButton": "Order again",
     "reorder": {
@@ -546,8 +552,15 @@
       "logoAlt": "{name} logo",
       "productCount": "{count, plural, one {# product} other {# products}}",
       "visit": "Visit shop",
-      "noStorefront": "This shop has no storefront yet"
-    }
+      "noStorefront": "This shop has no storefront yet",
+      "newBadge": "New",
+      "openedOn": "Opened {date}"
+    },
+    "newSection": {
+      "title": "Newly opened shops",
+      "description": "Shops that opened on the marketplace in the last 45 days."
+    },
+    "allSection": "All shops"
   },
   "productDetail": {
     "title": "Product",

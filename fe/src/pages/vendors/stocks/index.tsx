@@ -2,12 +2,16 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
+import DashboardPage from '@/components/dashboard/DashboardPage';
+import { PanelSkeleton } from '@/components/dashboard/Panel';
+import StatCard from '@/components/dashboard/StatCard';
 import VendorLayout from '@/components/layout/VendorLayout';
 import VendorScope from '@/components/layout/VendorScope';
 import StockStatusBadge, {
   STOCK_STATUS_STYLES,
 } from '@/components/stock/StockStatusBadge';
 import Alert from '@/components/ui/Alert';
+import Badge from '@/components/ui/Badge';
 import { ButtonLink } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -17,9 +21,6 @@ import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import Table, { Td, Th } from '@/components/ui/Table';
 import RowAction from '@/components/vendor/RowAction';
-import { PanelSkeleton } from '@/components/dashboard/Panel';
-import StatCard from '@/components/dashboard/StatCard';
-import DashboardPage from '@/components/dashboard/DashboardPage';
 import { useVendorStocks } from '@/hooks/useVendorStocks';
 import type { NextPageWithLayout } from '@/pages/_app';
 import { productApi } from '@/services/products';
@@ -27,8 +28,8 @@ import type { Product } from '@/types/product';
 import type { StockStatus } from '@/types/stock';
 import { blockNonNumericKeys } from '@/utils/numericInput';
 import {
-  STOCK_ALERT_TYPES,
   STOCK_STATUSES as STATUSES,
+  STOCK_ALERT_TYPES,
   STOCK_STATUS_PRIORITY,
   getStockStatus,
 } from '@/utils/stockStatus';
@@ -54,11 +55,11 @@ function QuickAdjust({
   product,
   onNotice,
   onDone,
-}: {
+}: Readonly<{
   product: Product;
   onNotice: (notice: Notice) => void;
   onDone: () => void;
-}) {
+}>) {
   const t = useTranslations('vendor.stocks.quickAdjust');
   const [amount, setAmount] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -178,10 +179,7 @@ const StockListPage: NextPageWithLayout = () => {
   }, [products, keyword, statusFilter, sortKey]);
 
   return (
-    <DashboardPage
-      title={t('list.title')}
-      description={t('list.description')}
-    >
+    <DashboardPage title={t('list.title')} description={t('list.description')}>
       {isLoading ? (
         <>
           <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3'>
@@ -203,13 +201,18 @@ const StockListPage: NextPageWithLayout = () => {
           title={t('list.empty.title')}
           description={t('list.empty.description')}
           action={
-            <ButtonLink href='/vendors/products/new'>{t('list.empty.action')}</ButtonLink>
+            <ButtonLink href='/vendors/products/new'>
+              {t('list.empty.action')}
+            </ButtonLink>
           }
         />
       ) : (
         <>
           {/* Tổng quan: bấm vào thẻ để lọc theo trạng thái */}
-          <div data-tour='stock-stats' className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3'>
+          <div
+            data-tour='stock-stats'
+            className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3'
+          >
             <StatCard
               label={t('list.all')}
               value={products.length}
@@ -271,10 +274,22 @@ const StockListPage: NextPageWithLayout = () => {
 
           {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
+          {(() => {
+            const insufficientCount = products.filter(
+              (p) =>
+                (p.stock?.reservedPreOrderStock ?? 0) > (p.stock?.stock ?? 0),
+            ).length;
+            return insufficientCount > 0 ? (
+              <Alert tone='warning'>
+                {t('list.insufficientPreOrderAlert', {
+                  count: insufficientCount,
+                })}
+              </Alert>
+            ) : null;
+          })()}
+
           {visibleProducts.length === 0 ? (
-            <p className='text-body-sm text-ink-muted'>
-              {t('list.noMatch')}
-            </p>
+            <p className='text-body-sm text-ink-muted'>{t('list.noMatch')}</p>
           ) : (
             <Table caption={t('list.caption')} stack>
               <thead>
@@ -299,18 +314,50 @@ const StockListPage: NextPageWithLayout = () => {
                     <Td>
                       <Link
                         href={`/vendors/stocks/${product.id}`}
-                        className='font-medium text-ink hover:underline max-lg:text-body max-lg:font-semibold'
+                        className='text-ink max-lg:text-body font-medium hover:underline max-lg:font-semibold'
                       >
                         {product.title}
                       </Link>
                     </Td>
-                    <Td label={t('list.stock')} align='right' className='whitespace-nowrap'>
-                      <span>
-                        <span className='font-semibold'>
-                          {product.stock?.stock ?? 0}
-                        </span>{' '}
-                        <span className='text-ink-muted'>{product.unit}</span>
-                      </span>
+                    <Td label={t('list.stock')} align='right'>
+                      {(() => {
+                        const onHand = product.stock?.stock ?? 0;
+                        const reserved =
+                          product.stock?.reservedPreOrderStock ?? 0;
+                        const available = onHand - reserved;
+                        return (
+                          <div className='flex flex-wrap items-center justify-end gap-1.5'>
+                            <Badge tone='neutral' casing='sentence'>
+                              {t('list.totalPill', {
+                                value: onHand,
+                                unit: product.unit,
+                              })}
+                            </Badge>
+                            {reserved > 0 && (
+                              <>
+                                <Badge
+                                  tone={available < 0 ? 'danger' : 'success'}
+                                  casing='sentence'
+                                >
+                                  {t('list.availablePill', {
+                                    value: available,
+                                  })}
+                                </Badge>
+                                <Badge tone='info' casing='sentence'>
+                                  {t('list.reservedPill', { value: reserved })}
+                                </Badge>
+                              </>
+                            )}
+                            {available < 0 && (
+                              <Badge tone='danger'>
+                                {t('list.insufficientPreOrderBadge', {
+                                  shortage: Math.abs(available),
+                                })}
+                              </Badge>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </Td>
                     <Td label={t('list.status')}>
                       <StockStatusBadge status={statusOf(product)} />

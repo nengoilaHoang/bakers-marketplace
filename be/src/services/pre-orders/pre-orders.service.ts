@@ -15,6 +15,7 @@ import {
 	type PreOrderQuery,
 	type PreOrderStatus,
 } from '#/models/pre-orders/pre-orders.model.js';
+import stockHistorySchedulerService from '#/services/products/stock-history-scheduler.service.js';
 import {
 	BadRequestError,
 	ConflictError,
@@ -60,7 +61,8 @@ class PreOrderService {
     }
 
     // Every cycle is charged to this card, so it must be one of the baker's own saved cards
-    const card = await db.instance('saved_payment_methods as m')
+    const card = await db
+      .instance('saved_payment_methods as m')
       .join('payment_profiles as p', 'p.id', 'm.paymentProfileId')
       .where({ 'm.id': payload.defaultPaymentMethod, 'p.customerId': userId })
       .first('m.id');
@@ -181,6 +183,7 @@ class PreOrderService {
 
       await this.preOrderDAO.updateStatus(id, 'CANCELLED', trx);
       const cancelled = await this.preOrderDAO.cancelScheduledCycles(id, trx);
+      await stockHistorySchedulerService.refreshForRequest(id, trx);
       await this.preOrderDAO.addHistory(
         {
           requestId: id,
@@ -213,7 +216,10 @@ class PreOrderService {
       const request = await this.preOrderDAO.lockRequest(id, trx);
 
       if (!request || !OPEN_STATUSES.includes(request.currentStatus)) {
-        throw new ConflictError('Yêu cầu đặt định kỳ này đã kết thúc.', 'PRE_ORDER_CLOSED');
+        throw new ConflictError(
+          'Yêu cầu đặt định kỳ này đã kết thúc.',
+          'PRE_ORDER_CLOSED',
+        );
       }
 
       const cycle = await this.preOrderDAO.lockCycle(id, cycleId, trx);
@@ -237,7 +243,10 @@ class PreOrderService {
         );
       }
 
-      const { total, skipped } = await this.preOrderDAO.countSkippedCycles(id, trx);
+      const { total, skipped } = await this.preOrderDAO.countSkippedCycles(
+        id,
+        trx,
+      );
       const limit = preOrderSkipLimit(total);
 
       if (skipped >= limit) {
@@ -248,6 +257,7 @@ class PreOrderService {
       }
 
       await this.preOrderDAO.skipCycle(cycleId, trx);
+      await stockHistorySchedulerService.refreshForRequest(id, trx);
       await this.preOrderDAO.addHistory(
         {
           requestId: id,

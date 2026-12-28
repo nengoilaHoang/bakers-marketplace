@@ -114,7 +114,9 @@ export const templates: Record<string, Template> = {
   },
   'payment.failed': {
     text: (c) =>
-      `Thanh toán ${money(c.payload.amount, c.payload.currency)} cho đơn ${str(c.payload.orderNumber)} không thành công.`,
+      c.payload.actionRequired === true
+        ? `Đơn ${str(c.payload.orderNumber)} cần xác thực 3DS để hoàn tất thanh toán ${money(c.payload.amount, c.payload.currency)}.`
+        : `Thanh toán ${money(c.payload.amount, c.payload.currency)} cho đơn ${str(c.payload.orderNumber)} không thành công.`,
     url: order,
   },
   'payment.refunded': {

@@ -20,6 +20,20 @@ export class StripeService {
     return await this.stripe.customers.create({ ...payload });
   };
 
+  public createSetupIntent = async (customerId: string) => {
+    return await this.stripe.setupIntents.create({
+      customer: customerId,
+      automatic_payment_methods: {
+        enabled: true,
+      },
+      usage: 'off_session',
+    });
+  };
+
+  public retrievePaymentMethod = async (paymentMethodId: string) => {
+    return await this.stripe.paymentMethods.retrieve(paymentMethodId);
+  };
+
   public attachPaymentMethod = async (
     paymentMethodId: string,
     customerId: string,

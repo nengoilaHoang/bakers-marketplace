@@ -25,7 +25,14 @@ export type PublicShop = {
   city: string | null;
   productCount: number;
   previewImageUrls: string[];
+  // When the shop opened on the marketplace: the vendor's approval time (brand creation as fallback)
+  openedAt: Date | null;
+  // Opened within the last NEW_SHOP_DAYS days
+  isNew: boolean;
 };
+
+// A shop counts as "newly opened" for this many days after it opened
+export const NEW_SHOP_DAYS = 45;
 
 export class StorefrontDao {
   constructor(private readonly knex: Knex) {}
@@ -267,7 +274,7 @@ export class StorefrontDao {
 
   /**
    * Shops for the public shop list: brand, logo, city (last part of the business address),
-   * product count and up to 3 product pictures. `query` matches the shop name, accents ignored.
+   * product count, up to 3 product pictures and when it opened (isNew: within NEW_SHOP_DAYS). `query` matches the shop name, accents ignored.
    * Shops of banned vendors are left out.
    */
   public listPublicShops = async (query?: string): Promise<PublicShop[]> => {
@@ -275,6 +282,7 @@ export class StorefrontDao {
       .join('users as u', 'u.id', 'b.vendorId')
       .leftJoin('files as logo_file', 'logo_file.id', 'b.logo')
       .leftJoin('vendor_contact_infos as c', 'c.id', 'b.vendorId')
+      .leftJoin('vendors as v', 'v.id', 'b.vendorId')
       .whereNot('u.status', 'BANNED')
       .select(
         'b.id',
@@ -300,6 +308,11 @@ export class StorefrontDao {
           ORDER BY p.created_at DESC, p.id DESC
           LIMIT 3
         ) AS preview_image_urls`),
+        this.knex.raw('coalesce(v.registered_at, b.created_at) AS opened_at'),
+        this.knex.raw(
+          `coalesce(v.registered_at, b.created_at) >= now() - make_interval(days => ?) AS is_new`,
+          [NEW_SHOP_DAYS],
+        ),
       )
       .orderBy('b.name', 'asc')
       .limit(100);

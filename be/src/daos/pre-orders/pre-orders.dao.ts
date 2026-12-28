@@ -23,6 +23,7 @@ import {
 } from '#/models/pre-orders/pre-orders.model.js';
 import { paginate } from '#/utils/pagination.js';
 import type { Knex } from 'knex';
+import productsDao from '../products/products.dao.js';
 
 type Money = string | number;
 
@@ -44,6 +45,7 @@ type VendorRequestRow = RequestRow & {
   myApprovedCount: number;
   myExpiredCount: number;
   mySubtotal: Money;
+  hasStockWarning: boolean;
 };
 
 type ItemRow = Omit<OrderItemView, 'unitPrice' | 'rating'> & {
@@ -116,7 +118,7 @@ const TODAY_SQL = `(now() AT TIME ZONE '${PRE_ORDER_TIME_ZONE}')::date`;
  */
 class PreOrderDAO {
   private readonly tableName = 'pre_order_requests';
-  private db = db;
+  private readonly db = db;
 
   // ---------- writing ----------
 
@@ -294,10 +296,15 @@ class PreOrderDAO {
       .where('preOrderRequestId', requestId)
       .first(
         trx.raw('count(*)::int AS total'),
-        trx.raw("count(*) FILTER (WHERE current_status = 'SKIPPED')::int AS skipped"),
+        trx.raw(
+          "count(*) FILTER (WHERE current_status = 'SKIPPED')::int AS skipped",
+        ),
       );
 
-    return { total: Number(row?.total ?? 0), skipped: Number(row?.skipped ?? 0) };
+    return {
+      total: Number(row?.total ?? 0),
+      skipped: Number(row?.skipped ?? 0),
+    };
   }
 
   public async skipCycle(
@@ -638,11 +645,11 @@ class PreOrderDAO {
             ordered.orderBy('r.cycleCount', 'asc');
             break;
           case 'oldest':
-            return ordered.orderBy('r.requestedAt', 'asc').orderBy('r.id', 'asc');
+            return ordered
+              .orderBy('r.requestedAt', 'asc')
+              .orderBy('r.id', 'asc');
         }
-        return ordered
-          .orderBy('r.requestedAt', 'desc')
-          .orderBy('r.id', 'desc');
+        return ordered.orderBy('r.requestedAt', 'desc').orderBy('r.id', 'desc');
       },
       query,
       (row) => this.toVendorListItem(row),
@@ -674,14 +681,80 @@ class PreOrderDAO {
         .first(),
     ]);
 
+    const remainingCycles = cycles.filter(
+      (c) => c.currentStatus === 'SCHEDULED',
+    ).length;
+    const isCommitted =
+      row.currentStatus === 'APPROVED' || row.currentStatus === 'ACTIVE';
+
+    const productIds = (items.get(id) ?? []).flatMap((item) =>
+      item.productId ? [item.productId] : [],
+    );
+    const stocksById = await productsDao.loadStocks(productIds);
+
     return {
       ...this.toVendorListItem(row),
       shippingAddress: this.toAddress(row),
-      items: items.get(id) ?? [],
+      items: (items.get(id) ?? []).map((item) => {
+        const stock = item.productId
+          ? stocksById.get(item.productId)
+          : undefined;
+        const ownReserved =
+          isCommitted && item.status === 'APPROVED'
+            ? item.quantity * remainingCycles
+            : 0;
+        return {
+          ...item,
+          currentStock: stock?.stock ?? null,
+          reservedPreOrderStock: Math.max(
+            0,
+            (stock?.reservedPreOrderStock ?? 0) - ownReserved,
+          ),
+        };
+      }),
       otherVendorItemCount: Number(otherRow?.total ?? 0) - row.myItemCount,
       cycles,
       statusHistory,
     };
+  }
+
+  public async getReservedPreOrderStock(productIds: string[]): Promise<
+    {
+      productId: string;
+      reservedStock: number;
+      reservedOrderCount: number;
+    }[]
+  > {
+    if (productIds.length === 0) return [];
+
+    const remainingCycles = this.db
+      .instance('pre_order_cycles')
+      .select('pre_order_request_id')
+      .count({ remaining_cycles: '*' })
+      .where({ currentStatus: 'SCHEDULED' })
+      .groupBy('pre_order_request_id');
+
+    return this.db
+      .instance('pre_order_items as i')
+      .select(
+        'i.productId',
+        this.db.instance.raw(
+          'COALESCE(SUM(i.quantity * c.remaining_cycles), 0)::int AS reserved_stock',
+        ),
+        this.db.instance.raw(
+          'COUNT(DISTINCT r.id)::int AS reserved_order_count',
+        ),
+      )
+      .join('pre_order_requests as r', 'r.id', 'i.pre_order_request_id')
+      .join(
+        this.db.instance.raw('(?) AS c', [remainingCycles]),
+        'c.pre_order_request_id',
+        'r.id',
+      )
+      .whereIn('i.productId', productIds)
+      .where('i.status', 'APPROVED')
+      .whereIn('r.currentStatus', ['APPROVED', 'ACTIVE'])
+      .groupBy('i.productId');
   }
 
   // ---------- shared reads ----------
@@ -856,6 +929,35 @@ class PreOrderDAO {
 					AND i.status IN ('PENDING', 'APPROVED')) AS my_subtotal`,
           [vendorId],
         ),
+        knex.raw(
+          `r.current_status IN ('PENDING', 'APPROVED', 'ACTIVE') AND EXISTS (
+                SELECT 1
+                FROM pre_order_items i
+                JOIN products p ON p.id = i.product_id
+                LEFT JOIN product_stocks s ON s.id = p.id
+                LEFT JOIN (
+                  SELECT oi.product_id,
+                    COALESCE(SUM(oi.quantity * rc.remaining_cycles), 0)::int AS reserved_stock
+                  FROM pre_order_items oi
+                  JOIN pre_order_requests oreq ON oreq.id = oi.pre_order_request_id
+                  JOIN (
+                    SELECT pre_order_request_id, COUNT(*)::int AS remaining_cycles
+                    FROM pre_order_cycles
+                    WHERE current_status = 'SCHEDULED'
+                    GROUP BY pre_order_request_id 
+                  ) rc ON rc.pre_order_request_id = oreq.id
+                  WHERE oi.status = 'APPROVED' 
+                    AND oreq.current_status IN ('APPROVED', 'ACTIVE')
+                    AND oreq.id <> r.id
+                  GROUP BY oi.product_id
+                ) res ON res.product_id = p.id
+                WHERE i.pre_order_request_id = r.id
+                  AND p.vendor_id = ? 
+                  AND i.status IN ('PENDING', 'APPROVED')
+                  AND COALESCE(s.stock, 0) - COALESCE(res.reserved_stock, 0) < i.quantity
+              ) AS has_stock_warning`,
+          [vendorId],
+        ),
       )
       .leftJoin('users as customer', 'customer.id', 'r.issuerId');
   }
@@ -898,6 +1000,7 @@ class PreOrderDAO {
       myStatus,
       myItemCount: row.myItemCount,
       mySubtotal: Number(row.mySubtotal),
+      hasStockWarning: Boolean(row.hasStockWarning),
     };
   }
 

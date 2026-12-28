@@ -104,11 +104,17 @@ export type VendorPreOrderListItem = PreOrderBase & {
   myItemCount: number;
   // Tiền phần của tiệm trong một kỳ.
   mySubtotal: number;
+  hasStockWarning?: boolean;
+};
+
+export type VendorPreOrderItem = OrderItem & {
+  currentStock: number | null;
+  reservedPreOrderStock: number;
 };
 
 export type VendorPreOrderDetail = VendorPreOrderListItem & {
   shippingAddress: ShippingAddress;
-  items: OrderItem[];
+  items: VendorPreOrderItem[];
   otherVendorItemCount: number;
   cycles: PreOrderCycle[];
   statusHistory: PreOrderStatusHistory[];
