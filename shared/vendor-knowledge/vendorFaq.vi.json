@@ -66,7 +66,7 @@
       {
         "id": "han-duyet",
         "question": "Tôi có bao lâu để duyệt đơn?",
-        "answer": "12 giờ kể từ lúc khách đặt; cột \"Hạn duyệt\" và đồng hồ đếm ngược trong đơn cho biết còn bao lâu. Quá hạn mà chưa trả lời thì các món của tiệm bị bỏ khỏi đơn (trạng thái \"Quá hạn duyệt\") và số lượng được trả lại kho."
+        "answer": "24 giờ kể từ lúc khách đặt; cột \"Hạn duyệt\" và đồng hồ đếm ngược trong đơn cho biết còn bao lâu. Quá hạn mà chưa trả lời thì các món của tiệm bị bỏ khỏi đơn (trạng thái \"Quá hạn duyệt\") và số lượng được trả lại kho."
       },
       {
         "id": "tu-choi",
@@ -96,7 +96,7 @@
       {
         "id": "loi-duyet",
         "question": "Bấm duyệt thì báo \"Đơn không còn chờ duyệt\" hoặc \"Đã quá hạn\"?",
-        "answer": "Đơn đã đổi trạng thái trước khi bạn bấm: khách vừa huỷ, đơn đã được chốt, hoặc đã quá 12 giờ. Tải lại trang để xem trạng thái mới; không cần làm gì thêm."
+        "answer": "Đơn đã đổi trạng thái trước khi bạn bấm: khách vừa huỷ, đơn đã được chốt, hoặc đã quá 24 giờ. Tải lại trang để xem trạng thái mới; không cần làm gì thêm."
       }
     ]
   },
@@ -115,7 +115,7 @@
       {
         "id": "duyet-dinh-ky",
         "question": "Duyệt đặt định kỳ thế nào?",
-        "answer": "Chỉ duyệt một lần cho cả đợt: mở yêu cầu và bấm \"Duyệt cho cả đợt\". Không đồng ý thì nhập lý do và bấm \"Từ chối các món của tiệm\" — món của tiệm bị bỏ khỏi mọi kỳ. Hạn trả lời cũng là 12 giờ.",
+        "answer": "Chỉ duyệt một lần cho cả đợt: mở yêu cầu và bấm \"Duyệt cho cả đợt\". Không đồng ý thì nhập lý do và bấm \"Từ chối các món của tiệm\" — món của tiệm bị bỏ khỏi mọi kỳ. Hạn trả lời cũng là 24 giờ.",
         "links": [
           {
             "label": "Yêu cầu đặt định kỳ",

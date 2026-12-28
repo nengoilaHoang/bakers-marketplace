@@ -66,7 +66,7 @@
       {
         "id": "han-duyet",
         "question": "How long do I have to approve an order?",
-        "answer": "12 hours from when the customer places it; the \"Approval deadline\" column and the countdown in the order show how much time is left. If you don’t respond in time, your shop’s items are removed from the order (status \"Approval expired\") and the quantities go back into stock."
+        "answer": "24 hours from when the customer places it; the \"Approval deadline\" column and the countdown in the order show how much time is left. If you don’t respond in time, your shop’s items are removed from the order (status \"Approval expired\") and the quantities go back into stock."
       },
       {
         "id": "tu-choi",
@@ -96,7 +96,7 @@
       {
         "id": "loi-duyet",
         "question": "I clicked approve and got \"This order is no longer awaiting approval\" or \"The approval deadline for this order has passed\"?",
-        "answer": "The order changed status before you clicked: the customer just cancelled, the order was already settled, or the 12 hours had passed. Reload the page to see the new status; there’s nothing else to do."
+        "answer": "The order changed status before you clicked: the customer just cancelled, the order was already settled, or the 24 hours had passed. Reload the page to see the new status; there’s nothing else to do."
       }
     ]
   },
@@ -115,7 +115,7 @@
       {
         "id": "duyet-dinh-ky",
         "question": "How do I approve a recurring order?",
-        "answer": "You approve only once for the whole run: open the request and click \"Approve the whole run\". If you don’t agree, enter a reason and click \"Decline your items\" — your items are removed from every delivery. The deadline to respond is also 12 hours.",
+        "answer": "You approve only once for the whole run: open the request and click \"Approve the whole run\". If you don’t agree, enter a reason and click \"Decline your items\" — your items are removed from every delivery. The deadline to respond is also 24 hours.",
         "links": [
           {
             "label": "Recurring order requests",
