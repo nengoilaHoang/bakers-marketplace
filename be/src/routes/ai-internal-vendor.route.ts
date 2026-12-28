@@ -78,5 +78,6 @@ router.post(
   '/data-source/:vendorId/test',
   aiInternalVendorController.testDataSource,
 );
+router.post('/validate-patch', aiInternalVendorController.validatePatch);
 
 export default router;
