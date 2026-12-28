@@ -552,8 +552,15 @@
       "logoAlt": "{name} logo",
       "productCount": "{count, plural, one {# product} other {# products}}",
       "visit": "Visit shop",
-      "noStorefront": "This shop has no storefront yet"
-    }
+      "noStorefront": "This shop has no storefront yet",
+      "newBadge": "New",
+      "openedOn": "Opened {date}"
+    },
+    "newSection": {
+      "title": "Newly opened shops",
+      "description": "Shops that opened on the marketplace in the last 45 days."
+    },
+    "allSection": "All shops"
   },
   "productDetail": {
     "title": "Product",

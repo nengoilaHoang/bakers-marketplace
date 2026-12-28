@@ -18,7 +18,8 @@ const GRID_CLASSES = 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-col
 const SEARCH_DELAY_MS = 300;
 
 // Trang Cửa hàng: danh sách các tiệm trên sàn, tìm theo tên tiệm. Từ khoá nằm trên URL (?q=)
-// để tải lại hay gửi link vẫn giữ kết quả.
+// để tải lại hay gửi link vẫn giữ kết quả. Khi không tìm, mục "Cửa hàng mới mở" (tiệm mở trong
+// 45 ngày gần đây, mới nhất trước) đứng trên danh sách đầy đủ.
 export default function ShopsPage() {
   const t = useTranslations('shop.shops');
   const router = useRouter();
@@ -31,6 +32,12 @@ export default function ShopsPage() {
     `shops:${query}`,
     router.isReady,
   );
+  const newShops =
+    !query && shops
+      ? shops
+          .filter((shop) => shop.isNew)
+          .sort((a, b) => (b.openedAt ?? '').localeCompare(a.openedAt ?? ''))
+      : [];
 
   // Đẩy từ khoá đang gõ lên URL sau một nhịp ngắn; URL đổi thì danh sách tải lại.
   useEffect(() => {
@@ -109,6 +116,26 @@ export default function ShopsPage() {
             )
           ) : (
             <>
+              {newShops.length > 0 && (
+                <section aria-labelledby='new-shops-heading' className='mb-12 sm:mb-14'>
+                  <div className='mb-5 flex flex-col gap-1'>
+                    <h2 id='new-shops-heading' className='font-heading text-h3 font-semibold text-primary-deep'>
+                      {t('newSection.title')}
+                    </h2>
+                    <p className='text-body-sm text-ink-muted'>{t('newSection.description')}</p>
+                  </div>
+                  <ul className={GRID_CLASSES}>
+                    {newShops.map((shop) => (
+                      <li key={shop.id}>
+                        <ShopCard className='h-full' shop={shop} showOpenedAt />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {newShops.length > 0 && (
+                <h2 className='mb-5 font-heading text-h3 font-semibold text-primary-deep'>{t('allSection')}</h2>
+              )}
               {query && (
                 <p className='mb-5 text-body-sm text-ink-muted'>
                   {t('resultCount', { count: shops.length, query })}

@@ -552,8 +552,15 @@
       "logoAlt": "Logo {name}",
       "productCount": "{count} sản phẩm",
       "visit": "Xem cửa hàng",
-      "noStorefront": "Tiệm chưa mở trang cửa hàng"
-    }
+      "noStorefront": "Tiệm chưa mở trang cửa hàng",
+      "newBadge": "Mới mở",
+      "openedOn": "Mở ngày {date}"
+    },
+    "newSection": {
+      "title": "Cửa hàng mới mở",
+      "description": "Các tiệm vừa mở trên sàn trong 45 ngày gần đây."
+    },
+    "allSection": "Tất cả cửa hàng"
   },
   "productDetail": {
     "title": "Sản phẩm",
