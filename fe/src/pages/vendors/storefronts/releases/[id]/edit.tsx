@@ -40,10 +40,16 @@ function StorefrontReleaseEditorSession({
     () => ({}),
   );
 
+  // Depend on the page itself, not the whole release: saving the theme replaces currentRelease
+  // (same pages array) and rebuilding here would reset the layout, wiping unsaved edits such as
+  // the layout patches the AI assistant applies right after its theme patch.
+  const page = useMemo(
+    () => currentRelease?.pages.find((p) => p.id === currentPageId) ?? null,
+    [currentRelease?.pages, currentPageId],
+  );
+
   useEffect(() => {
-    if (!currentPageId || !currentRelease) return;
-    const page = currentRelease.pages.find((p) => p.id === currentPageId);
-    if (!page) return;
+    if (!currentPageId || !page) return;
 
     queueMicrotask(() =>
       setLayoutStates((prev) => {
@@ -56,7 +62,7 @@ function StorefrontReleaseEditorSession({
         };
       }),
     );
-  }, [currentPageId, currentRelease]);
+  }, [currentPageId, page]);
 
   const layoutState = useMemo<LayoutState | null>(() => {
     if (!currentPageId) return null;
