@@ -95,7 +95,7 @@ Ghi lại **Số dư** và **Đang chờ** của `vendor.mattroi` trước khi l
 |---|---|
 | `thaovy` đặt đơn rồi **Huỷ đơn** khi còn chờ duyệt | Không đổi |
 | Cả 2 tiệm **Từ chối** đơn mẫu của *Trần Bảo Ngọc* (xem `docs/ORDER_MODULE_TEST.md`, kịch bản 3) | Không đổi |
-| Đơn **Quá hạn duyệt** (tiệm không trả lời trước hạn 12 giờ; muốn thử nhanh thì giảm `ORDER_APPROVAL_WINDOW_MINUTES` trong `be/src/models/orders/orders.model.ts`) | Không đổi, kể cả với tiệm đã duyệt nếu đơn không còn món nào được duyệt |
+| Đơn **Quá hạn duyệt** (tiệm không trả lời trước hạn 24 giờ; muốn thử nhanh thì giảm `ORDER_APPROVAL_WINDOW_MINUTES` trong `be/src/models/orders/orders.model.ts`) | Không đổi, kể cả với tiệm đã duyệt nếu đơn không còn món nào được duyệt |
 | Một tiệm duyệt, tiệm kia để quá hạn | Chỉ tiệm đã duyệt được cộng **Đang chờ** khi đơn tự chuyển **Đã xác nhận** |
 
 ## Kịch bản 5: Đơn từ đặt định kỳ

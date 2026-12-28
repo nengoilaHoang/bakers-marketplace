@@ -106,17 +106,17 @@ export async function seed(knex: Knex): Promise<void> {
     .raw<{ rows: Array<{ productId: string; reservedStock: number }> }>(`
       SELECT
         i.product_id,
-        COALESCE(SUM(i.quantity * c.remaining_cycles), 0)::int AS reserved_stock
+        COALESCE(SUM(i.quantity), 0)::int AS reserved_stock
       FROM pre_order_items i
       JOIN pre_order_requests r ON r.id = i.pre_order_request_id
-      JOIN (
-        SELECT pre_order_request_id, COUNT(*)::int AS remaining_cycles
-        FROM pre_order_cycles
-        WHERE current_status = 'SCHEDULED'
-        GROUP BY pre_order_request_id
-      ) c ON c.pre_order_request_id = r.id
       WHERE i.status = 'APPROVED'
         AND r.current_status IN ('APPROVED', 'ACTIVE')
+        AND EXISTS (
+          SELECT 1
+          FROM pre_order_cycles c
+          WHERE c.pre_order_request_id = r.id
+            AND c.current_status = 'SCHEDULED'
+        )
       GROUP BY i.product_id
     `)
     .then((res) => res.rows);

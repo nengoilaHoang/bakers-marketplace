@@ -52,19 +52,19 @@ export async function up(knex: Knex): Promise<void> {
         RETURN NEW;
       END IF;
 
-      SELECT COALESCE(SUM(i.quantity * c.remaining_cycles), 0)::int
+      SELECT COALESCE(SUM(i.quantity), 0)::int
       INTO v_reserved
       FROM pre_order_items i
       JOIN pre_order_requests r ON r.id = i.pre_order_request_id
-      JOIN (
-        SELECT pre_order_request_id, COUNT(*)::int AS remaining_cycles
-        FROM pre_order_cycles
-        WHERE current_status = 'SCHEDULED'
-        GROUP BY pre_order_request_id
-      ) c ON c.pre_order_request_id = r.id
       WHERE i.product_id = NEW.id
         AND i.status = 'APPROVED'
-        AND r.current_status IN ('APPROVED', 'ACTIVE');
+        AND r.current_status IN ('APPROVED', 'ACTIVE')
+        AND EXISTS (
+          SELECT 1
+          FROM pre_order_cycles c
+          WHERE c.pre_order_request_id = r.id
+            AND c.current_status = 'SCHEDULED'
+        );
 
       v_available := NEW.stock - COALESCE(v_reserved, 0);
 

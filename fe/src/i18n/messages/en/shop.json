@@ -36,6 +36,8 @@
       "nextCycle": "Next delivery",
       "payment": "Payment",
       "paymentValue": "Charged to your saved card each delivery",
+      "paymentCard": "{network} •••• {last4}",
+      "paymentNone": "No card attached",
       "skips": "Skips",
       "skipsValue": "{left}/{max} left"
     },
@@ -300,6 +302,17 @@
       "verifyFailed": "Couldn't verify the card.",
       "addFailed": "Couldn't add the payment method.",
       "loadFailed": "Couldn't load your saved payment methods."
+    },
+    "remove": {
+      "button": "Remove card {card}",
+      "checking": "Checking the card…",
+      "confirmText": "Remove this card from your account?",
+      "moveNotice": "This card pays for {count, plural, one {# recurring order} other {# recurring orders}}. After removal, the remaining cycles will be charged to {card}.",
+      "blocked": "This card can't be removed: it pays for {count, plural, one {# recurring order} other {# recurring orders}} and you have no other card. Add another card (the remaining cycles will move to it) or cancel the recurring order first.",
+      "cancel": "Cancel",
+      "confirm": "Remove card",
+      "removing": "Removing…",
+      "failed": "Couldn't remove the card. Please try again."
     }
   },
   "cart": {

@@ -16,7 +16,7 @@ Cách kiểm thử từng bước: [PREORDER_TEST.md](PREORDER_TEST.md).
 
 ## 2. Vendor duyệt (một lần cho cả đợt)
 
-- Mỗi tiệm duyệt hoặc từ chối **phần món của mình**, trong hạn **12 tiếng**.
+- Mỗi tiệm duyệt hoặc từ chối **phần món của mình**, trong hạn **24 tiếng**.
 - Tiệm cuối cùng trả lời sẽ chốt trạng thái yêu cầu:
   - Có ít nhất một tiệm duyệt → **Đã duyệt**. Món bị từ chối bị bỏ khỏi yêu cầu.
   - Không tiệm nào duyệt → **Bị từ chối**, các kỳ bị huỷ.

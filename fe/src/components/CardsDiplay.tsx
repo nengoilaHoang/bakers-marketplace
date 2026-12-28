@@ -3,7 +3,10 @@ import { cn } from '@/lib/cn';
 import {
   createCardSetupIntent,
   createSavedPaymentMethod,
+  deleteSavedPaymentMethod,
+  getCardRemovalPlan,
   getSavedPaymentMethods,
+  type CardRemovalPlan,
   type PaymentMethodType,
   SavedInternationalCard,
   SavedPaymentMethod,
@@ -25,6 +28,7 @@ import PaymentMethodArt, {
 import Alert from './ui/Alert';
 import Button from './ui/Button';
 import Field from './ui/Field';
+import IconButton from './ui/IconButton';
 import Icon from './ui/Icon';
 import Input, { fieldClasses } from './ui/Input';
 import Modal from './ui/Modal';
@@ -284,6 +288,14 @@ const CardsDisplay = ({
     Array<SavedInternationalCard>
   >([]);
 
+  // Thẻ đang được hỏi "gỡ thẻ?": kế hoạch BE trả về (đơn định kỳ nào chuyển sang thẻ nào) hoặc lỗi
+  const [removal, setRemoval] = useState<{
+    id: string;
+    plan: CardRemovalPlan | null;
+    error: string | null;
+    busy: boolean;
+  } | null>(null);
+
   const [isLoading, setIsLoading] = useState(false);
   // '' = lỗi không có câu từ BE: hiện câu mặc định theo ngôn ngữ lúc render
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -348,6 +360,59 @@ const CardsDisplay = ({
 
   const selectedIcMethod =
     icSavedMethods.find((m) => m.id === selectedId) ?? null;
+
+  const startRemoval = (id: string) => {
+    setRemoval({ id, plan: null, error: null, busy: true });
+    void getCardRemovalPlan(id)
+      .then((res) =>
+        setRemoval((prev) =>
+          prev?.id === id ? { ...prev, plan: res.data, busy: false } : prev,
+        ),
+      )
+      .catch((error: unknown) =>
+        setRemoval((prev) =>
+          prev?.id === id
+            ? {
+                ...prev,
+                busy: false,
+                error:
+                  error instanceof ApiError
+                    ? error.message
+                    : t('remove.failed'),
+              }
+            : prev,
+        ),
+      );
+  };
+
+  const confirmRemoval = async () => {
+    if (!removal) return;
+    const { id } = removal;
+    setRemoval({ ...removal, busy: true, error: null });
+    try {
+      const { data } = await deleteSavedPaymentMethod(id);
+      const removed = icSavedMethods.find((m) => m.id === id);
+      const next = icSavedMethods
+        .filter((m) => m.id !== id)
+        .map((m) =>
+          removed?.isDefault && m.id === data.replacement?.id
+            ? { ...m, isDefault: true }
+            : m,
+        );
+      setIcSavedMethods(next);
+      if (selectedId === id) {
+        const fallback = next.find((m) => m.isDefault) ?? next[0] ?? null;
+        onSelect(fallback?.id ?? null, fallback?.methodType);
+      }
+      setRemoval(null);
+    } catch (error: unknown) {
+      setRemoval({
+        ...removal,
+        busy: false,
+        error: error instanceof ApiError ? error.message : t('remove.failed'),
+      });
+    }
+  };
 
   return (
     <>
@@ -509,43 +574,113 @@ const CardsDisplay = ({
                         network: method.network,
                         expiry: `${String(method.expiryMonth).padStart(2, '0')}/${String(method.expiryYear).slice(-2)}`,
                       });
+                      const isRemoving = removal?.id === method.id;
                       return (
-                        <label
-                          key={method.id}
-                          className={cn(
-                            'rounded-box focus-within:ring-accent flex cursor-pointer items-start justify-between gap-3 border px-4 py-3 transition-colors focus-within:ring-2',
-                            isSelected
-                              ? 'border-primary bg-primary-tint shadow-rest'
-                              : 'border-line bg-card hover:border-accent',
-                          )}
-                        >
-                          <input
-                            type='radio'
-                            name='saved-payment-method'
-                            value={method.id}
-                            checked={isSelected}
-                            onChange={() =>
-                              onSelect(method.id, method.methodType)
-                            }
-                            className='sr-only'
-                          />
-                          <span className='flex min-w-0 flex-col gap-0.5'>
-                            <span className='text-body-sm text-ink flex items-center gap-2 font-mono font-medium'>
-                              {method.maskedNumber}
-                              {method.isDefault && (
-                                <span className='rounded-tick bg-primary/10 font-body text-micro text-primary px-1.5 py-0.5 font-medium'>
-                                  {t('default')}
-                                </span>
+                        <div key={method.id} className='flex flex-col gap-2'>
+                          <div className='flex items-center gap-2'>
+                            <label
+                              className={cn(
+                                'rounded-box focus-within:ring-accent flex min-w-0 flex-1 cursor-pointer items-start justify-between gap-3 border px-4 py-3 transition-colors focus-within:ring-2',
+                                isSelected
+                                  ? 'border-primary bg-primary-tint shadow-rest'
+                                  : 'border-line bg-card hover:border-accent',
                               )}
-                            </span>
-                            <span className='text-body-sm text-ink truncate'>
-                              {method.cardHolderName}
-                            </span>
-                            <span className='text-caption text-ink-muted font-light'>
-                              {subtitle}
-                            </span>
-                          </span>
-                        </label>
+                            >
+                              <input
+                                type='radio'
+                                name='saved-payment-method'
+                                value={method.id}
+                                checked={isSelected}
+                                onChange={() =>
+                                  onSelect(method.id, method.methodType)
+                                }
+                                className='sr-only'
+                              />
+                              <span className='flex min-w-0 flex-col gap-0.5'>
+                                <span className='text-body-sm text-ink flex items-center gap-2 font-mono font-medium'>
+                                  {method.maskedNumber}
+                                  {method.isDefault && (
+                                    <span className='rounded-tick bg-primary/10 font-body text-micro text-primary px-1.5 py-0.5 font-medium'>
+                                      {t('default')}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className='text-body-sm text-ink truncate'>
+                                  {method.cardHolderName}
+                                </span>
+                                <span className='text-caption text-ink-muted font-light'>
+                                  {subtitle}
+                                </span>
+                              </span>
+                            </label>
+                            <IconButton
+                              variant='ghost'
+                              size='sm'
+                              label={t('remove.button', {
+                                card: method.maskedNumber,
+                              })}
+                              disabled={isRemoving}
+                              onClick={() => startRemoval(method.id)}
+                            >
+                              <Icon
+                                name='trash'
+                                className='text-ink-muted size-4'
+                              />
+                            </IconButton>
+                          </div>
+                          {isRemoving && (
+                            <div className='rounded-box border-line bg-page flex flex-col gap-3 border px-4 py-3'>
+                              {removal.error ? (
+                                <Alert tone='danger'>{removal.error}</Alert>
+                              ) : !removal.plan ? (
+                                <p className='text-body-sm text-ink-muted'>
+                                  {t('remove.checking')}
+                                </p>
+                              ) : removal.plan.blocked ? (
+                                <Alert tone='danger'>
+                                  {t('remove.blocked', {
+                                    count: removal.plan.preOrders.length,
+                                  })}
+                                </Alert>
+                              ) : (
+                                <p className='text-body-sm text-ink'>
+                                  {removal.plan.preOrders.length > 0 &&
+                                  removal.plan.replacement
+                                    ? t('remove.moveNotice', {
+                                        count: removal.plan.preOrders.length,
+                                        card: removal.plan.replacement
+                                          .maskedNumber,
+                                      })
+                                    : t('remove.confirmText')}
+                                </p>
+                              )}
+                              <div className='flex justify-end gap-2'>
+                                <Button
+                                  type='button'
+                                  variant='outline'
+                                  size='sm'
+                                  disabled={removal.busy && !!removal.plan}
+                                  onClick={() => setRemoval(null)}
+                                >
+                                  {t('remove.cancel')}
+                                </Button>
+                                {removal.plan && !removal.plan.blocked && (
+                                  <Button
+                                    type='button'
+                                    variant='danger'
+                                    size='sm'
+                                    disabled={removal.busy}
+                                    onClick={() => void confirmRemoval()}
+                                  >
+                                    {removal.busy
+                                      ? t('remove.removing')
+                                      : t('remove.confirm')}
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       );
                     })
                   )}

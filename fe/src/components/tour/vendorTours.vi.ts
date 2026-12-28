@@ -159,7 +159,7 @@ export const VENDOR_TOUR_TEXT_VI: TourTexts = {
       },
       {
         title: 'Đơn cần duyệt',
-        body: 'Chọn "Cần tiệm duyệt" để chỉ xem đơn mới. Bạn có 12 giờ kể từ lúc khách đặt; quá hạn thì món của tiệm bị bỏ khỏi đơn.',
+        body: 'Chọn "Cần tiệm duyệt" để chỉ xem đơn mới. Bạn có 24 giờ kể từ lúc khách đặt; quá hạn thì món của tiệm bị bỏ khỏi đơn.',
       },
       {
         title: 'Duyệt hoặc từ chối',

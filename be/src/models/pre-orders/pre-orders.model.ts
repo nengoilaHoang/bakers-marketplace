@@ -13,9 +13,9 @@ import type { ReportPerson } from '#/models/reports/reports.model.js';
 
 /**
  * How long the vendors have to answer a pre-order request. Items still pending after that expire.
- * One hour while testing; set to 24 * 60 for real use.
+ * 24 hours, like normal orders.
  */
-export const PRE_ORDER_APPROVAL_WINDOW_MINUTES = 12 * 60;
+export const PRE_ORDER_APPROVAL_WINDOW_MINUTES = 24 * 60;
 
 // How far ahead the first cycle may start
 export const PRE_ORDER_MAX_START_DAYS = 60;
@@ -152,6 +152,8 @@ export type PreOrderListItem = PreOrderSummary & {
 
 export type PreOrderDetail = PreOrderSummary & {
   shippingAddress: ShippingAddress;
+  // The saved card each cycle is charged to (null when there is none)
+  paymentCard: { maskedNumber: string; network: string | null } | null;
   // Same shape as order items (never rated)
   items: OrderItemView[];
   cycles: PreOrderCycleView[];

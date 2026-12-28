@@ -6,6 +6,9 @@ import type { AuthenticatedRequest } from '#/types/request.types.js';
 import asyncHandler from '#/utils/asyncHandler.js';
 import { BadRequestError } from '#/utils/http-errors.js';
 import type { Request, Response } from 'express';
+import z from 'zod';
+
+const IdParamsSchema = z.object({ id: z.uuid() });
 
 class PaymentController {
   private readonly paymentService = paymentService;
@@ -19,6 +22,26 @@ class PaymentController {
       );
 
       res.status(200).json({ data: methods });
+    },
+  );
+
+  public getCardRemovalPlan = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const data = await this.paymentService.getCardRemovalPlan(
+        req.user.id,
+        IdParamsSchema.parse(req.params).id,
+      );
+      res.status(200).json({ data });
+    },
+  );
+
+  public deletePaymentMethod = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const data = await this.paymentService.deletePaymentMethod(
+        req.user.id,
+        IdParamsSchema.parse(req.params).id,
+      );
+      res.status(200).json({ data });
     },
   );
 

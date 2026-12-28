@@ -159,7 +159,7 @@ export const VENDOR_TOUR_TEXT_EN: TourTexts = {
       },
       {
         title: 'Orders to approve',
-        body: 'Choose "Awaiting your approval" to see only new orders. You have 12 hours from when the customer orders; after that, your items are removed from the order.',
+        body: 'Choose "Awaiting your approval" to see only new orders. You have 24 hours from when the customer orders; after that, your items are removed from the order.',
       },
       {
         title: 'Approve or decline',

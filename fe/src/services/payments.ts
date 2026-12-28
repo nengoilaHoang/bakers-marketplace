@@ -68,6 +68,27 @@ export async function createSavedPaymentMethod(
   });
 }
 
+// Gỡ thẻ: các đơn định kỳ đang trả bằng thẻ này sẽ chuyển sang `replacement`.
+// blocked = có đơn định kỳ dùng thẻ mà không còn thẻ nào khác để chuyển sang (BE trả 409 CARD_IN_USE khi xoá).
+export type CardRemovalPlan = {
+  preOrders: { id: string; currentStatus: string; startDate: string }[];
+  replacement: { id: string; maskedNumber: string } | null;
+  blocked: boolean;
+};
+
+export async function getCardRemovalPlan(
+  id: string,
+  signal?: AbortSignal,
+): Promise<{ data: CardRemovalPlan }> {
+  return request<{ data: CardRemovalPlan }>(`/payments/${id}/removal-plan`, { signal });
+}
+
+export async function deleteSavedPaymentMethod(
+  id: string,
+): Promise<{ data: CardRemovalPlan }> {
+  return request<{ data: CardRemovalPlan }>(`/payments/${id}`, { method: 'DELETE' });
+}
+
 export type VnpayReturnResult = {
   isValidSignature: boolean;
   isSuccess: boolean;

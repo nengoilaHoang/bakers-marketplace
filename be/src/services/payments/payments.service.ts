@@ -23,12 +23,21 @@ import {
 } from '#/models/payments/payments.model.js';
 import {
 	BadRequestError,
+	ConflictError,
 	InternalServerError,
 	NotFoundError,
 } from '#/utils/http-errors.js';
 import { withTransaction } from '#/utils/with-transaction.js';
 import type { Knex } from 'knex';
 import Stripe from 'stripe';
+
+export type CardRemovalPlan = {
+  // Active pre-orders paid with the card (they move to `replacement`)
+  preOrders: { id: string; currentStatus: string; startDate: Date }[];
+  replacement: { id: string; maskedNumber: string } | null;
+  // Pre-orders use the card and there is no other card to move them to
+  blocked: boolean;
+};
 import stripeService, { StripeService } from './stripe.service.js';
 import vnpService, { type VNPService } from './vnp.service.js';
 
@@ -298,14 +307,13 @@ export class PaymentService {
     customerId: string,
   ): Promise<{ clientSecret: string | null; requiresAction: boolean }> => {
     const owner = await orderDAO.getOwner(orderId);
-    if (!owner || owner.orderedBy !== customerId) {
+    if (owner?.orderedBy !== customerId) {
       throw new NotFoundError('Không tìm thấy đơn hàng.');
     }
 
     const payment = await this.paymentDao.getByOrderId(orderId);
     if (
-      !payment ||
-      payment.paymentMethod !== 'INTERNATIONAL_CARD' ||
+      payment?.paymentMethod !== 'INTERNATIONAL_CARD' ||
       !payment.transactionRef ||
       payment.paymentStatus === 'SUCCESSFUL'
     ) {
@@ -500,6 +508,88 @@ export class PaymentService {
 
   public getSavedPaymentMethods = async (customerId: string) => {
     return await this.savedPaymentMethodDao.getByCustomerId(customerId);
+  };
+
+  /**
+   * What removing a saved card would do. Pre-orders paid with it move to another card of the
+   * customer: the default card, or the newest one when the removed card is the default. With no
+   * other card, removal is blocked while such pre-orders exist.
+   */
+  private planCardRemoval = async (
+    customerId: string,
+    methodId: string,
+    trx: Knex.Transaction,
+  ): Promise<CardRemovalPlan & { removedIsDefault: boolean; providerMethodId: string }> => {
+    const card = await this.savedPaymentMethodDao.getOwned(methodId, customerId, trx);
+    if (!card) {
+      throw new NotFoundError('Không tìm thấy thẻ thanh toán.');
+    }
+
+    const others = (await this.savedPaymentMethodDao.getByCustomerId(customerId))
+      .filter((method) => method.id !== card.id)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    const replacement = others.find((method) => method.isDefault) ?? others[0] ?? null;
+    const preOrders = await this.savedPaymentMethodDao.listActivePreOrdersUsing(card.id, trx);
+
+    return {
+      preOrders: preOrders.map((p) => ({ id: p.id, currentStatus: p.currentStatus, startDate: p.startDate })),
+      replacement: replacement ? { id: replacement.id, maskedNumber: replacement.maskedNumber } : null,
+      blocked: preOrders.length > 0 && !replacement,
+      removedIsDefault: card.isDefault,
+      providerMethodId: card.providerMethodId,
+    };
+  };
+
+  /** Preview for the confirm step: which pre-orders would move, and to which card. */
+  public getCardRemovalPlan = async (
+    customerId: string,
+    methodId: string,
+  ): Promise<CardRemovalPlan> => {
+    const { preOrders, replacement, blocked } = await withTransaction((t) =>
+      this.planCardRemoval(customerId, methodId, t),
+    );
+    return { preOrders, replacement, blocked };
+  };
+
+  /**
+   * Removes a saved card. Active pre-orders paid with it move to the replacement card first
+   * (409 CARD_IN_USE when there is none), and the replacement becomes the default card when the
+   * removed one was the default. The card is then detached from the Stripe customer.
+   */
+  public deletePaymentMethod = async (
+    customerId: string,
+    methodId: string,
+  ): Promise<CardRemovalPlan> => {
+    const plan = await withTransaction(async (t) => {
+      const result = await this.planCardRemoval(customerId, methodId, t);
+      if (result.blocked) {
+        throw new ConflictError(
+          'Thẻ này đang dùng để thanh toán cho đơn định kỳ và bạn chưa có thẻ nào khác. Hãy thêm một thẻ khác (các kỳ còn lại sẽ chuyển sang thẻ đó) hoặc huỷ đơn định kỳ trước khi gỡ thẻ.',
+          'CARD_IN_USE',
+        );
+      }
+      if (result.replacement) {
+        await this.savedPaymentMethodDao.movePreOrders(
+          result.preOrders.map((p) => p.id),
+          result.replacement.id,
+          t,
+        );
+        if (result.removedIsDefault) {
+          await this.savedPaymentMethodDao.setDefault(result.replacement.id, t);
+        }
+      }
+      await this.savedPaymentMethodDao.deleteById(methodId, t);
+      return result;
+    });
+
+    try {
+      await this.stripeService.detachPaymentMethod(plan.providerMethodId);
+    } catch (error) {
+      // The card is already gone from the platform; a leftover Stripe attachment is harmless
+      console.error('[Stripe] detach failed for removed card', methodId, error);
+    }
+
+    return { preOrders: plan.preOrders, replacement: plan.replacement, blocked: false };
   };
 
   public handleStripeWebhookEvent = async (
