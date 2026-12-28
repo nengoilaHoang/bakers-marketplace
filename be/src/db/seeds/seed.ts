@@ -952,6 +952,8 @@ export async function seed(knex: Knex): Promise<void> {
     await trx('shipments').del();
     await trx('order_status_histories').del();
     await trx('order_items').del();
+    // payments.order_id is ON DELETE RESTRICT: checkouts made while testing would block the reseed
+    await trx('payments').del();
     await trx('orders').del();
 
     // Products Module
