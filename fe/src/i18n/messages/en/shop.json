@@ -262,6 +262,7 @@
     "qrCodeHint": "VNPAY-QR / banking app QR scan",
     "selected": "Selected",
     "choose": "Choose a payment method",
+    "notForRecurring": "Not available for recurring orders.",
     "methods": {
       "international": {
         "title": "International card (Visa, Mastercard)",

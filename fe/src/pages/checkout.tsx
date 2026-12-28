@@ -478,7 +478,16 @@ function CheckoutForm({
                         name='order-mode'
                         value={option.value}
                         checked={mode === option.value}
-                        onChange={() => setMode(option.value)}
+                        onChange={() => {
+                          setMode(option.value);
+                          // Bỏ lựa chọn VNPAY đã chọn trước đó: đơn định kỳ chỉ nhận thẻ đã lưu
+                          if (
+                            option.value === 'recurring' &&
+                            !selectedPaymentMethodId
+                          ) {
+                            setSelectedPaymentMethodType('CASH');
+                          }
+                        }}
                         className='sr-only'
                       />
                       <Icon
@@ -663,6 +672,7 @@ function CheckoutForm({
           <CardsDisplay
             selectedId={selectedPaymentMethodId}
             selectedMethodType={selectedPaymentMethodType}
+            savedCardOnly={isRecurring}
             onSelect={(id, methodType) => {
               setSelectedPaymentMethodId(id);
               setSelectedPaymentMethodType(methodType ?? 'CASH');

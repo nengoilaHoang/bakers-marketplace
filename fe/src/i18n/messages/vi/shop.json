@@ -262,6 +262,7 @@
     "qrCodeHint": "Quét mã VNPAY-QR bằng ứng dụng ngân hàng",
     "selected": "Đã chọn",
     "choose": "Chọn phương thức thanh toán",
+    "notForRecurring": "Không dùng được cho đơn định kỳ.",
     "methods": {
       "international": {
         "title": "Thẻ quốc tế (Visa, Mastercard)",

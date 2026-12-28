@@ -58,6 +58,7 @@ type MethodOptionProps = Readonly<{
   kind: PaymentArtKind;
   title: string;
   description: string;
+  disabled?: boolean;
   onClick: () => void;
 }>;
 
@@ -66,13 +67,15 @@ function MethodOption({
   kind,
   title,
   description,
+  disabled = false,
   onClick,
 }: MethodOptionProps) {
   return (
     <button
       type='button'
+      disabled={disabled}
       onClick={onClick}
-      className='group rounded-box border-line bg-card hover:border-accent focus-visible:ring-accent flex w-full items-center gap-4 border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none'
+      className='group rounded-box border-line bg-card enabled:hover:border-accent focus-visible:ring-accent flex w-full items-center gap-4 border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60'
     >
       <PaymentMethodArt kind={kind} />
       <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
@@ -83,7 +86,7 @@ function MethodOption({
       </span>
       <Icon
         name='chevron-right'
-        className='text-ink-subtle size-5 shrink-0 transition-transform group-hover:translate-x-0.5'
+        className='text-ink-subtle size-5 shrink-0 transition-transform group-enabled:group-hover:translate-x-0.5'
       />
     </button>
   );
@@ -258,12 +261,15 @@ const AddInternationalCardForm = ({
 type CardsDisplayProps = {
   selectedId: string | null;
   selectedMethodType?: PaymentMethodType;
+  // Đơn định kỳ tự trừ tiền mỗi kỳ nên chỉ dùng được thẻ đã lưu: khoá các lựa chọn VNPAY một lần
+  savedCardOnly?: boolean;
   onSelect: (id: string | null, methodType?: PaymentMethodType) => void;
 };
 
 const CardsDisplay = ({
   selectedId,
   selectedMethodType,
+  savedCardOnly = false,
   onSelect,
 }: CardsDisplayProps) => {
   const t = useTranslations('shop.payment');
@@ -457,7 +463,12 @@ const CardsDisplay = ({
               <MethodOption
                 kind='domestic'
                 title={t('methods.atm.title')}
-                description={t('methods.atm.description')}
+                description={
+                  savedCardOnly
+                    ? t('notForRecurring')
+                    : t('methods.atm.description')
+                }
+                disabled={savedCardOnly}
                 onClick={() => {
                   setIcOpen(false);
                   onSelect(null, 'ATM');
@@ -468,7 +479,12 @@ const CardsDisplay = ({
               <MethodOption
                 kind='domestic'
                 title={t('methods.qrCode.title')}
-                description={t('methods.qrCode.description')}
+                description={
+                  savedCardOnly
+                    ? t('notForRecurring')
+                    : t('methods.qrCode.description')
+                }
+                disabled={savedCardOnly}
                 onClick={() => {
                   setIcOpen(false);
                   onSelect(null, 'QR_CODE');
