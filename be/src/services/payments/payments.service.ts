@@ -298,14 +298,13 @@ export class PaymentService {
     customerId: string,
   ): Promise<{ clientSecret: string | null; requiresAction: boolean }> => {
     const owner = await orderDAO.getOwner(orderId);
-    if (!owner || owner.orderedBy !== customerId) {
+    if (owner?.orderedBy !== customerId) {
       throw new NotFoundError('Không tìm thấy đơn hàng.');
     }
 
     const payment = await this.paymentDao.getByOrderId(orderId);
     if (
-      !payment ||
-      payment.paymentMethod !== 'INTERNATIONAL_CARD' ||
+      payment?.paymentMethod !== 'INTERNATIONAL_CARD' ||
       !payment.transactionRef ||
       payment.paymentStatus === 'SUCCESSFUL'
     ) {

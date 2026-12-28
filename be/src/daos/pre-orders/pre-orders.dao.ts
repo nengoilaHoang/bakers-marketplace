@@ -700,8 +700,8 @@ class PreOrderDAO {
           ? stocksById.get(item.productId)
           : undefined;
         const ownReserved =
-          isCommitted && item.status === 'APPROVED'
-            ? item.quantity * remainingCycles
+          isCommitted && item.status === 'APPROVED' && remainingCycles > 0
+            ? item.quantity
             : 0;
         return {
           ...item,
@@ -727,33 +727,28 @@ class PreOrderDAO {
   > {
     if (productIds.length === 0) return [];
 
-    const remainingCycles = this.db
-      .instance('pre_order_cycles')
-      .select('pre_order_request_id')
-      .count({ remaining_cycles: '*' })
-      .where({ currentStatus: 'SCHEDULED' })
-      .groupBy('pre_order_request_id');
-
     return this.db
       .instance('pre_order_items as i')
       .select(
         'i.productId',
         this.db.instance.raw(
-          'COALESCE(SUM(i.quantity * c.remaining_cycles), 0)::int AS reserved_stock',
+          'COALESCE(SUM(i.quantity), 0)::int AS reserved_stock',
         ),
         this.db.instance.raw(
           'COUNT(DISTINCT r.id)::int AS reserved_order_count',
         ),
       )
       .join('pre_order_requests as r', 'r.id', 'i.pre_order_request_id')
-      .join(
-        this.db.instance.raw('(?) AS c', [remainingCycles]),
-        'c.pre_order_request_id',
-        'r.id',
-      )
       .whereIn('i.productId', productIds)
       .where('i.status', 'APPROVED')
       .whereIn('r.currentStatus', ['APPROVED', 'ACTIVE'])
+      .whereExists(
+        this.db
+          .instance('pre_order_cycles as c')
+          .select(this.db.instance.raw('1'))
+          .whereRaw('c.pre_order_request_id = r.id')
+          .where('c.currentStatus', 'SCHEDULED'),
+      )
       .groupBy('i.productId');
   }
 
@@ -937,18 +932,18 @@ class PreOrderDAO {
                 LEFT JOIN product_stocks s ON s.id = p.id
                 LEFT JOIN (
                   SELECT oi.product_id,
-                    COALESCE(SUM(oi.quantity * rc.remaining_cycles), 0)::int AS reserved_stock
+                    COALESCE(SUM(oi.quantity), 0)::int AS reserved_stock
                   FROM pre_order_items oi
                   JOIN pre_order_requests oreq ON oreq.id = oi.pre_order_request_id
-                  JOIN (
-                    SELECT pre_order_request_id, COUNT(*)::int AS remaining_cycles
-                    FROM pre_order_cycles
-                    WHERE current_status = 'SCHEDULED'
-                    GROUP BY pre_order_request_id 
-                  ) rc ON rc.pre_order_request_id = oreq.id
                   WHERE oi.status = 'APPROVED' 
                     AND oreq.current_status IN ('APPROVED', 'ACTIVE')
                     AND oreq.id <> r.id
+                    AND EXISTS (
+                      SELECT 1
+                      FROM pre_order_cycles rc
+                      WHERE rc.pre_order_request_id = oreq.id
+                        AND rc.current_status = 'SCHEDULED'
+                    )
                   GROUP BY oi.product_id
                 ) res ON res.product_id = p.id
                 WHERE i.pre_order_request_id = r.id

@@ -23,7 +23,11 @@ import {
 } from '#/utils/http-errors.js';
 
 // A request can be skipped or cancelled until it is settled for good
-const OPEN_STATUSES: PreOrderStatus[] = ['PENDING', 'APPROVED', 'ACTIVE'];
+const OPEN_STATUSES: Set<PreOrderStatus> = new Set([
+  'PENDING',
+  'APPROVED',
+  'ACTIVE',
+]);
 
 /** Today as YYYY-MM-DD in the platform time zone, `plusDays` days later. */
 function localDate(plusDays = 0): string {
@@ -40,7 +44,7 @@ function localDate(plusDays = 0): string {
  * scheduler creates an already approved order on every cycle.
  */
 class PreOrderService {
-  private preOrderDAO = preOrderDAO;
+  private readonly preOrderDAO = preOrderDAO;
 
   /**
    * Saves the request with its items (price, title and unit locked for every cycle) and
@@ -174,7 +178,7 @@ class PreOrderService {
     await db.instance.transaction(async (trx) => {
       const request = await this.preOrderDAO.lockRequest(id, trx);
 
-      if (!request || !OPEN_STATUSES.includes(request.currentStatus)) {
+      if (!request || !OPEN_STATUSES.has(request.currentStatus)) {
         throw new ConflictError(
           'Yêu cầu đặt định kỳ này không còn huỷ được.',
           'PRE_ORDER_CLOSED',
@@ -215,7 +219,7 @@ class PreOrderService {
     await db.instance.transaction(async (trx) => {
       const request = await this.preOrderDAO.lockRequest(id, trx);
 
-      if (!request || !OPEN_STATUSES.includes(request.currentStatus)) {
+      if (!request || !OPEN_STATUSES.has(request.currentStatus)) {
         throw new ConflictError(
           'Yêu cầu đặt định kỳ này đã kết thúc.',
           'PRE_ORDER_CLOSED',
@@ -275,7 +279,7 @@ class PreOrderService {
   private async assertOwner(userId: string, id: string) {
     const request = await this.preOrderDAO.getOwner(id);
 
-    if (!request || request.issuerId !== userId) {
+    if (request?.issuerId !== userId) {
       throw new NotFoundError('Không tìm thấy yêu cầu đặt định kỳ.');
     }
 
