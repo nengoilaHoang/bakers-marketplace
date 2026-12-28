@@ -29,7 +29,7 @@ from ...schemas import MoveComponentPatch, UpdateComponentPatch
 
 logger = logging.getLogger(__name__)
 
-MAX_PLAN_STEPS = 6
+MAX_PLAN_STEPS = 10
 MAX_STEP_RETRIES = 2
 
 NON_RESPONSIVE_PATHS = {
