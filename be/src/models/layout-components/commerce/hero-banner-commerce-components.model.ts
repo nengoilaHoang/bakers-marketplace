@@ -105,7 +105,7 @@ export const BaseHeroBannerConfigSchema = BasePlacementConfigSchema.extend({
   fit: MediaFitSchema,
   focalPoint: MediaFocalPointSchema.nullable().optional().default(null),
   mediaType: HeroBannerMediaTypeSchema,
-  desktopMediaUrl: z.url(),
+  desktopMediaUrl: z.url().nullable().optional().default(null),
   mobileMediaUrl: z.url().nullable().optional().default(null),
   altText: z.string(),
 

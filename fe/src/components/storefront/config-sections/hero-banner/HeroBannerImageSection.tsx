@@ -17,7 +17,7 @@ type HeroBannerImageSectionProps = {
   isOpen: boolean;
   toggleSection: () => void;
   banner: {
-    desktopMediaUrl: string;
+    desktopMediaUrl?: string | null | undefined;
     mobileMediaUrl?: string | null | undefined;
     aspect: ResponsiveProp<AspectRatioValue>;
     fit: MediaFit;
@@ -67,7 +67,7 @@ const HeroBannerImageSection = ({
           id='desktop-image'
           name='desktopMediaUrl'
           inputType='file'
-          currentValue={banner.desktopMediaUrl}
+          currentValue={banner.desktopMediaUrl ?? null}
           onValueChange={(val) => onUpdate('desktopMediaUrl', val)}
           onOpenStateChange={onActiveSectionChange}
         />

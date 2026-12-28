@@ -303,7 +303,12 @@ const ConfigInput = (props: ConfigInputProps) => {
             );
           }
           case 'file': {
-            const value = currentValue === null ? null : String(currentValue);
+            const value =
+              currentValue === null ||
+              currentValue === undefined ||
+              currentValue === ''
+                ? null
+                : String(currentValue);
             return (
               <FilePicker
                 id={id}

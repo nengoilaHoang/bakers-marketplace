@@ -11,7 +11,7 @@ import { StorefrontRelease } from '@/types/storefront';
 import flattenLayout from '@/utils/flattenLayout';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 function buildLayoutState(page: PageLayout): LayoutState {
   const flatComponents = flattenLayout(page.root);
@@ -35,28 +35,40 @@ function StorefrontReleaseEditorSession({
   const { currentPageId, selectComponent } = useStorefrontCanvasContext();
   const { revalidatePages, currentRelease } = useVendorStorefrontContext();
 
-  // Recalculate layoutStates whenever release.pages is replaced by revalidatePages()
+  // Recalculate layoutStates on initial page load or right after saveLayout()
   const [layoutStates, setLayoutStates] = useState<Record<string, LayoutState>>(
     () => ({}),
   );
+  const forceRebuildPageRef = useRef<string | null>(null);
+
+  // Depend on the page itself, not the whole release: saving the theme replaces currentRelease
+  // (same pages array) and rebuilding here would reset the layout, wiping unsaved edits such as
+  // the layout patches the AI assistant applies right after its theme patch.
+  const page = useMemo(
+    () => currentRelease?.pages.find((p) => p.id === currentPageId) ?? null,
+    [currentRelease?.pages, currentPageId],
+  );
 
   useEffect(() => {
-    if (!currentPageId || !currentRelease) return;
-    const page = currentRelease.pages.find((p) => p.id === currentPageId);
-    if (!page) return;
+    if (!currentPageId || !page) return;
 
     queueMicrotask(() =>
       setLayoutStates((prev) => {
         const prevPageState = prev[currentPageId];
+        if (prevPageState && forceRebuildPageRef.current !== currentPageId) {
+          return prev;
+        }
+        if (forceRebuildPageRef.current === currentPageId) {
+          forceRebuildPageRef.current = null;
+        }
         const builtPageState = buildLayoutState(page);
-        if (prevPageState === builtPageState) return prev;
         return {
           ...prev,
           [currentPageId]: builtPageState,
         };
       }),
     );
-  }, [currentPageId, currentRelease]);
+  }, [currentPageId, page]);
 
   const layoutState = useMemo<LayoutState | null>(() => {
     if (!currentPageId) return null;
@@ -70,8 +82,9 @@ function StorefrontReleaseEditorSession({
 
   const handleSaved = useCallback(async () => {
     selectComponent(null);
+    forceRebuildPageRef.current = currentPageId;
     await revalidatePages();
-  }, [revalidatePages, selectComponent]);
+  }, [currentPageId, revalidatePages, selectComponent]);
 
   return (
     <div className='size-full flex flex-col flex-1 min-h-0'>

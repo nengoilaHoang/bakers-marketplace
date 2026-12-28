@@ -61,7 +61,7 @@ export type BaseHeroBannerConfig = HeroBannerContent &
     aspect: ResponsiveProp<AspectRatioValue>;
     fit: MediaFit;
     focalPoint?: MediaFocalPoint | null | undefined;
-    desktopMediaUrl: string;
+    desktopMediaUrl?: string | null | undefined;
     mobileMediaUrl?: string | null | undefined;
     altText: string;
     overlay: HeroBannerOverlay;
