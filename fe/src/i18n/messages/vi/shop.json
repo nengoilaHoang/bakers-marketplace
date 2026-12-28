@@ -300,6 +300,17 @@
       "verifyFailed": "Không thể xác thực thẻ.",
       "addFailed": "Không thể thêm phương thức thanh toán.",
       "loadFailed": "Không thể tải danh sách phương thức thanh toán đã lưu."
+    },
+    "remove": {
+      "button": "Gỡ thẻ {card}",
+      "checking": "Đang kiểm tra thẻ…",
+      "confirmText": "Gỡ thẻ này khỏi tài khoản của bạn?",
+      "moveNotice": "Thẻ này đang thanh toán cho {count} đơn định kỳ. Sau khi gỡ, các kỳ còn lại sẽ trừ tiền vào thẻ {card}.",
+      "blocked": "Không thể gỡ thẻ: thẻ đang thanh toán cho {count} đơn định kỳ và bạn chưa có thẻ nào khác. Hãy thêm một thẻ khác (các kỳ còn lại sẽ chuyển sang thẻ đó) hoặc huỷ đơn định kỳ trước.",
+      "cancel": "Huỷ",
+      "confirm": "Gỡ thẻ",
+      "removing": "Đang gỡ…",
+      "failed": "Không thể gỡ thẻ. Vui lòng thử lại."
     }
   },
   "cart": {

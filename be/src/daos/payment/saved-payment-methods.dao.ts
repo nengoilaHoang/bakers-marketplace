@@ -95,7 +95,64 @@ export class SavedPaymentMethodDao {
       });
     }, trx, this.knex);
   };
+
+  /** The card if it belongs to this customer (through their payment profile), else null. */
+  public getOwned = async (
+    id: string,
+    customerId: string,
+    trx: Knex.Transaction,
+  ): Promise<SavedPaymentMethod | null> => {
+    const rawData = await trx(`${this.tableName} as pm`)
+      .leftJoin(`${this.internationalCardsTable} as ic`, 'pm.id', 'ic.id')
+      .join('payment_profiles as pp', 'pp.id', 'pm.paymentProfileId')
+      .where({ 'pm.id': id, 'pp.customerId': customerId })
+      .select('ic.*', 'pm.*')
+      .forUpdate('pm')
+      .first();
+    return rawData ? SavedPaymentMethodSchema.parse(rawData) : null;
+  };
+
+  /**
+   * Pre-order requests still to be charged (PENDING, APPROVED or ACTIVE) whose cycles are paid
+   * with this card.
+   */
+  public listActivePreOrdersUsing = async (
+    id: string,
+    trx: Knex.Transaction,
+  ): Promise<{ id: string; currentStatus: string; startDate: Date }[]> => {
+    return trx('pre_order_requests')
+      .where('defaultPaymentMethod', id)
+      .whereIn('currentStatus', ACTIVE_PRE_ORDER_STATUSES)
+      .select('id', 'currentStatus', 'startDate')
+      .orderBy('startDate');
+  };
+
+  public movePreOrders = async (
+    preOrderIds: string[],
+    toMethodId: string,
+    trx: Knex.Transaction,
+  ): Promise<void> => {
+    if (preOrderIds.length === 0) return;
+    await trx('pre_order_requests')
+      .whereIn('id', preOrderIds)
+      .update({ defaultPaymentMethod: toMethodId, updatedAt: trx.fn.now() });
+  };
+
+  public setDefault = async (
+    id: string,
+    trx: Knex.Transaction,
+  ): Promise<void> => {
+    await trx(this.tableName).where('id', id).update({ isDefault: true, updatedAt: trx.fn.now() });
+  };
+
+  /** saved_international_cards goes with it (ON DELETE CASCADE). */
+  public deleteById = async (id: string, trx: Knex.Transaction): Promise<void> => {
+    await trx(this.tableName).where('id', id).del();
+  };
 }
+
+// Pre-orders that still have cycles to charge
+const ACTIVE_PRE_ORDER_STATUSES = ['PENDING', 'APPROVED', 'ACTIVE'];
 
 const savedPaymentMethodDao = new SavedPaymentMethodDao(database.instance);
 export default savedPaymentMethodDao;

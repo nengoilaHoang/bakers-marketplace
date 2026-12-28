@@ -43,6 +43,10 @@ export class StripeService {
     });
   };
 
+  public detachPaymentMethod = async (paymentMethodId: string) => {
+    return await this.stripe.paymentMethods.detach(paymentMethodId);
+  };
+
   public createPayment = async (
     amount: number,
     currency: string,

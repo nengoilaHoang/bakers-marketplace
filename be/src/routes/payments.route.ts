@@ -21,5 +21,8 @@ router.get(
 );
 router.post('/setup-intent', paymentController.createSetupIntent);
 router.post('/', paymentController.createPaymentMethod);
+// Removing a saved card: preview which recurring orders would move to another card, then delete
+router.get('/:id/removal-plan', paymentController.getCardRemovalPlan);
+router.delete('/:id', paymentController.deletePaymentMethod);
 
 export default router;
