@@ -36,6 +36,8 @@
       "nextCycle": "Next delivery",
       "payment": "Payment",
       "paymentValue": "Charged to your saved card each delivery",
+      "paymentCard": "{network} •••• {last4}",
+      "paymentNone": "No card attached",
       "skips": "Skips",
       "skipsValue": "{left}/{max} left"
     },

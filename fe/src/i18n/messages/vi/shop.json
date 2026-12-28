@@ -36,6 +36,8 @@
       "nextCycle": "Kỳ tới",
       "payment": "Thanh toán",
       "paymentValue": "Trừ vào thẻ đã lưu mỗi kỳ",
+      "paymentCard": "{network} •••• {last4}",
+      "paymentNone": "Chưa gắn thẻ",
       "skips": "Bỏ qua kỳ",
       "skipsValue": "Còn {left}/{max} lượt"
     },

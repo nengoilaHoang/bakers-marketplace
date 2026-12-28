@@ -76,6 +76,8 @@ export type PreOrderListItem = PreOrderBase & {
 
 export type PreOrderDetail = PreOrderBase & {
   shippingAddress: ShippingAddress;
+  // Thẻ mỗi kỳ bị trừ tiền; null khi chưa có thẻ (ví dụ đơn mẫu trong seed).
+  paymentCard: { maskedNumber: string; network: string | null } | null;
   items: OrderItem[];
   cycles: PreOrderCycle[];
   // Cũ nhất trước.

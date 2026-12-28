@@ -152,6 +152,8 @@ export type PreOrderListItem = PreOrderSummary & {
 
 export type PreOrderDetail = PreOrderSummary & {
   shippingAddress: ShippingAddress;
+  // The saved card each cycle is charged to (null when there is none)
+  paymentCard: { maskedNumber: string; network: string | null } | null;
   // Same shape as order items (never rated)
   items: OrderItemView[];
   cycles: PreOrderCycleView[];

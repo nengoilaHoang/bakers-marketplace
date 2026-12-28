@@ -583,15 +583,26 @@ class PreOrderDAO {
 
     if (!row) return null;
 
-    const [items, cycles, statusHistory] = await Promise.all([
+    const [items, cycles, statusHistory, paymentCard] = await Promise.all([
       this.getItems([id]),
       this.getCycles(id),
       this.getHistory(id),
+      row.defaultPaymentMethod
+        ? this.db
+            .instance('saved_payment_methods as pm')
+            .leftJoin('saved_international_cards as ic', 'ic.id', 'pm.id')
+            .where('pm.id', row.defaultPaymentMethod)
+            .select('pm.maskedNumber', 'ic.network')
+            .first()
+        : undefined,
     ]);
 
     return {
       ...this.toSummary(row),
       shippingAddress: this.toAddress(row),
+      paymentCard: paymentCard
+        ? { maskedNumber: paymentCard.maskedNumber, network: paymentCard.network ?? null }
+        : null,
       items: items.get(id) ?? [],
       cycles,
       statusHistory,

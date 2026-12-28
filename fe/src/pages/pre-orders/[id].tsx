@@ -484,7 +484,23 @@ export default function PreOrderDetailPage() {
                   </div>
                   <div className='flex justify-between gap-4'>
                     <dt className='text-ink-muted'>{t('summary.payment')}</dt>
-                    <dd className='text-ink'>{t('summary.paymentValue')}</dd>
+                    <dd className='flex flex-col items-end gap-0.5 text-right'>
+                      {preOrder.paymentCard ? (
+                        <>
+                          <span className='font-mono font-medium text-ink'>
+                            {t('summary.paymentCard', {
+                              network: preOrder.paymentCard.network ?? '',
+                              last4: preOrder.paymentCard.maskedNumber.slice(-4),
+                            })}
+                          </span>
+                          <span className='text-caption text-ink-muted'>
+                            {t('summary.paymentValue')}
+                          </span>
+                        </>
+                      ) : (
+                        <span className='text-ink-muted'>{t('summary.paymentNone')}</span>
+                      )}
+                    </dd>
                   </div>
                   {isOpen && (
                     <div className='flex justify-between gap-4'>
