@@ -128,7 +128,8 @@ const layoutReducer = (
 
         const newComponentWithId = {
           ...newComponent,
-          id: window.crypto.randomUUID(),
+          id:
+            (newComponent as { id?: string }).id ?? window.crypto.randomUUID(),
         } as FlattenComponent;
 
         nextComponents[newComponentWithId.id] = newComponentWithId;
@@ -163,7 +164,7 @@ const layoutReducer = (
 
       const newComponentWithId = {
         ...newComponent,
-        id: window.crypto.randomUUID(), // Generate new ID to replace preview ID
+        id: (newComponent as { id?: string }).id ?? window.crypto.randomUUID(), // Preserve AI-assigned ID when present
         config: isBentoParent
           ? {
               ...newComponent.config,

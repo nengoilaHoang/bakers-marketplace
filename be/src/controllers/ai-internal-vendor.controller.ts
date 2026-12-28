@@ -13,12 +13,14 @@ import {
 } from '#/models/ai/vendor-internal.model.js';
 import { StatisticsRangeSchema } from '#/models/statistics/statistics.model.js';
 import { CollectionDataSourceSchema } from '#/models/layout-components/repeater/base-repeater-components.model.js';
+import { StorefrontPatchSchema } from '#/models/ai/patches.model.js';
 import aiInternalVendorService, {
   AiInternalVendorService,
 } from '#/services/ai/ai-internal-vendor.service.js';
 import layoutComponentService from '#/services/pages/layout-component.service.js';
 import productService from '#/services/products/products.service.js';
 import asyncHandler from '#/utils/asyncHandler.js';
+import camelcaseKeys from 'camelcase-keys';
 import type { Request, Response } from 'express';
 
 export class AiInternalVendorController {
@@ -160,6 +162,33 @@ export class AiInternalVendorController {
       return res.status(200).json({ data });
     },
   );
+
+  public validatePatch = asyncHandler(async (req: Request, res: Response) => {
+    const rawPatch =
+      req.body && typeof req.body === 'object' && 'patch' in req.body
+        ? req.body.patch
+        : req.body;
+    if (!rawPatch || typeof rawPatch !== 'object' || Array.isArray(rawPatch)) {
+      return res.status(200).json({
+        valid: false,
+        errors: ['patch: Expected a patch object.'],
+      });
+    }
+
+    const camelPatch = camelcaseKeys(rawPatch as Record<string, unknown>, {
+      deep: true,
+    });
+    const parsed = StorefrontPatchSchema.safeParse(camelPatch);
+    if (parsed.success) {
+      return res.status(200).json({ valid: true, errors: [] });
+    }
+
+    const errors = parsed.error.issues.map((issue) => {
+      const path = issue.path.length > 0 ? issue.path.join('.') : 'patch';
+      return `${path}: ${issue.message}`;
+    });
+    return res.status(200).json({ valid: false, errors });
+  });
 }
 
 export default new AiInternalVendorController(aiInternalVendorService);

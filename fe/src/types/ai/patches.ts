@@ -51,6 +51,7 @@ export type InsertComponentPatch = {
   summary: string;
   pageId: string;
   targetParentId: string;
+  componentId?: string;
   breakpoint: DeviceBreakpoint;
   slot: number;
   component: CreateLayoutComponent;

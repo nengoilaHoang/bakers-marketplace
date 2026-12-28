@@ -87,6 +87,7 @@ class InsertComponentPatch(BaseModel):
     summary: str = Field(min_length=1, max_length=500)
     page_id: str
     target_parent_id: str
+    component_id: str | None = None
     breakpoint: DeviceBreakpoint
     slot: int = Field(ge=0)
     component: dict[str, Any]

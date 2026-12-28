@@ -183,6 +183,18 @@ export class AiService {
 
     await this.aiDao.createUserMessage(sessionId, lastMessage.content);
 
+    const storefront = await storefrontsDao.getVendorStorefront(userId);
+    const contextWithBrand = storefront?.brand
+      ? {
+          ...parsed.data.context,
+          brand: {
+            name: storefront.brand.name,
+            domain: storefront.brand.domain,
+            logoUrl: storefront.brand.logoUrl ?? null,
+          },
+        }
+      : parsed.data.context;
+
     return await this.invokeChatAndSave(
       sessionId,
       '/chat',
@@ -197,7 +209,7 @@ export class AiService {
           tool_name: msg.toolName ?? null,
           tool_result: msg.toolResult ?? null,
         })),
-        context: parsed.data.context,
+        context: contextWithBrand,
       },
       signal,
       true,

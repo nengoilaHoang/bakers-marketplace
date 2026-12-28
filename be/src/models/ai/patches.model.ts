@@ -37,6 +37,7 @@ export const InsertComponentPatchSchema = z.object({
   summary: z.string().min(1).max(500),
   pageId: z.uuidv4(),
   targetParentId: z.uuidv4(),
+  componentId: z.uuidv4().optional(),
   breakpoint: DeviceBreakpoint,
   slot: z.number().int().nonnegative(),
   component: CreateLayoutComponentSchema,

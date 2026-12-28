@@ -211,7 +211,10 @@ function applyLayoutPatch(
     case 'insert_component':
       layoutCtx.addNewComponent(
         patch.targetParentId,
-        patch.component as unknown as NewFlattenComponent,
+        {
+          ...(patch.component as NewFlattenComponent),
+          ...(patch.componentId ? { id: patch.componentId } : {}),
+        },
         patch.breakpoint,
         patch.slot,
         true,

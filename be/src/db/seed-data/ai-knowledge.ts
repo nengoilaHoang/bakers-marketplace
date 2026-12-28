@@ -611,7 +611,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Optional primary button (ButtonBaseConfig; defaults to colorPrimary surface).',
+          'Optional primary button object: { label: string, url: string ("/..." or "https://..."), style?: "solid"|"outline"|"ghost", size?: { desktop: "md", tablet: "md", mobile: "md" }, target?: "_self"|"_blank" } (defaults to colorPrimary surface). Never nest url inside an action object.',
       },
       {
         key: 'secondaryCta',
@@ -620,7 +620,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemaSeed[] = [
         defaultValue: null,
         enumOptions: [],
         description:
-          'Optional secondary button (ButtonBaseConfig; defaults to colorSecondary surface).',
+          'Optional secondary button object: { label: string, url: string ("/..." or "https://..."), style?: "solid"|"outline"|"ghost", size?: { desktop: "md", tablet: "md", mobile: "md" }, target?: "_self"|"_blank" } (defaults to colorSecondary surface). Never nest url inside an action object.',
       },
       {
         key: 'ctaPosition',
